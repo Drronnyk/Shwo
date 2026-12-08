@@ -36,6 +36,32 @@ internal sealed class ApprenantDepot(ShwoDbContext db) : IApprenantDepot
     public Task<bool> TelephoneExisteAsync(Telephone telephone, CancellationToken ct) =>
         db.Apprenants.AnyAsync(a => a.Telephone == telephone, ct);
 
+    public async Task<IReadOnlyList<Apprenant>> RechercherAsync(string texte, Guid? siteId, int limite, CancellationToken ct)
+    {
+        // ILIKE : recherche PostgreSQL sans tenir compte des majuscules. Les % et _ tapés sont échappés.
+        string motif = $"%{texte.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_")}%";
+
+        // Pour le téléphone, on compare les chiffres seuls : « 677 12 » doit trouver « +237677123456 ».
+        string chiffres = new(texte.Where(char.IsAsciiDigit).ToArray());
+
+        IQueryable<Apprenant> requete = db.Apprenants.AsNoTracking();
+
+        if (siteId is not null)
+        {
+            requete = requete.Where(a => a.SiteId == siteId);
+        }
+
+        requete = chiffres.Length >= 3
+            ? requete.Where(a => ((string)(object)a.Telephone).Contains(chiffres))
+            : requete.Where(a => EF.Functions.ILike(a.Nom, motif) || EF.Functions.ILike(a.Prenom, motif));
+
+        return await requete
+            .OrderBy(a => a.Nom)
+            .ThenBy(a => a.Prenom)
+            .Take(limite)
+            .ToListAsync(ct);
+    }
+
     public void Ajouter(Apprenant apprenant) => db.Apprenants.Add(apprenant);
 }
 

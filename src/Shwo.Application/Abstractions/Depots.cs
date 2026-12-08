@@ -28,6 +28,11 @@ public interface IApprenantDepot
 
     Task<bool> TelephoneExisteAsync(Telephone telephone, CancellationToken ct);
 
+    /// <summary>
+    /// Recherche par nom, prénom ou téléphone (US-05), limitée à un site si siteId est fourni.
+    /// </summary>
+    Task<IReadOnlyList<Apprenant>> RechercherAsync(string texte, Guid? siteId, int limite, CancellationToken ct);
+
     void Ajouter(Apprenant apprenant);
 }
 
