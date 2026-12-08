@@ -26,6 +26,9 @@ public static class DependencyInjection
         services.AddScoped<RechercherApprenants>();
         services.AddScoped<InscrireApprenant>();
         services.AddScoped<EnregistrerPaiement>();
+        services.AddScoped<ObtenirInscription>();
+        services.AddScoped<AnnulerPaiement>();
+        services.AddScoped<ChangerStatutInscription>();
 
         return services;
     }
