@@ -1,19 +1,23 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Search } from 'lucide';
 import { Session } from '../../core/session';
+import { Bouton } from '../../shared/ui/bouton';
+import { Icone } from '../../shared/ui/icone';
 
 @Component({
   selector: 'shwo-accueil',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, Bouton, Icone],
   template: `
     <h1>{{ salutation() }}</h1>
     <p class="accueil__texte">{{ mission() }}</p>
-    <p class="accueil__texte">
-      Les écrans du guichet arrivent dans la prochaine version : rechercher un apprenant, l'inscrire,
-      encaisser et imprimer le reçu. En attendant, l'<a routerLink="/atelier">atelier des composants</a>
-      montre les briques avec lesquelles ils seront construits.
-    </p>
+    <div>
+      <a shwoBouton routerLink="/apprenants">
+        <shwo-icone [icone]="icones.recherche" taille="1.1em" />
+        Rechercher un apprenant
+      </a>
+    </div>
   `,
   styles: `
     :host { display: flex; flex-direction: column; gap: var(--e4); }
@@ -22,6 +26,7 @@ import { Session } from '../../core/session';
 })
 export class Accueil {
   private readonly session = inject(Session);
+  protected readonly icones = { recherche: Search };
 
   protected readonly salutation = computed(() => (new Date().getHours() < 18 ? 'Bonjour' : 'Bonsoir'));
   protected readonly mission = computed(

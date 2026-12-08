@@ -4,7 +4,7 @@ import { Session } from '../core/session';
 import { Role } from '../core/modeles';
 import { Bouton } from '../shared/ui/bouton';
 import { Icone } from '../shared/ui/icone';
-import { LayoutGrid, LogOut, House } from 'lucide';
+import { House, LayoutGrid, LogOut, UsersRound } from 'lucide';
 
 const NOMS_DES_ROLES: Record<Role, string> = {
   Directeur: 'Directeur',
@@ -21,7 +21,7 @@ const NOMS_DES_ROLES: Record<Role, string> = {
   styleUrl: './coque.scss',
 })
 export class Coque {
-  protected readonly icones = { accueil: House, atelier: LayoutGrid, deconnexion: LogOut };
+  protected readonly icones = { accueil: House, apprenants: UsersRound, atelier: LayoutGrid, deconnexion: LogOut };
   protected readonly session = inject(Session);
   protected readonly nomDuRole = computed(() => {
     const role = this.session.utilisateur()?.role;

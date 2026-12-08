@@ -1,0 +1,238 @@
+<div class="page">
+  @if (erreurChargement(); as probleme) {
+    <header>
+      <a class="page__retour" routerLink="/apprenants">
+        <shwo-icone [icone]="icones.retour" taille="1em" />
+        Apprenants
+      </a>
+      <h1>Dossier d'inscription</h1>
+    </header>
+    <p class="etat etat--erreur" role="alert">
+      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+      <span>{{ probleme.status === 404 ? "Cette inscription n'existe pas, ou elle dépend d'un autre site." : probleme.title }}</span>
+    </p>
+  } @else if (inscription.value(); as i) {
+    <header class="page__entete">
+      <div>
+        <a class="page__retour" [routerLink]="['/apprenants', i.apprenantId]">
+          <shwo-icone [icone]="icones.retour" taille="1em" />
+          {{ apprenant.value() ? nomComplet(apprenant.value()!) : 'Fiche de l’apprenant' }}
+        </a>
+        <h1>{{ referentiel.nomLangue(i.langueId) }} {{ i.niveau }}</h1>
+        <p>
+          {{ apprenant.value() ? nomComplet(apprenant.value()!) + ', ' : '' }}site de {{ referentiel.nomSite(i.siteId) }}, depuis le
+          {{ i.dateDebut | date: 'd MMMM y' }}
+        </p>
+      </div>
+      <div class="dossier__actions">
+        <shwo-pastille [ton]="tonStatut(i.statut)">{{ libelleStatut(i.statut) }}</shwo-pastille>
+        @if (peutEncaisser() && !encaissementOuvert()) {
+          <button shwoBouton type="button" (click)="ouvrirEncaissement()">
+            <shwo-icone [icone]="icones.encaisser" taille="1.1em" />
+            Encaisser
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (nouvelle() && !dernierPaiement()) {
+      <p class="etat etat--succes" role="status">
+        <shwo-icone [icone]="icones.ok" taille="1.15em" />
+        <span>Inscription enregistrée. Encaissez maintenant les frais d'inscription ou la première mensualité.</span>
+      </p>
+    }
+
+    @if (dernierPaiement(); as p) {
+      <div class="etat etat--succes encaisse" role="status">
+        <shwo-icone [icone]="icones.ok" taille="1.15em" />
+        <p>
+          Paiement encaissé, reçu {{ p.numeroRecu }}.
+          {{ p.resteAPayer > 0 ? 'Reste à payer : ' + (p.resteAPayer | fcfa) + '.' : 'L’inscription est à jour.' }}
+        </p>
+        <a shwoBouton variante="secondaire" [routerLink]="['/inscriptions', i.id, 'paiements', p.paiementId, 'recu']">
+          <shwo-icone [icone]="icones.imprimer" taille="1.1em" />
+          Imprimer le reçu
+        </a>
+      </div>
+    }
+
+    @if (encaissementOuvert()) {
+      <form class="feuille formulaire encaissement" [formGroup]="formulaire" (ngSubmit)="encaisser()" novalidate>
+        <h2>Encaisser un paiement</h2>
+        @if (erreurEncaissement(); as message) {
+          <p class="etat etat--erreur" role="alert">
+            <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+            <span>{{ message }}</span>
+          </p>
+        }
+
+        <fieldset class="formulaire__choix">
+          <legend>Mode de paiement</legend>
+          <div class="formulaire__options">
+            @for (m of modes; track m.valeur) {
+              <label class="option">
+                <input type="radio" formControlName="mode" [value]="m.valeur" />
+                {{ m.libelle }}
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        <div class="formulaire__ligne">
+          <shwo-champ
+            libelle="Montant reçu, en FCFA"
+            pour="montant"
+            [aide]="i.resteAPayer > 0 ? 'Reste à payer : ' + (i.resteAPayer | fcfa) + '. Un montant plus élevé devient une avance.' : 'L’inscription est à jour : ce paiement sera une avance.'"
+            [erreur]="erreurMontant()"
+          >
+            <input id="montant" type="number" inputmode="numeric" min="1" step="1" formControlName="montant" aria-describedby="montant-message" />
+          </shwo-champ>
+          @if (mobileMoney()) {
+            <shwo-champ
+              libelle="Référence de la transaction"
+              pour="reference"
+              aide="Elle figure dans le SMS de confirmation, par exemple MP250108.1234.A56789."
+              [erreur]="erreurReference()"
+            >
+              <input id="reference" formControlName="reference" autocomplete="off" spellcheck="false" aria-describedby="reference-message" />
+            </shwo-champ>
+          }
+        </div>
+
+        <div class="formulaire__actions">
+          <button shwoBouton type="submit" [chargement]="envoi()">Encaisser</button>
+          <button shwoBouton variante="discret" type="button" (click)="encaissementOuvert.set(false)">Annuler</button>
+        </div>
+      </form>
+    }
+
+    <div class="dossier">
+      <shwo-onglets titre="Dossier de l'inscription" [(actif)]="ongletActif">
+        <shwo-onglet libelle="Situation" [icone]="icones.situation" [detail]="detailSituation()">
+          <div class="situation">
+            <div>
+              <p class="situation__libelle">Reste à payer</p>
+              <shwo-montant [valeur]="i.resteAPayer" [ton]="i.resteAPayer === 0 ? 'solde' : retards().length ? 'retard' : 'du'" taille="grand" />
+            </div>
+            <div>
+              <p class="situation__libelle">Déjà payé</p>
+              <shwo-montant [valeur]="i.totalPaye" taille="grand" />
+            </div>
+            @if (i.avance > 0) {
+              <div>
+                <p class="situation__libelle">Avance</p>
+                <shwo-montant [valeur]="i.avance" ton="solde" taille="grand" />
+              </div>
+            }
+            <div>
+              <p class="situation__libelle">Mensualité</p>
+              <p class="situation__valeur"><shwo-montant [valeur]="i.mensualite" /></p>
+            </div>
+            <div>
+              <p class="situation__libelle">Prochaine échéance</p>
+              <p class="situation__valeur">
+                {{ i.prochaineDateEcheance ? (i.prochaineDateEcheance | date: 'd MMMM y') : 'Aucune' }}
+              </p>
+            </div>
+          </div>
+        </shwo-onglet>
+
+        <shwo-onglet
+          libelle="Échéances"
+          [icone]="icones.echeances"
+          [detail]="detailEcheances()"
+          [compteur]="i.echeances.length"
+          [alerte]="retards().length > 0"
+        >
+          <table class="tableau">
+            <caption class="visuellement-cache">Échéances de l'inscription</caption>
+            <thead>
+              <tr>
+                <th scope="col">Échéance</th>
+                <th scope="col">Date</th>
+                <th scope="col" class="nombre">Dû</th>
+                <th scope="col" class="nombre">Payé</th>
+                <th scope="col">État</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (e of i.echeances; track e.type + e.numero) {
+                <tr>
+                  <td>{{ libelleEcheance(e) }}</td>
+                  <td>{{ e.dateEcheance | date: 'd MMM y' }}</td>
+                  <td class="nombre"><shwo-montant [valeur]="e.montantDu" /></td>
+                  <td class="nombre"><shwo-montant [valeur]="e.montantPaye" /></td>
+                  <td>
+                    <shwo-pastille [ton]="echeanceTon(e)">
+                      {{ e.estSoldee ? 'Soldée' : e.enRetard ? 'En retard' : 'À payer' }}
+                    </shwo-pastille>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </shwo-onglet>
+
+        <shwo-onglet
+          libelle="Paiements"
+          [icone]="icones.paiements"
+          [detail]="detailPaiements()"
+          [compteur]="paiementsValides().length"
+        >
+          @if (i.paiements.length === 0) {
+            <p class="dossier__vide">Aucun paiement pour cette inscription.</p>
+          } @else {
+            <table class="tableau">
+              <caption class="visuellement-cache">Paiements de l'inscription</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Reçu</th>
+                  <th scope="col">Date</th>
+                  <th scope="col">Mode</th>
+                  <th scope="col" class="nombre">Montant</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (p of i.paiements; track p.id) {
+                  <tr [class.tableau__annule]="p.estAnnule">
+                    <td>
+                      <a [routerLink]="['/inscriptions', i.id, 'paiements', p.id, 'recu']">{{ p.numeroRecu }}</a>
+                    </td>
+                    <td>{{ p.datePaiement | date: 'd MMM y' }}</td>
+                    <td>
+                      {{ libelleMode(p.mode) }}{{ p.reference ? ', réf. ' + p.reference : '' }}{{
+                        p.estAnnule ? ', annulé : ' + p.motifAnnulation : ''
+                      }}
+                    </td>
+                    <td class="nombre"><shwo-montant [valeur]="p.montant" /></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </shwo-onglet>
+
+        <shwo-onglet
+          libelle="Apprenant"
+          [icone]="icones.apprenant"
+          [detail]="apprenant.value() ? (apprenant.value()!.telephone | telephone) : ''"
+        >
+          @if (apprenant.value(); as a) {
+            <dl class="fiche">
+              <dt>Nom</dt>
+              <dd>{{ nomComplet(a) }}</dd>
+              <dt>Téléphone</dt>
+              <dd>{{ a.telephone | telephone }}</dd>
+              <dt>E-mail</dt>
+              <dd>{{ a.email ?? 'Non renseigné' }}</dd>
+              <dt>Langue des documents</dt>
+              <dd>{{ a.langueInterface === 'Francais' ? 'Français' : 'English' }}</dd>
+            </dl>
+          }
+        </shwo-onglet>
+      </shwo-onglets>
+    </div>
+  } @else {
+    <p class="etat" role="status">Chargement du dossier…</p>
+  }
+</div>

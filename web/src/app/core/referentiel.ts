@@ -1,0 +1,37 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { DonneesReferentiel, ReferentielApi } from './api/referentiel-api';
+
+/**
+ * Sites, langues et tarifs, chargés une seule fois par session puis gardés en mémoire.
+ * Les écrans s'en servent pour afficher « Anglais » ou « Akwa » à la place d'un identifiant.
+ */
+@Injectable({ providedIn: 'root' })
+export class Referentiel {
+  private readonly api = inject(ReferentielApi);
+  private readonly donnees = signal<DonneesReferentiel>({ sites: [], langues: [], tarifs: [] });
+  private chargement: Promise<void> | null = null;
+
+  readonly sites = computed(() => this.donnees().sites);
+  readonly langues = computed(() => this.donnees().langues);
+  readonly tarifs = computed(() => this.donnees().tarifs);
+
+  /** Sans effet si c'est déjà fait. En cas d'échec, le prochain appel réessaie. */
+  charger(): Promise<void> {
+    this.chargement ??= this.api.charger().then(
+      (donnees) => this.donnees.set(donnees),
+      (erreur: unknown) => {
+        this.chargement = null;
+        throw erreur;
+      },
+    );
+    return this.chargement;
+  }
+
+  nomLangue(id: string): string {
+    return this.langues().find((l) => l.id === id)?.nom ?? 'Langue inconnue';
+  }
+
+  nomSite(id: string): string {
+    return this.sites().find((s) => s.id === id)?.nom ?? 'Site inconnu';
+  }
+}

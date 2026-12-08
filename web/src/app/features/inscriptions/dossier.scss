@@ -1,0 +1,27 @@
+.dossier__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--e4);
+}
+
+.dossier__vide {
+  color: var(--texte-doux);
+}
+
+.encaissement {
+  border-color: var(--amethyste);
+}
+
+.encaisse {
+  flex-wrap: wrap;
+  align-items: center;
+
+  p {
+    flex: 1;
+    min-width: 16rem;
+  }
+}
+
+h2 {
+  font-size: var(--taille-l);
+}

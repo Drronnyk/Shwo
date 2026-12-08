@@ -1,0 +1,128 @@
+// Le reçu a la largeur d'une feuille A5 : c'est ce que les centres impriment et tamponnent.
+.recu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e5);
+  width: 100%;
+  max-width: 148mm;
+  padding: var(--e6);
+  border: 1.5px solid var(--trait);
+  border-radius: var(--rayon-panneau);
+  background: var(--blanc);
+}
+
+.recu__entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--e4);
+  padding-bottom: var(--e4);
+  border-bottom: 1.5px solid var(--encre);
+}
+
+.recu__marque {
+  font-size: var(--taille-xl);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--encre);
+}
+
+.recu__centre,
+.recu__date {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.recu__numero {
+  text-align: right;
+}
+
+.recu__libelle {
+  font-size: var(--taille-xs);
+  font-weight: 600;
+  color: var(--texte-doux);
+}
+
+.recu__valeur {
+  font-size: var(--taille-l);
+  font-weight: 650;
+  color: var(--encre);
+}
+
+.recu__annulation {
+  padding: var(--e3);
+  border: 1.5px solid var(--rouge);
+  border-radius: var(--rayon-controle);
+  color: var(--rouge);
+  font-weight: 600;
+}
+
+.recu__lignes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+  margin: 0;
+
+  div {
+    display: grid;
+    grid-template-columns: 6rem 1fr;
+    gap: var(--e3);
+  }
+
+  dt {
+    color: var(--texte-doux);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--texte);
+  }
+}
+
+.recu__montant {
+  padding: var(--e4) 0;
+  border-top: 1px solid var(--trait);
+  border-bottom: 1px solid var(--trait);
+}
+
+.recu--annule .recu__montant shwo-montant {
+  text-decoration: line-through;
+}
+
+.recu__solde {
+  color: var(--texte);
+
+  strong {
+    font-weight: 650;
+  }
+}
+
+.recu__pied {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--e5);
+  padding-top: var(--e5);
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.recu__signature {
+  flex-shrink: 0;
+  width: 11rem;
+  padding-top: var(--e7);
+  border-bottom: 1px solid var(--texte-doux);
+  text-align: center;
+}
+
+@media print {
+  .ne-pas-imprimer {
+    display: none;
+  }
+
+  .recu {
+    max-width: none;
+    padding: 0;
+    border: 0;
+  }
+}

@@ -1,0 +1,96 @@
+.fiche-apprenant__titre {
+  margin-bottom: var(--e4);
+}
+
+.fiche-apprenant__dossiers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e4);
+}
+
+.fiche-apprenant__entete {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--e3);
+}
+
+.fiche-apprenant__vide {
+  color: var(--texte-doux);
+}
+
+h3 {
+  font-size: var(--taille-l);
+  font-weight: 600;
+  color: var(--encre);
+}
+
+.dossiers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Un dossier = une ligne cliquable : le cours à gauche, l'état et ce qui reste à payer à droite.
+.dossier-ligne {
+  display: grid;
+  grid-template-columns: 1fr auto 9rem;
+  align-items: center;
+  gap: var(--e5);
+  padding: var(--e4) var(--e5);
+  border: 1.5px solid var(--trait);
+  border-radius: var(--rayon-panneau);
+  background: var(--blanc);
+  color: var(--texte);
+  text-decoration: none;
+  transition: border-color var(--duree);
+
+  &:hover {
+    border-color: var(--amethyste);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+}
+
+.dossier-ligne__cours {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dossier-ligne__nom {
+  font-size: var(--taille-l);
+  font-weight: 600;
+  color: var(--encre);
+}
+
+.dossier-ligne__dates {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.dossier-ligne__reste {
+  text-align: right;
+}
+
+.dossier-ligne__solde {
+  font-weight: 600;
+  color: var(--vert);
+}
+
+@media (max-width: 600px) {
+  .dossier-ligne {
+    grid-template-columns: 1fr auto;
+  }
+
+  .dossier-ligne__etat {
+    display: none;
+  }
+}
