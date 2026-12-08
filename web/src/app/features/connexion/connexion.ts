@@ -6,17 +6,21 @@ import { Session } from '../../core/session';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
 import { MotifNdop } from '../../shared/ui/motif-ndop';
+import { Icone } from '../../shared/ui/icone';
+import { CircleAlert, Eye, EyeOff } from 'lucide';
 
 @Component({
   selector: 'shwo-connexion',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Bouton, Champ, MotifNdop],
+  imports: [ReactiveFormsModule, Bouton, Champ, MotifNdop, Icone],
   templateUrl: './connexion.html',
   styleUrl: './connexion.scss',
 })
 export class Connexion {
   /** L'adresse demandée avant d'être renvoyé ici (?retour=…), pour y revenir après la connexion. */
   readonly retour = input<string>();
+
+  protected readonly icones = { alerte: CircleAlert, afficher: Eye, masquer: EyeOff };
 
   private readonly session = inject(Session);
   private readonly router = inject(Router);

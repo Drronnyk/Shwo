@@ -5,6 +5,11 @@ import { Champ } from '../../shared/ui/champ';
 import { Montant } from '../../shared/ui/montant';
 import { Onglet, Onglets } from '../../shared/ui/onglets';
 import { Pastille } from '../../shared/ui/pastille';
+import { Icone } from '../../shared/ui/icone';
+import {
+  CalendarClock, ClipboardList, GraduationCap, Languages, MapPin, Printer, Receipt, Search, Smartphone,
+  UserRound, UsersRound, Wallet,
+} from 'lucide';
 import { TelephonePipe } from '../../shared/format/pipes';
 
 interface EcheanceExemple {
@@ -22,12 +27,29 @@ interface EcheanceExemple {
 @Component({
   selector: 'shwo-atelier',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Bouton, Champ, Montant, Onglet, Onglets, Pastille, TelephonePipe, DatePipe],
+  imports: [Bouton, Champ, Icone, Montant, Onglet, Onglets, Pastille, TelephonePipe, DatePipe],
   templateUrl: './atelier.html',
   styleUrl: './atelier.scss',
 })
 export class Atelier {
   protected readonly ongletActif = signal(0);
+  protected readonly icones = { situation: ClipboardList, echeances: CalendarClock, paiements: Receipt, apprenant: UserRound,
+    encaisser: Wallet, imprimer: Printer };
+
+  /** Le vocabulaire d'icônes de Shwo : une icône = un sens, partout dans l'application. */
+  protected readonly exemplesIcones = [
+    { nom: 'Apprenant', icone: UserRound },
+    { nom: 'Apprenants', icone: UsersRound },
+    { nom: 'Session de cours', icone: GraduationCap },
+    { nom: 'Langue', icone: Languages },
+    { nom: 'Site', icone: MapPin },
+    { nom: 'Échéance', icone: CalendarClock },
+    { nom: 'Paiement', icone: Wallet },
+    { nom: 'Mobile money', icone: Smartphone },
+    { nom: 'Reçu', icone: Receipt },
+    { nom: 'Imprimer', icone: Printer },
+    { nom: 'Rechercher', icone: Search },
+  ];
   protected readonly chargement = signal(false);
 
   protected readonly echeances: EcheanceExemple[] = [

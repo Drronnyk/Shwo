@@ -3,7 +3,8 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Session } from '../core/session';
 import { Role } from '../core/modeles';
 import { Bouton } from '../shared/ui/bouton';
-import { MotifNdop } from '../shared/ui/motif-ndop';
+import { Icone } from '../shared/ui/icone';
+import { LayoutGrid, LogOut, House } from 'lucide';
 
 const NOMS_DES_ROLES: Record<Role, string> = {
   Directeur: 'Directeur',
@@ -15,11 +16,12 @@ const NOMS_DES_ROLES: Record<Role, string> = {
 @Component({
   selector: 'shwo-coque',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Bouton, MotifNdop],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Bouton, Icone],
   templateUrl: './coque.html',
   styleUrl: './coque.scss',
 })
 export class Coque {
+  protected readonly icones = { accueil: House, atelier: LayoutGrid, deconnexion: LogOut };
   protected readonly session = inject(Session);
   protected readonly nomDuRole = computed(() => {
     const role = this.session.utilisateur()?.role;

@@ -11,6 +11,8 @@ import {
   viewChildren,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import type { IconNode } from 'lucide';
+import { Icone } from './icone';
 
 let prochainId = 0;
 
@@ -26,6 +28,8 @@ let prochainId = 0;
 })
 export class Onglet {
   readonly libelle = input.required<string>();
+  /** Facultative : une icône Lucide devant le libellé, pour reconnaître l'onglet d'un coup d'œil. */
+  readonly icone = input<IconNode>();
   readonly detail = input<string>();
   readonly compteur = input<number | null>(null);
   readonly alerte = input(false);
@@ -40,7 +44,7 @@ export class Onglet {
 @Component({
   selector: 'shwo-onglets',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, Icone],
   template: `
     <div class="onglets__liste" role="tablist" [attr.aria-label]="titre()">
       @for (onglet of onglets(); track onglet; let i = $index) {
@@ -58,6 +62,9 @@ export class Onglet {
           (keydown)="clavier($event, i)"
         >
           <span class="onglet__ligne">
+            @if (onglet.icone(); as icone) {
+              <shwo-icone class="onglet__icone" [icone]="icone" taille="1.1em" />
+            }
             <span class="onglet__libelle">{{ onglet.libelle() }}</span>
             @if (onglet.compteur() !== null) {
               <span class="onglet__compteur">{{ onglet.compteur() }}</span>
@@ -118,11 +125,13 @@ export class Onglet {
     .onglet--actif::after { background: var(--amethyste); }
 
     .onglet__ligne { display: flex; align-items: center; gap: var(--e2); }
-    .onglet__libelle { font-weight: 700; font-size: var(--taille-m); }
+    .onglet__icone { color: var(--texte-doux); }
+    .onglet--actif .onglet__icone { color: var(--amethyste); }
+    .onglet__libelle { font-weight: 600; font-size: var(--taille-m); }
     .onglet__compteur {
       min-width: 1.5rem; padding: 0 6px; border-radius: 999px;
       background: var(--lavande); color: var(--amethyste-fonce);
-      font-size: var(--taille-xs); font-weight: 700; text-align: center; line-height: 1.4rem;
+      font-size: var(--taille-xs); font-weight: 600; text-align: center; line-height: 1.4rem;
     }
     .onglet--actif .onglet__compteur { background: var(--amethyste); color: var(--blanc); }
     .onglet__alerte { width: 8px; height: 8px; border-radius: 50%; background: var(--rouge); }

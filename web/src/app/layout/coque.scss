@@ -32,9 +32,9 @@
 
 .coque__nom {
   padding: 0 var(--e3) var(--e5);
-  font-size: var(--taille-xxl);
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-size: var(--taille-xl);
+  font-weight: 700;
+  letter-spacing: -0.025em;
   color: var(--blanc);
   text-decoration: none;
 }
@@ -48,12 +48,18 @@ nav ul {
   list-style: none;
 }
 
+nav {
+  flex: 1;
+}
+
 nav a {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
   padding: var(--e2) var(--e3);
   border-radius: var(--rayon-controle);
   color: #cfc4e3;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   transition: background-color var(--duree), color var(--duree);
 
@@ -66,15 +72,12 @@ nav a {
   &.actif {
     background: rgb(255 255 255 / 0.1);
     color: var(--blanc);
-    box-shadow: inset 3px 0 0 var(--lavande);
+    font-weight: 600;
   }
-}
 
-.coque__motif {
-  flex: 1;
-  min-height: 4rem;
-  margin: var(--e5) calc(var(--e3) * -1);
-  mask-image: linear-gradient(to bottom, transparent, black 40%, black 70%, transparent);
+  shwo-icone {
+    opacity: 0.85;
+  }
 }
 
 .coque__utilisateur {
@@ -85,7 +88,7 @@ nav a {
 .coque__email {
   overflow: hidden;
   text-overflow: ellipsis;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--blanc);
 }
 
@@ -113,7 +116,7 @@ nav a {
   }
 }
 
-// Sur un petit écran, le menu passe en haut et le motif disparaît.
+// Sur un petit écran, le menu passe en haut.
 @media (max-width: 800px) {
   .coque {
     grid-template-columns: 1fr;
@@ -134,12 +137,12 @@ nav a {
     font-size: var(--taille-xl);
   }
 
-  nav ul {
-    flex-direction: row;
+  nav {
+    flex: 0 1 auto;
   }
 
-  .coque__motif {
-    display: none;
+  nav ul {
+    flex-direction: row;
   }
 
   .coque__utilisateur {
