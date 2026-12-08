@@ -15,9 +15,4 @@ export interface UtilisateurConnecte {
   siteId: string | null;
 }
 
-/** Le format standard des erreurs de l'API (RFC 9457). */
-export interface Probleme {
-  title: string;
-  status: number;
-  detail?: string;
-}
+export type { Probleme } from './api/problemes';

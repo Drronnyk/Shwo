@@ -50,6 +50,12 @@ describe('Session et intercepteur', () => {
     expect(serveur.expectOne('/api/langues').request.headers.get('Authorization')).toBe('Bearer jeton-abc');
   });
 
+  it('n’envoie jamais le jeton à un autre site que l’API', async () => {
+    await connecter();
+    http.get('https://tuiles.exemple.org/carte.png').subscribe();
+    expect(serveur.expectOne('https://tuiles.exemple.org/carte.png').request.headers.has('Authorization')).toBe(false);
+  });
+
   it('déconnecte et renvoie vers la connexion si l’API répond 401', async () => {
     await connecter();
     const naviguer = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);

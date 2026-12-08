@@ -1,0 +1,35 @@
+import { HttpErrorResponse } from '@angular/common/http';
+
+/**
+ * Le format standard des erreurs de l'API (RFC 9457, ProblemDetails).
+ * `errors` est rempli par les erreurs de validation : nom du champ → messages.
+ */
+export interface Probleme {
+  title: string;
+  status: number;
+  detail?: string;
+  errors?: Record<string, string[]>;
+}
+
+/**
+ * Transforme n'importe quelle erreur d'appel en Probleme. Les écrans n'ont ainsi qu'une seule forme
+ * d'erreur à afficher, qu'elle vienne du back, du réseau ou d'un bug.
+ */
+export function lireProbleme(erreur: unknown): Probleme {
+  if (!(erreur instanceof HttpErrorResponse)) {
+    return { title: 'Une erreur inattendue s’est produite.', status: -1 };
+  }
+  if (erreur.status === 0) {
+    return { title: 'Pas de connexion avec le serveur. Vérifiez internet puis réessayez.', status: 0 };
+  }
+  const corps: unknown = erreur.error;
+  if (estProbleme(corps)) {
+    const { title, status, detail, errors } = corps;
+    return { title, status, ...(detail ? { detail } : {}), ...(errors ? { errors } : {}) };
+  }
+  return { title: 'Le serveur n’a pas pu répondre. Réessayez dans un instant.', status: erreur.status };
+}
+
+function estProbleme(corps: unknown): corps is Probleme {
+  return typeof corps === 'object' && corps !== null && typeof (corps as Probleme).title === 'string';
+}
