@@ -1,0 +1,48 @@
+using Shwo.Domain.Apprenants;
+using Shwo.Domain.Inscriptions;
+using Shwo.Domain.Referentiel;
+using Shwo.Domain.ValueObjects;
+
+namespace Shwo.Application.Abstractions;
+
+// Les dépôts sont définis ici, dans l'Application, et implémentés dans l'Infrastructure (J6-J7).
+// C'est l'inversion de dépendance : l'Application dit ce dont elle a besoin, pas comment le faire.
+
+public interface ISiteDepot
+{
+    Task<Site?> TrouverAsync(Guid id, CancellationToken ct);
+
+    Task<bool> NomExisteAsync(string nom, CancellationToken ct);
+
+    void Ajouter(Site site);
+}
+
+public interface ITarifDepot
+{
+    Task<Tarif?> TrouverAsync(Guid id, CancellationToken ct);
+}
+
+public interface IApprenantDepot
+{
+    Task<Apprenant?> TrouverAsync(Guid id, CancellationToken ct);
+
+    Task<bool> TelephoneExisteAsync(Telephone telephone, CancellationToken ct);
+
+    void Ajouter(Apprenant apprenant);
+}
+
+public interface IInscriptionDepot
+{
+    Task<Inscription?> TrouverAsync(Guid id, CancellationToken ct);
+
+    void Ajouter(Inscription inscription);
+}
+
+/// <summary>
+/// Enregistre en une seule fois toutes les modifications d'un cas d'usage :
+/// soit tout est sauvegardé, soit rien.
+/// </summary>
+public interface IUniteDeTravail
+{
+    Task SauvegarderAsync(CancellationToken ct);
+}
