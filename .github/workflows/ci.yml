@@ -10,7 +10,7 @@ jobs:
   build-and-test:
     runs-on: ubuntu-latest
 
-    # Une vraie base PostgreSQL pour les tests d'Infrastructure, détruite à la fin du job.
+    # Une vraie base PostgreSQL pour les tests d'Infrastructure et de l'API, détruite à la fin du job.
     services:
       postgres:
         image: postgres:17
