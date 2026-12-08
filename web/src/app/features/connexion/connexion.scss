@@ -20,7 +20,7 @@
   position: relative;
   z-index: 1;
   font-size: clamp(4rem, 11vw, 9rem);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 0.9;
   letter-spacing: -0.04em;
   color: var(--blanc);
@@ -60,12 +60,19 @@
 }
 
 .connexion__erreur {
-  padding: var(--e3) var(--e4);
-  border-left: 4px solid var(--rouge);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e2);
+  padding: var(--e3);
   border-radius: var(--rayon-controle);
   background: var(--rouge-fond);
   color: var(--rouge);
-  font-weight: 600;
+  font-size: var(--taille-s);
+  font-weight: 500;
+
+  shwo-icone {
+    margin-top: 0.1em;
+  }
 }
 
 .connexion__mot-de-passe {

@@ -22,7 +22,7 @@ export type TonMontant = 'neutre' | 'du' | 'solde' | 'retard';
   `,
   styles: `
     :host { display: inline-flex; align-items: baseline; gap: 0.3em; white-space: nowrap; color: var(--texte); }
-    .montant__chiffres { font-weight: 700; letter-spacing: -0.01em; }
+    .montant__chiffres { font-weight: 650; letter-spacing: -0.015em; }
     .montant__devise { font-size: 0.62em; font-weight: 600; color: var(--texte-doux); }
     :host(.montant--du) { color: var(--ocre); }
     :host(.montant--retard) { color: var(--rouge); }

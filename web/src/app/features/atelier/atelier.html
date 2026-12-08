@@ -23,7 +23,7 @@
     </div>
 
     <shwo-onglets titre="Dossier de l'inscription" [(actif)]="ongletActif">
-      <shwo-onglet libelle="Situation" detail="Reste 45 000 FCFA, prochaine échéance le 1er janvier">
+      <shwo-onglet libelle="Situation" [icone]="icones.situation" detail="Reste 45 000 FCFA, prochaine échéance le 1er janvier">
         <div class="situation">
           <div>
             <p class="situation__libelle">Reste à payer</p>
@@ -40,7 +40,7 @@
         </div>
       </shwo-onglet>
 
-      <shwo-onglet libelle="Échéances" detail="1 en retard depuis le 9 novembre" [compteur]="4" [alerte]="true">
+      <shwo-onglet libelle="Échéances" [icone]="icones.echeances" detail="1 en retard depuis le 9 novembre" [compteur]="4" [alerte]="true">
         <table class="tableau">
           <caption class="visuellement-cache">Échéances de l'inscription</caption>
           <thead>
@@ -74,7 +74,7 @@
         </table>
       </shwo-onglet>
 
-      <shwo-onglet libelle="Paiements" detail="Dernier : 5 000 FCFA en Orange Money, le 3 novembre" [compteur]="3">
+      <shwo-onglet libelle="Paiements" [icone]="icones.paiements" detail="Dernier : 5 000 FCFA en Orange Money, le 3 novembre" [compteur]="3">
         <table class="tableau">
           <caption class="visuellement-cache">Paiements de l'inscription</caption>
           <thead>
@@ -108,7 +108,7 @@
         </table>
       </shwo-onglet>
 
-      <shwo-onglet libelle="Apprenant" detail="6 77 12 34 56, parle français">
+      <shwo-onglet libelle="Apprenant" [icone]="icones.apprenant" detail="6 77 12 34 56, parle français">
         <dl class="fiche">
           <dt>Téléphone</dt>
           <dd>{{ '+237677123456' | telephone }}</dd>
@@ -122,6 +122,22 @@
   </div>
 </section>
 
+<section class="atelier__section" aria-labelledby="titre-icones">
+  <h2 id="titre-icones">Icônes</h2>
+  <p class="atelier__explication">
+    Bibliothèque Lucide, trait de 1,75. Une icône accompagne un mot, elle ne le remplace pas, sauf pour
+    un bouton icône seul, qui reçoit alors un libellé lu par les lecteurs d'écran.
+  </p>
+  <ul class="atelier__icones">
+    @for (exemple of exemplesIcones; track exemple.nom) {
+      <li>
+        <shwo-icone [icone]="exemple.icone" taille="1.5rem" />
+        <span>{{ exemple.nom }}</span>
+      </li>
+    }
+  </ul>
+</section>
+
 <section class="atelier__section" aria-labelledby="titre-boutons">
   <h2 id="titre-boutons">Boutons</h2>
   <p class="atelier__explication">
@@ -129,8 +145,14 @@
     se passer.
   </p>
   <div class="atelier__rangee">
-    <button shwoBouton type="button" [chargement]="chargement()" (click)="simulerChargement()">Encaisser</button>
-    <button shwoBouton variante="secondaire" type="button">Imprimer le reçu</button>
+    <button shwoBouton type="button" [chargement]="chargement()" (click)="simulerChargement()">
+      <shwo-icone [icone]="icones.encaisser" taille="1.1em" />
+      Encaisser
+    </button>
+    <button shwoBouton variante="secondaire" type="button">
+      <shwo-icone [icone]="icones.imprimer" taille="1.1em" />
+      Imprimer le reçu
+    </button>
     <button shwoBouton variante="discret" type="button">Modifier</button>
     <button shwoBouton variante="danger" type="button">Annuler le paiement</button>
   </div>

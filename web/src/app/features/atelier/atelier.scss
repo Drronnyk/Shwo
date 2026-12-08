@@ -57,7 +57,7 @@
 
 .dossier__nom {
   font-size: var(--taille-xl);
-  font-weight: 750;
+  font-weight: 600;
   color: var(--encre);
 }
 
@@ -74,13 +74,13 @@
 .situation__libelle {
   margin-bottom: var(--e1);
   font-size: var(--taille-s);
-  font-weight: 650;
+  font-weight: 600;
   color: var(--texte-doux);
 }
 
 .situation__valeur {
   font-size: var(--taille-xl);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--encre);
 }
 
@@ -92,7 +92,7 @@
     padding: var(--e2) var(--e3);
     border-bottom: 1.5px solid var(--trait);
     font-size: var(--taille-s);
-    font-weight: 650;
+    font-weight: 600;
     color: var(--texte-doux);
     text-align: left;
   }
@@ -124,11 +124,32 @@
   margin: 0;
 
   dt {
-    font-weight: 650;
+    font-weight: 600;
     color: var(--texte-doux);
   }
 
   dd {
     margin: 0;
+  }
+}
+
+.atelier__icones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--e2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--e3);
+    padding: var(--e3);
+    border: 1px solid var(--trait);
+    border-radius: var(--rayon-controle);
+    background: var(--blanc);
+    color: var(--encre);
+    font-size: var(--taille-s);
   }
 }
