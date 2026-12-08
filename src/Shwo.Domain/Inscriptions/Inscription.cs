@@ -6,14 +6,21 @@ namespace Shwo.Domain.Inscriptions;
 
 /// <summary>
 /// Racine de l'agrégat Inscription : un apprenant suit une langue à un niveau, dans un site,
-/// à partir d'une date. Le tarif est copié à la création pour ne jamais changer ensuite.
+/// à partir d'une date. Elle contrôle ses échéances (frais et mensualités) et ses paiements.
 /// </summary>
 /// <remarks>
 /// Cycle de vie : Active ⇄ Suspendue, puis Terminee (état final).
-/// Les mensualités et les paiements s'ajouteront à cet agrégat au J4.
+/// Règles des mensualités (cahier de cadrage) :
+/// échéance au jour anniversaire, mois entier sans prorata, impayé 7 jours après l'échéance.
 /// </remarks>
 public sealed class Inscription : Entite
 {
+    /// <summary>Nombre de jours après l'échéance avant qu'une somme non réglée soit un impayé.</summary>
+    public const int DelaiDeGraceEnJours = 7;
+
+    private readonly List<Echeance> _echeances = [];
+    private readonly List<Paiement> _paiements = [];
+
     public Guid ApprenantId { get; private set; }
 
     public Guid SiteId { get; private set; }
@@ -34,6 +41,21 @@ public sealed class Inscription : Entite
     /// <summary>Frais d'inscription copiés depuis le tarif au moment de l'inscription.</summary>
     public Montant FraisInscription { get; private set; }
 
+    /// <summary>
+    /// Date à partir de laquelle on compte les jours anniversaires : la date de début,
+    /// ou la date de reprise après une suspension.
+    /// </summary>
+    public DateOnly DateAncrage { get; private set; }
+
+    /// <summary>Nombre de mensualités déjà générées depuis la date d'ancrage.</summary>
+    public int MoisFacturesDepuisAncrage { get; private set; }
+
+    public IReadOnlyList<Echeance> Echeances => _echeances.AsReadOnly();
+
+    public IReadOnlyList<Paiement> Paiements => _paiements.AsReadOnly();
+
+    public DateOnly ProchaineDateEcheance => DateAncrage.AddMonths(MoisFacturesDepuisAncrage);
+
     private Inscription(Guid apprenantId, Guid siteId, Tarif tarif, DateOnly dateDebut)
     {
         ApprenantId = apprenantId;
@@ -43,9 +65,14 @@ public sealed class Inscription : Entite
         Mensualite = tarif.Mensualite;
         FraisInscription = tarif.FraisInscription;
         DateDebut = dateDebut;
+        DateAncrage = dateDebut;
         Statut = StatutInscription.Active;
     }
 
+    /// <summary>
+    /// Crée l'inscription avec ses frais d'inscription (s'ils ne sont pas nuls)
+    /// et sa première mensualité, toutes deux dues le jour du début.
+    /// </summary>
     public static Inscription Creer(Guid apprenantId, Guid siteId, Tarif tarif, DateOnly dateDebut)
     {
         Garde.IdObligatoire(apprenantId, "L'apprenant de l'inscription", nameof(apprenantId));
@@ -57,7 +84,35 @@ public sealed class Inscription : Entite
             throw new ArgumentException("La date de début de l'inscription est obligatoire.", nameof(dateDebut));
         }
 
-        return new Inscription(apprenantId, siteId, tarif, dateDebut);
+        Inscription inscription = new(apprenantId, siteId, tarif, dateDebut);
+
+        if (inscription.FraisInscription != Montant.Zero)
+        {
+            inscription._echeances.Add(Echeance.FraisInscription(dateDebut, inscription.FraisInscription));
+        }
+
+        inscription.GenererEcheancesJusquAu(dateDebut);
+
+        return inscription;
+    }
+
+    /// <summary>
+    /// Ajoute toutes les mensualités dont le jour anniversaire est arrivé.
+    /// Appelée chaque jour par la tâche planifiée. Sans effet si l'inscription n'est pas active.
+    /// </summary>
+    public void GenererEcheancesJusquAu(DateOnly aujourdHui)
+    {
+        if (Statut != StatutInscription.Active)
+        {
+            return;
+        }
+
+        while (ProchaineDateEcheance <= aujourdHui)
+        {
+            int numero = _echeances.Count(e => e.Type == TypeEcheance.Mensualite) + 1;
+            _echeances.Add(Echeance.Mensualite(numero, ProchaineDateEcheance, Mensualite));
+            MoisFacturesDepuisAncrage++;
+        }
     }
 
     public void Suspendre()
@@ -70,16 +125,38 @@ public sealed class Inscription : Entite
         Statut = StatutInscription.Suspendue;
     }
 
-    public void Reprendre()
+    /// <summary>
+    /// Reprend les cours. Si le dernier mois facturé n'est pas encore écoulé, le jour anniversaire
+    /// ne change pas : on ne refacture jamais un mois déjà dû. Sinon, la date de reprise devient
+    /// le nouveau jour anniversaire et une mensualité est due ce jour-là.
+    /// Les mois passés en suspension ne sont pas facturés.
+    /// </summary>
+    public void Reprendre(DateOnly dateReprise)
     {
         if (Statut != StatutInscription.Suspendue)
         {
             throw new InvalidOperationException("Seule une inscription suspendue peut reprendre.");
         }
 
+        if (dateReprise < DateDebut)
+        {
+            throw new ArgumentException("La date de reprise ne peut pas précéder la date de début.", nameof(dateReprise));
+        }
+
+        if (dateReprise >= ProchaineDateEcheance)
+        {
+            DateAncrage = dateReprise;
+            MoisFacturesDepuisAncrage = 0;
+        }
+
         Statut = StatutInscription.Active;
+        GenererEcheancesJusquAu(dateReprise);
     }
 
+    /// <summary>
+    /// Termine l'inscription. Aucune nouvelle mensualité n'est générée,
+    /// mais les sommes déjà dues restent à payer.
+    /// </summary>
     public void Terminer(DateOnly dateFin)
     {
         if (Statut == StatutInscription.Terminee)
@@ -95,4 +172,61 @@ public sealed class Inscription : Entite
         DateFin = dateFin;
         Statut = StatutInscription.Terminee;
     }
+
+    /// <summary>
+    /// Enregistre une somme reçue. Un paiement partiel est accepté, et un trop-perçu
+    /// devient une avance sur les prochaines mensualités.
+    /// </summary>
+    public Paiement EnregistrerPaiement(Montant montant, ModePaiement mode, string? reference, DateOnly datePaiement)
+    {
+        Paiement paiement = Paiement.Creer(montant, mode, reference, datePaiement);
+        _paiements.Add(paiement);
+        return paiement;
+    }
+
+    public void AnnulerPaiement(Guid paiementId, string motif)
+    {
+        Paiement paiement = _paiements.SingleOrDefault(p => p.Id == paiementId)
+            ?? throw new InvalidOperationException("Ce paiement n'appartient pas à cette inscription.");
+
+        paiement.Annuler(motif);
+    }
+
+    public Montant TotalDu => _echeances.Aggregate(Montant.Zero, (total, e) => total + e.MontantDu);
+
+    public Montant TotalPaye => _paiements
+        .Where(p => !p.EstAnnule)
+        .Aggregate(Montant.Zero, (total, p) => total + p.Montant);
+
+    public Montant ResteAPayer => TotalPaye >= TotalDu ? Montant.Zero : TotalDu - TotalPaye;
+
+    public Montant Avance => TotalPaye > TotalDu ? TotalPaye - TotalDu : Montant.Zero;
+
+    /// <summary>
+    /// Répartit les paiements valides sur les échéances, de la plus ancienne à la plus récente.
+    /// Le calcul est refait à chaque fois : une annulation se reflète donc immédiatement.
+    /// </summary>
+    public IReadOnlyList<SituationEcheance> Situation()
+    {
+        Montant disponible = TotalPaye;
+        List<SituationEcheance> situation = [];
+
+        foreach (Echeance echeance in _echeances.OrderBy(e => e.DateEcheance).ThenBy(e => e.Numero))
+        {
+            Montant paye = disponible >= echeance.MontantDu ? echeance.MontantDu : disponible;
+            disponible -= paye;
+            situation.Add(new SituationEcheance(echeance, paye, echeance.MontantDu - paye));
+        }
+
+        return situation;
+    }
+
+    /// <summary>
+    /// Les échéances non soldées dont le délai de grâce de 7 jours est dépassé.
+    /// Exemple : échéance le 20 avril, impayée à partir du 28 avril.
+    /// </summary>
+    public IReadOnlyList<SituationEcheance> Impayes(DateOnly aujourdHui) =>
+        Situation()
+            .Where(s => !s.EstSoldee && aujourdHui > s.Echeance.DateEcheance.AddDays(DelaiDeGraceEnJours))
+            .ToList();
 }
