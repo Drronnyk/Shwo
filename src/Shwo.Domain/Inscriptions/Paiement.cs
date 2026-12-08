@@ -25,6 +25,13 @@ public sealed class Paiement : Entite
 
     public string? MotifAnnulation { get; private set; }
 
+    /// <summary>
+    /// Numéro du reçu, attribué par la base de données au moment de l'enregistrement.
+    /// Vaut 0 tant que le paiement n'est pas enregistré. Le domaine ne le choisit jamais :
+    /// seule la base peut garantir deux numéros différents quand deux secrétaires encaissent en même temps.
+    /// </summary>
+    public long NumeroRecu { get; private set; }
+
     private Paiement(Montant montant, ModePaiement mode, string? reference, DateOnly datePaiement)
     {
         Montant = montant;

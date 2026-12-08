@@ -22,6 +22,8 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence("numeros_recus");
+
             modelBuilder.Entity("Shwo.Domain.Apprenants.Apprenant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -178,6 +180,11 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("character varying(250)");
 
+                    b.Property<long>("NumeroRecu")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValueSql("nextval('numeros_recus')");
+
                     b.Property<string>("Reference")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
@@ -185,6 +192,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("InscriptionId");
+
+                    b.HasIndex("NumeroRecu")
+                        .IsUnique();
 
                     b.HasIndex("Reference");
 

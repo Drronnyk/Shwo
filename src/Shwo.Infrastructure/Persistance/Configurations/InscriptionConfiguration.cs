@@ -62,5 +62,12 @@ internal sealed class PaiementConfiguration : IEntityTypeConfiguration<Paiement>
         builder.Property(p => p.Reference).HasMaxLength(Paiement.LongueurMaxReference);
         builder.Property(p => p.MotifAnnulation).HasMaxLength(Paiement.LongueurMaxMotif);
         builder.HasIndex(p => p.Reference);
+
+        // Le numéro vient d'une séquence PostgreSQL : unique et croissant, même avec plusieurs
+        // encaissements simultanés. EF Core omet la colonne à l'insertion, puis relit la valeur.
+        builder.Property(p => p.NumeroRecu)
+            .HasDefaultValueSql($"nextval('{ShwoDbContext.SequenceNumerosRecus}')")
+            .ValueGeneratedOnAdd();
+        builder.HasIndex(p => p.NumeroRecu).IsUnique();
     }
 }

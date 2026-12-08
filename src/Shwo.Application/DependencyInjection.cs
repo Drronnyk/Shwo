@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<EnregistrerPaiement>();
         services.AddScoped<ObtenirInscription>();
         services.AddScoped<AnnulerPaiement>();
+        services.AddScoped<ObtenirRecu>();
         services.AddScoped<ChangerStatutInscription>();
 
         return services;

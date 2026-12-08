@@ -24,8 +24,13 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options) : DbC
 
     public Task SauvegarderAsync(CancellationToken ct) => SaveChangesAsync(ct);
 
+    /// <summary>La séquence PostgreSQL qui numérote les reçus de paiement.</summary>
+    internal const string SequenceNumerosRecus = "numeros_recus";
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.HasSequence<long>(SequenceNumerosRecus).StartsAt(1).IncrementsBy(1);
+
         // Applique toutes les classes IEntityTypeConfiguration de ce projet (dossier Configurations).
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ShwoDbContext).Assembly);
     }

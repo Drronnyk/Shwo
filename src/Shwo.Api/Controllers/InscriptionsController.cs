@@ -50,7 +50,8 @@ public sealed class InscriptionsController : ControllerBase
         Repondre(await obtenir.ExecuterAsync(id, ct));
 
     /// <summary>Enregistre un paiement, daté du jour (US-08).</summary>
-    /// <response code="201">Le paiement est enregistré ; la réponse donne le reste à payer et l'avance.</response>
+    /// <response code="201">Le paiement est enregistré ; la réponse donne le numéro de reçu, le reste à payer et l'avance.
+    /// L'en-tête Location pointe vers le reçu.</response>
     /// <response code="400">Montant invalide, ou référence manquante pour un paiement mobile.</response>
     [HttpPost("{id:guid}/paiements")]
     [ProducesResponseType<PaiementEnregistre>(StatusCodes.Status201Created)]
@@ -66,8 +67,23 @@ public sealed class InscriptionsController : ControllerBase
             new EnregistrerPaiementCommande(id, requete.Montant, requete.Mode, requete.Reference), ct);
 
         return resultat.EstSucces
-            ? CreatedAtAction(nameof(Obtenir), new { id }, resultat.Valeur)
+            ? CreatedAtAction(nameof(Recu), new { id, paiementId = resultat.Valeur!.PaiementId }, resultat.Valeur)
             : this.VersProbleme(resultat.Erreur!);
+    }
+
+    /// <summary>Le reçu numéroté d'un paiement, à imprimer ou à envoyer à l'apprenant (US-11).</summary>
+    [HttpGet("{id:guid}/paiements/{paiementId:guid}/recu")]
+    [ProducesResponseType<RecuDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<RecuDto>> Recu(
+        Guid id,
+        Guid paiementId,
+        [FromServices] ObtenirRecu obtenirRecu,
+        CancellationToken ct)
+    {
+        Resultat<RecuDto> resultat = await obtenirRecu.ExecuterAsync(id, paiementId, ct);
+
+        return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
     }
 
     /// <summary>Annule un paiement, avec un motif obligatoire (US-10). Le paiement reste visible.</summary>

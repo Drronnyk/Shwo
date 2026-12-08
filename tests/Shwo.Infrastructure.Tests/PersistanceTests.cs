@@ -107,6 +107,33 @@ public class PersistanceTests(BaseDeTestPostgres postgres) : IClassFixture<BaseD
     }
 
     [Fact]
+    public async Task Chaque_paiement_recoit_un_numero_de_recu_unique_et_croissant()
+    {
+        (Site site, _, Tarif tarif, Apprenant apprenant) = await ReferentielAsync();
+        Inscription inscription = Inscription.Creer(apprenant.Id, site.Id, tarif, Le20Mars);
+        Paiement premier = inscription.EnregistrerPaiement(Montant.Creer(10_000m), ModePaiement.Especes, null, Le20Mars);
+        Assert.Equal(0, premier.NumeroRecu); // pas encore enregistré : pas de numéro
+
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            db.Inscriptions.Add(inscription);
+            await db.SaveChangesAsync();
+        }
+
+        Paiement second;
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            Inscription relue = (await new InscriptionDepot(db).TrouverAsync(inscription.Id, CancellationToken.None))!;
+            second = relue.EnregistrerPaiement(Montant.Creer(5_000m), ModePaiement.OrangeMoney, "OM-1", Le20Mars);
+            await db.SauvegarderAsync(CancellationToken.None);
+        }
+
+        // EF Core relit le numéro attribué par PostgreSQL juste après l'insertion.
+        Assert.True(premier.NumeroRecu > 0);
+        Assert.True(second.NumeroRecu > premier.NumeroRecu);
+    }
+
+    [Fact]
     public async Task Le_nom_de_site_est_compare_sans_tenir_compte_des_majuscules()
     {
         (Site site, _, _, _) = await ReferentielAsync();
