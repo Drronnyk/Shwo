@@ -1,0 +1,131 @@
+using Microsoft.EntityFrameworkCore;
+using Shwo.Domain.Apprenants;
+using Shwo.Domain.Inscriptions;
+using Shwo.Domain.Referentiel;
+using Shwo.Domain.ValueObjects;
+using Shwo.Infrastructure.Persistance;
+using Shwo.Infrastructure.Persistance.Depots;
+
+namespace Shwo.Infrastructure.Tests;
+
+/// <summary>
+/// Chaque test écrit avec un contexte, puis relit avec un autre : on est sûr de lire la base
+/// et non les objets gardés en mémoire par EF Core.
+/// </summary>
+public class PersistanceTests(BaseDeTestPostgres postgres) : IClassFixture<BaseDeTestPostgres>
+{
+    private static readonly DateOnly Le20Mars = new(2027, 3, 20);
+
+    private async Task<(Site Site, Langue Langue, Tarif Tarif, Apprenant Apprenant)> ReferentielAsync()
+    {
+        Site site = Site.Creer($"Douala {Guid.NewGuid():N}", "Douala");
+        Langue langue = Langue.Creer("Anglais", CodeDeLangueUnique());
+        Tarif tarif = Tarif.Creer(langue.Id, Niveau.B1, Montant.Creer(25_000m), Montant.Creer(10_000m));
+        Apprenant apprenant = Apprenant.Creer(
+            "Mbarga", "Aïcha", Telephone.Creer("677 12 34 56"), "aicha@exemple.cm", LangueInterface.Anglais, site.Id);
+
+        await using ShwoDbContext db = postgres.NouveauContexte();
+        db.AddRange(site, langue, tarif, apprenant);
+        await db.SaveChangesAsync();
+
+        return (site, langue, tarif, apprenant);
+    }
+
+    private static int _compteurLangues;
+
+    /// <summary>Un code de langue différent à chaque appel (« aa », « ab »…), car le code est unique en base.</summary>
+    private static string CodeDeLangueUnique()
+    {
+        int n = Interlocked.Increment(ref _compteurLangues);
+        return new([(char)('a' + (n / 26 % 26)), (char)('a' + (n % 26))]);
+    }
+
+    [Fact]
+    public async Task Un_apprenant_est_relu_avec_son_telephone_et_sa_langue_d_interface()
+    {
+        (_, _, _, Apprenant apprenant) = await ReferentielAsync();
+
+        await using ShwoDbContext db = postgres.NouveauContexte();
+        Apprenant relu = await db.Apprenants.SingleAsync(a => a.Id == apprenant.Id);
+
+        Assert.Equal(Telephone.Creer("+237677123456"), relu.Telephone);
+        Assert.Equal("aicha@exemple.cm", relu.Email);
+        Assert.Equal(LangueInterface.Anglais, relu.LangueInterface);
+    }
+
+    [Fact]
+    public async Task Une_inscription_est_relue_complete_avec_ses_echeances_et_ses_paiements()
+    {
+        (Site site, _, Tarif tarif, Apprenant apprenant) = await ReferentielAsync();
+        Inscription inscription = Inscription.Creer(apprenant.Id, site.Id, tarif, Le20Mars);
+        inscription.GenererEcheancesJusquAu(new DateOnly(2027, 4, 20));
+        inscription.EnregistrerPaiement(Montant.Creer(20_000m), ModePaiement.OrangeMoney, "OM-123", Le20Mars);
+        Paiement annule = inscription.EnregistrerPaiement(Montant.Creer(5_000m), ModePaiement.Especes, null, Le20Mars);
+        inscription.AnnulerPaiement(annule.Id, "Billet refusé");
+
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            db.Inscriptions.Add(inscription);
+            await db.SaveChangesAsync();
+        }
+
+        await using ShwoDbContext lecture = postgres.NouveauContexte();
+        Inscription? relue = await new InscriptionDepot(lecture).TrouverAsync(inscription.Id, CancellationToken.None);
+
+        Assert.NotNull(relue);
+        Assert.Equal(3, relue.Echeances.Count);
+        Assert.Equal(2, relue.Paiements.Count);
+        Assert.Equal(Montant.Creer(60_000m), relue.TotalDu);
+        Assert.Equal(Montant.Creer(40_000m), relue.ResteAPayer);
+        Assert.Equal("Billet refusé", relue.Paiements.Single(p => p.EstAnnule).MotifAnnulation);
+        Assert.Equal(new DateOnly(2027, 5, 20), relue.ProchaineDateEcheance);
+    }
+
+    [Fact]
+    public async Task Les_modifications_d_une_inscription_relue_sont_sauvegardees()
+    {
+        (Site site, _, Tarif tarif, Apprenant apprenant) = await ReferentielAsync();
+        Inscription inscription = Inscription.Creer(apprenant.Id, site.Id, tarif, Le20Mars);
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            db.Inscriptions.Add(inscription);
+            await db.SaveChangesAsync();
+        }
+
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            Inscription relue = (await new InscriptionDepot(db).TrouverAsync(inscription.Id, CancellationToken.None))!;
+            relue.GenererEcheancesJusquAu(new DateOnly(2027, 4, 20));
+            relue.EnregistrerPaiement(Montant.Creer(35_000m), ModePaiement.MtnMobileMoney, "MTN-9", Le20Mars);
+            await db.SauvegarderAsync(CancellationToken.None);
+        }
+
+        await using ShwoDbContext lecture = postgres.NouveauContexte();
+        Inscription finale = (await new InscriptionDepot(lecture).TrouverAsync(inscription.Id, CancellationToken.None))!;
+        Assert.Equal(3, finale.Echeances.Count);
+        Assert.Equal(Montant.Creer(25_000m), finale.ResteAPayer);
+    }
+
+    [Fact]
+    public async Task Le_nom_de_site_est_compare_sans_tenir_compte_des_majuscules()
+    {
+        (Site site, _, _, _) = await ReferentielAsync();
+
+        await using ShwoDbContext db = postgres.NouveauContexte();
+        SiteDepot depot = new(db);
+
+        Assert.True(await depot.NomExisteAsync($"  {site.Nom.ToUpperInvariant()} ", CancellationToken.None));
+        Assert.False(await depot.NomExisteAsync("Kribi", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Un_telephone_est_retrouve_quel_que_soit_son_format_de_saisie()
+    {
+        await ReferentielAsync();
+
+        await using ShwoDbContext db = postgres.NouveauContexte();
+        ApprenantDepot depot = new(db);
+
+        Assert.True(await depot.TelephoneExisteAsync(Telephone.Creer("677-12-34-56"), CancellationToken.None));
+    }
+}

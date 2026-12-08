@@ -1,0 +1,66 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Shwo.Domain.Apprenants;
+using Shwo.Domain.Inscriptions;
+using Shwo.Domain.Referentiel;
+
+namespace Shwo.Infrastructure.Persistance.Configurations;
+
+internal sealed class InscriptionConfiguration : IEntityTypeConfiguration<Inscription>
+{
+    public void Configure(EntityTypeBuilder<Inscription> builder)
+    {
+        builder.ToTable("inscriptions");
+        builder.HasKey(i => i.Id);
+        builder.Property(i => i.Id).ValueGeneratedNever();
+        builder.Property(i => i.Mensualite).IsRequired();
+        builder.Property(i => i.FraisInscription).IsRequired();
+
+        builder.HasOne<Apprenant>().WithMany().HasForeignKey(i => i.ApprenantId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Site>().WithMany().HasForeignKey(i => i.SiteId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Langue>().WithMany().HasForeignKey(i => i.LangueId).OnDelete(DeleteBehavior.Restrict);
+
+        // Valeurs calculées par le domaine : jamais stockées.
+        builder.Ignore(i => i.ProchaineDateEcheance);
+        builder.Ignore(i => i.TotalDu);
+        builder.Ignore(i => i.TotalPaye);
+        builder.Ignore(i => i.ResteAPayer);
+        builder.Ignore(i => i.Avance);
+
+        // Les échéances et les paiements appartiennent à l'agrégat : EF passe par les champs privés
+        // _echeances et _paiements, et les supprime avec l'inscription.
+        builder.HasMany(i => i.Echeances).WithOne().HasForeignKey("InscriptionId").IsRequired().OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(i => i.Echeances).UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
+
+        builder.HasMany(i => i.Paiements).WithOne().HasForeignKey("InscriptionId").IsRequired().OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(i => i.Paiements).UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
+
+        builder.HasIndex(i => new { i.SiteId, i.Statut });
+    }
+}
+
+internal sealed class EcheanceConfiguration : IEntityTypeConfiguration<Echeance>
+{
+    public void Configure(EntityTypeBuilder<Echeance> builder)
+    {
+        builder.ToTable("echeances");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Property(e => e.MontantDu).IsRequired();
+        builder.HasIndex("InscriptionId", nameof(Echeance.Type), nameof(Echeance.Numero)).IsUnique();
+    }
+}
+
+internal sealed class PaiementConfiguration : IEntityTypeConfiguration<Paiement>
+{
+    public void Configure(EntityTypeBuilder<Paiement> builder)
+    {
+        builder.ToTable("paiements");
+        builder.HasKey(p => p.Id);
+        builder.Property(p => p.Id).ValueGeneratedNever();
+        builder.Property(p => p.Montant).IsRequired();
+        builder.Property(p => p.Reference).HasMaxLength(Paiement.LongueurMaxReference);
+        builder.Property(p => p.MotifAnnulation).HasMaxLength(Paiement.LongueurMaxMotif);
+        builder.HasIndex(p => p.Reference);
+    }
+}
