@@ -17,9 +17,26 @@ public interface ISiteDepot
     void Ajouter(Site site);
 }
 
+public interface ILangueDepot
+{
+    Task<Langue?> TrouverAsync(Guid id, CancellationToken ct);
+
+    Task<bool> CodeExisteAsync(string code, CancellationToken ct);
+
+    Task<IReadOnlyList<Langue>> ListerAsync(CancellationToken ct);
+
+    void Ajouter(Langue langue);
+}
+
 public interface ITarifDepot
 {
     Task<Tarif?> TrouverAsync(Guid id, CancellationToken ct);
+
+    Task<bool> ExisteAsync(Guid langueId, Niveau niveau, CancellationToken ct);
+
+    Task<IReadOnlyList<Tarif>> ListerAsync(CancellationToken ct);
+
+    void Ajouter(Tarif tarif);
 }
 
 public interface IApprenantDepot
