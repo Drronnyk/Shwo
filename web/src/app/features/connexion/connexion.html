@@ -11,7 +11,10 @@
       <p class="connexion__intro">Avec le compte que le directeur du centre vous a créé.</p>
 
       @if (erreur(); as message) {
-        <p class="connexion__erreur" role="alert">{{ message }}</p>
+        <p class="connexion__erreur" role="alert">
+          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+          <span>{{ message }}</span>
+        </p>
       }
 
       <shwo-champ libelle="Adresse e-mail" pour="email" [erreur]="erreurChamp('email')">
@@ -41,6 +44,7 @@
             [attr.aria-pressed]="motDePasseVisible()"
             (click)="motDePasseVisible.set(!motDePasseVisible())"
           >
+            <shwo-icone [icone]="motDePasseVisible() ? icones.masquer : icones.afficher" taille="1.1em" />
             {{ motDePasseVisible() ? 'Masquer' : 'Afficher' }}
           </button>
         </div>

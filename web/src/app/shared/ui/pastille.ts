@@ -16,7 +16,7 @@ export type TonPastille = 'actif' | 'attente' | 'alerte' | 'neutre';
       display: inline-flex; align-items: center; gap: var(--e2);
       padding: 2px var(--e3) 2px var(--e2);
       border-radius: 999px;
-      font-size: var(--taille-s); font-weight: 650;
+      font-size: var(--taille-s); font-weight: 550;
       background: var(--lavande); color: var(--encre);
     }
     .pastille__point { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }

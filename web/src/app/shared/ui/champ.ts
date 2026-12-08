@@ -27,7 +27,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   `,
   styles: `
     :host { display: flex; flex-direction: column; gap: var(--e1); }
-    .champ__libelle { font-weight: 650; font-size: var(--taille-s); color: var(--encre); }
+    .champ__libelle { font-weight: 600; font-size: var(--taille-s); color: var(--encre); }
     .champ__facultatif { font-weight: 400; color: var(--texte-doux); margin-left: var(--e1); }
     .champ__message { font-size: var(--taille-s); color: var(--texte-doux); }
     .champ__message--erreur { color: var(--rouge); font-weight: 600; }

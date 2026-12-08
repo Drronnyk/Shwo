@@ -35,7 +35,7 @@ export type VarianteBouton = 'principal' | 'secondaire' | 'discret' | 'danger';
       border: 1.5px solid transparent;
       border-radius: var(--rayon-controle);
       font: inherit;
-      font-weight: 650;
+      font-weight: 600;
       font-size: var(--taille-m);
       text-decoration: none;
       cursor: pointer;
@@ -56,6 +56,7 @@ export type VarianteBouton = 'principal' | 'secondaire' | 'discret' | 'danger';
     :host(.bouton--danger) { background: var(--blanc); color: var(--rouge); border-color: color-mix(in srgb, var(--rouge) 40%, transparent); }
     :host(.bouton--danger:hover:not([disabled])) { background: var(--rouge-fond); }
 
+    .bouton__texte { display: inline-flex; align-items: center; gap: var(--e2); }
     :host(.bouton--chargement) .bouton__texte { visibility: hidden; }
     .bouton__points { position: absolute; display: flex; gap: 4px; }
     .bouton__points i {

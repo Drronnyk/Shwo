@@ -2,6 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
+import { URL_API } from './api/configuration';
 import { Session } from './session';
 
 /**
@@ -11,8 +12,10 @@ import { Session } from './session';
 export const intercepteurJeton: HttpInterceptorFn = (requete, suivant) => {
   const session = inject(Session);
   const jeton = session.jeton();
+  // Le jeton ne part que vers notre API, jamais vers un site tiers (cartes, paiement…).
+  const versApi = requete.url.startsWith(`${inject(URL_API)}/`);
   const avecJeton =
-    jeton && requete.url.startsWith('/api/') && !requete.headers.has('Authorization')
+    jeton && versApi && !requete.headers.has('Authorization')
       ? requete.clone({ setHeaders: { Authorization: `Bearer ${jeton}` } })
       : requete;
 

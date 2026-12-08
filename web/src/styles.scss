@@ -1,7 +1,7 @@
 // Police unique, embarquée dans l'application (pas de Google Fonts) : elle s'affiche même avec une
-// connexion lente ou coupée. Atkinson Hyperlegible a été dessinée pour que chaque chiffre et chaque
-// lettre se distinguent (0/O, 1/l/I) : idéal pour lire un téléphone ou un montant au guichet.
-@use '@fontsource-variable/atkinson-hyperlegible-next';
+// connexion lente ou coupée. Plus Jakarta Sans : géométrique mais chaleureuse, des chiffres nets et
+// une version variable (un seul fichier pour toutes les graisses). Choix de Ronny.
+@use '@fontsource-variable/plus-jakarta-sans';
 
 // ─── Jetons de design ───────────────────────────────────────────────────────────────────────
 // Toutes les couleurs, tailles et espacements de Shwo viennent d'ici. Un composant n'écrit jamais
@@ -25,7 +25,7 @@
   --vert-fond: #e3f1e8;
 
   // Typographie : échelle modulaire de rapport 1,25 (tierce majeure), base 16 px.
-  --police: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --police: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
   --taille-xs: 0.8rem;
   --taille-s: 0.875rem;
   --taille-m: 1rem;
@@ -81,13 +81,14 @@ h3 {
 
 h1 {
   font-size: var(--taille-xxl);
-  font-weight: 750;
-  letter-spacing: -0.01em;
+  font-weight: 650;
+  letter-spacing: -0.02em;
 }
 
 h2 {
   font-size: var(--taille-l);
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 p {

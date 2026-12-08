@@ -1,22 +1,26 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { lireProbleme } from '../../core/api/problemes';
 import { Session } from '../../core/session';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
 import { MotifNdop } from '../../shared/ui/motif-ndop';
+import { Icone } from '../../shared/ui/icone';
+import { CircleAlert, Eye, EyeOff } from 'lucide';
 
 @Component({
   selector: 'shwo-connexion',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Bouton, Champ, MotifNdop],
+  imports: [ReactiveFormsModule, Bouton, Champ, MotifNdop, Icone],
   templateUrl: './connexion.html',
   styleUrl: './connexion.scss',
 })
 export class Connexion {
   /** L'adresse demandée avant d'être renvoyé ici (?retour=…), pour y revenir après la connexion. */
   readonly retour = input<string>();
+
+  protected readonly icones = { alerte: CircleAlert, afficher: Eye, masquer: EyeOff };
 
   private readonly session = inject(Session);
   private readonly router = inject(Router);
@@ -54,10 +58,11 @@ export class Connexion {
       await this.session.connecter(email.trim(), motDePasse);
       await this.router.navigateByUrl(this.retour() ?? '/');
     } catch (e) {
+      const probleme = lireProbleme(e);
       this.erreur.set(
-        e instanceof HttpErrorResponse && e.status === 401
+        probleme.status === 401
           ? 'E-mail ou mot de passe incorrect. Après 5 essais, le compte est bloqué 15 minutes.'
-          : "Le serveur Shwo ne répond pas. Vérifiez que l'API est démarrée, puis réessayez.",
+          : probleme.title,
       );
     } finally {
       this.envoi.set(false);

@@ -8,22 +8,25 @@
       <ul>
         <li>
           <a routerLink="/" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
+            <shwo-icone [icone]="icones.accueil" />
             Accueil
           </a>
         </li>
         <li>
-          <a routerLink="/atelier" routerLinkActive="actif" ariaCurrentWhenActive="page">Atelier des composants</a>
+          <a routerLink="/atelier" routerLinkActive="actif" ariaCurrentWhenActive="page">
+            <shwo-icone [icone]="icones.atelier" />
+            Atelier des composants
+          </a>
         </li>
       </ul>
     </nav>
-
-    <shwo-motif-ndop class="coque__motif" couleur="#3d3152" />
 
     @if (session.utilisateur(); as utilisateur) {
       <div class="coque__utilisateur">
         <p class="coque__email">{{ utilisateur.email }}</p>
         <p class="coque__role">{{ nomDuRole() }}, {{ perimetre().toLowerCase() }}</p>
         <button shwoBouton variante="discret" type="button" class="coque__deconnexion" (click)="session.deconnecter()">
+          <shwo-icone [icone]="icones.deconnexion" taille="1.1em" />
           Se déconnecter
         </button>
       </div>

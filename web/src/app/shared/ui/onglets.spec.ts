@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Receipt } from 'lucide';
 import { Onglet, Onglets } from './onglets';
 
 @Component({
@@ -8,12 +9,13 @@ import { Onglet, Onglets } from './onglets';
     <shwo-onglets titre="Dossier" [(actif)]="actif">
       <shwo-onglet libelle="Situation" detail="Reste 45 000 FCFA">Contenu situation</shwo-onglet>
       <shwo-onglet libelle="Échéances" [compteur]="4" [alerte]="true">Contenu échéances</shwo-onglet>
-      <shwo-onglet libelle="Paiements">Contenu paiements</shwo-onglet>
+      <shwo-onglet libelle="Paiements" [icone]="recu">Contenu paiements</shwo-onglet>
     </shwo-onglets>
   `,
 })
 class Hote {
   readonly actif = signal(0);
+  readonly recu = Receipt;
 }
 
 describe('Onglets', () => {
@@ -37,6 +39,12 @@ describe('Onglets', () => {
     expect(onglets()[0].textContent).toContain('Reste 45 000 FCFA');
     expect(onglets()[1].textContent).toContain('4');
     expect(onglets()[1].textContent).toContain('demande votre attention');
+  });
+
+  it('affiche l’icône facultative, décorative, seulement sur l’onglet qui en a une', async () => {
+    const { onglets } = await monter();
+    expect(onglets()[0].querySelector('svg')).toBeNull();
+    expect(onglets()[2].querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('change de panneau au clic et prévient le parent', async () => {
