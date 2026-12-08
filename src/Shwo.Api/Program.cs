@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Scalar.AspNetCore;
+using Shwo.Api.Common;
 using Shwo.Application;
 using Shwo.Infrastructure;
 
@@ -15,9 +16,13 @@ builder.Services
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GestionnaireErreursDomaine>();
 builder.Services.AddOpenApi();
 
 WebApplication app = builder.Build();
+
+// Intercepte les exceptions non gérées et répond en ProblemDetails (400, 409 ou 500).
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {

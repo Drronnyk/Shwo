@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shwo.Application.Apprenants;
 using Shwo.Application.Inscriptions;
+using Shwo.Application.Referentiel;
 using Shwo.Application.Sites;
 
 namespace Shwo.Application;
@@ -16,6 +17,10 @@ public static class DependencyInjection
         services.TryAddSingleton(TimeProvider.System);
 
         services.AddScoped<CreerSite>();
+        services.AddScoped<CreerLangue>();
+        services.AddScoped<ListerLangues>();
+        services.AddScoped<CreerTarif>();
+        services.AddScoped<ListerTarifs>();
         services.AddScoped<EnregistrerApprenant>();
         services.AddScoped<ObtenirApprenant>();
         services.AddScoped<RechercherApprenants>();

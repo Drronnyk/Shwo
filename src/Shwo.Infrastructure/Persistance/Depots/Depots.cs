@@ -22,10 +22,33 @@ internal sealed class SiteDepot(ShwoDbContext db) : ISiteDepot
     public void Ajouter(Site site) => db.Sites.Add(site);
 }
 
+internal sealed class LangueDepot(ShwoDbContext db) : ILangueDepot
+{
+    public Task<Langue?> TrouverAsync(Guid id, CancellationToken ct) =>
+        db.Langues.SingleOrDefaultAsync(l => l.Id == id, ct);
+
+    // Le code est déjà normalisé en minuscules par le domaine.
+    public Task<bool> CodeExisteAsync(string code, CancellationToken ct) =>
+        db.Langues.AnyAsync(l => l.Code == code, ct);
+
+    public async Task<IReadOnlyList<Langue>> ListerAsync(CancellationToken ct) =>
+        await db.Langues.AsNoTracking().OrderBy(l => l.Nom).ToListAsync(ct);
+
+    public void Ajouter(Langue langue) => db.Langues.Add(langue);
+}
+
 internal sealed class TarifDepot(ShwoDbContext db) : ITarifDepot
 {
     public Task<Tarif?> TrouverAsync(Guid id, CancellationToken ct) =>
         db.Tarifs.SingleOrDefaultAsync(t => t.Id == id, ct);
+
+    public Task<bool> ExisteAsync(Guid langueId, Niveau niveau, CancellationToken ct) =>
+        db.Tarifs.AnyAsync(t => t.LangueId == langueId && t.Niveau == niveau, ct);
+
+    public async Task<IReadOnlyList<Tarif>> ListerAsync(CancellationToken ct) =>
+        await db.Tarifs.AsNoTracking().OrderBy(t => t.LangueId).ThenBy(t => t.Niveau).ToListAsync(ct);
+
+    public void Ajouter(Tarif tarif) => db.Tarifs.Add(tarif);
 }
 
 internal sealed class ApprenantDepot(ShwoDbContext db) : IApprenantDepot
