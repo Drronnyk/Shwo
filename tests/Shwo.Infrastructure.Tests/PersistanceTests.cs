@@ -128,4 +128,31 @@ public class PersistanceTests(BaseDeTestPostgres postgres) : IClassFixture<BaseD
 
         Assert.True(await depot.TelephoneExisteAsync(Telephone.Creer("677-12-34-56"), CancellationToken.None));
     }
+
+    [Fact]
+    public async Task La_recherche_trouve_par_nom_sans_majuscules_ou_par_morceau_de_telephone()
+    {
+        (Site site, _, _, Apprenant aicha) = await ReferentielAsync();
+        Apprenant paul = Apprenant.Creer(
+            "Nkoulou", "Paul", Telephone.Creer("699 88 77 66"), null, LangueInterface.Francais, site.Id);
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            db.Apprenants.Add(paul);
+            await db.SaveChangesAsync();
+        }
+
+        await using ShwoDbContext lecture = postgres.NouveauContexte();
+        ApprenantDepot depot = new(lecture);
+
+        IReadOnlyList<Apprenant> parNom = await depot.RechercherAsync("nkou", site.Id, 20, CancellationToken.None);
+        IReadOnlyList<Apprenant> parTelephone = await depot.RechercherAsync("699 88", site.Id, 20, CancellationToken.None);
+        IReadOnlyList<Apprenant> autreSite = await depot.RechercherAsync("nkou", Guid.NewGuid(), 20, CancellationToken.None);
+        IReadOnlyList<Apprenant> joker = await depot.RechercherAsync("%%", site.Id, 20, CancellationToken.None);
+
+        Assert.Equal(paul.Id, Assert.Single(parNom).Id);
+        Assert.Equal(paul.Id, Assert.Single(parTelephone).Id);
+        Assert.Empty(autreSite);
+        Assert.Empty(joker);
+        Assert.NotEqual(aicha.Id, parNom[0].Id);
+    }
 }

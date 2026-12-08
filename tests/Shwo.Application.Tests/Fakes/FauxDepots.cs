@@ -40,6 +40,24 @@ public sealed class FauxApprenantDepot : IApprenantDepot
     public Task<bool> TelephoneExisteAsync(Telephone telephone, CancellationToken ct) =>
         Task.FromResult(Apprenants.Any(a => a.Telephone == telephone));
 
+    public Task<IReadOnlyList<Apprenant>> RechercherAsync(string texte, Guid? siteId, int limite, CancellationToken ct)
+    {
+        string chiffres = new(texte.Where(char.IsAsciiDigit).ToArray());
+
+        IReadOnlyList<Apprenant> trouves = Apprenants
+            .Where(a => siteId is null || a.SiteId == siteId)
+            .Where(a => chiffres.Length >= 3
+                ? a.Telephone.Valeur.Contains(chiffres, StringComparison.Ordinal)
+                : a.Nom.Contains(texte, StringComparison.OrdinalIgnoreCase)
+                  || a.Prenom.Contains(texte, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(a => a.Nom)
+            .ThenBy(a => a.Prenom)
+            .Take(limite)
+            .ToList();
+
+        return Task.FromResult(trouves);
+    }
+
     public void Ajouter(Apprenant apprenant) => Apprenants.Add(apprenant);
 }
 

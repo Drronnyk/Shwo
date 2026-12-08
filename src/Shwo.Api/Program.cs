@@ -1,22 +1,29 @@
+using System.Text.Json.Serialization;
+using Scalar.AspNetCore;
 using Shwo.Application;
 using Shwo.Infrastructure;
 
-var builder = WebApplication.CreateBuilder(args);
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
+// Composition root : le seul endroit qui connaît toutes les couches et les assemble.
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration.GetConnectionString("Shwo") ?? string.Empty);
-builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+
+builder.Services
+    .AddControllers()
+    // Les enums circulent en texte dans le JSON (« OrangeMoney » plutôt que 2), comme en base.
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 
-var app = builder.Build();
+WebApplication app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
+    // Description OpenAPI sur /openapi/v1.json, et interface pour tester l'API sur /scalar.
     app.MapOpenApi();
+    app.MapScalarApiReference(options => options.WithTitle("Shwo API"));
 }
 
 app.UseHttpsRedirection();
