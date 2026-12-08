@@ -1,0 +1,145 @@
+using System.Net;
+using System.Text.Json;
+
+namespace Shwo.Api.Tests;
+
+/// <summary>
+/// Le parcours d'une journée au centre, de bout en bout, à travers la vraie API.
+/// </summary>
+public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
+{
+    /// <summary>Le directeur prépare un site, une langue, un tarif et le compte d'une secrétaire.</summary>
+    private async Task<(Guid SiteId, Guid TarifId, HttpClient Secretaire)> PreparerCentreAsync()
+    {
+        HttpClient directeur = await api.DirecteurAsync();
+        int n = Outils.Unique();
+
+        Guid siteId = (await directeur.PosterAsync("/api/sites", new { nom = $"Akwa {n}", ville = "Douala" }, HttpStatusCode.Created)).EnGuid();
+        Guid langueId = (await directeur.PosterAsync("/api/langues", new { nom = "Anglais", code = Outils.CodeLangue() }, HttpStatusCode.Created)).EnGuid();
+        Guid tarifId = (await directeur.PosterAsync(
+            "/api/tarifs",
+            new { langueId, niveau = "B1", mensualite = 25_000, fraisInscription = 10_000 },
+            HttpStatusCode.Created)).EnGuid();
+
+        string email = $"secretaire{n}@tests.cm";
+        await directeur.PosterAsync(
+            "/api/utilisateurs",
+            new { email, motDePasse = "Secretaire2026", role = "Secretaire", siteId },
+            HttpStatusCode.Created);
+
+        return (siteId, tarifId, await api.ClientConnecteAsync(email, "Secretaire2026"));
+    }
+
+    [Fact]
+    public async Task Une_secretaire_inscrit_un_apprenant_encaisse_et_remet_un_recu()
+    {
+        (Guid siteId, Guid tarifId, HttpClient secretaire) = await PreparerCentreAsync();
+
+        Guid apprenantId = (await secretaire.PosterAsync(
+            "/api/apprenants",
+            new { nom = "Mbarga", prenom = "Aïcha", telephone = "677 12 34 56", langueInterface = "Francais", siteId },
+            HttpStatusCode.Created)).Champ("apprenantId");
+
+        Guid inscriptionId = (await secretaire.PosterAsync(
+            "/api/inscriptions", new { apprenantId, tarifId }, HttpStatusCode.Created)).EnGuid();
+
+        JsonElement paiement = await secretaire.PosterAsync(
+            $"/api/inscriptions/{inscriptionId}/paiements",
+            new { montant = 20_000, mode = "OrangeMoney", reference = "OM-4521" },
+            HttpStatusCode.Created);
+        Assert.Equal(15_000, paiement.GetProperty("resteAPayer").GetDecimal());
+        Assert.StartsWith("REC-", paiement.GetProperty("numeroRecu").GetString());
+
+        JsonElement recu = await secretaire.LireAsync(
+            $"/api/inscriptions/{inscriptionId}/paiements/{paiement.Champ("paiementId")}/recu");
+        Assert.Equal("Aïcha Mbarga", recu.GetProperty("apprenant").GetString());
+        Assert.Equal("+237677123456", recu.GetProperty("telephone").GetString());
+        Assert.Equal(paiement.GetProperty("numeroRecu").GetString(), recu.GetProperty("numero").GetString());
+
+        JsonElement fiche = await secretaire.LireAsync($"/api/inscriptions/{inscriptionId}");
+        Assert.Equal("Active", fiche.GetProperty("statut").GetString());
+        Assert.Equal(35_000, fiche.GetProperty("totalDu").GetDecimal());
+        Assert.Equal(2, fiche.GetProperty("echeances").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Une_saisie_invalide_donne_un_400_lisible()
+    {
+        (Guid siteId, _, HttpClient secretaire) = await PreparerCentreAsync();
+
+        JsonElement probleme = await secretaire.PosterAsync(
+            "/api/apprenants",
+            new { nom = "Eto", prenom = "Paul", telephone = "123", langueInterface = "Anglais", siteId },
+            HttpStatusCode.BadRequest);
+
+        Assert.Equal("saisie-invalide", probleme.GetProperty("title").GetString());
+        Assert.Contains("numéro camerounais", probleme.GetProperty("detail").GetString());
+    }
+
+    [Fact]
+    public async Task Sans_jeton_l_api_repond_401()
+    {
+        await api.CreateClient().LireAsync("/api/langues", HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Un_mauvais_mot_de_passe_repond_401()
+    {
+        JsonElement probleme = await api.CreateClient().PosterAsync(
+            "/api/auth/connexion",
+            new { email = ApiShwo.EmailDirecteur, motDePasse = "PasLeBon2026" },
+            HttpStatusCode.Unauthorized);
+
+        Assert.Equal("E-mail ou mot de passe incorrect.", probleme.GetProperty("detail").GetString());
+    }
+
+    [Fact]
+    public async Task Chaque_role_n_a_acces_qu_a_ses_routes()
+    {
+        (Guid siteId, _, HttpClient secretaire) = await PreparerCentreAsync();
+        HttpClient directeur = await api.DirecteurAsync();
+        string emailProf = $"prof{Outils.Unique()}@tests.cm";
+        await directeur.PosterAsync(
+            "/api/utilisateurs",
+            new { email = emailProf, motDePasse = "Enseignant2026", role = "Enseignant", siteId },
+            HttpStatusCode.Created);
+        HttpClient enseignant = await api.ClientConnecteAsync(emailProf, "Enseignant2026");
+
+        // La secrétaire ne touche pas au référentiel ni aux comptes.
+        await secretaire.PosterAsync("/api/langues", new { nom = "Allemand", code = Outils.CodeLangue() }, HttpStatusCode.Forbidden);
+        await secretaire.PosterAsync("/api/utilisateurs", new { }, HttpStatusCode.Forbidden);
+        await secretaire.LireAsync("/api/tarifs");
+
+        // L'enseignant consulte, mais ne modifie rien.
+        await enseignant.LireAsync("/api/apprenants?q=Mbarga");
+        await enseignant.PosterAsync(
+            "/api/apprenants",
+            new { nom = "X", prenom = "Y", telephone = "699001122", langueInterface = "Anglais", siteId },
+            HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Une_secretaire_ne_voit_pas_les_inscriptions_d_un_autre_site()
+    {
+        (Guid siteA, Guid tarifId, _) = await PreparerCentreAsync();
+        (_, _, HttpClient secretaireB) = await PreparerCentreAsync();
+        HttpClient directeur = await api.DirecteurAsync();
+
+        Guid apprenantId = (await directeur.PosterAsync(
+            "/api/apprenants",
+            new { nom = "Manga", prenom = "Joël", telephone = "655443322", langueInterface = "Francais", siteId = siteA },
+            HttpStatusCode.Created)).Champ("apprenantId");
+        Guid inscriptionId = (await directeur.PosterAsync(
+            "/api/inscriptions", new { apprenantId, tarifId }, HttpStatusCode.Created)).EnGuid();
+
+        await secretaireB.LireAsync($"/api/inscriptions/{inscriptionId}", HttpStatusCode.NotFound);
+        await secretaireB.PosterAsync(
+            $"/api/inscriptions/{inscriptionId}/paiements", new { montant = 1_000, mode = "Especes" }, HttpStatusCode.NotFound);
+        await secretaireB.PosterAsync(
+            "/api/apprenants",
+            new { nom = "X", prenom = "Y", telephone = "699001122", langueInterface = "Anglais", siteId = siteA },
+            HttpStatusCode.Forbidden);
+
+        await directeur.LireAsync($"/api/inscriptions/{inscriptionId}");
+    }
+}

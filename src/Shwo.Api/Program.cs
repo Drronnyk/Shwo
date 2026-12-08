@@ -88,3 +88,6 @@ app.UseAuthorization();
 app.MapControllers();
 
 await app.RunAsync();
+
+/// <summary>Rend la classe Program visible pour les tests d'intégration (WebApplicationFactory).</summary>
+public partial class Program;
