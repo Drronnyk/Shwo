@@ -3,12 +3,19 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Scalar.AspNetCore;
+using Serilog;
 using Shwo.Api.Common;
 using Shwo.Application;
 using Shwo.Infrastructure;
 using Shwo.Infrastructure.Identite;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+
+// Journaux : Serilog remplace le logger par défaut. Niveaux et sorties se règlent dans appsettings (section « Serilog »).
+builder.Services.AddSerilog((services, journal) => journal
+    .ReadFrom.Configuration(builder.Configuration)
+    .ReadFrom.Services(services)
+    .Enrich.FromLogContext());
 
 // Composition root : le seul endroit qui connaît toutes les couches et les assemble.
 builder.Services.AddApplication();
@@ -68,6 +75,21 @@ WebApplication app = builder.Build();
 
 // Au premier démarrage, crée le directeur décrit dans la configuration (user-secrets en développement).
 await app.Services.InitialiserComptesAsync(app.Configuration);
+
+// Une seule ligne de journal par requête (méthode, chemin, code, durée), complétée par qui l'a faite.
+// Jamais le corps de la requête : il peut contenir un mot de passe.
+app.UseSerilogRequestLogging(options =>
+{
+    options.MessageTemplate =
+        "HTTP {RequestMethod} {RequestPath} → {StatusCode} en {Elapsed:0} ms ({Utilisateur}, {Role}, site {Site})";
+    options.EnrichDiagnosticContext = (contexte, http) =>
+    {
+        bool connecte = http.User.Identity?.IsAuthenticated == true;
+        contexte.Set("Utilisateur", connecte ? http.User.FindFirst("email")?.Value : "anonyme");
+        contexte.Set("Role", connecte ? http.User.FindFirst("role")?.Value : "-");
+        contexte.Set("Site", connecte ? http.User.FindFirst("site_id")?.Value ?? "tous" : "-");
+    };
+});
 
 // Intercepte les exceptions non gérées et répond en ProblemDetails (400, 409 ou 500).
 app.UseExceptionHandler();

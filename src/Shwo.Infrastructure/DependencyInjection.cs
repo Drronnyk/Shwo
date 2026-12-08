@@ -22,7 +22,11 @@ public static class DependencyInjection
                 "La chaîne de connexion « ConnectionStrings:Shwo » est absente de la configuration.");
         }
 
-        services.AddDbContext<ShwoDbContext>(options => options.UseNpgsql(connexionPostgres));
+        // SplitQuery : une inscription se charge avec ses échéances ET ses paiements. En une seule requête SQL,
+        // chaque échéance serait répétée pour chaque paiement (produit cartésien). Deux requêtes, c'est plus léger.
+        services.AddDbContext<ShwoDbContext>(options => options.UseNpgsql(
+            connexionPostgres,
+            npgsql => npgsql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
 
         // Un seul DbContext par requête HTTP : l'unité de travail et les dépôts partagent la même instance.
         services.AddScoped<IUniteDeTravail>(sp => sp.GetRequiredService<ShwoDbContext>());

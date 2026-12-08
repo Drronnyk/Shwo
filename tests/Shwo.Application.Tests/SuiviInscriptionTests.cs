@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Shwo.Application.Common;
 using Shwo.Application.Inscriptions;
@@ -30,7 +31,7 @@ public class SuiviInscriptionTests
 
     private ObtenirInscription Obtenir() => new(_inscriptions, _horloge, FauxPerimetre.Tous);
 
-    private AnnulerPaiement Annuler() => new(_inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous);
+    private AnnulerPaiement Annuler() => new(_inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous, NullLogger<AnnulerPaiement>.Instance);
 
     private ChangerStatutInscription ChangerStatut() => new(_inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous);
 

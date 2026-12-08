@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
 using Shwo.Application.Securite;
@@ -16,7 +17,7 @@ public class SecuriteTests
 
     private CreerUtilisateur Creer() => new(_identite, _sites);
 
-    private SeConnecter Connecter() => new(_identite, new FauxGenerateurJeton());
+    private SeConnecter Connecter() => new(_identite, new FauxGenerateurJeton(), NullLogger<SeConnecter>.Instance);
 
     [Fact]
     public async Task Une_secretaire_est_creee_dans_son_site()

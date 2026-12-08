@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
 using Shwo.Domain.Inscriptions;
@@ -14,7 +15,8 @@ public sealed class AnnulerPaiement(
     IInscriptionDepot inscriptions,
     IUniteDeTravail uniteDeTravail,
     TimeProvider horloge,
-    IPerimetreUtilisateur perimetre)
+    IPerimetreUtilisateur perimetre,
+    ILogger<AnnulerPaiement> journal)
 {
     public async Task<Resultat<InscriptionDto>> ExecuterAsync(AnnulerPaiementCommande commande, CancellationToken ct = default)
     {
@@ -35,6 +37,13 @@ public sealed class AnnulerPaiement(
         inscription.AnnulerPaiement(commande.PaiementId, commande.Motif);
 
         await uniteDeTravail.SauvegarderAsync(ct);
+
+        // Avertissement et non information : une annulation est rare et mérite d'être relue.
+        journal.LogWarning(
+            "Paiement {PaiementId} annulé sur l'inscription {InscriptionId} : {Motif}",
+            commande.PaiementId,
+            inscription.Id,
+            commande.Motif);
 
         return Resultat<InscriptionDto>.Succes(InscriptionDto.Depuis(inscription, aujourdHui));
     }

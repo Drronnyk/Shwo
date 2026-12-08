@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Shwo.Application.Common;
 using Shwo.Application.Inscriptions;
@@ -33,7 +34,7 @@ public class InscriptionsTests
 
     private InscrireApprenant Inscrire() => new(_apprenants, _tarifs, _inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous);
 
-    private EnregistrerPaiement Payer() => new(_inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous);
+    private EnregistrerPaiement Payer() => new(_inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous, NullLogger<EnregistrerPaiement>.Instance);
 
     private async Task<Inscription> InscriptionDAicha()
     {
