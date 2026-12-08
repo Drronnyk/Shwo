@@ -1,0 +1,54 @@
+<main class="connexion">
+  <section class="connexion__marque" aria-label="Shwo">
+    <p class="connexion__nom">Shwo</p>
+    <p class="connexion__sens">« Langue », dans une langue bantoue.</p>
+    <shwo-motif-ndop class="connexion__motif" couleur="#4a3d63" />
+  </section>
+
+  <section class="connexion__formulaire">
+    <form [formGroup]="formulaire" (ngSubmit)="seConnecter()" novalidate>
+      <h1>Connexion</h1>
+      <p class="connexion__intro">Avec le compte que le directeur du centre vous a créé.</p>
+
+      @if (erreur(); as message) {
+        <p class="connexion__erreur" role="alert">{{ message }}</p>
+      }
+
+      <shwo-champ libelle="Adresse e-mail" pour="email" [erreur]="erreurChamp('email')">
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          autocomplete="username"
+          inputmode="email"
+          aria-describedby="email-message"
+        />
+      </shwo-champ>
+
+      <shwo-champ libelle="Mot de passe" pour="mot-de-passe" [erreur]="erreurChamp('motDePasse')">
+        <div class="connexion__mot-de-passe">
+          <input
+            id="mot-de-passe"
+            [type]="motDePasseVisible() ? 'text' : 'password'"
+            formControlName="motDePasse"
+            autocomplete="current-password"
+            aria-describedby="mot-de-passe-message"
+          />
+          <button
+            shwoBouton
+            variante="discret"
+            type="button"
+            [attr.aria-pressed]="motDePasseVisible()"
+            (click)="motDePasseVisible.set(!motDePasseVisible())"
+          >
+            {{ motDePasseVisible() ? 'Masquer' : 'Afficher' }}
+          </button>
+        </div>
+      </shwo-champ>
+
+      <button shwoBouton type="submit" class="connexion__envoyer" [chargement]="envoi()">Se connecter</button>
+
+      <p class="connexion__aide">Mot de passe oublié ? Le directeur du centre peut vous en donner un nouveau.</p>
+    </form>
+  </section>
+</main>

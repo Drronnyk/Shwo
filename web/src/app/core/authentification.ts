@@ -1,0 +1,39 @@
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
+import { catchError, throwError } from 'rxjs';
+import { Session } from './session';
+
+/**
+ * Ajoute le jeton à chaque appel de l'API. Si l'API répond 401 (jeton expiré ou refusé),
+ * on renvoie vers l'écran de connexion au lieu de laisser l'écran en erreur.
+ */
+export const intercepteurJeton: HttpInterceptorFn = (requete, suivant) => {
+  const session = inject(Session);
+  const jeton = session.jeton();
+  const avecJeton =
+    jeton && requete.url.startsWith('/api/') && !requete.headers.has('Authorization')
+      ? requete.clone({ setHeaders: { Authorization: `Bearer ${jeton}` } })
+      : requete;
+
+  return suivant(avecJeton).pipe(
+    catchError((erreur: unknown) => {
+      if (erreur instanceof HttpErrorResponse && erreur.status === 401 && !requete.url.endsWith('/auth/connexion')) {
+        session.deconnecter();
+      }
+      return throwError(() => erreur);
+    }),
+  );
+};
+
+/** Empêche d'ouvrir une page de l'application sans être connecté. */
+export const exigeConnexion: CanActivateFn = (_, etat) => {
+  const session = inject(Session);
+  return session.estConnecte()
+    ? true
+    : inject(Router).createUrlTree(['/connexion'], { queryParams: { retour: etat.url } });
+};
+
+/** L'écran de connexion n'a pas de sens si l'on est déjà connecté. */
+export const exigeDeconnexion: CanActivateFn = () =>
+  inject(Session).estConnecte() ? inject(Router).createUrlTree(['/']) : true;

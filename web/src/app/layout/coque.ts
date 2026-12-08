@@ -1,0 +1,31 @@
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Session } from '../core/session';
+import { Role } from '../core/modeles';
+import { Bouton } from '../shared/ui/bouton';
+import { MotifNdop } from '../shared/ui/motif-ndop';
+
+const NOMS_DES_ROLES: Record<Role, string> = {
+  Directeur: 'Directeur',
+  Secretaire: 'Secrétaire',
+  Enseignant: 'Enseignant',
+};
+
+/** La structure de toutes les pages une fois connecté : le menu à gauche, la page à droite. */
+@Component({
+  selector: 'shwo-coque',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Bouton, MotifNdop],
+  templateUrl: './coque.html',
+  styleUrl: './coque.scss',
+})
+export class Coque {
+  protected readonly session = inject(Session);
+  protected readonly nomDuRole = computed(() => {
+    const role = this.session.utilisateur()?.role;
+    return role ? NOMS_DES_ROLES[role] : '';
+  });
+  protected readonly perimetre = computed(() =>
+    this.session.utilisateur()?.siteId ? 'Votre site' : 'Tous les sites',
+  );
+}

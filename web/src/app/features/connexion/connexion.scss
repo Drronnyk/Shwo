@@ -1,0 +1,112 @@
+.connexion {
+  display: grid;
+  grid-template-columns: minmax(18rem, 5fr) 7fr;
+  min-height: 100dvh;
+}
+
+// Le panneau de marque : le nom en très grand, posé sur le motif ndop.
+.connexion__marque {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: var(--e7) var(--e6);
+  background: var(--encre);
+  color: var(--lavande);
+  overflow: hidden;
+}
+
+.connexion__nom {
+  position: relative;
+  z-index: 1;
+  font-size: clamp(4rem, 11vw, 9rem);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: var(--blanc);
+}
+
+.connexion__sens {
+  position: relative;
+  z-index: 1;
+  margin-top: var(--e4);
+  font-size: var(--taille-l);
+  color: #c9bce0;
+}
+
+// Le motif occupe le bas du panneau et s'efface vers le haut.
+.connexion__motif {
+  position: absolute;
+  inset: 45% 0 0 0;
+  mask-image: linear-gradient(to bottom, transparent, black 55%);
+}
+
+.connexion__formulaire {
+  display: grid;
+  place-items: center;
+  padding: var(--e6);
+
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--e5);
+    width: min(100%, 24rem);
+  }
+}
+
+.connexion__intro {
+  margin-top: calc(var(--e3) * -1);
+  color: var(--texte-doux);
+}
+
+.connexion__erreur {
+  padding: var(--e3) var(--e4);
+  border-left: 4px solid var(--rouge);
+  border-radius: var(--rayon-controle);
+  background: var(--rouge-fond);
+  color: var(--rouge);
+  font-weight: 600;
+}
+
+.connexion__mot-de-passe {
+  position: relative;
+
+  input {
+    padding-right: 6.5rem;
+  }
+
+  button {
+    position: absolute;
+    top: 50%;
+    right: var(--e1);
+    transform: translateY(-50%);
+    min-height: 2.25rem;
+    font-size: var(--taille-s);
+  }
+}
+
+.connexion__envoyer {
+  width: 100%;
+}
+
+.connexion__aide {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+@media (max-width: 760px) {
+  .connexion {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .connexion__marque {
+    padding: var(--e6) var(--e5) var(--e5);
+    min-height: 12rem;
+  }
+
+  .connexion__motif {
+    inset: 0 0 0 55%;
+    mask-image: linear-gradient(to right, transparent, black 60%);
+  }
+}

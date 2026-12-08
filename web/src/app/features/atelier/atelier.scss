@@ -1,0 +1,134 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e7);
+  max-width: 68rem;
+}
+
+.atelier__entete {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+
+  p {
+    font-size: var(--taille-l);
+    color: var(--texte-doux);
+  }
+}
+
+.atelier__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e4);
+}
+
+.atelier__explication {
+  color: var(--texte-doux);
+}
+
+.atelier__rangee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e4);
+}
+
+.atelier__grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--e5);
+}
+
+// Le dossier : une feuille blanche posée sur la page, sans ombre, comme une chemise cartonnée.
+.dossier {
+  padding: var(--e5) var(--e5) var(--e6);
+  border: 1.5px solid var(--trait);
+  border-radius: var(--rayon-panneau);
+  background: var(--blanc);
+}
+
+.dossier__entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--e4);
+  margin-bottom: var(--e4);
+}
+
+.dossier__nom {
+  font-size: var(--taille-xl);
+  font-weight: 750;
+  color: var(--encre);
+}
+
+.dossier__formation {
+  color: var(--texte-doux);
+}
+
+.situation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e6) var(--e7);
+}
+
+.situation__libelle {
+  margin-bottom: var(--e1);
+  font-size: var(--taille-s);
+  font-weight: 650;
+  color: var(--texte-doux);
+}
+
+.situation__valeur {
+  font-size: var(--taille-xl);
+  font-weight: 700;
+  color: var(--encre);
+}
+
+.tableau {
+  width: 100%;
+  border-collapse: collapse;
+
+  th {
+    padding: var(--e2) var(--e3);
+    border-bottom: 1.5px solid var(--trait);
+    font-size: var(--taille-s);
+    font-weight: 650;
+    color: var(--texte-doux);
+    text-align: left;
+  }
+
+  td {
+    padding: var(--e3);
+    border-bottom: 1px solid var(--lavande);
+  }
+
+  .nombre {
+    text-align: right;
+  }
+
+  tbody tr:hover {
+    background: var(--brume);
+  }
+}
+
+.tableau__annule td {
+  color: var(--texte-doux);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--texte-doux) 60%, transparent);
+}
+
+.fiche {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--e2) var(--e6);
+  margin: 0;
+
+  dt {
+    font-weight: 650;
+    color: var(--texte-doux);
+  }
+
+  dd {
+    margin: 0;
+  }
+}

@@ -1,0 +1,36 @@
+<a class="coque__evitement" href="#contenu">Aller au contenu</a>
+
+<div class="coque">
+  <aside class="coque__menu">
+    <a class="coque__nom" routerLink="/">Shwo</a>
+
+    <nav aria-label="Navigation principale">
+      <ul>
+        <li>
+          <a routerLink="/" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
+            Accueil
+          </a>
+        </li>
+        <li>
+          <a routerLink="/atelier" routerLinkActive="actif" ariaCurrentWhenActive="page">Atelier des composants</a>
+        </li>
+      </ul>
+    </nav>
+
+    <shwo-motif-ndop class="coque__motif" couleur="#3d3152" />
+
+    @if (session.utilisateur(); as utilisateur) {
+      <div class="coque__utilisateur">
+        <p class="coque__email">{{ utilisateur.email }}</p>
+        <p class="coque__role">{{ nomDuRole() }}, {{ perimetre().toLowerCase() }}</p>
+        <button shwoBouton variante="discret" type="button" class="coque__deconnexion" (click)="session.deconnecter()">
+          Se déconnecter
+        </button>
+      </div>
+    }
+  </aside>
+
+  <main id="contenu" class="coque__page" tabindex="-1">
+    <router-outlet />
+  </main>
+</div>
