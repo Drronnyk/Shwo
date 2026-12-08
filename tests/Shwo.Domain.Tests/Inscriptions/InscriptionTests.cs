@@ -71,7 +71,7 @@ public class InscriptionTests
         inscription.Suspendre();
         Assert.Equal(StatutInscription.Suspendue, inscription.Statut);
 
-        inscription.Reprendre();
+        inscription.Reprendre(Le20Mars.AddDays(10));
         Assert.Equal(StatutInscription.Active, inscription.Statut);
     }
 
@@ -87,7 +87,7 @@ public class InscriptionTests
     [Fact]
     public void Reprendre_une_inscription_active_est_refuse()
     {
-        Assert.Throws<InvalidOperationException>(InscriptionActive().Reprendre);
+        Assert.Throws<InvalidOperationException>(() => InscriptionActive().Reprendre(Le20Mars));
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public class InscriptionTests
         inscription.Terminer(Le20Mars);
 
         Assert.Throws<InvalidOperationException>(inscription.Suspendre);
-        Assert.Throws<InvalidOperationException>(inscription.Reprendre);
+        Assert.Throws<InvalidOperationException>(() => inscription.Reprendre(Le20Mars));
         Assert.Throws<InvalidOperationException>(() => inscription.Terminer(Le20Mars.AddDays(10)));
     }
 }
