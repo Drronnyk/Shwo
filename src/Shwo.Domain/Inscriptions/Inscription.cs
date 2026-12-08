@@ -56,6 +56,16 @@ public sealed class Inscription : Entite
 
     public DateOnly ProchaineDateEcheance => DateAncrage.AddMonths(MoisFacturesDepuisAncrage);
 
+    /// <summary>
+    /// Constructeur réservé à EF Core, qui reconstruit l'objet depuis la base
+    /// puis remplit ses propriétés. Il est privé : le code métier passe toujours par Creer().
+    /// </summary>
+    private Inscription()
+    {
+        Mensualite = null!;
+        FraisInscription = null!;
+    }
+
     private Inscription(Guid apprenantId, Guid siteId, Tarif tarif, DateOnly dateDebut)
     {
         ApprenantId = apprenantId;

@@ -1,0 +1,17 @@
+# Base PostgreSQL pour le développement en local : « docker compose up -d ».
+# Ce mot de passe ne sert qu'à ta machine. En production, la chaîne de connexion
+# viendra d'une variable d'environnement, jamais d'un fichier du dépôt.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: shwo
+      POSTGRES_PASSWORD: shwo_dev
+      POSTGRES_DB: shwo
+    ports:
+      - "5432:5432"
+    volumes:
+      - shwo-postgres:/var/lib/postgresql/data
+
+volumes:
+  shwo-postgres:
