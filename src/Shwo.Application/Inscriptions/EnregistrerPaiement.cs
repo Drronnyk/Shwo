@@ -11,7 +11,8 @@ public sealed record EnregistrerPaiementCommande(
     ModePaiement Mode,
     string? Reference);
 
-public sealed record PaiementEnregistre(Guid PaiementId, decimal ResteAPayer, decimal Avance);
+/// <param name="NumeroRecu">Attribué par la base à l'enregistrement, par exemple « REC-000042 ».</param>
+public sealed record PaiementEnregistre(Guid PaiementId, string NumeroRecu, decimal ResteAPayer, decimal Avance);
 
 /// <summary>
 /// US-08 : la secrétaire enregistre un paiement. Le paiement est daté du jour.
@@ -46,6 +47,7 @@ public sealed class EnregistrerPaiement(
 
         return Resultat<PaiementEnregistre>.Succes(new PaiementEnregistre(
             paiement.Id,
+            ObtenirRecu.FormaterNumero(paiement.NumeroRecu),
             inscription.ResteAPayer.Valeur,
             inscription.Avance.Valeur));
     }

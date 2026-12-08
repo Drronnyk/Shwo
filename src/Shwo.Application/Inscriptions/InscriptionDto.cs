@@ -15,6 +15,7 @@ public sealed record EcheanceDto(
 
 public sealed record PaiementDto(
     Guid Id,
+    string NumeroRecu,
     decimal Montant,
     ModePaiement Mode,
     string? Reference,
@@ -78,7 +79,7 @@ public sealed record InscriptionDto(
             inscription.Paiements
                 .OrderBy(p => p.DatePaiement)
                 .Select(p => new PaiementDto(
-                    p.Id, p.Montant.Valeur, p.Mode, p.Reference, p.DatePaiement, p.EstAnnule, p.MotifAnnulation))
+                    p.Id, ObtenirRecu.FormaterNumero(p.NumeroRecu), p.Montant.Valeur, p.Mode, p.Reference, p.DatePaiement, p.EstAnnule, p.MotifAnnulation))
                 .ToList());
     }
 }
