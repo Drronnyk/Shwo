@@ -1,7 +1,6 @@
-import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { AuthApi } from './api/auth-api';
 import { Jeton, Role, UtilisateurConnecte } from './modeles';
 
 const CLE_STOCKAGE = 'shwo.session';
@@ -20,7 +19,7 @@ interface SessionStockee {
  */
 @Injectable({ providedIn: 'root' })
 export class Session {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(AuthApi);
   private readonly router = inject(Router);
   private readonly etat = signal<SessionStockee | null>(Session.lire());
 
@@ -33,14 +32,8 @@ export class Session {
 
   /** Lance une erreur HTTP si l'e-mail ou le mot de passe est faux (401). */
   async connecter(email: string, motDePasse: string): Promise<void> {
-    const jeton = await firstValueFrom(this.http.post<Jeton>('/api/auth/connexion', { email, motDePasse }));
-
-    // Le jeton est passé à la main ici : l'intercepteur ne le connaît pas encore.
-    const utilisateur = await firstValueFrom(
-      this.http.get<UtilisateurConnecte>('/api/auth/moi', {
-        headers: { Authorization: `Bearer ${jeton.valeur}` },
-      }),
-    );
+    const jeton = await this.api.connecter(email, motDePasse);
+    const utilisateur = await this.api.moi(jeton.valeur);
 
     const session: SessionStockee = { jeton, utilisateur };
     sessionStorage.setItem(CLE_STOCKAGE, JSON.stringify(session));
