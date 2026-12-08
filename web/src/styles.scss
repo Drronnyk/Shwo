@@ -1,0 +1,126 @@
+// Police unique, embarquée dans l'application (pas de Google Fonts) : elle s'affiche même avec une
+// connexion lente ou coupée. Atkinson Hyperlegible a été dessinée pour que chaque chiffre et chaque
+// lettre se distinguent (0/O, 1/l/I) : idéal pour lire un téléphone ou un montant au guichet.
+@use '@fontsource-variable/atkinson-hyperlegible-next';
+
+// ─── Jetons de design ───────────────────────────────────────────────────────────────────────
+// Toutes les couleurs, tailles et espacements de Shwo viennent d'ici. Un composant n'écrit jamais
+// une couleur en dur : il utilise une variable. Changer la teinte de l'application = changer ce bloc.
+:root {
+  // Couleurs
+  --encre: #2b2238; // aubergine de nuit : menu, texte fort
+  --amethyste: #6e52a3; // couleur principale : actions, onglet actif
+  --amethyste-fonce: #553d86; // survol des actions
+  --lavande: #ede7f5; // fonds doux : ligne sélectionnée, survol
+  --brume: #f8f6fb; // fond de page
+  --blanc: #ffffff;
+  --trait: #ddd5e8; // bordures
+  --texte: #241d2e;
+  --texte-doux: #62597a;
+  --ocre: #9a6414; // montants dus, attention (contraste AA sur blanc)
+  --ocre-fond: #f8eedc;
+  --rouge: #a63b2b; // retard, erreur, action destructive
+  --rouge-fond: #f8e6e2;
+  --vert: #2f6e4c; // soldé, réussi
+  --vert-fond: #e3f1e8;
+
+  // Typographie : échelle modulaire de rapport 1,25 (tierce majeure), base 16 px.
+  --police: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --taille-xs: 0.8rem;
+  --taille-s: 0.875rem;
+  --taille-m: 1rem;
+  --taille-l: 1.25rem;
+  --taille-xl: 1.563rem;
+  --taille-xxl: 1.953rem;
+  --taille-titre: 3.052rem;
+
+  // Espacements : multiples de 4 px.
+  --e1: 0.25rem;
+  --e2: 0.5rem;
+  --e3: 0.75rem;
+  --e4: 1rem;
+  --e5: 1.5rem;
+  --e6: 2rem;
+  --e7: 3rem;
+
+  // Formes : petits rayons pour ce qu'on manipule, plus grands pour ce qui contient.
+  --rayon-controle: 6px;
+  --rayon-panneau: 12px;
+  --focus: 0 0 0 3px color-mix(in srgb, var(--amethyste) 35%, transparent);
+  --duree: 160ms;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--police);
+  font-size: 100%;
+  color: var(--texte);
+  background: var(--brume);
+  // Les chiffres ont tous la même largeur : les colonnes de montants s'alignent.
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.2;
+  color: var(--encre);
+}
+
+h1 {
+  font-size: var(--taille-xxl);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+h2 {
+  font-size: var(--taille-l);
+  font-weight: 700;
+}
+
+p {
+  margin: 0;
+  max-width: 70ch;
+}
+
+a {
+  color: var(--amethyste);
+}
+
+// Le contour de focus n'apparaît qu'au clavier, jamais au clic.
+:focus-visible {
+  outline: 2px solid var(--amethyste);
+  outline-offset: 2px;
+}
+
+// Respecte le réglage « réduire les animations » du système.
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
+
+// Texte lu par les lecteurs d'écran mais invisible à l'écran.
+.visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
