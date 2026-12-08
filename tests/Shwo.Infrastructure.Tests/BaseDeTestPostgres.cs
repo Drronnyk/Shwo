@@ -26,6 +26,9 @@ public sealed class BaseDeTestPostgres : IAsyncLifetime
         }.ConnectionString;
     }
 
+    /// <summary>La chaîne de connexion de la base de test, pour monter un conteneur d'injection complet.</summary>
+    public string Connexion => _connexion;
+
     /// <summary>Un nouveau DbContext, comme au début d'une nouvelle requête HTTP.</summary>
     public ShwoDbContext NouveauContexte() =>
         new(new DbContextOptionsBuilder<ShwoDbContext>().UseNpgsql(_connexion).Options);

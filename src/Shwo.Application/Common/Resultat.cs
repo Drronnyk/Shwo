@@ -34,4 +34,10 @@ public sealed record Erreur(string Code, string Message)
     public static Erreur Introuvable(string quoi) => new("introuvable", $"{quoi} est introuvable.");
 
     public static Erreur Conflit(string message) => new("conflit", message);
+
+    /// <summary>Même code que les saisies refusées par le domaine, pour un client qui n'en gère qu'un.</summary>
+    public static Erreur Invalide(string message) => new("saisie-invalide", message);
+
+    /// <summary>Identifiants incorrects. Le message ne dit jamais lequel des deux est faux.</summary>
+    public static Erreur NonAutorise(string message) => new("non-autorise", message);
 }

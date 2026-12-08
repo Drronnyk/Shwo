@@ -1,14 +1,41 @@
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using Scalar.AspNetCore;
 using Shwo.Api.Common;
 using Shwo.Application;
 using Shwo.Infrastructure;
+using Shwo.Infrastructure.Identite;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 // Composition root : le seul endroit qui connaît toutes les couches et les assemble.
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration.GetConnectionString("Shwo") ?? string.Empty);
+builder.Services.AddIdentite(builder.Configuration);
+
+// Authentification : chaque requête présente un jeton JWT signé par l'API (voir POST /api/auth/connexion).
+OptionsJwt jwt = builder.Configuration.GetSection(OptionsJwt.Section).Get<OptionsJwt>()!;
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        // On garde les noms courts du jeton (« sub », « role ») au lieu des longues URI de .NET.
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidIssuer = jwt.Emetteur,
+            ValidAudience = jwt.Audience,
+            IssuerSigningKey = GenerateurJeton.CleDeSignature(jwt),
+            NameClaimType = "email",
+            RoleClaimType = "role",
+            ClockSkew = TimeSpan.FromMinutes(1),
+        };
+    });
+
+// Autorisation : qui a le droit de faire quoi (voir Common/Politiques.cs).
+builder.Services.AddAuthorizationBuilder().AjouterPolitiquesShwo();
 
 builder.Services
     .AddControllers()
@@ -17,9 +44,26 @@ builder.Services
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GestionnaireErreursDomaine>();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
+{
+    // Déclare le jeton dans la documentation : Scalar affiche alors un champ pour le coller.
+    document.Components ??= new OpenApiComponents();
+    document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+    document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "Le jeton renvoyé par POST /api/auth/connexion.",
+    };
+    document.Security = [new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", document)] = [] }];
+    return Task.CompletedTask;
+}));
 
 WebApplication app = builder.Build();
+
+// Au premier démarrage, crée le directeur décrit dans la configuration (user-secrets en développement).
+await app.Services.InitialiserComptesAsync(app.Configuration);
 
 // Intercepte les exceptions non gérées et répond en ProblemDetails (400, 409 ou 500).
 app.UseExceptionHandler();
@@ -27,14 +71,16 @@ app.UseExceptionHandler();
 if (app.Environment.IsDevelopment())
 {
     // Description OpenAPI sur /openapi/v1.json, et interface pour tester l'API sur /scalar.
-    app.MapOpenApi();
-    app.MapScalarApiReference(options => options.WithTitle("Shwo API"));
+    // La documentation reste accessible sans jeton (sinon impossible d'aller chercher le jeton).
+    app.MapOpenApi().AllowAnonymous();
+    app.MapScalarApiReference(options => options.WithTitle("Shwo API")).AllowAnonymous();
 }
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
-app.Run();
+await app.RunAsync();

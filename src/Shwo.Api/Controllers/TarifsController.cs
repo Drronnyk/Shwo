@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shwo.Api.Common;
 using Shwo.Application.Common;
@@ -16,6 +17,7 @@ public sealed class TarifsController : ControllerBase
     /// <response code="404">La langue n'existe pas.</response>
     /// <response code="409">Un tarif existe déjà pour cette langue à ce niveau.</response>
     [HttpPost]
+    [Authorize(Policy = Politiques.Direction)]
     [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -34,6 +36,7 @@ public sealed class TarifsController : ControllerBase
 
     /// <summary>Liste les tarifs en vigueur.</summary>
     [HttpGet]
+    [Authorize(Policy = Politiques.Lecture)]
     [ProducesResponseType<IReadOnlyList<TarifDto>>(StatusCodes.Status200OK)]
     public async Task<IReadOnlyList<TarifDto>> Lister([FromServices] ListerTarifs listerTarifs, CancellationToken ct) =>
         await listerTarifs.ExecuterAsync(ct);

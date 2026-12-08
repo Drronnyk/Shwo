@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shwo.Api.Common;
 using Shwo.Application.Common;
@@ -24,6 +25,7 @@ public sealed class InscriptionsController : ControllerBase
     /// <response code="201">L'inscription est créée ; les frais et la 1re mensualité sont dus.</response>
     /// <response code="404">L'apprenant ou le tarif n'existe pas.</response>
     [HttpPost]
+    [Authorize(Policy = Politiques.Secretariat)]
     [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -41,6 +43,7 @@ public sealed class InscriptionsController : ControllerBase
 
     /// <summary>Situation d'une inscription : échéances, paiements, reste à payer et retards (US-09).</summary>
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = Politiques.Lecture)]
     [ProducesResponseType<InscriptionDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<InscriptionDto>> Obtenir(
@@ -54,6 +57,7 @@ public sealed class InscriptionsController : ControllerBase
     /// L'en-tête Location pointe vers le reçu.</response>
     /// <response code="400">Montant invalide, ou référence manquante pour un paiement mobile.</response>
     [HttpPost("{id:guid}/paiements")]
+    [Authorize(Policy = Politiques.Secretariat)]
     [ProducesResponseType<PaiementEnregistre>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -73,6 +77,7 @@ public sealed class InscriptionsController : ControllerBase
 
     /// <summary>Le reçu numéroté d'un paiement, à imprimer ou à envoyer à l'apprenant (US-11).</summary>
     [HttpGet("{id:guid}/paiements/{paiementId:guid}/recu")]
+    [Authorize(Policy = Politiques.Lecture)]
     [ProducesResponseType<RecuDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<RecuDto>> Recu(
@@ -89,6 +94,7 @@ public sealed class InscriptionsController : ControllerBase
     /// <summary>Annule un paiement, avec un motif obligatoire (US-10). Le paiement reste visible.</summary>
     /// <response code="409">Le paiement est déjà annulé.</response>
     [HttpPost("{id:guid}/paiements/{paiementId:guid}/annulation")]
+    [Authorize(Policy = Politiques.Secretariat)]
     [ProducesResponseType<InscriptionDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -104,6 +110,7 @@ public sealed class InscriptionsController : ControllerBase
     /// <summary>Suspend une inscription active (US-07). Les mois suivants ne sont plus facturés.</summary>
     /// <response code="409">L'inscription n'est pas active.</response>
     [HttpPost("{id:guid}/suspension")]
+    [Authorize(Policy = Politiques.Secretariat)]
     [ProducesResponseType<InscriptionDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -116,6 +123,7 @@ public sealed class InscriptionsController : ControllerBase
     /// <summary>Reprend une inscription suspendue, à la date du jour (US-07).</summary>
     /// <response code="409">L'inscription n'est pas suspendue.</response>
     [HttpPost("{id:guid}/reprise")]
+    [Authorize(Policy = Politiques.Secretariat)]
     [ProducesResponseType<InscriptionDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -128,6 +136,7 @@ public sealed class InscriptionsController : ControllerBase
     /// <summary>Termine une inscription (US-07). Les sommes déjà dues restent à payer.</summary>
     /// <response code="409">L'inscription est déjà terminée.</response>
     [HttpPost("{id:guid}/fin")]
+    [Authorize(Policy = Politiques.Secretariat)]
     [ProducesResponseType<InscriptionDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
