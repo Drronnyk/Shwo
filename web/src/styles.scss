@@ -125,3 +125,259 @@ a {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+// ─── Mise en page partagée par les écrans ─────────────────────────────────────────────────────
+// Ces classes sont globales parce qu'elles décrivent des formes qui reviennent partout
+// (une feuille de dossier, un tableau de montants, une fiche d'identité). Un composant ne les redéfinit pas.
+
+// L'en-tête d'une page de travail : le titre, puis une phrase qui dit où l'on est.
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e6);
+  max-width: 68rem;
+}
+
+.page__entete {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--e4);
+
+  p {
+    margin-top: var(--e2);
+    color: var(--texte-doux);
+  }
+}
+
+// Le fil d'Ariane discret au-dessus du titre : « Apprenants / Aïcha Mbarga ».
+.page__retour {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e1);
+  margin-bottom: var(--e2);
+  font-size: var(--taille-s);
+  font-weight: 500;
+  color: var(--texte-doux);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--amethyste);
+  }
+}
+
+// Un message de chargement ou d'erreur dans une page.
+.etat {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e2);
+  padding: var(--e4);
+  border-radius: var(--rayon-controle);
+  background: var(--lavande);
+  color: var(--texte-doux);
+
+  &--erreur {
+    background: var(--rouge-fond);
+    color: var(--rouge);
+  }
+
+  &--succes {
+    background: var(--vert-fond);
+    color: var(--vert);
+  }
+
+  &--attention {
+    background: var(--ocre-fond);
+    color: var(--ocre);
+  }
+}
+
+// Le dossier : une feuille blanche posée sur la page, sans ombre, comme une chemise cartonnée.
+.dossier,
+.feuille {
+  padding: var(--e5) var(--e5) var(--e6);
+  border: 1.5px solid var(--trait);
+  border-radius: var(--rayon-panneau);
+  background: var(--blanc);
+}
+
+.dossier__entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--e4);
+  margin-bottom: var(--e4);
+}
+
+.dossier__nom {
+  font-size: var(--taille-xl);
+  font-weight: 600;
+  color: var(--encre);
+}
+
+.dossier__formation {
+  color: var(--texte-doux);
+}
+
+.situation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e6) var(--e7);
+}
+
+.situation__libelle {
+  margin-bottom: var(--e1);
+  font-size: var(--taille-s);
+  font-weight: 600;
+  color: var(--texte-doux);
+}
+
+.situation__valeur {
+  font-size: var(--taille-xl);
+  font-weight: 600;
+  color: var(--encre);
+}
+
+.tableau {
+  width: 100%;
+  border-collapse: collapse;
+
+  th {
+    padding: var(--e2) var(--e3);
+    border-bottom: 1.5px solid var(--trait);
+    font-size: var(--taille-s);
+    font-weight: 600;
+    color: var(--texte-doux);
+    text-align: left;
+  }
+
+  td {
+    padding: var(--e3);
+    border-bottom: 1px solid var(--lavande);
+  }
+
+  .nombre {
+    text-align: right;
+  }
+
+  tbody tr:hover {
+    background: var(--brume);
+  }
+}
+
+.tableau__annule td {
+  color: var(--texte-doux);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--texte-doux) 60%, transparent);
+}
+
+.fiche {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--e2) var(--e6);
+  margin: 0;
+
+  dt {
+    font-weight: 600;
+    color: var(--texte-doux);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+
+// Un formulaire posé sur une feuille : les champs vont par deux quand la largeur le permet.
+.formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e5);
+}
+
+.formulaire__ligne {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--e5);
+}
+
+.formulaire__choix {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    padding: 0;
+    font-size: var(--taille-s);
+    font-weight: 600;
+    color: var(--encre);
+  }
+}
+
+.formulaire__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e3);
+}
+
+.formulaire__aide {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.formulaire__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e3);
+  padding-top: var(--e2);
+}
+
+// Une option à cocher qui a l'allure d'un bouton : toute la zone est cliquable.
+.option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  min-height: 2.75rem;
+  padding: 0 var(--e4);
+  border: 1.5px solid var(--trait);
+  border-radius: var(--rayon-controle);
+  background: var(--blanc);
+  cursor: pointer;
+  transition: border-color var(--duree), background-color var(--duree);
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--amethyste) 45%, var(--trait));
+  }
+
+  &:has(input:checked) {
+    border-color: var(--amethyste);
+    background: var(--lavande);
+    color: var(--encre);
+    font-weight: 600;
+  }
+
+  &:has(input:focus-visible) {
+    box-shadow: var(--focus);
+  }
+
+  input {
+    accent-color: var(--amethyste);
+    margin: 0;
+  }
+}
+
+@media print {
+  html {
+    background: var(--blanc);
+  }
+
+  @page {
+    size: A5;
+    margin: 12mm;
+  }
+}

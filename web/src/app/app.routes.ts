@@ -19,6 +19,31 @@ export const routes: Routes = [
         loadComponent: () => import('./features/accueil/accueil').then((m) => m.Accueil),
       },
       {
+        path: 'apprenants',
+        title: 'Apprenants · Shwo',
+        loadComponent: () => import('./features/apprenants/recherche').then((m) => m.RechercheApprenants),
+      },
+      {
+        path: 'apprenants/nouveau',
+        title: 'Nouvel apprenant · Shwo',
+        loadComponent: () => import('./features/apprenants/nouvel-apprenant').then((m) => m.NouvelApprenant),
+      },
+      {
+        path: 'apprenants/:id',
+        title: 'Fiche de l’apprenant · Shwo',
+        loadComponent: () => import('./features/apprenants/fiche-apprenant').then((m) => m.FicheApprenant),
+      },
+      {
+        path: 'inscriptions/:id',
+        title: 'Dossier d’inscription · Shwo',
+        loadComponent: () => import('./features/inscriptions/dossier').then((m) => m.DossierInscription),
+      },
+      {
+        path: 'inscriptions/:id/paiements/:paiementId/recu',
+        title: 'Reçu · Shwo',
+        loadComponent: () => import('./features/inscriptions/recu').then((m) => m.RecuPaiement),
+      },
+      {
         path: 'atelier',
         title: 'Atelier des composants · Shwo',
         loadComponent: () => import('./features/atelier/atelier').then((m) => m.Atelier),

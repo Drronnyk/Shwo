@@ -1,0 +1,79 @@
+<div class="page recu-page">
+  <header class="page__entete ne-pas-imprimer">
+    <div>
+      <a class="page__retour" [routerLink]="['/inscriptions', id()]">
+        <shwo-icone [icone]="icones.retour" taille="1em" />
+        Dossier d'inscription
+      </a>
+      <h1>Reçu de paiement</h1>
+    </div>
+    @if (recu.value()) {
+      <button shwoBouton type="button" (click)="imprimer()">
+        <shwo-icone [icone]="icones.imprimer" taille="1.1em" />
+        Imprimer
+      </button>
+    }
+  </header>
+
+  @if (recu.error(); as erreur) {
+    <p class="etat etat--erreur" role="alert">
+      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+      <span>{{ lireProbleme(erreur).status === 404 ? "Ce reçu n'existe pas, ou il dépend d'un autre site." : lireProbleme(erreur).title }}</span>
+    </p>
+  } @else if (recu.value(); as r) {
+    <article class="recu" [class.recu--annule]="r.estAnnule" aria-label="Reçu {{ r.numero }}">
+      <header class="recu__entete">
+        <div>
+          <p class="recu__marque">Shwo</p>
+          <p class="recu__centre">Centre de langues, site de {{ r.site }}</p>
+        </div>
+        <div class="recu__numero">
+          <p class="recu__libelle">Reçu n°</p>
+          <p class="recu__valeur">{{ r.numero }}</p>
+          <p class="recu__date">{{ r.datePaiement | date: 'd MMMM y' }}</p>
+        </div>
+      </header>
+
+      @if (r.estAnnule) {
+        <p class="recu__annulation">Paiement annulé : {{ r.motifAnnulation }}</p>
+      }
+
+      <dl class="recu__lignes">
+        <div>
+          <dt>Reçu de</dt>
+          <dd>{{ r.apprenant }}, {{ r.telephone | telephone }}</dd>
+        </div>
+        <div>
+          <dt>Pour</dt>
+          <dd>Cours de {{ r.langue | lowercase }}, niveau {{ r.niveau }}</dd>
+        </div>
+        <div>
+          <dt>Payé en</dt>
+          <dd>{{ libelleMode(r.mode) }}{{ r.reference ? ', référence ' + r.reference : '' }}</dd>
+        </div>
+      </dl>
+
+      <div class="recu__montant">
+        <p class="recu__libelle">Montant reçu</p>
+        <shwo-montant [valeur]="r.montant" taille="grand" />
+      </div>
+
+      <p class="recu__solde">
+        @if (r.resteAPayer > 0) {
+          Reste à payer à ce jour : <strong>{{ r.resteAPayer | fcfa }}</strong>
+        } @else if (r.avance > 0) {
+          Inscription à jour, avec une avance de <strong>{{ r.avance | fcfa }}</strong>
+        } @else {
+          Inscription à jour.
+        }
+      </p>
+
+      <footer class="recu__pied">
+        <p>Merci. Gardez ce reçu : il vous sera demandé en cas de réclamation.</p>
+        <p class="recu__signature">Cachet et signature</p>
+      </footer>
+    </article>
+  } @else {
+    <p class="etat" role="status">Chargement du reçu…</p>
+  }
+</div>

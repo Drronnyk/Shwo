@@ -1,0 +1,30 @@
+import type { Echeance, ModePaiement, StatutInscription } from '../../core/modeles';
+import type { TonPastille } from '../ui/pastille';
+
+/**
+ * Les mots de l'interface pour les valeurs de l'API. Regroupés ici pour que la version anglaise
+ * s'ajoute plus tard sans toucher aux écrans.
+ */
+
+const MODES: Record<ModePaiement, string> = {
+  Especes: 'Espèces',
+  OrangeMoney: 'Orange Money',
+  MtnMobileMoney: 'MTN MoMo',
+};
+
+const STATUTS: Record<StatutInscription, { libelle: string; ton: TonPastille }> = {
+  Active: { libelle: 'Active', ton: 'actif' },
+  Suspendue: { libelle: 'Suspendue', ton: 'attente' },
+  Terminee: { libelle: 'Terminée', ton: 'neutre' },
+};
+
+export const libelleMode = (mode: ModePaiement): string => MODES[mode];
+
+export const libelleStatut = (statut: StatutInscription): string => STATUTS[statut].libelle;
+
+export const tonStatut = (statut: StatutInscription): TonPastille => STATUTS[statut].ton;
+
+export const libelleEcheance = (echeance: Pick<Echeance, 'type' | 'numero'>): string =>
+  echeance.type === 'FraisInscription' ? 'Frais d’inscription' : `Mensualité ${echeance.numero}`;
+
+export const nomComplet = (personne: { prenom: string; nom: string }): string => `${personne.prenom} ${personne.nom}`;

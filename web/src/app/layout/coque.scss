@@ -2,6 +2,8 @@
   display: grid;
   grid-template-columns: 16rem 1fr;
   min-height: 100dvh;
+  // La colonne du menu garde sa teinte jusqu'en bas, même quand la page est plus haute que l'écran.
+  background: linear-gradient(to right, var(--encre) 16rem, transparent 16rem);
 }
 
 .coque__evitement {
@@ -120,6 +122,7 @@ nav a {
 @media (max-width: 800px) {
   .coque {
     grid-template-columns: 1fr;
+    background: none;
   }
 
   .coque__menu {
@@ -148,5 +151,21 @@ nav a {
   .coque__utilisateur {
     width: 100%;
     padding: var(--e2) 0 0;
+  }
+}
+
+// À l'impression (un reçu), seule la page sort : ni menu, ni lien d'évitement, ni marges d'écran.
+@media print {
+  .coque {
+    display: block;
+  }
+
+  .coque__menu,
+  .coque__evitement {
+    display: none;
+  }
+
+  .coque__page {
+    padding: 0;
   }
 }
