@@ -31,9 +31,9 @@ public class InscriptionsTests
         _tarifs.Tarifs.Add(_anglaisB1);
     }
 
-    private InscrireApprenant Inscrire() => new(_apprenants, _tarifs, _inscriptions, _uniteDeTravail, _horloge);
+    private InscrireApprenant Inscrire() => new(_apprenants, _tarifs, _inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous);
 
-    private EnregistrerPaiement Payer() => new(_inscriptions, _uniteDeTravail, _horloge);
+    private EnregistrerPaiement Payer() => new(_inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous);
 
     private async Task<Inscription> InscriptionDAicha()
     {

@@ -27,12 +27,19 @@ public sealed record ApprenantEnregistre(Guid ApprenantId, bool TelephoneDejaCon
 public sealed class EnregistrerApprenant(
     IApprenantDepot apprenants,
     ISiteDepot sites,
-    IUniteDeTravail uniteDeTravail)
+    IUniteDeTravail uniteDeTravail,
+    IPerimetreUtilisateur perimetre)
 {
     public async Task<Resultat<ApprenantEnregistre>> ExecuterAsync(
         EnregistrerApprenantCommande commande,
         CancellationToken ct = default)
     {
+        // Ici la secrétaire choisit elle-même le site : un autre site est une demande interdite, pas une donnée cachée.
+        if (!perimetre.Autorise(commande.SiteId))
+        {
+            return Erreur.Interdit("Vous ne pouvez enregistrer un apprenant que dans votre site.");
+        }
+
         Site? site = await sites.TrouverAsync(commande.SiteId, ct);
         if (site is null)
         {

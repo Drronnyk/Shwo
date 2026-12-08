@@ -20,7 +20,7 @@ public class RechercherApprenantsTests
     [Fact]
     public async Task Une_recherche_par_nom_renvoie_les_apprenants_correspondants()
     {
-        IReadOnlyList<ApprenantDto> resultats = await new RechercherApprenants(_apprenants)
+        IReadOnlyList<ApprenantDto> resultats = await new RechercherApprenants(_apprenants, FauxPerimetre.Tous)
             .ExecuterAsync(new RechercherApprenantsRequete("mbar", null));
 
         ApprenantDto aicha = Assert.Single(resultats);
@@ -32,7 +32,7 @@ public class RechercherApprenantsTests
     [InlineData(" m ")]
     public async Task Une_recherche_de_moins_de_deux_caracteres_ne_renvoie_rien(string texte)
     {
-        IReadOnlyList<ApprenantDto> resultats = await new RechercherApprenants(_apprenants)
+        IReadOnlyList<ApprenantDto> resultats = await new RechercherApprenants(_apprenants, FauxPerimetre.Tous)
             .ExecuterAsync(new RechercherApprenantsRequete(texte, null));
 
         Assert.Empty(resultats);
@@ -41,7 +41,7 @@ public class RechercherApprenantsTests
     [Fact]
     public async Task Obtenir_un_apprenant_inconnu_renvoie_introuvable()
     {
-        Resultat<ApprenantDto> resultat = await new ObtenirApprenant(_apprenants).ExecuterAsync(Guid.NewGuid());
+        Resultat<ApprenantDto> resultat = await new ObtenirApprenant(_apprenants, FauxPerimetre.Tous).ExecuterAsync(Guid.NewGuid());
 
         Assert.Equal("introuvable", resultat.Erreur!.Code);
     }
@@ -51,7 +51,7 @@ public class RechercherApprenantsTests
     {
         Apprenant paul = _apprenants.Apprenants[1];
 
-        Resultat<ApprenantDto> resultat = await new ObtenirApprenant(_apprenants).ExecuterAsync(paul.Id);
+        Resultat<ApprenantDto> resultat = await new ObtenirApprenant(_apprenants, FauxPerimetre.Tous).ExecuterAsync(paul.Id);
 
         Assert.Equal("Paul", resultat.Valeur!.Prenom);
         Assert.Equal(LangueInterface.Anglais, resultat.Valeur.LangueInterface);

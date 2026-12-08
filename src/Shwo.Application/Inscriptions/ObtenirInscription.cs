@@ -7,12 +7,16 @@ namespace Shwo.Application.Inscriptions;
 /// <summary>
 /// US-09 : consulter la situation d'une inscription (échéances, paiements, reste à payer, retards).
 /// </summary>
-public sealed class ObtenirInscription(IInscriptionDepot inscriptions, TimeProvider horloge)
+public sealed class ObtenirInscription(
+    IInscriptionDepot inscriptions,
+    TimeProvider horloge,
+    IPerimetreUtilisateur perimetre)
 {
     public async Task<Resultat<InscriptionDto>> ExecuterAsync(Guid id, CancellationToken ct = default)
     {
         Inscription? inscription = await inscriptions.TrouverAsync(id, ct);
-        if (inscription is null)
+        // Une inscription d'un autre site est traitée comme inexistante.
+        if (inscription is null || !perimetre.Autorise(inscription.SiteId))
         {
             return Erreur.Introuvable("L'inscription");
         }

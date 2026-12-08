@@ -12,7 +12,8 @@ namespace Shwo.Application.Inscriptions;
 public sealed class ChangerStatutInscription(
     IInscriptionDepot inscriptions,
     IUniteDeTravail uniteDeTravail,
-    TimeProvider horloge)
+    TimeProvider horloge,
+    IPerimetreUtilisateur perimetre)
 {
     public Task<Resultat<InscriptionDto>> SuspendreAsync(Guid id, CancellationToken ct = default) =>
         AppliquerAsync(id, (inscription, aujourdHui) =>
@@ -41,7 +42,8 @@ public sealed class ChangerStatutInscription(
         CancellationToken ct)
     {
         Inscription? inscription = await inscriptions.TrouverAsync(id, ct);
-        if (inscription is null)
+        // Une inscription d'un autre site est traitée comme inexistante.
+        if (inscription is null || !perimetre.Autorise(inscription.SiteId))
         {
             return Erreur.Introuvable("L'inscription");
         }
