@@ -1,0 +1,25 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Shwo.Application.Apprenants;
+using Shwo.Application.Inscriptions;
+using Shwo.Application.Sites;
+
+namespace Shwo.Application;
+
+public static class DependencyInjection
+{
+    /// <summary>
+    /// Enregistre les cas d'usage. Appelée une seule fois, dans Program.cs de l'API.
+    /// </summary>
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+
+        services.AddScoped<CreerSite>();
+        services.AddScoped<EnregistrerApprenant>();
+        services.AddScoped<InscrireApprenant>();
+        services.AddScoped<EnregistrerPaiement>();
+
+        return services;
+    }
+}

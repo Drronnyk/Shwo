@@ -1,0 +1,58 @@
+using Shwo.Application.Abstractions;
+using Shwo.Application.Common;
+using Shwo.Domain.Apprenants;
+using Shwo.Domain.Referentiel;
+using Shwo.Domain.ValueObjects;
+
+namespace Shwo.Application.Apprenants;
+
+public sealed record EnregistrerApprenantCommande(
+    string Nom,
+    string Prenom,
+    string Telephone,
+    string? Email,
+    LangueInterface LangueInterface,
+    Guid SiteId);
+
+/// <param name="ApprenantId">L'Id du nouvel apprenant.</param>
+/// <param name="TelephoneDejaConnu">
+/// Vrai si un autre apprenant a déjà ce numéro (frères et sœurs, parent…) :
+/// c'est un avertissement pour la secrétaire, pas une erreur.
+/// </param>
+public sealed record ApprenantEnregistre(Guid ApprenantId, bool TelephoneDejaConnu);
+
+/// <summary>
+/// US-04 : la secrétaire enregistre un nouvel apprenant.
+/// </summary>
+public sealed class EnregistrerApprenant(
+    IApprenantDepot apprenants,
+    ISiteDepot sites,
+    IUniteDeTravail uniteDeTravail)
+{
+    public async Task<Resultat<ApprenantEnregistre>> ExecuterAsync(
+        EnregistrerApprenantCommande commande,
+        CancellationToken ct = default)
+    {
+        Site? site = await sites.TrouverAsync(commande.SiteId, ct);
+        if (site is null)
+        {
+            return Erreur.Introuvable("Le site");
+        }
+
+        Telephone telephone = Domain.ValueObjects.Telephone.Creer(commande.Telephone);
+        Apprenant apprenant = Apprenant.Creer(
+            commande.Nom,
+            commande.Prenom,
+            telephone,
+            commande.Email,
+            commande.LangueInterface,
+            site.Id);
+
+        bool telephoneDejaConnu = await apprenants.TelephoneExisteAsync(telephone, ct);
+
+        apprenants.Ajouter(apprenant);
+        await uniteDeTravail.SauvegarderAsync(ct);
+
+        return Resultat<ApprenantEnregistre>.Succes(new ApprenantEnregistre(apprenant.Id, telephoneDejaConnu));
+    }
+}
