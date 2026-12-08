@@ -19,6 +19,9 @@ internal sealed class SiteDepot(ShwoDbContext db) : ISiteDepot
     public Task<bool> NomExisteAsync(string nom, CancellationToken ct) =>
         db.Sites.AnyAsync(s => s.Nom.ToLower() == nom.Trim().ToLower(), ct);
 
+    public async Task<IReadOnlyList<Site>> ListerAsync(CancellationToken ct) =>
+        await db.Sites.AsNoTracking().OrderBy(s => s.Nom).ToListAsync(ct);
+
     public void Ajouter(Site site) => db.Sites.Add(site);
 }
 
@@ -93,6 +96,11 @@ internal sealed class InscriptionDepot(ShwoDbContext db) : IInscriptionDepot
     // Les échéances et paiements sont chargés automatiquement (AutoInclude) : l'agrégat arrive complet.
     public Task<Inscription?> TrouverAsync(Guid id, CancellationToken ct) =>
         db.Inscriptions.SingleOrDefaultAsync(i => i.Id == id, ct);
+
+    // Lecture seule : AsNoTracking évite que GenererEcheancesJusquAu, appelé pour l'affichage,
+    // soit pris pour une modification à sauvegarder.
+    public async Task<IReadOnlyList<Inscription>> ListerParApprenantAsync(Guid apprenantId, CancellationToken ct) =>
+        await db.Inscriptions.AsNoTracking().Where(i => i.ApprenantId == apprenantId).ToListAsync(ct);
 
     public void Ajouter(Inscription inscription) => db.Inscriptions.Add(inscription);
 }
