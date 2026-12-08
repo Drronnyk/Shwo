@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Shwo.Application.Apprenants;
 using Shwo.Application.Common;
@@ -114,9 +115,9 @@ public class PerimetreSiteTests
         List<Erreur?> erreurs =
         [
             (await new ObtenirInscription(_inscriptions, _horloge, _akwaSeulement).ExecuterAsync(id)).Erreur,
-            (await new EnregistrerPaiement(_inscriptions, _uniteDeTravail, _horloge, _akwaSeulement)
+            (await new EnregistrerPaiement(_inscriptions, _uniteDeTravail, _horloge, _akwaSeulement, NullLogger<EnregistrerPaiement>.Instance)
                 .ExecuterAsync(new EnregistrerPaiementCommande(id, 1_000m, ModePaiement.Especes, null))).Erreur,
-            (await new AnnulerPaiement(_inscriptions, _uniteDeTravail, _horloge, _akwaSeulement)
+            (await new AnnulerPaiement(_inscriptions, _uniteDeTravail, _horloge, _akwaSeulement, NullLogger<AnnulerPaiement>.Instance)
                 .ExecuterAsync(new AnnulerPaiementCommande(id, paiementId, "Erreur"))).Erreur,
             (await new ObtenirRecu(_inscriptions, _apprenants, _sites, _langues, _horloge, _akwaSeulement)
                 .ExecuterAsync(id, paiementId)).Erreur,

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
 
@@ -6,7 +7,7 @@ namespace Shwo.Application.Securite;
 public sealed record ConnexionCommande(string Email, string MotDePasse);
 
 /// <summary>Échange un e-mail et un mot de passe contre un jeton JWT.</summary>
-public sealed class SeConnecter(IServiceIdentite identite, IGenerateurJeton generateur)
+public sealed class SeConnecter(IServiceIdentite identite, IGenerateurJeton generateur, ILogger<SeConnecter> journal)
 {
     public async Task<Resultat<Jeton>> ExecuterAsync(ConnexionCommande commande, CancellationToken ct = default)
     {
@@ -14,10 +15,18 @@ public sealed class SeConnecter(IServiceIdentite identite, IGenerateurJeton gene
             ? null
             : await identite.VerifierAsync(commande.Email.Trim(), commande.MotDePasse, ct);
 
-        // Même message dans tous les cas : on ne révèle pas si l'e-mail existe.
-        return utilisateur is null
-            ? Erreur.NonAutorise("E-mail ou mot de passe incorrect.")
-            : Resultat<Jeton>.Succes(generateur.Generer(utilisateur));
+        if (utilisateur is null)
+        {
+            // Une série d'échecs sur un même e-mail signale quelqu'un qui essaie de deviner un mot de passe.
+            // On journalise l'e-mail tenté, jamais le mot de passe.
+            journal.LogWarning("Échec de connexion pour {Email}", commande.Email);
+
+            // Même message dans tous les cas : on ne révèle pas si l'e-mail existe.
+            return Erreur.NonAutorise("E-mail ou mot de passe incorrect.");
+        }
+
+        journal.LogInformation("Connexion de {Email} ({Role})", utilisateur.Email, utilisateur.Role);
+        return Resultat<Jeton>.Succes(generateur.Generer(utilisateur));
     }
 }
 

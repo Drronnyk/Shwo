@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
 using Shwo.Domain.Inscriptions;
@@ -21,7 +22,8 @@ public sealed class EnregistrerPaiement(
     IInscriptionDepot inscriptions,
     IUniteDeTravail uniteDeTravail,
     TimeProvider horloge,
-    IPerimetreUtilisateur perimetre)
+    IPerimetreUtilisateur perimetre,
+    ILogger<EnregistrerPaiement> journal)
 {
     public async Task<Resultat<PaiementEnregistre>> ExecuterAsync(
         EnregistrerPaiementCommande commande,
@@ -46,6 +48,14 @@ public sealed class EnregistrerPaiement(
             aujourdHui);
 
         await uniteDeTravail.SauvegarderAsync(ct);
+
+        // Une trace pour la caisse : en cas de litige, on retrouve qui a encaissé quoi, et quand.
+        journal.LogInformation(
+            "Paiement {NumeroRecu} : {Montant} FCFA en {Mode} sur l'inscription {InscriptionId}",
+            ObtenirRecu.FormaterNumero(paiement.NumeroRecu),
+            paiement.Montant.Valeur,
+            paiement.Mode,
+            inscription.Id);
 
         return Resultat<PaiementEnregistre>.Succes(new PaiementEnregistre(
             paiement.Id,
