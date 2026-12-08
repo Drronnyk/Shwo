@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shwo.Api.Common;
 using Shwo.Application.Common;
@@ -8,6 +9,7 @@ namespace Shwo.Api.Controllers;
 [ApiController]
 [Route("api/sites")]
 [Produces("application/json")]
+[Authorize(Policy = Politiques.Direction)]
 public sealed class SitesController : ControllerBase
 {
     /// <summary>Crée un site du centre (US-01).</summary>

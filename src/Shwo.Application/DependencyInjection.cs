@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shwo.Application.Apprenants;
 using Shwo.Application.Inscriptions;
 using Shwo.Application.Referentiel;
+using Shwo.Application.Securite;
 using Shwo.Application.Sites;
 
 namespace Shwo.Application;
@@ -29,6 +30,8 @@ public static class DependencyInjection
         services.AddScoped<ObtenirInscription>();
         services.AddScoped<AnnulerPaiement>();
         services.AddScoped<ObtenirRecu>();
+        services.AddScoped<SeConnecter>();
+        services.AddScoped<CreerUtilisateur>();
         services.AddScoped<ChangerStatutInscription>();
 
         return services;

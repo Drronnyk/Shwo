@@ -1,16 +1,20 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Shwo.Application.Abstractions;
 using Shwo.Domain.Apprenants;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Referentiel;
+using Shwo.Infrastructure.Identite;
 
 namespace Shwo.Infrastructure.Persistance;
 
 /// <summary>
 /// La session de travail avec la base PostgreSQL. Elle implémente aussi l'unité de travail :
 /// SaveChangesAsync enregistre toutes les modifications d'un cas d'usage dans une seule transaction.
+/// Elle hérite d'IdentityDbContext : les comptes utilisateurs vivent dans la même base.
 /// </summary>
-public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options) : DbContext(options), IUniteDeTravail
+public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options) : IdentityDbContext<Utilisateur, IdentityRole<Guid>, Guid>(options), IUniteDeTravail
 {
     public DbSet<Site> Sites => Set<Site>();
 
@@ -29,6 +33,17 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options) : DbC
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // Crée d'abord les tables d'Identity (comptes, rôles…), puis on les renomme à notre façon.
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<Utilisateur>().ToTable("utilisateurs");
+        modelBuilder.Entity<IdentityRole<Guid>>().ToTable("roles");
+        modelBuilder.Entity<IdentityUserRole<Guid>>().ToTable("utilisateurs_roles");
+        modelBuilder.Entity<IdentityUserClaim<Guid>>().ToTable("utilisateurs_revendications");
+        modelBuilder.Entity<IdentityUserLogin<Guid>>().ToTable("utilisateurs_connexions_externes");
+        modelBuilder.Entity<IdentityUserToken<Guid>>().ToTable("utilisateurs_jetons");
+        modelBuilder.Entity<IdentityRoleClaim<Guid>>().ToTable("roles_revendications");
+        modelBuilder.Entity<Utilisateur>().HasOne<Site>().WithMany().HasForeignKey(u => u.SiteId).OnDelete(DeleteBehavior.Restrict);
+
         modelBuilder.HasSequence<long>(SequenceNumerosRecus).StartsAt(1).IncrementsBy(1);
 
         // Applique toutes les classes IEntityTypeConfiguration de ce projet (dossier Configurations).

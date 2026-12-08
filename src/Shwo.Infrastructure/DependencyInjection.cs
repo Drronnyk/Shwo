@@ -1,6 +1,9 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Shwo.Application.Abstractions;
+using Shwo.Infrastructure.Identite;
 using Shwo.Infrastructure.Persistance;
 using Shwo.Infrastructure.Persistance.Depots;
 
@@ -30,5 +33,51 @@ public static class DependencyInjection
         services.AddScoped<IInscriptionDepot, InscriptionDepot>();
 
         return services;
+    }
+
+    /// <summary>
+    /// Branche les comptes utilisateurs (ASP.NET Core Identity) et la fabrication des jetons JWT.
+    /// Refuse de démarrer si la clé de signature est absente ou trop courte.
+    /// </summary>
+    public static IServiceCollection AddIdentite(this IServiceCollection services, IConfiguration configuration)
+    {
+        OptionsJwt jwt = configuration.GetSection(OptionsJwt.Section).Get<OptionsJwt>() ?? new OptionsJwt();
+        if (jwt.Cle.Length < OptionsJwt.LongueurMinimaleCle)
+        {
+            throw new InvalidOperationException(
+                $"La clé « Jwt:Cle » est absente ou fait moins de {OptionsJwt.LongueurMinimaleCle} caractères. "
+                + "En développement : dotnet user-secrets set \"Jwt:Cle\" \"<une longue phrase secrète>\" --project src/Shwo.Api");
+        }
+
+        services.Configure<OptionsJwt>(configuration.GetSection(OptionsJwt.Section));
+
+        services
+            .AddIdentityCore<Utilisateur>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+                options.Password.RequiredLength = 10;
+                options.Password.RequireNonAlphanumeric = false;
+                // Après 5 mauvais mots de passe, le compte est bloqué 15 minutes : on freine qui essaie de deviner.
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+            })
+            .AddErrorDescriber<ErreursIdentiteEnFrancais>()
+            .AddRoles<IdentityRole<Guid>>()
+            .AddEntityFrameworkStores<ShwoDbContext>();
+
+        services.AddScoped<ServiceIdentite>();
+        services.AddScoped<IServiceIdentite>(sp => sp.GetRequiredService<ServiceIdentite>());
+        services.AddSingleton<IGenerateurJeton, GenerateurJeton>();
+
+        return services;
+    }
+
+    /// <summary>Crée le premier directeur (section « PremierDirecteur ») si la base n'a encore aucun compte.</summary>
+    public static async Task InitialiserComptesAsync(this IServiceProvider services, IConfiguration configuration)
+    {
+        await using AsyncServiceScope portee = services.CreateAsyncScope();
+        ServiceIdentite identite = portee.ServiceProvider.GetRequiredService<ServiceIdentite>();
+        await identite.CreerPremierDirecteurSiBesoinAsync(
+            configuration["PremierDirecteur:Email"], configuration["PremierDirecteur:MotDePasse"], CancellationToken.None);
     }
 }
