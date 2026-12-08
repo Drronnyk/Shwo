@@ -60,6 +60,27 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
         Assert.Equal("Active", fiche.GetProperty("statut").GetString());
         Assert.Equal(35_000, fiche.GetProperty("totalDu").GetDecimal());
         Assert.Equal(2, fiche.GetProperty("echeances").GetArrayLength());
+
+        // Depuis la fiche de l'apprenant, la secrétaire retrouve son dossier.
+        JsonElement dossiers = await secretaire.LireAsync($"/api/apprenants/{apprenantId}/inscriptions");
+        JsonElement dossier = Assert.Single(dossiers.EnumerateArray());
+        Assert.Equal(inscriptionId, dossier.Champ("id"));
+        Assert.Equal(15_000, dossier.GetProperty("resteAPayer").GetDecimal());
+    }
+
+    [Fact]
+    public async Task Une_secretaire_ne_voit_que_son_site_dans_la_liste_des_sites()
+    {
+        (Guid siteId, _, HttpClient secretaire) = await PreparerCentreAsync();
+        HttpClient directeur = await api.DirecteurAsync();
+
+        JsonElement sitesSecretaire = await secretaire.LireAsync("/api/sites");
+        Assert.Equal(siteId, Assert.Single(sitesSecretaire.EnumerateArray()).Champ("id"));
+
+        JsonElement sitesDirecteur = await directeur.LireAsync("/api/sites");
+        Assert.True(sitesDirecteur.GetArrayLength() > 1);
+
+        await secretaire.PosterAsync("/api/sites", new { nom = "Interdit", ville = "Douala" }, HttpStatusCode.Forbidden);
     }
 
     [Fact]

@@ -19,6 +19,9 @@ public sealed class FauxSiteDepot : ISiteDepot
     public Task<bool> NomExisteAsync(string nom, CancellationToken ct) =>
         Task.FromResult(Sites.Any(s => string.Equals(s.Nom, nom, StringComparison.OrdinalIgnoreCase)));
 
+    public Task<IReadOnlyList<Site>> ListerAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Site>>(Sites.OrderBy(s => s.Nom).ToList());
+
     public void Ajouter(Site site) => Sites.Add(site);
 }
 
@@ -91,6 +94,9 @@ public sealed class FauxInscriptionDepot : IInscriptionDepot
 
     public Task<Inscription?> TrouverAsync(Guid id, CancellationToken ct) =>
         Task.FromResult(Inscriptions.SingleOrDefault(i => i.Id == id));
+
+    public Task<IReadOnlyList<Inscription>> ListerParApprenantAsync(Guid apprenantId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Inscription>>(Inscriptions.Where(i => i.ApprenantId == apprenantId).ToList());
 
     public void Ajouter(Inscription inscription) => Inscriptions.Add(inscription);
 }

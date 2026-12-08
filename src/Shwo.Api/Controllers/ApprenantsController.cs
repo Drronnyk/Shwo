@@ -48,6 +48,22 @@ public sealed class ApprenantsController : ControllerBase
         return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
     }
 
+    /// <summary>Les inscriptions de l'apprenant, de la plus récente à la plus ancienne, avec le reste à payer.</summary>
+    /// <response code="404">L'apprenant n'existe pas, ou appartient à un autre site.</response>
+    [HttpGet("{id:guid}/inscriptions")]
+    [Authorize(Policy = Politiques.Lecture)]
+    [ProducesResponseType<IReadOnlyList<InscriptionResumeDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<InscriptionResumeDto>>> Inscriptions(
+        Guid id,
+        [FromServices] ListerInscriptionsApprenant listerInscriptions,
+        CancellationToken ct)
+    {
+        Resultat<IReadOnlyList<InscriptionResumeDto>> resultat = await listerInscriptions.ExecuterAsync(id, ct);
+
+        return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
+    }
+
     /// <summary>Recherche par nom, prénom ou téléphone (US-05). Au moins 2 caractères, 20 résultats au plus.</summary>
     /// <param name="q">Le texte tapé au guichet, par exemple « mbarga » ou « 677 12 ».</param>
     /// <param name="siteId">Facultatif : limite la recherche à un site.</param>

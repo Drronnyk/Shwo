@@ -18,6 +18,7 @@ public static class DependencyInjection
         services.TryAddSingleton(TimeProvider.System);
 
         services.AddScoped<CreerSite>();
+        services.AddScoped<ListerSites>();
         services.AddScoped<CreerLangue>();
         services.AddScoped<ListerLangues>();
         services.AddScoped<CreerTarif>();
@@ -25,6 +26,7 @@ public static class DependencyInjection
         services.AddScoped<EnregistrerApprenant>();
         services.AddScoped<ObtenirApprenant>();
         services.AddScoped<RechercherApprenants>();
+        services.AddScoped<ListerInscriptionsApprenant>();
         services.AddScoped<InscrireApprenant>();
         services.AddScoped<EnregistrerPaiement>();
         services.AddScoped<ObtenirInscription>();

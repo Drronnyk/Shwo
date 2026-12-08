@@ -14,6 +14,8 @@ public interface ISiteDepot
 
     Task<bool> NomExisteAsync(string nom, CancellationToken ct);
 
+    Task<IReadOnlyList<Site>> ListerAsync(CancellationToken ct);
+
     void Ajouter(Site site);
 }
 
@@ -56,6 +58,8 @@ public interface IApprenantDepot
 public interface IInscriptionDepot
 {
     Task<Inscription?> TrouverAsync(Guid id, CancellationToken ct);
+
+    Task<IReadOnlyList<Inscription>> ListerParApprenantAsync(Guid apprenantId, CancellationToken ct);
 
     void Ajouter(Inscription inscription);
 }
