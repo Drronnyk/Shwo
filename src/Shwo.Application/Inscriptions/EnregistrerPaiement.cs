@@ -20,14 +20,16 @@ public sealed record PaiementEnregistre(Guid PaiementId, string NumeroRecu, deci
 public sealed class EnregistrerPaiement(
     IInscriptionDepot inscriptions,
     IUniteDeTravail uniteDeTravail,
-    TimeProvider horloge)
+    TimeProvider horloge,
+    IPerimetreUtilisateur perimetre)
 {
     public async Task<Resultat<PaiementEnregistre>> ExecuterAsync(
         EnregistrerPaiementCommande commande,
         CancellationToken ct = default)
     {
         Inscription? inscription = await inscriptions.TrouverAsync(commande.InscriptionId, ct);
-        if (inscription is null)
+        // Une inscription d'un autre site est traitée comme inexistante.
+        if (inscription is null || !perimetre.Autorise(inscription.SiteId))
         {
             return Erreur.Introuvable("L'inscription");
         }

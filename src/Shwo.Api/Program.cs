@@ -34,6 +34,10 @@ builder.Services
         };
     });
 
+// Le périmètre (site) de la personne connectée, lu dans son jeton et transmis aux cas d'usage.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<Shwo.Application.Abstractions.IPerimetreUtilisateur, PerimetreHttp>();
+
 // Autorisation : qui a le droit de faire quoi (voir Common/Politiques.cs).
 builder.Services.AddAuthorizationBuilder().AjouterPolitiquesShwo();
 

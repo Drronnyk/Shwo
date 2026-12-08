@@ -38,7 +38,7 @@ public class RecuTests
         _inscriptions.Ajouter(_inscription);
     }
 
-    private ObtenirRecu Obtenir() => new(_inscriptions, _apprenants, _sites, _langues, _horloge);
+    private ObtenirRecu Obtenir() => new(_inscriptions, _apprenants, _sites, _langues, _horloge, FauxPerimetre.Tous);
 
     [Fact]
     public async Task Le_recu_reprend_l_apprenant_le_site_la_formation_et_le_paiement()

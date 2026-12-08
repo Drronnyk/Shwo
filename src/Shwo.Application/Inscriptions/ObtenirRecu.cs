@@ -34,12 +34,14 @@ public sealed class ObtenirRecu(
     IApprenantDepot apprenants,
     ISiteDepot sites,
     ILangueDepot langues,
-    TimeProvider horloge)
+    TimeProvider horloge,
+    IPerimetreUtilisateur perimetre)
 {
     public async Task<Resultat<RecuDto>> ExecuterAsync(Guid inscriptionId, Guid paiementId, CancellationToken ct = default)
     {
         Inscription? inscription = await inscriptions.TrouverAsync(inscriptionId, ct);
-        if (inscription is null)
+        // Une inscription d'un autre site est traitée comme inexistante.
+        if (inscription is null || !perimetre.Autorise(inscription.SiteId))
         {
             return Erreur.Introuvable("L'inscription");
         }

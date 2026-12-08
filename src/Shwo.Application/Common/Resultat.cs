@@ -39,5 +39,8 @@ public sealed record Erreur(string Code, string Message)
     public static Erreur Invalide(string message) => new("saisie-invalide", message);
 
     /// <summary>Identifiants incorrects. Le message ne dit jamais lequel des deux est faux.</summary>
+    /// <summary>Connecté, mais pas le droit (par exemple : agir sur un autre site).</summary>
+    public static Erreur Interdit(string message) => new("interdit", message);
+
     public static Erreur NonAutorise(string message) => new("non-autorise", message);
 }

@@ -16,6 +16,7 @@ public static class ResultatExtensions
             "introuvable" => StatusCodes.Status404NotFound,
             "conflit" => StatusCodes.Status409Conflict,
             "non-autorise" => StatusCodes.Status401Unauthorized,
+            "interdit" => StatusCodes.Status403Forbidden,
             _ => StatusCodes.Status400BadRequest,
         };
 

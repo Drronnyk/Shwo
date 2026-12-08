@@ -17,12 +17,13 @@ public sealed class InscrireApprenant(
     ITarifDepot tarifs,
     IInscriptionDepot inscriptions,
     IUniteDeTravail uniteDeTravail,
-    TimeProvider horloge)
+    TimeProvider horloge,
+    IPerimetreUtilisateur perimetre)
 {
     public async Task<Resultat<Guid>> ExecuterAsync(InscrireApprenantCommande commande, CancellationToken ct = default)
     {
         Apprenant? apprenant = await apprenants.TrouverAsync(commande.ApprenantId, ct);
-        if (apprenant is null)
+        if (apprenant is null || !perimetre.Autorise(apprenant.SiteId))
         {
             return Erreur.Introuvable("L'apprenant");
         }

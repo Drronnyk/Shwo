@@ -28,11 +28,11 @@ public class SuiviInscriptionTests
         _inscriptions.Ajouter(_inscription);
     }
 
-    private ObtenirInscription Obtenir() => new(_inscriptions, _horloge);
+    private ObtenirInscription Obtenir() => new(_inscriptions, _horloge, FauxPerimetre.Tous);
 
-    private AnnulerPaiement Annuler() => new(_inscriptions, _uniteDeTravail, _horloge);
+    private AnnulerPaiement Annuler() => new(_inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous);
 
-    private ChangerStatutInscription ChangerStatut() => new(_inscriptions, _uniteDeTravail, _horloge);
+    private ChangerStatutInscription ChangerStatut() => new(_inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous);
 
     [Fact]
     public async Task La_consultation_montre_les_echeances_a_jour_et_la_repartition_des_paiements()

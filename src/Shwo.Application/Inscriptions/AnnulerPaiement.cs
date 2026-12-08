@@ -13,12 +13,14 @@ public sealed record AnnulerPaiementCommande(Guid InscriptionId, Guid PaiementId
 public sealed class AnnulerPaiement(
     IInscriptionDepot inscriptions,
     IUniteDeTravail uniteDeTravail,
-    TimeProvider horloge)
+    TimeProvider horloge,
+    IPerimetreUtilisateur perimetre)
 {
     public async Task<Resultat<InscriptionDto>> ExecuterAsync(AnnulerPaiementCommande commande, CancellationToken ct = default)
     {
         Inscription? inscription = await inscriptions.TrouverAsync(commande.InscriptionId, ct);
-        if (inscription is null)
+        // Une inscription d'un autre site est traitée comme inexistante.
+        if (inscription is null || !perimetre.Autorise(inscription.SiteId))
         {
             return Erreur.Introuvable("L'inscription");
         }
