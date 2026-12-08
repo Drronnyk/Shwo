@@ -107,6 +107,32 @@ public class PersistanceTests(BaseDeTestPostgres postgres) : IClassFixture<BaseD
     }
 
     [Fact]
+    public async Task Les_mensualites_retirees_a_la_fin_d_une_inscription_sont_supprimees_de_la_base()
+    {
+        (Site site, _, Tarif tarif, Apprenant apprenant) = await ReferentielAsync();
+        Inscription inscription = Inscription.Creer(apprenant.Id, site.Id, tarif, Le20Mars);
+        inscription.GenererEcheancesJusquAu(new DateOnly(2027, 6, 20));
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            db.Inscriptions.Add(inscription);
+            await db.SaveChangesAsync();
+        }
+
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            Inscription relue = (await new InscriptionDepot(db).TrouverAsync(inscription.Id, CancellationToken.None))!;
+            relue.Terminer(new DateOnly(2027, 4, 30));
+            await db.SauvegarderAsync(CancellationToken.None);
+        }
+
+        await using ShwoDbContext lecture = postgres.NouveauContexte();
+        Inscription finale = (await new InscriptionDepot(lecture).TrouverAsync(inscription.Id, CancellationToken.None))!;
+        // Frais + mensualités de mars et d'avril ; mai et juin ne sont plus en base.
+        Assert.Equal(3, finale.Echeances.Count);
+        Assert.Equal(StatutInscription.Terminee, finale.Statut);
+    }
+
+    [Fact]
     public async Task Chaque_paiement_recoit_un_numero_de_recu_unique_et_croissant()
     {
         (Site site, _, Tarif tarif, Apprenant apprenant) = await ReferentielAsync();
