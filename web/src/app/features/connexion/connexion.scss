@@ -72,6 +72,49 @@
   color: color-mix(in srgb, var(--nuit-texte) 90%, white);
 }
 
+// Les atouts : une icône dans un carré translucide, un titre, une ligne d'explication.
+.atouts {
+  display: grid;
+  gap: var(--e4);
+  margin: var(--e3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.atout {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e4);
+}
+
+.atout__icone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: var(--rayon-controle);
+  background: rgb(255 255 255 / 0.07);
+  color: var(--lilas);
+}
+
+.atout__textes {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.atout__titre {
+  font-weight: 600;
+  color: var(--blanc);
+}
+
+.atout__detail {
+  font-size: var(--taille-s);
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--nuit-texte) 85%, white);
+}
+
 .scene__sens {
   font-size: var(--taille-s);
   color: color-mix(in srgb, var(--nuit-texte) 70%, transparent);
@@ -218,6 +261,7 @@
   }
 
   .scene__description,
+  .atouts,
   .scene__sens {
     display: none;
   }

@@ -30,17 +30,33 @@ export const intercepteurJeton: HttpInterceptorFn = (requete, suivant) => {
   );
 };
 
-/** Empêche d'ouvrir une page de l'application sans être connecté. */
+/** Empêche d'ouvrir une page de l'application sans être connecté. Verrouillé : on redemande le mot de passe. */
 export const exigeConnexion: CanActivateFn = (_, etat) => {
   const session = inject(Session);
-  return session.estConnecte()
-    ? true
-    : inject(Router).createUrlTree(['/connexion'], { queryParams: { retour: etat.url } });
+  if (session.estConnecte()) {
+    return true;
+  }
+  const ecran = session.estVerrouillee() ? '/verrouillage' : '/connexion';
+  return inject(Router).createUrlTree([ecran], { queryParams: { retour: etat.url } });
 };
 
-/** L'écran de connexion n'a pas de sens si l'on est déjà connecté. */
-export const exigeDeconnexion: CanActivateFn = () =>
-  inject(Session).estConnecte() ? inject(Router).createUrlTree(['/']) : true;
+/** L'écran de connexion n'a pas de sens si l'on est déjà connecté, ni quand la session attend son mot de passe. */
+export const exigeDeconnexion: CanActivateFn = () => {
+  const session = inject(Session);
+  if (session.estConnecte()) {
+    return inject(Router).createUrlTree(['/']);
+  }
+  return session.estVerrouillee() ? inject(Router).createUrlTree(['/verrouillage']) : true;
+};
+
+/** L'écran de verrouillage ne sert qu'à une session verrouillée. */
+export const exigeVerrouillage: CanActivateFn = () => {
+  const session = inject(Session);
+  if (session.estVerrouillee()) {
+    return true;
+  }
+  return inject(Router).createUrlTree([session.estConnecte() ? '/' : '/connexion']);
+};
 
 /**
  * Réserve une page à certains rôles. Les autres reviennent à l'accueil au lieu d'ouvrir une page

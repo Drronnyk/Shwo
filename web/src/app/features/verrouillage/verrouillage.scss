@@ -1,0 +1,61 @@
+// En plus des styles de la page de connexion, que l'écran de verrouillage reprend.
+
+.verrou__identite {
+  display: grid;
+  justify-items: center;
+  gap: var(--e3);
+  text-align: center;
+}
+
+.verrou__avatar {
+  position: relative;
+  margin-bottom: var(--e2);
+}
+
+// Le petit cadenas posé sur l'avatar : on comprend d'un coup d'œil que la session attend.
+.verrou__cadenas {
+  position: absolute;
+  right: -0.2rem;
+  bottom: -0.2rem;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  background: var(--amethyste);
+  color: var(--sur-action);
+}
+
+.verrou__identite .carte__titre {
+  line-height: 1.15;
+}
+
+.verrou__email {
+  display: block;
+  font-weight: 600;
+  color: var(--texte);
+  overflow-wrap: anywhere;
+}
+
+.carte__autre-compte {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--amethyste);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+
+  &:hover {
+    color: var(--texte);
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-radius: 0.25rem;
+    box-shadow: var(--focus);
+  }
+}

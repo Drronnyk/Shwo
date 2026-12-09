@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRouteSnapshot, provideRouter, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
-import { exigeRole, intercepteurJeton } from './authentification';
+import { exigeConnexion, exigeDeconnexion, exigeRole, exigeVerrouillage, intercepteurJeton } from './authentification';
 import { Session } from './session';
 
 describe('Session et intercepteur', () => {
@@ -107,5 +107,100 @@ describe('Garde par rôle', () => {
     const resultat = ouvrirAvecLeRole('Enseignant');
     expect(resultat).toBeInstanceOf(UrlTree);
     expect(TestBed.inject(Router).serializeUrl(resultat as UrlTree)).toBe('/');
+  });
+});
+
+describe('Verrouillage', () => {
+  let serveur: HttpTestingController;
+  let session: Session;
+  let naviguer: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    sessionStorage.setItem(
+      'shwo.session',
+      JSON.stringify({
+        jeton: { valeur: 'jeton-abc', expiration: new Date(Date.now() + 86_400_000).toISOString() },
+        utilisateur: { id: '1', email: 'awa@shwo.cm', role: 'Secretaire', siteId: 'site-akwa' },
+      }),
+    );
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(withInterceptors([intercepteurJeton])), provideHttpClientTesting()],
+    });
+    serveur = TestBed.inject(HttpTestingController);
+    session = TestBed.inject(Session);
+    naviguer = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+  });
+
+  afterEach(() => {
+    serveur.verify();
+    sessionStorage.clear();
+  });
+
+  function garder(garde: typeof exigeConnexion, url = '/apprenants') {
+    const resultat = TestBed.runInInjectionContext(() =>
+      garde({} as ActivatedRouteSnapshot, { url } as RouterStateSnapshot),
+    );
+    return resultat instanceof UrlTree ? TestBed.inject(Router).serializeUrl(resultat) : resultat;
+  }
+
+  it('oublie le jeton mais garde le compte, et ouvre l’écran de verrouillage', () => {
+    session.verrouiller('/apprenants');
+
+    expect(session.estConnecte()).toBe(false);
+    expect(session.estVerrouillee()).toBe(true);
+    expect(session.utilisateur()?.email).toBe('awa@shwo.cm');
+    expect(sessionStorage.getItem('shwo.session')).not.toContain('jeton-abc');
+    expect(naviguer).toHaveBeenCalledWith(['/verrouillage'], { queryParams: { retour: '/apprenants' } });
+  });
+
+  it('reste verrouillée après un rechargement de la page', () => {
+    session.verrouiller('/');
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    serveur = TestBed.inject(HttpTestingController);
+    expect(TestBed.inject(Session).estVerrouillee()).toBe(true);
+  });
+
+  it('se déverrouille avec le seul mot de passe, sur le compte déjà connu', async () => {
+    session.verrouiller('/');
+    const deverrouillage = session.deverrouiller('Secretaire2026');
+
+    const connexion = serveur.expectOne('/api/auth/connexion');
+    expect(connexion.request.body).toEqual({ email: 'awa@shwo.cm', motDePasse: 'Secretaire2026' });
+    connexion.flush({ valeur: 'jeton-neuf', expiration: new Date(Date.now() + 86_400_000).toISOString() });
+    await Promise.resolve();
+    serveur.expectOne('/api/auth/moi').flush({ id: '1', email: 'awa@shwo.cm', role: 'Secretaire', siteId: 'site-akwa' });
+    await deverrouillage;
+
+    expect(session.estConnecte()).toBe(true);
+    expect(session.estVerrouillee()).toBe(false);
+    expect(session.jeton()).toBe('jeton-neuf');
+  });
+
+  it('envoie une page de l’application vers l’écran de verrouillage, pas vers la connexion', () => {
+    session.verrouiller('/');
+    expect(garder(exigeConnexion)).toBe('/verrouillage?retour=%2Fapprenants');
+  });
+
+  it('n’ouvre l’écran de verrouillage que pour une session verrouillée', () => {
+    expect(garder(exigeVerrouillage)).toBe('/');
+    session.verrouiller('/');
+    expect(garder(exigeVerrouillage)).toBe(true);
+    session.deconnecter();
+    expect(garder(exigeVerrouillage)).toBe('/connexion');
+  });
+
+  it('renvoie la page de connexion vers le verrouillage tant que la session est verrouillée', () => {
+    session.verrouiller('/');
+    expect(garder(exigeDeconnexion)).toBe('/verrouillage');
+  });
+
+  it('se déconnecter depuis le verrouillage oublie aussi le compte', () => {
+    session.verrouiller('/');
+    session.deconnecter();
+    expect(session.estVerrouillee()).toBe(false);
+    expect(session.utilisateur()).toBeNull();
+    expect(sessionStorage.getItem('shwo.session')).toBeNull();
   });
 });
