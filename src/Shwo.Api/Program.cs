@@ -40,6 +40,25 @@ builder.Services
             RoleClaimType = "role",
             ClockSkew = TimeSpan.FromMinutes(1),
         };
+
+        // Un jeton bien signé ne suffit plus : le compte doit être encore actif, et son tampon de sécurité
+        // inchangé depuis la connexion. Sinon (désactivation, nouveau rôle, nouveau mot de passe) : 401.
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async contexte =>
+            {
+                bool valide = Guid.TryParse(contexte.Principal?.FindFirst("sub")?.Value, out Guid id)
+                    && contexte.Principal!.FindFirst(GenerateurJeton.RevendicationTampon)?.Value is string tampon
+                    && await contexte.HttpContext.RequestServices
+                        .GetRequiredService<Shwo.Application.Abstractions.IServiceIdentite>()
+                        .JetonEncoreValideAsync(id, tampon, contexte.HttpContext.RequestAborted);
+
+                if (!valide)
+                {
+                    contexte.Fail("Jeton révoqué : reconnectez-vous.");
+                }
+            },
+        };
     });
 
 // Tâche quotidienne : génère les mensualités dues, au démarrage puis chaque nuit à 1 h (heure de Douala).

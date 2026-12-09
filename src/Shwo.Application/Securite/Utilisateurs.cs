@@ -11,22 +11,22 @@ public sealed class SeConnecter(IServiceIdentite identite, IGenerateurJeton gene
 {
     public async Task<Resultat<Jeton>> ExecuterAsync(ConnexionCommande commande, CancellationToken ct = default)
     {
-        UtilisateurConnecte? utilisateur = string.IsNullOrWhiteSpace(commande.Email) || string.IsNullOrEmpty(commande.MotDePasse)
+        IdentiteVerifiee? verifiee = string.IsNullOrWhiteSpace(commande.Email) || string.IsNullOrEmpty(commande.MotDePasse)
             ? null
             : await identite.VerifierAsync(commande.Email.Trim(), commande.MotDePasse, ct);
 
-        if (utilisateur is null)
+        if (verifiee is null)
         {
             // Une série d'échecs sur un même e-mail signale quelqu'un qui essaie de deviner un mot de passe.
             // On journalise l'e-mail tenté, jamais le mot de passe.
             journal.LogWarning("Échec de connexion pour {Email}", commande.Email);
 
-            // Même message dans tous les cas : on ne révèle pas si l'e-mail existe.
+            // Même message dans tous les cas : on ne révèle pas si l'e-mail existe ni si le compte est désactivé.
             return Erreur.NonAutorise("E-mail ou mot de passe incorrect.");
         }
 
-        journal.LogInformation("Connexion de {Email} ({Role})", utilisateur.Email, utilisateur.Role);
-        return Resultat<Jeton>.Succes(generateur.Generer(utilisateur));
+        journal.LogInformation("Connexion de {Email} ({Role})", verifiee.Utilisateur.Email, verifiee.Utilisateur.Role);
+        return Resultat<Jeton>.Succes(generateur.Generer(verifiee));
     }
 }
 
@@ -37,25 +37,13 @@ public sealed class CreerUtilisateur(IServiceIdentite identite, ISiteDepot sites
 {
     public async Task<Resultat<Guid>> ExecuterAsync(CreerUtilisateurCommande commande, CancellationToken ct = default)
     {
-        string? role = Roles.Tous.SingleOrDefault(r => string.Equals(r, commande.Role, StringComparison.OrdinalIgnoreCase));
-        if (role is null)
+        Resultat<RoleEtSite> roleEtSite = await RoleEtSite.ValiderAsync(commande.Role, commande.SiteId, sites, ct);
+        if (!roleEtSite.EstSucces)
         {
-            return Erreur.Invalide($"Le rôle doit être l'un de : {string.Join(", ", Roles.Tous)}.");
+            return roleEtSite.Erreur!;
         }
 
-        Guid? siteId = Roles.ExigeUnSite(role) ? commande.SiteId : null;
-        if (Roles.ExigeUnSite(role))
-        {
-            if (siteId is null)
-            {
-                return Erreur.Invalide($"Un compte « {role} » doit être rattaché à un site.");
-            }
-
-            if (await sites.TrouverAsync(siteId.Value, ct) is null)
-            {
-                return Erreur.Introuvable("Le site");
-            }
-        }
+        (string role, Guid? siteId) = roleEtSite.Valeur!;
 
         string email = (commande.Email ?? string.Empty).Trim();
         if (await identite.EmailExisteAsync(email, ct))
@@ -64,5 +52,38 @@ public sealed class CreerUtilisateur(IServiceIdentite identite, ISiteDepot sites
         }
 
         return await identite.CreerAsync(email, commande.MotDePasse, role, siteId, ct);
+    }
+}
+
+/// <summary>
+/// Un rôle connu (casse normalisée) et le site qui va avec : obligatoire et existant pour une secrétaire
+/// ou un enseignant, ignoré pour le directeur. Partagé par la création et le changement de rôle.
+/// </summary>
+internal sealed record RoleEtSite(string Role, Guid? SiteId)
+{
+    public static async Task<Resultat<RoleEtSite>> ValiderAsync(string? roleDemande, Guid? siteDemande, ISiteDepot sites, CancellationToken ct)
+    {
+        string? role = Roles.Tous.SingleOrDefault(r => string.Equals(r, roleDemande, StringComparison.OrdinalIgnoreCase));
+        if (role is null)
+        {
+            return Erreur.Invalide($"Le rôle doit être l'un de : {string.Join(", ", Roles.Tous)}.");
+        }
+
+        if (!Roles.ExigeUnSite(role))
+        {
+            return Resultat<RoleEtSite>.Succes(new RoleEtSite(role, null));
+        }
+
+        if (siteDemande is null)
+        {
+            return Erreur.Invalide($"Un compte « {role} » doit être rattaché à un site.");
+        }
+
+        if (await sites.TrouverAsync(siteDemande.Value, ct) is null)
+        {
+            return Erreur.Introuvable("Le site");
+        }
+
+        return Resultat<RoleEtSite>.Succes(new RoleEtSite(role, siteDemande));
     }
 }
