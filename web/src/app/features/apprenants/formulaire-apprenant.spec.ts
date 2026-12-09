@@ -53,11 +53,25 @@ describe('Formulaire d’un apprenant', () => {
     expect(element.querySelector('h1')!.textContent).toContain('Nouvel apprenant');
   });
 
-  it('propose au directeur le site affiché en haut, pour retrouver l’apprenant dans la liste', async () => {
+  it('enregistre le nouvel apprenant du directeur dans le site affiché en haut, sans choix possible', async () => {
     sessionStorage.setItem('shwo.site', 's2');
-    const { champ } = await ouvrir(undefined, { siteId: null, role: 'Directeur' });
+    const { element, champ, attendre } = await ouvrir(undefined, { siteId: null, role: 'Directeur' });
 
-    expect((champ('site') as unknown as HTMLSelectElement).value).toBe('s2');
+    expect(element.querySelector('#site')).toBeNull();
+    expect(element.textContent).toContain('Site : Bastos, celui affiché en haut.');
+    const navigation = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    for (const [id, valeur] of [['prenom', 'Paul'], ['nom', 'Ndongo'], ['telephone', '677123456']]) {
+      champ(id).value = valeur;
+      champ(id).dispatchEvent(new Event('input'));
+    }
+    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+
+    const requete = serveur.expectOne('/api/apprenants');
+    expect(requete.request.body.siteId).toBe('s2');
+    requete.flush({ apprenantId: 'a9', telephoneDejaConnu: false });
+    await attendre();
+    expect(navigation).toHaveBeenCalledWith(['/apprenants', 'a9'], { queryParams: { enregistre: 1 } });
   });
 
   it('avec un identifiant, charge la fiche et pré-remplit les champs', async () => {
