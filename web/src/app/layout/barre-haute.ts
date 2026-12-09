@@ -66,13 +66,16 @@ export class BarreHaute {
   });
   protected readonly nomDuSite = computed(() => {
     const id = this.site.id();
-    return id ? this.referentiel.nomSite(id) : 'Tous les sites';
+    return id ? this.referentiel.nomSite(id) : 'Chargement…';
   });
 
   // Les relances : combien de dossiers sont en retard sur le site affiché, pour la cloche.
   protected readonly voitLesImpayes = computed(() => this.session.aLeRole('Directeur', 'Secretaire'));
   protected readonly relances = resource({
-    params: () => (this.voitLesImpayes() ? { siteId: this.site.id() } : undefined),
+    params: () => {
+      const siteId = this.site.id();
+      return this.voitLesImpayes() && siteId ? { siteId } : undefined;
+    },
     loader: ({ params }) => this.impayesApi.lister(params.siteId),
   });
   protected readonly nombreDeRelances = computed(() =>
@@ -87,7 +90,7 @@ export class BarreHaute {
     { initialValue: this.router.url },
   );
 
-  protected choisirSite(siteId: string | null, menu: Deroulant): void {
+  protected choisirSite(siteId: string, menu: Deroulant): void {
     this.site.choisir(siteId);
     menu.fermer();
     // La page des impayés suit le site choisi : on retire un éventuel ?site=… de l'adresse.

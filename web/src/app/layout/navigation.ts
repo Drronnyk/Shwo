@@ -1,6 +1,6 @@
 import type { IconNode } from 'lucide';
 import {
-  Building2, ChartColumnBig, HandCoins, House, Languages, UserRoundPlus, UsersRound, UserCog,
+  Building2, ChartColumnBig, HandCoins, House, Languages, UsersRound, UserCog,
 } from 'lucide';
 import { Role } from '../core/modeles';
 
@@ -38,8 +38,7 @@ const MENU: SectionMenu[] = [
   {
     titre: 'Guichet',
     entrees: [
-      { libelle: 'Apprenants', icone: UsersRound, lien: '/apprenants', exact: true, roles: TOUS },
-      { libelle: 'Nouvel apprenant', icone: UserRoundPlus, lien: '/apprenants/nouveau', roles: SECRETARIAT },
+      { libelle: 'Apprenants', icone: UsersRound, lien: '/apprenants', roles: TOUS },
       { libelle: 'Impayés', icone: HandCoins, lien: '/impayes', roles: SECRETARIAT },
     ],
   },

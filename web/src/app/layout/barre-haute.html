@@ -29,17 +29,6 @@
           <shwo-icone [icone]="icones.chevron" taille="1em" />
         </button>
         <ul class="liste-choix">
-          <li>
-            <button type="button" class="choix" [attr.aria-pressed]="site.id() === null" (click)="choisirSite(null, menuSite)">
-              <span class="choix__textes">
-                <span class="choix__nom">Tous les sites</span>
-                <span class="choix__detail">{{ referentiel.sites().length }} sites, chiffres cumulés</span>
-              </span>
-              @if (site.id() === null) {
-                <shwo-icone [icone]="icones.coche" taille="1.1em" />
-              }
-            </button>
-          </li>
           @for (s of referentiel.sites(); track s.id) {
             <li>
               <button type="button" class="choix" [attr.aria-pressed]="site.id() === s.id" (click)="choisirSite(s.id, menuSite)">
@@ -97,7 +86,7 @@
             @if (l.dossiers.length > 0) {
               <p class="relances__texte">
                 {{ l.dossiers.length }} {{ l.dossiers.length > 1 ? 'dossiers ont' : 'dossier a' }} une échéance impayée depuis plus de 7 jours,
-                {{ site.id() === null ? 'sur tous les sites' : 'à ' + nomDuSite() }}.
+                à {{ nomDuSite() }}.
               </p>
               <shwo-montant [valeur]="l.montantTotal" ton="retard" />
               <a class="relances__lien" routerLink="/impayes" (click)="menuRelances.fermer()">Voir les dossiers à relancer</a>

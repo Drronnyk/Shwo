@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, resource, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { ChevronRight, CircleAlert, CircleCheck } from 'lucide';
 import { ImpayesApi } from '../../core/api/impayes-api';
 import { lireProbleme } from '../../core/api/problemes';
@@ -22,7 +22,7 @@ const TRIS: { cle: CleTri; libelle: string }[] = [
 
 /**
  * Qui relancer aujourd'hui : les dossiers dont une échéance reste impayée plus de 7 jours après sa date.
- * La secrétaire voit son site. Le directeur voit tous les sites, ou celui choisi en haut de l'écran,
+ * La secrétaire voit son site. Le directeur voit le site choisi en haut de l'écran,
  * ou celui donné dans l'adresse (?site=…),
  * pour qu'un lien vers « les impayés d'Akwa » puisse se partager ou se mettre en favori.
  */
@@ -38,7 +38,6 @@ export class ListeDesImpayes {
   readonly site = input<string>();
 
   private readonly api = inject(ImpayesApi);
-  private readonly router = inject(Router);
   private readonly session = inject(Session);
   private readonly siteCourant = inject(SiteCourant);
   protected readonly referentiel = inject(Referentiel);
@@ -55,10 +54,13 @@ export class ListeDesImpayes {
   protected readonly siteDemande = computed(() =>
     this.choisitLeSite() ? (this.site() ?? this.siteCourant.id()) : (this.session.utilisateur()?.siteId ?? null),
   );
-  protected readonly tousLesSites = computed(() => this.siteDemande() === null);
 
   protected readonly liste = resource({
-    params: () => ({ siteId: this.siteDemande() }),
+    // Pas d'appel tant que le site n'est pas connu (liste des sites en cours de chargement).
+    params: () => {
+      const siteId = this.siteDemande();
+      return siteId ? { siteId } : undefined;
+    },
     loader: ({ params }) => this.api.lister(params.siteId),
   });
 
@@ -73,18 +75,11 @@ export class ListeDesImpayes {
 
   protected readonly perimetre = computed(() => {
     const site = this.siteDemande();
-    return site === null ? 'tous les sites' : `le site ${this.referentiel.nomSite(site)}`;
+    return site === null ? 'votre site' : `le site ${this.referentiel.nomSite(site)}`;
   });
 
   constructor() {
     void this.referentiel.charger().catch(() => undefined);
-  }
-
-  protected choisirSite(evenement: Event): void {
-    const site = (evenement.target as HTMLSelectElement).value;
-    // Le choix fait ici devient aussi le site affiché en haut de l'écran.
-    this.siteCourant.choisir(site || null);
-    void this.router.navigate([], { queryParams: { site: site || null }, queryParamsHandling: 'merge' });
   }
 
   protected choisirTri(evenement: Event): void {

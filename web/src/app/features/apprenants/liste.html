@@ -1,0 +1,219 @@
+<div class="page page--large">
+  <header class="page__entete">
+    <div>
+      <h1>Apprenants</h1>
+      <p>Les apprenants du site {{ nomDuSite() }} : leurs formations en cours et leur situation de paiement.</p>
+    </div>
+    <div class="liste__actions">
+      <button shwoBouton variante="secondaire" type="button" (click)="actualiser()" [chargement]="liste.isLoading()">
+        <shwo-icone [icone]="icones.actualiser" taille="1.1em" />
+        Actualiser
+      </button>
+      @if (peutEnregistrer()) {
+        <a shwoBouton routerLink="/apprenants/nouveau">
+          <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
+          Nouvel apprenant
+        </a>
+      }
+    </div>
+  </header>
+
+  <!-- Les indicateurs : les chiffres du site entier. Un clic filtre la liste sur cette situation. -->
+  <ul class="indicateurs" aria-label="Indicateurs du site">
+    @for (i of indicateurs; track i.cle) {
+      <li>
+        <button
+          type="button"
+          class="indicateur indicateur--{{ i.ton }}"
+          [attr.aria-pressed]="i.situation !== null ? situationDemandee() === i.situation : null"
+          [class.indicateur--actif]="i.situation !== null && situationDemandee() === i.situation"
+          (click)="filtrerParSituation(i.situation)"
+        >
+          <span class="indicateur__textes">
+            <span class="indicateur__libelle">{{ i.libelle }}</span>
+            <span class="indicateur__valeur">{{ liste.hasValue() ? liste.value().indicateurs[i.cle] : '–' }}</span>
+            <span class="indicateur__detail">{{ i.detail }}</span>
+          </span>
+          <span class="indicateur__icone"><shwo-icone [icone]="i.icone" /></span>
+        </button>
+      </li>
+    }
+  </ul>
+
+  <section class="feuille liste" id="liste-apprenants" aria-labelledby="titre-liste">
+    <h2 id="titre-liste" class="visuellement-cache">Liste des apprenants</h2>
+
+    <div class="filtres" role="search">
+      <div class="filtres__recherche">
+        <label for="recherche-apprenants" class="visuellement-cache">Rechercher un apprenant</label>
+        <shwo-icone [icone]="icones.recherche" taille="1.15em" />
+        <input
+          id="recherche-apprenants"
+          type="search"
+          placeholder="Nom, téléphone ou e-mail"
+          autocomplete="off"
+          spellcheck="false"
+          [value]="saisie()"
+          (input)="taper($event)"
+        />
+      </div>
+
+      <label class="filtres__choix">
+        <span class="visuellement-cache">Chercher dans</span>
+        <select (change)="choisir('champ', $event)">
+          @for (c of champs; track c.valeur) {
+            <option [value]="c.valeur === 'Tout' ? '' : c.valeur" [selected]="champDemande() === c.valeur">{{ c.libelle }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="filtres__choix">
+        <span class="visuellement-cache">Situation</span>
+        <select (change)="choisir('situation', $event)">
+          <option value="" [selected]="!situationDemandee()">Toutes les situations</option>
+          @for (s of listeDesSituations; track s[0]) {
+            <option [value]="s[0]" [selected]="situationDemandee() === s[0]">{{ s[1].libelle }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="filtres__choix">
+        <span class="visuellement-cache">Langue</span>
+        <select (change)="choisir('langue', $event)">
+          <option value="" [selected]="!langue()">Toutes les langues</option>
+          @for (l of referentiel.langues(); track l.id) {
+            <option [value]="l.id" [selected]="langue() === l.id">{{ l.nom }}</option>
+          }
+        </select>
+      </label>
+
+      <button type="button" class="filtres__reinitialiser" [disabled]="!filtresActifs()" (click)="reinitialiser()">
+        <shwo-icone [icone]="icones.reinitialiser" taille="1.05em" />
+        Réinitialiser
+      </button>
+    </div>
+
+    <div aria-live="polite">
+      @if (erreur(); as message) {
+        <p class="etat etat--erreur" role="alert">
+          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+          <span>{{ message }}</span>
+        </p>
+      } @else if (liste.hasValue()) {
+        @let l = liste.value();
+        @if (l.apprenants.length === 0) {
+          <div class="liste__vide">
+            @if (filtresActifs()) {
+              <p>Aucun apprenant ne correspond à cette recherche. Vérifiez l'orthographe ou le numéro, ou retirez un filtre.</p>
+              <button shwoBouton variante="secondaire" type="button" (click)="reinitialiser()">Réinitialiser les filtres</button>
+            } @else {
+              <p>Aucun apprenant n'est encore enregistré sur le site {{ nomDuSite() }}.</p>
+              @if (peutEnregistrer()) {
+                <a shwoBouton routerLink="/apprenants/nouveau">Enregistrer le premier apprenant</a>
+              }
+            }
+          </div>
+        } @else {
+          <div class="liste__defilement">
+            <table class="tableau liste__tableau" [class.liste__tableau--chargement]="liste.isLoading()">
+              <caption class="visuellement-cache">Apprenants, par ordre alphabétique, {{ plage() }}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Apprenant</th>
+                  <th scope="col">Téléphone</th>
+                  <th scope="col" class="liste__colonne-formations">Formations en cours</th>
+                  <th scope="col">Situation</th>
+                  <th scope="col" class="nombre">Reste à payer</th>
+                  <th scope="col"><span class="visuellement-cache">Fiche</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (a of l.apprenants; track a.id) {
+                  <tr>
+                    <td>
+                      <div class="apprenant">
+                        <shwo-avatar [nom]="a.nom" [prenom]="a.prenom" taille="2.5rem" />
+                        <div class="apprenant__textes">
+                          <a class="apprenant__nom" [routerLink]="['/apprenants', a.id]">{{ a.prenom }} {{ a.nom }}</a>
+                          <span class="apprenant__email">{{ a.email ?? 'Pas d’e-mail' }}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="liste__telephone">
+                      <shwo-icone [icone]="icones.telephone" taille="1em" />
+                      {{ a.telephone | telephone }}
+                    </td>
+                    <td class="liste__colonne-formations">
+                      @for (f of a.formations; track f.inscriptionId) {
+                        <span class="formation">{{ nomLangue(f.langueId) }} {{ f.niveau }}</span>
+                      } @empty {
+                        <span class="liste__aucune">Aucune</span>
+                      }
+                    </td>
+                    <td>
+                      <shwo-pastille [ton]="situations[a.situation].ton">{{ situations[a.situation].libelle }}</shwo-pastille>
+                    </td>
+                    <td class="nombre">
+                      @if (a.resteAPayer > 0) {
+                        <shwo-montant [valeur]="a.resteAPayer" [ton]="a.situation === 'EnRetard' ? 'retard' : 'du'" />
+                      } @else {
+                        <span class="liste__aucune">Rien</span>
+                      }
+                    </td>
+                    <td class="liste__ouvrir">
+                      <a [routerLink]="['/apprenants', a.id]" [attr.aria-label]="'Ouvrir la fiche de ' + a.prenom + ' ' + a.nom">
+                        <shwo-icone [icone]="icones.ouvrir" taille="1.1em" />
+                      </a>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        <footer class="pagination">
+          <p class="pagination__plage">{{ plage() }}</p>
+
+          <label class="pagination__taille" for="taille">
+            Lignes par page
+            <select id="taille" (change)="changerDeTaille($event)">
+              @for (t of tailles; track t) {
+                <option [value]="t" [selected]="t === l.taille">{{ t }}</option>
+              }
+            </select>
+          </label>
+
+          @if (l.nombreDePages > 1) {
+            <nav class="pagination__pages" aria-label="Pages">
+              <button type="button" class="page-bouton" [disabled]="l.page === 1" (click)="allerA(l.page - 1)" aria-label="Page précédente">
+                <shwo-icone [icone]="icones.precedent" taille="1.1em" />
+              </button>
+              @for (p of pages(); track $index) {
+                @if (p === '…') {
+                  <span class="page-bouton page-bouton--saut" aria-hidden="true">…</span>
+                } @else {
+                  <button
+                    type="button"
+                    class="page-bouton"
+                    [class.page-bouton--actif]="p === l.page"
+                    [attr.aria-current]="p === l.page ? 'page' : null"
+                    [attr.aria-label]="'Page ' + p"
+                    (click)="allerA(p)"
+                  >
+                    {{ p }}
+                  </button>
+                }
+              }
+              <button type="button" class="page-bouton" [disabled]="l.page === l.nombreDePages" (click)="allerA(l.page + 1)" aria-label="Page suivante">
+                <shwo-icone [icone]="icones.suivant" taille="1.1em" />
+              </button>
+            </nav>
+          }
+        </footer>
+      } @else {
+        <p class="liste__chargement">Chargement des apprenants…</p>
+      }
+    </div>
+  </section>
+</div>

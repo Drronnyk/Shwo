@@ -21,7 +21,7 @@ export const routes: Routes = [
       {
         path: 'apprenants',
         title: 'Apprenants · Shwo',
-        loadComponent: () => import('./features/apprenants/recherche').then((m) => m.RechercheApprenants),
+        loadComponent: () => import('./features/apprenants/liste').then((m) => m.ListeApprenants),
       },
       {
         path: 'apprenants/nouveau',

@@ -1,4 +1,4 @@
-import { initiales, prenomDepuisEmail } from './identite';
+import { initiales, initialesDuNom, prenomDepuisEmail } from './identite';
 
 describe('Identité affichée', () => {
   it('tire le prénom de la première partie de l’adresse', () => {
@@ -17,5 +17,10 @@ describe('Identité affichée', () => {
     expect(initiales('awa@shwo.cm')).toBe('AW');
     expect(initiales('jean.essomba@shwo.cm')).toBe('JE');
     expect(initiales('')).toBe('?');
+  });
+
+  it('forme les initiales du prénom et du nom', () => {
+    expect(initialesDuNom('Aïcha', 'Mbarga')).toBe('AM');
+    expect(initialesDuNom('jean-paul', 'essomba')).toBe('JE');
   });
 });

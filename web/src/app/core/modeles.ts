@@ -57,6 +57,56 @@ export interface Apprenant {
   siteId: string;
 }
 
+export type ChampRecherche = 'Tout' | 'Nom' | 'Telephone' | 'Email';
+export type SituationApprenant = 'Inscrit' | 'EnRetard' | 'SansInscription';
+
+/** Ce que l'on demande à GET /api/apprenants/liste. */
+export interface FiltresApprenants {
+  siteId: string;
+  q?: string;
+  champ?: ChampRecherche;
+  situation?: SituationApprenant;
+  langueId?: string;
+  page: number;
+  taille: number;
+}
+
+export interface FormationEnCours {
+  inscriptionId: string;
+  langueId: string;
+  niveau: Niveau;
+}
+
+export interface LigneApprenant {
+  id: string;
+  nom: string;
+  prenom: string;
+  telephone: string;
+  email: string | null;
+  siteId: string;
+  formations: FormationEnCours[];
+  situation: SituationApprenant;
+  /** Tout ce qui reste dû, toutes inscriptions confondues. */
+  resteAPayer: number;
+}
+
+/** Les chiffres du site entier, quels que soient la recherche et les filtres. */
+export interface IndicateursApprenants {
+  total: number;
+  inscrits: number;
+  enRetard: number;
+  sansInscription: number;
+}
+
+export interface PageApprenants {
+  apprenants: LigneApprenant[];
+  page: number;
+  taille: number;
+  totalFiltre: number;
+  nombreDePages: number;
+  indicateurs: IndicateursApprenants;
+}
+
 export interface NouvelApprenant {
   nom: string;
   prenom: string;

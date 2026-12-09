@@ -1,33 +1,4 @@
 // Le choix du site, pour le directeur : un menu déroulant à l'allure des champs de formulaire.
-.impayes__site {
-  display: flex;
-  flex-direction: column;
-  gap: var(--e1);
-
-  label {
-    font-size: var(--taille-s);
-    font-weight: 600;
-    color: var(--encre);
-  }
-
-  select {
-    min-width: 14rem;
-    min-height: 2.75rem;
-    padding: 0 var(--e3);
-    border: 1.5px solid var(--trait);
-    border-radius: var(--rayon-controle);
-    background: var(--surface);
-    font: inherit;
-    color: var(--texte);
-
-    &:focus {
-      outline: none;
-      border-color: var(--amethyste);
-      box-shadow: var(--focus);
-    }
-  }
-}
-
 .impayes {
   display: flex;
   flex-direction: column;

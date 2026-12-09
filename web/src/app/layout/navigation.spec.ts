@@ -19,7 +19,7 @@ describe('Navigation', () => {
   it('donne à la secrétaire l’inscription et les impayés, sans le tableau de bord', () => {
     expect(libelles('Secretaire')).toEqual([
       ['Pilotage', ['Accueil']],
-      ['Guichet', ['Apprenants', 'Nouvel apprenant', 'Impayés']],
+      ['Guichet', ['Apprenants', 'Impayés']],
     ]);
   });
 

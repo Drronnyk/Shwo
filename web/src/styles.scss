@@ -220,6 +220,11 @@ a {
   max-width: 68rem;
 }
 
+// Une page de liste : plus large, pour un tableau à plusieurs colonnes.
+.page--large {
+  max-width: 82rem;
+}
+
 .page__entete {
   display: flex;
   flex-wrap: wrap;

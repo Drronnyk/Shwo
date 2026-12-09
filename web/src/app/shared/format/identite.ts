@@ -29,3 +29,9 @@ export function initiales(email: string): string {
   const lettres = morceaux.length > 1 ? morceaux[0][0] + morceaux[1][0] : morceaux[0].slice(0, 2);
   return lettres.toUpperCase();
 }
+
+/** « Aïcha », « Mbarga » → « AM ». */
+export function initialesDuNom(prenom: string, nom: string): string {
+  const premiere = (texte: string) => texte.trim().charAt(0).toUpperCase();
+  return `${premiere(prenom)}${premiere(nom)}` || '?';
+}

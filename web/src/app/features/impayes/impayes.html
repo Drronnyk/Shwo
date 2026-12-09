@@ -9,17 +9,6 @@
         }
       </p>
     </div>
-    @if (choisitLeSite()) {
-      <div class="impayes__site">
-        <label for="site">Site</label>
-        <select id="site" (change)="choisirSite($event)">
-          <option value="" [selected]="tousLesSites()">Tous les sites</option>
-          @for (s of referentiel.sites(); track s.id) {
-            <option [value]="s.id" [selected]="s.id === siteDemande()">{{ s.nom }}</option>
-          }
-        </select>
-      </div>
-    }
   </header>
 
   <div aria-live="polite">
@@ -73,9 +62,6 @@
                 <tr>
                   <th scope="col">Apprenant</th>
                   <th scope="col">Cours</th>
-                  @if (tousLesSites()) {
-                    <th scope="col">Site</th>
-                  }
                   <th scope="col">Retard</th>
                   <th scope="col" class="nombre">En retard</th>
                   <th scope="col" class="nombre">Reste dû</th>
@@ -95,9 +81,6 @@
                         <shwo-pastille [ton]="tonStatut(d.statut)">{{ libelleStatut(d.statut) }}</shwo-pastille>
                       }
                     </td>
-                    @if (tousLesSites()) {
-                      <td>{{ referentiel.nomSite(d.siteId) }}</td>
-                    }
                     <td>
                       <shwo-pastille [ton]="tonRetard(d.joursDeRetard)">{{ libelleRetard(d.joursDeRetard) }}</shwo-pastille>
                       <span class="impayes__depuis">

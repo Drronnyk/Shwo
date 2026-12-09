@@ -105,15 +105,16 @@ describe('Liste des impayés', () => {
     expect(lignes()[0]).not.toContain('Active');
   });
 
-  it('montre au directeur tous les sites par défaut, avec la colonne Site', async () => {
-    const { element, attendre, lignes } = await ouvrir('Directeur', null);
+  it('montre au directeur le premier site par défaut, jamais tous les sites à la fois', async () => {
+    const { element, attendre } = await ouvrir('Directeur', null);
     const requete = serveur.expectOne((r) => r.url === '/api/impayes');
-    expect(requete.request.params.has('siteId')).toBe(false);
-    requete.flush(LISTE);
+    expect(requete.request.params.get('siteId')).toBe('s1');
+    requete.flush({ ...LISTE, dossiers: [LISTE.dossiers[0]], montantTotal: 25000 });
     await attendre();
 
-    expect(element.querySelector<HTMLSelectElement>('#site')!.value).toBe('');
-    expect(lignes()[1]).toContain('Bonapriso');
+    // Le site se choisit en haut de l'écran : plus de liste déroulante ni de colonne Site dans la page.
+    expect(element.querySelector('#site')).toBeNull();
+    expect(element.querySelector('thead')!.textContent).not.toContain('Site');
   });
 
   it('demande le site choisi par le directeur dans l’adresse', async () => {
