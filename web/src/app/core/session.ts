@@ -5,11 +5,16 @@ import { Jeton, Role, UtilisateurConnecte } from './modeles';
 
 const CLE_STOCKAGE = 'shwo.session';
 
+/** Au-delà, un poste verrouillé est considéré comme abandonné : on repart de la page de connexion. */
+export const DUREE_DU_VERROU_MS = 10 * 60 * 1000;
+
 /** Verrouillée : le jeton est oublié, seul le compte reste connu pour redemander son mot de passe. */
 interface SessionStockee {
   jeton: Jeton | null;
   utilisateur: UtilisateurConnecte;
   verrouillee?: boolean;
+  /** Le moment du verrouillage (ISO 8601), pour faire expirer le verrou. */
+  verrouilleeLe?: string;
 }
 
 /**
@@ -21,7 +26,8 @@ interface SessionStockee {
  *
  * Deux façons de quitter son poste :
  * - verrouiller : on s'absente un instant. Le jeton est jeté, mais le compte reste affiché ; le mot de passe
- *   seul suffit pour reprendre là où l'on était ;
+ *   seul suffit pour reprendre là où l'on était. Recharger la page garde le verrou (sinon F5 le contournerait),
+ *   mais seulement 10 minutes : passé ce délai, le rechargement ferme la session et mène à la connexion ;
  * - se déconnecter : on rend le poste. Tout est oublié, on revient à la page de connexion.
  */
 @Injectable({ providedIn: 'root' })
@@ -52,7 +58,7 @@ export class Session {
     if (!utilisateur) {
       return;
     }
-    this.enregistrer({ jeton: null, utilisateur, verrouillee: true });
+    this.enregistrer({ jeton: null, utilisateur, verrouillee: true, verrouilleeLe: new Date().toISOString() });
     void this.router.navigate(['/verrouillage'], { queryParams: { retour } });
   }
 
@@ -81,12 +87,23 @@ export class Session {
     this.etat.set(session);
   }
 
+  /** Relit la session au chargement de la page. Un verrou expiré (ou sans date) est oublié. */
   private static lire(): SessionStockee | null {
     try {
       const brut = sessionStorage.getItem(CLE_STOCKAGE);
-      return brut ? (JSON.parse(brut) as SessionStockee) : null;
+      const session = brut ? (JSON.parse(brut) as SessionStockee) : null;
+      if (session?.verrouillee && Session.verrouExpire(session.verrouilleeLe)) {
+        sessionStorage.removeItem(CLE_STOCKAGE);
+        return null;
+      }
+      return session;
     } catch {
       return null;
     }
+  }
+
+  private static verrouExpire(verrouilleeLe: string | undefined): boolean {
+    const depuis = verrouilleeLe ? Date.parse(verrouilleeLe) : Number.NaN;
+    return Number.isNaN(depuis) || Date.now() - depuis > DUREE_DU_VERROU_MS;
   }
 }
