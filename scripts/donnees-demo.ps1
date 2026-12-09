@@ -3,9 +3,10 @@
     Remplit une base de développement avec des données de démonstration, en passant par l'API.
 
 .DESCRIPTION
-    Crée deux sites, deux langues, quatre tarifs, une secrétaire, un enseignant et huit apprenants
-    inscrits à des dates passées, avec des paiements partiels : chaque écran (recherche, dossier,
-    reçu, impayés) a ainsi quelque chose à montrer.
+    Crée trois sites (Akwa et Bonapriso à Douala, Bastos à Yaoundé), deux langues, six tarifs, une
+    secrétaire, un enseignant et 35 apprenants inscrits à des dates passées, avec des paiements
+    partiels, complets ou en avance : chaque écran (recherche, dossier, reçu, impayés) a ainsi
+    quelque chose à montrer, et les listes sont assez longues pour tester la recherche et le tri.
 
     Le script appelle l'API comme le ferait le front : les règles métier s'appliquent, et rien de ce
     fichier n'existe en production. Les dates sont calculées à partir d'aujourd'hui, donc les retards
@@ -74,6 +75,7 @@ function Site([string] $Nom, [string] $Ville) {
 }
 $akwa = Site 'Akwa' 'Douala'
 $bonapriso = Site 'Bonapriso' 'Douala'
+$bastos = Site 'Bastos' 'Yaoundé'
 
 $langues = Liste '/langues'
 function Langue([string] $Nom, [string] $Code) {
@@ -91,9 +93,11 @@ function Tarif([string] $LangueId, [string] $Niveau, [int] $Mensualite, [int] $F
     Appeler POST '/tarifs' @{ langueId = $LangueId; niveau = $Niveau; mensualite = $Mensualite; fraisInscription = $Frais }
 }
 $anglaisA1 = Tarif $anglais 'A1' 25000 10000
+$anglaisA2 = Tarif $anglais 'A2' 25000 10000
 $anglaisB1 = Tarif $anglais 'B1' 30000 10000
 $allemandA1 = Tarif $allemand 'A1' 35000 15000
 $allemandA2 = Tarif $allemand 'A2' 35000 15000
+$allemandB1 = Tarif $allemand 'B1' 40000 15000
 
 # ─── Comptes du personnel ────────────────────────────────────────────────────────────────────
 Write-Host 'Comptes de la secrétaire et de l''enseignant…'
@@ -129,7 +133,69 @@ $apprenants = @(
     @{ nom = "Eto'o"; prenom = 'Samuel'; tel = '+237677889900'; site = $bonapriso; tarif = $anglaisB1; debut = 120
        paiements = @(@{ montant = 40000; mode = 'Especes' }, @{ montant = 30000; mode = 'OrangeMoney'; reference = 'MP261010.0915.B22222' }) },
     @{ nom = 'Nkoulou'; prenom = 'Grâce'; tel = '+237698765432'; site = $bonapriso; tarif = $allemandA1; debut = 34
-       paiements = @() }
+       paiements = @() },
+
+    # ── Akwa (Douala) ──
+    @{ nom = 'Atangana'; prenom = 'Christelle'; tel = '+237677451209'; site = $akwa; tarif = $anglaisA1; debut = 45
+       paiements = @(@{ montant = 35000; mode = 'Especes' }, @{ montant = 25000; mode = 'OrangeMoney'; reference = 'MP261102.0814.C31415' }) },
+    @{ nom = 'Kamga'; prenom = 'Hervé'; tel = '+237699318874'; site = $akwa; tarif = $allemandA1; debut = 90
+       paiements = @(@{ montant = 50000; mode = 'MtnMobileMoney'; reference = 'MM2609.1187.K42' }) },
+    @{ nom = 'Ngo Nlend'; prenom = 'Rosine'; tel = '+237655902316'; site = $akwa; tarif = $anglaisB1; debut = 8
+       paiements = @(@{ montant = 40000; mode = 'Especes' }) },
+    @{ nom = 'Hamadou'; prenom = 'Ibrahim'; tel = '+237690557781'; site = $akwa; tarif = $allemandA2; debut = 150
+       paiements = @(@{ montant = 50000; mode = 'Especes' }, @{ montant = 35000; mode = 'OrangeMoney'; reference = 'MP260815.1702.H27182' },
+                     @{ montant = 35000; mode = 'OrangeMoney'; reference = 'MP260916.0931.H27183' }) },
+    @{ nom = 'Ndifor'; prenom = 'Clinton'; tel = '+237670884512'; site = $akwa; tarif = $anglaisB1; debut = 30; langue = 'Anglais'
+       paiements = @(@{ montant = 70000; mode = 'MtnMobileMoney'; reference = 'MM2611.3052.N19' }) },
+    @{ nom = 'Tchinda'; prenom = 'Sandrine'; tel = '+237696214470'; site = $akwa; tarif = $anglaisA2; debut = 62
+       paiements = @(@{ montant = 35000; mode = 'Especes' }) },
+    @{ nom = 'Moukoko'; prenom = 'Patrick'; tel = '+237677006531'; site = $akwa; tarif = $allemandB1; debut = 5
+       paiements = @() },
+    @{ nom = 'Djoumessi'; prenom = 'Larissa'; tel = '+237698441027'; site = $akwa; tarif = $allemandA1; debut = 25; email = 'larissa.djoumessi@exemple.cm'
+       paiements = @(@{ montant = 15000; mode = 'OrangeMoney'; reference = 'MP261114.1205.D16180' }, @{ montant = 35000; mode = 'OrangeMoney'; reference = 'MP261114.1207.D16181' }) },
+    @{ nom = 'Onana'; prenom = 'Franck'; tel = '+237650778193'; site = $akwa; tarif = $anglaisA1; debut = 200
+       paiements = @(@{ montant = 60000; mode = 'Especes' }, @{ montant = 75000; mode = 'MtnMobileMoney'; reference = 'MM2607.0448.O73' }) },
+    @{ nom = 'Bello'; prenom = 'Aminatou'; tel = '+237691675532'; site = $akwa; tarif = $anglaisA1; debut = 15
+       paiements = @(@{ montant = 85000; mode = 'Especes' }) },
+    @{ nom = 'Wamba'; prenom = 'Steve'; tel = '+237679230045'; site = $akwa; tarif = $allemandA2; debut = 40
+       paiements = @(@{ montant = 50000; mode = 'Especes' }) },
+    @{ nom = 'Tabi'; prenom = 'Precious'; tel = '+237682519906'; site = $akwa; tarif = $anglaisB1; debut = 75; langue = 'Anglais'; email = 'precious.tabi@exemple.cm'
+       paiements = @(@{ montant = 100000; mode = 'OrangeMoney'; reference = 'MP260925.1630.T14142' }) },
+    @{ nom = 'Ekwalla'; prenom = 'Danielle'; tel = '+237694336718'; site = $akwa; tarif = $anglaisA2; debut = 110
+       paiements = @(@{ montant = 35000; mode = 'Especes' }) },
+
+    # ── Bonapriso (Douala) ──
+    @{ nom = 'Dikongue'; prenom = 'Marc-Aurèle'; tel = '+237677912384'; site = $bonapriso; tarif = $anglaisB1; debut = 50
+       paiements = @(@{ montant = 70000; mode = 'MtnMobileMoney'; reference = 'MM2610.2215.D58' }) },
+    @{ nom = 'Fokou'; prenom = 'Ornella'; tel = '+237699540261'; site = $bonapriso; tarif = $allemandA1; debut = 130
+       paiements = @(@{ montant = 50000; mode = 'Especes' }, @{ montant = 35000; mode = 'Especes' }, @{ montant = 35000; mode = 'OrangeMoney'; reference = 'MP261008.0957.F57721' }) },
+    @{ nom = 'Ebelle'; prenom = 'Yannick'; tel = '+237651230987'; site = $bonapriso; tarif = $anglaisA1; debut = 3
+       paiements = @(@{ montant = 35000; mode = 'OrangeMoney'; reference = 'MP261206.1110.E66260' }) },
+    @{ nom = 'Nguemo'; prenom = 'Carine'; tel = '+237693087745'; site = $bonapriso; tarif = $allemandB1; debut = 95
+       paiements = @(@{ montant = 55000; mode = 'Especes' }) },
+    @{ nom = 'Achu'; prenom = 'Emmanuel'; tel = '+237674665120'; site = $bonapriso; tarif = $anglaisA2; debut = 20; langue = 'Anglais'
+       paiements = @() },
+    @{ nom = 'Mbida'; prenom = 'Joséphine'; tel = '+237697123908'; site = $bonapriso; tarif = $anglaisB1; debut = 160
+       paiements = @(@{ montant = 40000; mode = 'Especes' }, @{ montant = 30000; mode = 'Especes' }, @{ montant = 30000; mode = 'OrangeMoney'; reference = 'MP260902.1544.M33333' },
+                     @{ montant = 30000; mode = 'Especes' }, @{ montant = 30000; mode = 'MtnMobileMoney'; reference = 'MM2611.0905.M61' }) },
+    @{ nom = 'Kotto'; prenom = 'Arnaud'; tel = '+237680447213'; site = $bonapriso; tarif = $allemandA2; debut = 28
+       paiements = @(@{ montant = 50000; mode = 'MtnMobileMoney'; reference = 'MM2611.1738.K90' }) },
+
+    # ── Bastos (Yaoundé) ──
+    @{ nom = 'Owona'; prenom = 'Stéphanie'; tel = '+237677238854'; site = $bastos; tarif = $allemandA1; debut = 65
+       paiements = @(@{ montant = 85000; mode = 'OrangeMoney'; reference = 'MP261005.0822.O44444' }) },
+    @{ nom = 'Ndzana'; prenom = 'Rodrigue'; tel = '+237699784102'; site = $bastos; tarif = $anglaisB1; debut = 35
+       paiements = @(@{ montant = 70000; mode = 'Especes' }) },
+    @{ nom = 'Ngwa'; prenom = 'Blessing'; tel = '+237675310648'; site = $bastos; tarif = $anglaisA1; debut = 10; langue = 'Anglais'; email = 'blessing.ngwa@exemple.cm'
+       paiements = @(@{ montant = 35000; mode = 'MtnMobileMoney'; reference = 'MM2611.1419.N27' }) },
+    @{ nom = 'Oumarou'; prenom = 'Fadimatou'; tel = '+237696902451'; site = $bastos; tarif = $allemandA2; debut = 85
+       paiements = @(@{ montant = 50000; mode = 'Especes' }, @{ montant = 35000; mode = 'Especes' }) },
+    @{ nom = 'Nyobe'; prenom = 'Thierry'; tel = '+237652664379'; site = $bastos; tarif = $anglaisA2; debut = 2
+       paiements = @(@{ montant = 10000; mode = 'Especes' }) },
+    @{ nom = 'Fon'; prenom = 'Ernestine'; tel = '+237671553290'; site = $bastos; tarif = $anglaisB1; debut = 120; langue = 'Anglais'
+       paiements = @(@{ montant = 160000; mode = 'OrangeMoney'; reference = 'MP260811.1003.F55555' }) },
+    @{ nom = 'Mballa'; prenom = 'Cédric'; tel = '+237698006617'; site = $bastos; tarif = $allemandB1; debut = 45
+       paiements = @(@{ montant = 55000; mode = 'Especes' }) }
 )
 
 Write-Host 'Apprenants, inscriptions et paiements…'
@@ -143,7 +209,8 @@ foreach ($a in $apprenants) {
         continue
     }
     $enregistre = Appeler POST '/apprenants' @{
-        nom = $a.nom; prenom = $a.prenom; telephone = $a.tel; email = $null; langueInterface = 'Francais'; siteId = $a.site
+        nom = $a.nom; prenom = $a.prenom; telephone = $a.tel; email = $a.email
+        langueInterface = $(if ($a.langue) { $a.langue } else { 'Francais' }); siteId = $a.site
     }
     $inscription = Appeler POST '/inscriptions' @{ apprenantId = $enregistre.apprenantId; tarifId = $a.tarif; dateDebut = (IlYa $a.debut) }
     foreach ($p in $a.paiements) {
