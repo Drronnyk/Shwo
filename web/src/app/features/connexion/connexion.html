@@ -1,58 +1,86 @@
 <main class="connexion">
-  <section class="connexion__marque" aria-label="Shwo">
-    <p class="connexion__nom">Shwo</p>
-    <p class="connexion__sens">« Langue », dans une langue bantoue.</p>
-    <shwo-motif-ndop class="connexion__motif" couleur="#4a3d63" />
+  <section class="scene" aria-labelledby="accroche">
+    <shwo-motif-ndop class="scene__motif" couleur="#3b2d57" />
+    <div class="scene__lueur" aria-hidden="true"></div>
+
+    <shwo-logo class="scene__logo" />
+
+    <div class="scene__texte">
+      <p class="scene__surtitre">Espace du personnel</p>
+      <h2 id="accroche" class="titre-scene scene__titre">
+        Chaque inscription, chaque reçu, au bon endroit.
+        <span class="scene__titre-accent">Le guichet vous attend.</span>
+      </h2>
+      <p class="scene__description">
+        Retrouvez vos apprenants, encaissez leurs mensualités et suivez les impayés de chaque site.
+      </p>
+    </div>
+
+    <p class="scene__sens">Shwo veut dire « langue » dans une langue bantoue.</p>
   </section>
 
-  <section class="connexion__formulaire">
-    <form [formGroup]="formulaire" (ngSubmit)="seConnecter()" novalidate>
-      <h1>Connexion</h1>
-      <p class="connexion__intro">Avec le compte que le directeur du centre vous a créé.</p>
+  <section class="acces">
+    <form class="carte" [formGroup]="formulaire" (ngSubmit)="seConnecter()" novalidate>
+      <div class="carte__embleme" aria-hidden="true">
+        <shwo-icone [icone]="icones.cle" taille="1.6rem" />
+      </div>
+      <h1 class="titre-scene carte__titre">Connexion</h1>
+      <p class="carte__intro">Avec le compte que le directeur du centre vous a créé.</p>
 
       @if (erreur(); as message) {
-        <p class="connexion__erreur" role="alert">
+        <p class="carte__erreur" role="alert">
           <shwo-icone [icone]="icones.alerte" taille="1.15em" />
           <span>{{ message }}</span>
         </p>
       }
 
       <shwo-champ libelle="Adresse e-mail" pour="email" [erreur]="erreurChamp('email')">
-        <input
-          id="email"
-          type="email"
-          formControlName="email"
-          autocomplete="username"
-          inputmode="email"
-          aria-describedby="email-message"
-        />
+        <div class="saisie-icone">
+          <shwo-icone class="saisie-icone__icone" [icone]="icones.email" taille="1.15rem" />
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            autocomplete="username"
+            inputmode="email"
+            placeholder="prenom@shwo.cm"
+            aria-describedby="email-message"
+          />
+        </div>
       </shwo-champ>
 
       <shwo-champ libelle="Mot de passe" pour="mot-de-passe" [erreur]="erreurChamp('motDePasse')">
-        <div class="connexion__mot-de-passe">
+        <div class="saisie-icone">
+          <shwo-icone class="saisie-icone__icone" [icone]="icones.cadenas" taille="1.15rem" />
           <input
             id="mot-de-passe"
             [type]="motDePasseVisible() ? 'text' : 'password'"
             formControlName="motDePasse"
             autocomplete="current-password"
+            placeholder="Votre mot de passe"
             aria-describedby="mot-de-passe-message"
           />
           <button
-            shwoBouton
-            variante="discret"
             type="button"
+            class="saisie-icone__bouton"
             [attr.aria-pressed]="motDePasseVisible()"
+            [attr.aria-label]="motDePasseVisible() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
             (click)="motDePasseVisible.set(!motDePasseVisible())"
           >
-            <shwo-icone [icone]="motDePasseVisible() ? icones.masquer : icones.afficher" taille="1.1em" />
-            {{ motDePasseVisible() ? 'Masquer' : 'Afficher' }}
+            <shwo-icone [icone]="motDePasseVisible() ? icones.masquer : icones.afficher" taille="1.15rem" />
           </button>
         </div>
       </shwo-champ>
 
-      <button shwoBouton type="submit" class="connexion__envoyer" [chargement]="envoi()">Se connecter</button>
+      <button shwoBouton type="submit" class="carte__envoyer" [chargement]="envoi()">
+        <shwo-icone [icone]="icones.entrer" taille="1.15em" />
+        Se connecter
+      </button>
 
-      <p class="connexion__aide">Mot de passe oublié ? Le directeur du centre peut vous en donner un nouveau.</p>
+      <p class="carte__aide">
+        <shwo-icone [icone]="icones.aide" taille="1.1em" />
+        Mot de passe oublié ? Le directeur du centre peut vous en donner un nouveau.
+      </p>
     </form>
   </section>
 </main>

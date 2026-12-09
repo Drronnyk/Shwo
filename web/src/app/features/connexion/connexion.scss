@@ -1,65 +1,126 @@
 .connexion {
   display: grid;
-  grid-template-columns: minmax(18rem, 5fr) 7fr;
+  grid-template-columns: minmax(22rem, 11fr) 10fr;
   min-height: 100dvh;
+  background: var(--brume);
 }
 
-// Le panneau de marque : le nom en très grand, posé sur le motif ndop.
-.connexion__marque {
+// ─── La scène : le panneau de nuit à gauche ────────────────────────────────────────────────
+.scene {
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-  padding: var(--e7) var(--e6);
-  background: var(--encre);
-  color: var(--lavande);
+  justify-content: space-between;
+  gap: var(--e7);
+  padding: clamp(var(--e6), 5vw, 4.5rem);
   overflow: hidden;
+  background: var(--nuit);
+  color: var(--nuit-texte);
 }
 
-.connexion__nom {
-  position: relative;
-  z-index: 1;
-  font-size: clamp(4rem, 11vw, 9rem);
-  font-weight: 700;
-  line-height: 0.9;
-  letter-spacing: -0.04em;
+// Le motif ndop en grand, qui s'efface vers le texte : l'étoffe derrière le comptoir.
+.scene__motif {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  mask-image: radial-gradient(ellipse 80% 70% at 100% 0%, black 10%, transparent 70%);
+}
+
+// Une lueur violette, comme une lampe posée sur le bureau.
+.scene__lueur {
+  position: absolute;
+  inset: auto -20% -35% -20%;
+  z-index: -1;
+  height: 75%;
+  background: radial-gradient(ellipse at 30% 70%, rgb(124 88 196 / 0.55), transparent 65%);
+}
+
+.scene__logo {
   color: var(--blanc);
 }
 
-.connexion__sens {
-  position: relative;
-  z-index: 1;
-  margin-top: var(--e4);
+.scene__texte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e4);
+  max-width: 34rem;
+}
+
+.scene__surtitre {
+  font-size: var(--taille-s);
+  font-weight: 600;
+  color: var(--lilas);
+}
+
+.scene__titre {
+  font-size: clamp(2.25rem, 3.8vw, 3.5rem);
+  color: var(--blanc);
+  text-wrap: balance;
+}
+
+.scene__titre-accent {
+  display: block;
+  margin-top: 0.15em;
+  color: var(--lilas);
+}
+
+.scene__description {
+  max-width: 30rem;
   font-size: var(--taille-l);
-  color: #c9bce0;
+  line-height: 1.55;
+  color: color-mix(in srgb, var(--nuit-texte) 90%, white);
 }
 
-// Le motif occupe le bas du panneau et s'efface vers le haut.
-.connexion__motif {
-  position: absolute;
-  inset: 45% 0 0 0;
-  mask-image: linear-gradient(to bottom, transparent, black 55%);
+.scene__sens {
+  font-size: var(--taille-s);
+  color: color-mix(in srgb, var(--nuit-texte) 70%, transparent);
 }
 
-.connexion__formulaire {
+// ─── L'accès : la carte de connexion à droite ───────────────────────────────────────────────
+.acces {
   display: grid;
   place-items: center;
-  padding: var(--e6);
-
-  form {
-    display: flex;
-    flex-direction: column;
-    gap: var(--e5);
-    width: min(100%, 24rem);
-  }
+  padding: var(--e6) var(--e5);
 }
 
-.connexion__intro {
-  margin-top: calc(var(--e3) * -1);
+.carte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e5);
+  width: min(100%, 28rem);
+  padding: clamp(var(--e5), 4vw, 2.75rem);
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon-scene);
+  background: var(--surface);
+  box-shadow: var(--ombre-flottante);
+}
+
+.carte__embleme {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #8a6fc6, #5a3f92);
+  box-shadow: 0 0 0 6px var(--lavande);
+  color: var(--blanc);
+}
+
+.carte__titre {
+  margin-top: var(--e2);
+  font-size: 2.5rem;
+  text-align: center;
+}
+
+.carte__intro {
+  margin: calc(var(--e4) * -1) auto 0;
   color: var(--texte-doux);
+  text-align: center;
 }
 
-.connexion__erreur {
+.carte__erreur {
   display: flex;
   align-items: flex-start;
   gap: var(--e2);
@@ -75,45 +136,95 @@
   }
 }
 
-.connexion__mot-de-passe {
+// Un champ avec une icône à gauche, et parfois un bouton à droite (afficher le mot de passe).
+.saisie-icone {
   position: relative;
 
   input {
-    padding-right: 6.5rem;
-  }
-
-  button {
-    position: absolute;
-    top: 50%;
-    right: var(--e1);
-    transform: translateY(-50%);
-    min-height: 2.25rem;
-    font-size: var(--taille-s);
+    min-height: 3.25rem;
+    padding-left: 2.85rem;
+    padding-right: 3rem;
   }
 }
 
-.connexion__envoyer {
+.saisie-icone__icone {
+  position: absolute;
+  top: 50%;
+  left: var(--e4);
+  transform: translateY(-50%);
+  color: var(--texte-doux);
+  pointer-events: none;
+}
+
+.saisie-icone__bouton {
+  position: absolute;
+  top: 50%;
+  right: var(--e2);
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: var(--rayon-controle);
+  background: none;
+  color: var(--texte-doux);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--lavande);
+    color: var(--amethyste);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+}
+
+.carte__envoyer {
   width: 100%;
+  min-height: 3.25rem;
+  font-size: 1.0625rem;
 }
 
-.connexion__aide {
+.carte__aide {
+  display: flex;
+  gap: var(--e2);
+  padding-top: var(--e4);
+  border-top: 1px solid var(--trait);
   font-size: var(--taille-s);
   color: var(--texte-doux);
+
+  shwo-icone {
+    margin-top: 0.15em;
+  }
 }
 
-@media (max-width: 760px) {
+// ─── Écran étroit : la scène se réduit à un bandeau au-dessus de la carte ───────────────────
+@media (max-width: 860px) {
   .connexion {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;
   }
 
-  .connexion__marque {
-    padding: var(--e6) var(--e5) var(--e5);
-    min-height: 12rem;
+  .scene {
+    gap: var(--e5);
+    padding: var(--e5);
   }
 
-  .connexion__motif {
-    inset: 0 0 0 55%;
-    mask-image: linear-gradient(to right, transparent, black 60%);
+  .scene__titre {
+    font-size: 2rem;
   }
+
+  .scene__description,
+  .scene__sens {
+    display: none;
+  }
+
+  .acces {
+    align-items: start;
+    padding: var(--e5) var(--e4) var(--e6);
+  }
+
 }

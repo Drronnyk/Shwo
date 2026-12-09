@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, from, map, of, startWith, switchMap, catchError } from 'rxjs';
@@ -32,7 +32,10 @@ const LONGUEUR_MINIMALE = 2;
   templateUrl: './recherche.html',
   styleUrl: './recherche.scss',
 })
-export class RechercheApprenants {
+export class RechercheApprenants implements OnInit {
+  /** Le texte venu de la recherche de la barre du haut (?q=…), pour lancer la recherche tout de suite. */
+  readonly q = input<string>();
+
   private readonly api = inject(ApprenantsApi);
   protected readonly session = inject(Session);
   protected readonly referentiel = inject(Referentiel);
@@ -63,6 +66,13 @@ export class RechercheApprenants {
   constructor() {
     // Le nom des sites, pour le directeur qui cherche dans tous les sites.
     void this.referentiel.charger().catch(() => undefined);
+  }
+
+  ngOnInit(): void {
+    const q = this.q();
+    if (q) {
+      this.texte.set(q);
+    }
   }
 
   protected saisir(evenement: Event): void {

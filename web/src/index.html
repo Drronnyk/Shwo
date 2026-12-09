@@ -5,8 +5,12 @@
     <title>Shwo</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#2b2238" />
+    <meta name="theme-color" content="#1b1427" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <!-- Pose le thème avant le premier affichage : sans cela, un écran sombre clignoterait en clair. -->
+    <script>
+      document.documentElement.dataset.theme = localStorage.getItem('shwo.theme') === 'sombre' ? 'sombre' : 'clair';
+    </script>
   </head>
   <body>
     <app-root></app-root>

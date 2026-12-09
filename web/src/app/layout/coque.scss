@@ -1,19 +1,25 @@
+// ─── La coque ──────────────────────────────────────────────────────────────────────────────
 .coque {
+  --largeur-menu: 17rem;
+
   display: grid;
-  grid-template-columns: 16rem 1fr;
+  grid-template-columns: var(--largeur-menu) minmax(0, 1fr);
   min-height: 100dvh;
-  // La colonne du menu garde sa teinte jusqu'en bas, même quand la page est plus haute que l'écran.
-  background: linear-gradient(to right, var(--encre) 16rem, transparent 16rem);
+  transition: grid-template-columns 220ms ease;
+
+  &--rail {
+    --largeur-menu: 5rem;
+  }
 }
 
 .coque__evitement {
   position: absolute;
   left: var(--e3);
   top: -4rem;
-  z-index: 10;
+  z-index: 50;
   padding: var(--e2) var(--e4);
   border-radius: var(--rayon-controle);
-  background: var(--blanc);
+  background: var(--surface);
   font-weight: 700;
 
   &:focus {
@@ -21,27 +27,55 @@
   }
 }
 
-.coque__menu {
+.coque__principal {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.coque__page {
+  flex: 1;
+  padding: var(--e6) clamp(var(--e4), 4vw, var(--e7)) var(--e7);
+
+  &:focus {
+    outline: none;
+  }
+}
+
+// ─── La barre latérale ─────────────────────────────────────────────────────────────────────
+.menu {
   position: sticky;
   top: 0;
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  padding: var(--e5) var(--e3) var(--e4);
-  background: var(--encre);
-  color: var(--lavande);
+  overflow: hidden auto;
+  border-right: 1px solid var(--nuit-trait);
+  background: var(--nuit);
+  color: var(--nuit-texte);
+  scrollbar-width: thin;
+  scrollbar-color: var(--nuit-releve) transparent;
 }
 
-.coque__nom {
-  padding: 0 var(--e3) var(--e5);
-  font-size: var(--taille-xl);
-  font-weight: 700;
-  letter-spacing: -0.025em;
+.menu__marque {
+  display: flex;
+  align-items: center;
+  min-height: 4.5rem;
+  padding: 0 var(--e5);
   color: var(--blanc);
   text-decoration: none;
+  border-bottom: 1px solid var(--nuit-trait);
 }
 
-nav ul {
+.menu__navigation {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--e5);
+  padding: var(--e5) var(--e3);
+}
+
+.menu__section ul {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -50,120 +84,161 @@ nav ul {
   list-style: none;
 }
 
-nav {
-  flex: 1;
+.menu__titre {
+  padding: 0 var(--e3) var(--e2);
+  font-size: var(--taille-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--nuit-texte) 70%, transparent);
+  white-space: nowrap;
 }
 
-nav a {
+.menu__lien {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--e3);
-  padding: var(--e2) var(--e3);
+  min-height: 2.75rem;
+  padding: 0 var(--e3);
   border-radius: var(--rayon-controle);
-  color: #cfc4e3;
+  color: var(--nuit-texte);
+  font-size: 0.9375rem;
   font-weight: 500;
   text-decoration: none;
+  white-space: nowrap;
   transition: background-color var(--duree), color var(--duree);
-
-  &:hover {
-    background: rgb(255 255 255 / 0.06);
-    color: var(--blanc);
-  }
-
-  // La page ouverte : une barre lavande à gauche, comme un marque-page.
-  &.actif {
-    background: rgb(255 255 255 / 0.1);
-    color: var(--blanc);
-    font-weight: 600;
-  }
 
   shwo-icone {
     opacity: 0.85;
   }
-}
-
-.coque__utilisateur {
-  padding: var(--e3);
-  border-top: 1px solid rgb(255 255 255 / 0.12);
-}
-
-.coque__email {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-weight: 600;
-  color: var(--blanc);
-}
-
-.coque__role {
-  font-size: var(--taille-s);
-  color: #b3a6cc;
-}
-
-.coque__deconnexion {
-  margin-top: var(--e2);
-  margin-left: calc(var(--e3) * -1);
-  color: #d9cff0;
 
   &:hover {
-    background: rgb(255 255 255 / 0.08);
+    background: var(--nuit-releve);
+    color: var(--blanc);
+  }
+
+  &:focus-visible {
+    outline-color: var(--lilas);
+  }
+
+  // La page ouverte : fond relevé, texte blanc, et un filet lilas sur le bord gauche, comme un marque-page.
+  &--actif {
+    background: color-mix(in srgb, var(--lilas) 14%, var(--nuit));
+    color: var(--blanc);
+    font-weight: 600;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: calc(var(--e3) * -1);
+      top: 25%;
+      bottom: 25%;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: var(--lilas);
+    }
+
+    shwo-icone {
+      opacity: 1;
+      color: var(--lilas);
+    }
+  }
+
+  // Un écran pas encore construit : visible pour qu'on sache qu'il arrive, mais sans lien.
+  &--bientot {
+    cursor: default;
+    color: color-mix(in srgb, var(--nuit-texte) 55%, transparent);
+
+    &:hover {
+      background: none;
+      color: color-mix(in srgb, var(--nuit-texte) 55%, transparent);
+    }
   }
 }
 
-.coque__page {
-  min-width: 0;
-  padding: var(--e6) clamp(var(--e4), 4vw, var(--e7));
-
-  &:focus {
-    outline: none;
-  }
+.menu__libelle {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-// Sur un petit écran, le menu passe en haut.
-@media (max-width: 800px) {
-  .coque {
-    // minmax(0, …) : la colonne ne s'élargit pas pour un contenu trop large, c'est lui qui défile.
-    grid-template-columns: minmax(0, 1fr);
-    background: none;
-  }
+.menu__bientot {
+  margin-left: auto;
+  padding: 1px 7px;
+  border: 1px solid var(--nuit-trait);
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
 
-  .coque__menu {
-    position: static;
-    height: auto;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--e3);
-    padding: var(--e3) var(--e4);
-  }
+.menu__pied {
+  padding: var(--e3);
+  border-top: 1px solid var(--nuit-trait);
+}
 
-  .coque__nom {
+// Le rail : la barre repliée ne garde que les icônes, centrées.
+.coque--rail {
+  .menu__marque {
+    justify-content: center;
     padding: 0;
-    font-size: var(--taille-xl);
   }
 
-  nav {
-    flex: 0 1 auto;
+  .menu__titre {
+    height: 1px;
+    margin: 0 var(--e3) var(--e2);
+    padding: 0;
+    overflow: hidden;
+    background: var(--nuit-trait);
+    color: transparent;
   }
 
-  // Quatre entrées ne tiennent pas sur un téléphone : elles passent à la ligne.
-  nav ul {
-    flex-direction: row;
-    flex-wrap: wrap;
+  .menu__lien {
+    justify-content: center;
+    padding: 0;
   }
 
-  .coque__utilisateur {
-    width: 100%;
-    padding: var(--e2) 0 0;
+  .menu__libelle,
+  .menu__bientot {
+    display: none;
   }
 }
 
-// À l'impression (un reçu), seule la page sort : ni menu, ni lien d'évitement, ni marges d'écran.
+// ─── Écran étroit : la barre latérale devient un tiroir ─────────────────────────────────────
+@media (max-width: 900px) {
+  .coque {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .menu {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 40;
+    width: min(18rem, 85vw);
+    transform: translateX(-100%);
+    transition: transform 220ms ease;
+  }
+
+  .coque--tiroir-ouvert .menu {
+    transform: none;
+    box-shadow: 0 0 48px rgb(0 0 0 / 0.35);
+  }
+
+  .coque__voile {
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    background: rgb(27 20 39 / 0.45);
+  }
+}
+
+
+// À l'impression (un reçu), seule la page sort : ni menu, ni barre, ni marges d'écran.
 @media print {
   .coque {
     display: block;
   }
 
-  .coque__menu,
+  .menu,
+  shwo-barre-haute,
   .coque__evitement {
     display: none;
   }

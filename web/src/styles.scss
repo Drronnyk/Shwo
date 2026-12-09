@@ -1,22 +1,43 @@
-// Police unique, embarquée dans l'application (pas de Google Fonts) : elle s'affiche même avec une
-// connexion lente ou coupée. Plus Jakarta Sans : géométrique mais chaleureuse, des chiffres nets et
-// une version variable (un seul fichier pour toutes les graisses). Choix de Ronny.
+// Deux polices, embarquées dans l'application (pas de Google Fonts) : elles s'affichent même avec une
+// connexion lente ou coupée.
+// - Plus Jakarta Sans, choix de Ronny : tout le texte de travail, géométrique et chaleureuse, chiffres nets.
+// - Gloock, un serif à fort contraste, réservé aux grands moments (connexion, bienvenue) : il donne de
+//   l'élégance là où l'on a de la place, sans alourdir les écrans denses du guichet.
 @use '@fontsource-variable/plus-jakarta-sans';
+@use '@fontsource/gloock/latin-400.css';
+@use '@fontsource/gloock/latin-ext-400.css';
 
 // ─── Jetons de design ───────────────────────────────────────────────────────────────────────
 // Toutes les couleurs, tailles et espacements de Shwo viennent d'ici. Un composant n'écrit jamais
-// une couleur en dur : il utilise une variable. Changer la teinte de l'application = changer ce bloc.
+// une couleur en dur : il utilise une variable. Le thème sombre redéfinit les mêmes noms plus bas.
 :root {
-  // Couleurs
-  --encre: #2b2238; // aubergine de nuit : menu, texte fort
-  --amethyste: #6e52a3; // couleur principale : actions, onglet actif
+  color-scheme: light;
+
+  // La nuit : la barre latérale et les panneaux de marque, dans les deux thèmes.
+  --nuit: #1b1427;
+  --nuit-releve: #271e38; // survol dans la barre latérale
+  --nuit-trait: rgb(255 255 255 / 0.08);
+  --nuit-texte: #bcb0d3;
+  --lilas: #c4b0f2; // l'accent sur fond de nuit : doux, jamais criard
+
+  // Les surfaces
+  --brume: #f6f4f9; // fond de page
+  --surface: #ffffff; // cartes, feuilles, champs
+  --blanc: #ffffff; // toujours blanc, quel que soit le thème
+  --trait: #e3dcec; // bordures
+  --lavande: #efe9f7; // fonds doux : ligne sélectionnée, survol
+
+  // Le texte
+  --encre: #221a30; // titres, texte fort
+  --texte: #2a2236;
+  --texte-doux: #655c79;
+
+  // L'action
+  --amethyste: #6a4fa0; // couleur principale : boutons, liens, onglet actif
   --amethyste-fonce: #553d86; // survol des actions
-  --lavande: #ede7f5; // fonds doux : ligne sélectionnée, survol
-  --brume: #f8f6fb; // fond de page
-  --blanc: #ffffff;
-  --trait: #ddd5e8; // bordures
-  --texte: #241d2e;
-  --texte-doux: #62597a;
+  --sur-action: #ffffff; // le texte posé sur un bouton principal
+
+  // Les états
   --ocre: #9a6414; // montants dus, attention (contraste AA sur blanc)
   --ocre-fond: #f8eedc;
   --rouge: #a63b2b; // retard, erreur, action destructive
@@ -26,6 +47,7 @@
 
   // Typographie : échelle modulaire de rapport 1,25 (tierce majeure), base 16 px.
   --police: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --police-titre: 'Gloock', Georgia, 'Times New Roman', serif;
   --taille-xs: 0.8rem;
   --taille-s: 0.875rem;
   --taille-m: 1rem;
@@ -43,11 +65,47 @@
   --e6: 2rem;
   --e7: 3rem;
 
-  // Formes : petits rayons pour ce qu'on manipule, plus grands pour ce qui contient.
-  --rayon-controle: 6px;
-  --rayon-panneau: 12px;
+  // Formes : petits rayons pour ce qu'on manipule, plus grands pour ce qui contient,
+  // très grands pour les panneaux de marque.
+  --rayon-controle: 8px;
+  --rayon-panneau: 14px;
+  --rayon-scene: 22px;
+  // Une seule ombre, pour ce qui flotte au-dessus de la page (menus, carte de connexion).
+  --ombre-flottante: 0 1px 2px rgb(27 20 39 / 0.06), 0 12px 32px -8px rgb(27 20 39 / 0.18);
   --focus: 0 0 0 3px color-mix(in srgb, var(--amethyste) 35%, transparent);
   --duree: 160ms;
+}
+
+// Le thème sombre : mêmes noms, autres valeurs. Le violet s'éclaircit pour rester lisible sur fond sombre,
+// et le texte des boutons principaux passe en sombre pour garder le contraste.
+:root[data-theme='sombre'] {
+  color-scheme: dark;
+
+  --nuit: #110d19;
+  --nuit-releve: #1f182c;
+  --nuit-trait: rgb(255 255 255 / 0.06);
+
+  --brume: #17121f;
+  --surface: #201a2b;
+  --trait: #362c47;
+  --lavande: #2c2340;
+
+  --encre: #f1ecf9;
+  --texte: #e3dcee;
+  --texte-doux: #a99dbf;
+
+  --amethyste: #b9a1f0;
+  --amethyste-fonce: #cbb8f6;
+  --sur-action: #1b1427;
+
+  --ocre: #e5b464;
+  --ocre-fond: #3a2b14;
+  --rouge: #f0907f;
+  --rouge-fond: #3d1d19;
+  --vert: #7fcfa1;
+  --vert-fond: #173226;
+
+  --ombre-flottante: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -8px rgb(0 0 0 / 0.55);
 }
 
 *,
@@ -94,6 +152,30 @@ h2 {
 p {
   margin: 0;
   max-width: 70ch;
+}
+
+// Le grand titre en serif, réservé aux moments d'accueil : connexion, bienvenue.
+.titre-scene {
+  font-family: var(--police-titre);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+}
+
+// Un raccourci clavier affiché dans l'interface : Ctrl K.
+kbd {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border: 1px solid var(--trait);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--surface);
+  font: inherit;
+  font-size: var(--taille-xs);
+  font-weight: 600;
+  color: var(--texte-doux);
 }
 
 a {
@@ -199,7 +281,7 @@ a {
   padding: var(--e5) var(--e5) var(--e6);
   border: 1.5px solid var(--trait);
   border-radius: var(--rayon-panneau);
-  background: var(--blanc);
+  background: var(--surface);
 }
 
 .dossier__entete {
@@ -346,7 +428,7 @@ a {
   padding: 0 var(--e4);
   border: 1.5px solid var(--trait);
   border-radius: var(--rayon-controle);
-  background: var(--blanc);
+  background: var(--surface);
   cursor: pointer;
   transition: border-color var(--duree), background-color var(--duree);
 
@@ -372,8 +454,24 @@ a {
 }
 
 @media print {
+  // Un reçu s'imprime toujours sur papier blanc, même si l'écran est en thème sombre.
+  :root[data-theme='sombre'] {
+    color-scheme: light;
+    --brume: #ffffff;
+    --surface: #ffffff;
+    --trait: #e3dcec;
+    --lavande: #efe9f7;
+    --encre: #221a30;
+    --texte: #2a2236;
+    --texte-doux: #655c79;
+    --amethyste: #6a4fa0;
+    --ocre: #9a6414;
+    --rouge: #a63b2b;
+    --vert: #2f6e4c;
+  }
+
   html {
-    background: var(--blanc);
+    background: var(--surface);
   }
 
   @page {
