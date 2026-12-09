@@ -18,7 +18,6 @@ import { Avatar } from '../../shared/ui/avatar';
 import { Bouton } from '../../shared/ui/bouton';
 import { Icone } from '../../shared/ui/icone';
 import { MenuLigne } from '../../shared/ui/menu-ligne';
-import { Montant } from '../../shared/ui/montant';
 import { Pastille, TonPastille } from '../../shared/ui/pastille';
 import { pagesAffichees, plageAffichee } from './pagination';
 
@@ -64,7 +63,7 @@ const DELAI_DE_FRAPPE = 300;
 @Component({
   selector: 'shwo-liste-apprenants',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Avatar, Bouton, Icone, MenuLigne, Montant, Pastille, TelephonePipe],
+  imports: [RouterLink, Avatar, Bouton, Icone, MenuLigne, Pastille, TelephonePipe],
   templateUrl: './liste.html',
   styleUrl: './liste.scss',
 })
