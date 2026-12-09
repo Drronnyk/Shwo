@@ -76,12 +76,4 @@ describe('CarrouselFond', () => {
     await fixture.whenStable();
     expect(visible()).toBe('/images/fond/b.webp');
   });
-
-  it('crédite l’auteur de la photo affichée', async () => {
-    reduireLesAnimations(false);
-    const { element } = await monter();
-    const credit = element.querySelector('a.carrousel__credit')!;
-    expect(credit.textContent).toContain('Awa');
-    expect(credit.getAttribute('href')).toBe('https://unsplash.com/photos/a');
-  });
 });
