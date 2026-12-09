@@ -5,7 +5,8 @@ et déclarées dans `web/src/app/shared/photos-fond.ts`.
 
 Règles :
 - Uniquement des photos sous **licence Unsplash** (https://unsplash.com/license) : usage commercial
-  permis, sans attribution obligatoire. On crédite quand même l'auteur, discrètement, sur la scène.
+  permis, sans attribution obligatoire. Les photos ne sont donc pas créditées sur la scène ; l'auteur
+  et la page source de chacune restent notés ci-dessous et dans `photos-fond.ts`.
 - Jamais de photo « Unsplash+ » (payante) ni de photo trouvée ailleurs sans licence claire.
 - Format WebP, 1920 px de large au plus, autour de 200 Ko.
 

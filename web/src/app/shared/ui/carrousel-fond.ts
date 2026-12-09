@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 
-/** Une photo de fond, avec de quoi créditer son auteur (licence Unsplash : voir docs/photos.md). */
+/** Une photo de fond, avec son auteur et sa page source (licence Unsplash : voir docs/photos.md). */
 export interface PhotoFond {
   src: string;
   auteur: string;
@@ -16,7 +16,7 @@ export interface PhotoFond {
  * - Discrète : un voile de nuit violet garde le texte posé dessus lisible.
  * - Polie : immobile si le système demande de réduire les animations, en pause si l'onglet est caché.
  * - Robuste : une photo qui ne se charge pas est écartée ; sans photo, la scène reste telle quelle.
- * Décorative : cachée aux lecteurs d'écran, sauf le crédit de l'auteur.
+ * Décorative : cachée aux lecteurs d'écran.
  */
 @Component({
   selector: 'shwo-carrousel-fond',
@@ -38,9 +38,6 @@ export interface PhotoFond {
       }
     }
     <div class="carrousel__voile" aria-hidden="true"></div>
-    @if (affichee(); as photo) {
-      <a class="carrousel__credit" [href]="photo.lien" target="_blank" rel="noopener">Photo : {{ photo.auteur }}, Unsplash</a>
-    }
   `,
   styles: `
     :host { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
@@ -58,11 +55,6 @@ export interface PhotoFond {
       background: var(--voile-carrousel,
         linear-gradient(100deg, rgb(27 20 39 / 0.94) 0%, rgb(27 20 39 / 0.84) 50%, rgb(40 27 72 / 0.62) 100%));
     }
-    .carrousel__credit {
-      position: absolute; right: var(--e4); bottom: var(--e3);
-      font-size: 0.6875rem; color: rgb(255 255 255 / 0.6); text-decoration: none;
-    }
-    .carrousel__credit:hover { color: #ffffff; text-decoration: underline; }
     @media (prefers-reduced-motion: reduce) {
       .carrousel__photo { transition: none; transform: none; }
     }
@@ -80,7 +72,6 @@ export class CarrouselFond implements OnInit {
     const nombre = this.disponibles().length;
     return nombre === 0 ? 0 : this.position() % nombre;
   });
-  protected readonly affichee = computed(() => this.disponibles()[this.courant()] ?? null);
 
   private readonly destruction = inject(DestroyRef);
 
