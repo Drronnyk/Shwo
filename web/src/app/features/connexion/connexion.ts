@@ -10,7 +10,9 @@ import { Logo } from '../../shared/ui/logo';
 import { CarrouselFond } from '../../shared/ui/carrousel-fond';
 import { PHOTOS_CONNEXION } from '../../shared/photos-fond';
 import { Icone } from '../../shared/ui/icone';
-import { CircleAlert, CircleHelp, Eye, EyeOff, KeyRound, LockKeyhole, LogIn, Mail } from 'lucide';
+import {
+  BellRing, Building2, CircleAlert, CircleHelp, Eye, EyeOff, KeyRound, LockKeyhole, LogIn, Mail, ReceiptText, UserPlus,
+} from 'lucide';
 
 @Component({
   selector: 'shwo-connexion',
@@ -29,6 +31,14 @@ export class Connexion {
   };
 
   protected readonly photos = PHOTOS_CONNEXION;
+
+  /** Ce que Shwo fait pour un centre de langues, dit en une ligne chacun. */
+  protected readonly atouts = [
+    { icone: UserPlus, titre: 'Inscriptions rapides', detail: 'Un apprenant, sa langue, son niveau : inscrit en quelques minutes.' },
+    { icone: ReceiptText, titre: 'Mensualités et reçus', detail: 'Chaque paiement encaissé donne un reçu prêt à remettre.' },
+    { icone: BellRing, titre: 'Impayés sous contrôle', detail: 'Les retards de paiement remontent seuls, prêts à être relancés.' },
+    { icone: Building2, titre: 'Plusieurs sites, un seul outil', detail: 'Chacun ne voit que son site, le directeur passe de l’un à l’autre.' },
+  ];
 
   private readonly session = inject(Session);
   private readonly router = inject(Router);

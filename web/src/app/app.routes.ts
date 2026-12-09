@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { exigeConnexion, exigeDeconnexion, exigeRole } from './core/authentification';
+import { exigeConnexion, exigeDeconnexion, exigeRole, exigeVerrouillage } from './core/authentification';
 
 export const routes: Routes = [
   {
@@ -7,6 +7,12 @@ export const routes: Routes = [
     title: 'Connexion · Shwo',
     canActivate: [exigeDeconnexion],
     loadComponent: () => import('./features/connexion/connexion').then((m) => m.Connexion),
+  },
+  {
+    path: 'verrouillage',
+    title: 'Session verrouillée · Shwo',
+    canActivate: [exigeVerrouillage],
+    loadComponent: () => import('./features/verrouillage/verrouillage').then((m) => m.Verrouillage),
   },
   {
     path: '',

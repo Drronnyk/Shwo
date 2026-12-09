@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
 import {
-  Bell, Building2, Check, ChevronDown, CircleCheck, LogOut, MapPin, Menu, Moon, PanelLeftClose, PanelLeftOpen,
+  Bell, Building2, Check, ChevronDown, CircleCheck, LockKeyhole, LogOut, MapPin, Menu, Moon, PanelLeftClose, PanelLeftOpen,
   Search, Sun,
 } from 'lucide';
 import { ImpayesApi } from '../core/api/impayes-api';
@@ -27,7 +27,7 @@ const NOMS_DES_ROLES: Record<Role, string> = {
 /**
  * La barre en haut de chaque page, de gauche à droite :
  * le bouton du menu, la recherche d'apprenant (Ctrl K), puis le site courant, le thème,
- * les relances (dossiers en retard de paiement) et le compte, qui porte la déconnexion.
+ * les relances (dossiers en retard de paiement) et le compte, qui porte le verrouillage et la déconnexion.
  */
 @Component({
   selector: 'shwo-barre-haute',
@@ -45,7 +45,7 @@ export class BarreHaute {
 
   protected readonly icones = {
     replier: PanelLeftClose, deplier: PanelLeftOpen, menu: Menu, recherche: Search, site: Building2, lieu: MapPin,
-    chevron: ChevronDown, coche: Check, lune: Moon, soleil: Sun, cloche: Bell, ok: CircleCheck, deconnexion: LogOut,
+    chevron: ChevronDown, coche: Check, lune: Moon, soleil: Sun, cloche: Bell, ok: CircleCheck, deconnexion: LogOut, verrou: LockKeyhole,
   };
 
   protected readonly session = inject(Session);
@@ -89,6 +89,12 @@ export class BarreHaute {
     ),
     { initialValue: this.router.url },
   );
+
+  /** On s'absente : la page reste en mémoire, le mot de passe seul permettra d'y revenir. */
+  protected verrouiller(menu: Deroulant): void {
+    menu.fermer();
+    this.session.verrouiller(this.router.url);
+  }
 
   protected choisirSite(siteId: string, menu: Deroulant): void {
     this.site.choisir(siteId);

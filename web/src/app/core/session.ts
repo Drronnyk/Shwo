@@ -5,9 +5,11 @@ import { Jeton, Role, UtilisateurConnecte } from './modeles';
 
 const CLE_STOCKAGE = 'shwo.session';
 
+/** Verrouillée : le jeton est oublié, seul le compte reste connu pour redemander son mot de passe. */
 interface SessionStockee {
-  jeton: Jeton;
+  jeton: Jeton | null;
   utilisateur: UtilisateurConnecte;
+  verrouillee?: boolean;
 }
 
 /**
@@ -16,6 +18,11 @@ interface SessionStockee {
  *
  * Le jeton est rangé dans le sessionStorage, et non le localStorage : il disparaît quand on ferme
  * l'onglet. Au guichet, l'ordinateur est partagé : la secrétaire suivante ne doit pas hériter du compte.
+ *
+ * Deux façons de quitter son poste :
+ * - verrouiller : on s'absente un instant. Le jeton est jeté, mais le compte reste affiché ; le mot de passe
+ *   seul suffit pour reprendre là où l'on était ;
+ * - se déconnecter : on rend le poste. Tout est oublié, on revient à la page de connexion.
  */
 @Injectable({ providedIn: 'root' })
 export class Session {
@@ -26,18 +33,36 @@ export class Session {
   readonly utilisateur = computed(() => this.etat()?.utilisateur ?? null);
   readonly jeton = computed(() => {
     const etat = this.etat();
-    return etat && new Date(etat.jeton.expiration) > new Date() ? etat.jeton.valeur : null;
+    return etat?.jeton && new Date(etat.jeton.expiration) > new Date() ? etat.jeton.valeur : null;
   });
   readonly estConnecte = computed(() => this.jeton() !== null);
+  readonly estVerrouillee = computed(() => this.etat()?.verrouillee === true);
 
   /** Lance une erreur HTTP si l'e-mail ou le mot de passe est faux (401). */
   async connecter(email: string, motDePasse: string): Promise<void> {
     const jeton = await this.api.connecter(email, motDePasse);
     const utilisateur = await this.api.moi(jeton.valeur);
 
-    const session: SessionStockee = { jeton, utilisateur };
-    sessionStorage.setItem(CLE_STOCKAGE, JSON.stringify(session));
-    this.etat.set(session);
+    this.enregistrer({ jeton, utilisateur });
+  }
+
+  /** Met le poste en pause : le jeton est oublié, on n'en garde que le compte. */
+  verrouiller(retour: string): void {
+    const utilisateur = this.utilisateur();
+    if (!utilisateur) {
+      return;
+    }
+    this.enregistrer({ jeton: null, utilisateur, verrouillee: true });
+    void this.router.navigate(['/verrouillage'], { queryParams: { retour } });
+  }
+
+  /** Reprend la session verrouillée avec le mot de passe du même compte. Erreur HTTP 401 s'il est faux. */
+  async deverrouiller(motDePasse: string): Promise<void> {
+    const email = this.utilisateur()?.email;
+    if (!email || !this.estVerrouillee()) {
+      throw new Error('Aucune session verrouillée.');
+    }
+    await this.connecter(email, motDePasse);
   }
 
   deconnecter(): void {
@@ -49,6 +74,11 @@ export class Session {
   aLeRole(...roles: Role[]): boolean {
     const role = this.utilisateur()?.role;
     return role !== undefined && roles.includes(role);
+  }
+
+  private enregistrer(session: SessionStockee): void {
+    sessionStorage.setItem(CLE_STOCKAGE, JSON.stringify(session));
+    this.etat.set(session);
   }
 
   private static lire(): SessionStockee | null {

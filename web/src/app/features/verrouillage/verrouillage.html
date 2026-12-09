@@ -1,0 +1,84 @@
+<main class="connexion">
+  <section class="scene" aria-labelledby="accroche">
+    <shwo-motif-ndop class="scene__motif" couleur="#3b2d57" />
+    <div class="scene__lueur" aria-hidden="true"></div>
+    <shwo-carrousel-fond [photos]="photos" />
+
+    <shwo-logo class="scene__logo" />
+
+    <div class="scene__texte">
+      <p class="scene__surtitre">Poste en pause</p>
+      <h2 id="accroche" class="titre-scene scene__titre">
+        Vos dossiers vous attendent
+        <span class="scene__titre-accent">exactement là où vous les avez laissés.</span>
+      </h2>
+      <p class="scene__description">
+        Personne ne peut consulter le guichet pendant votre absence. Votre mot de passe suffit pour reprendre.
+      </p>
+    </div>
+
+    <p class="scene__sens">Shwo veut dire « langue » dans une langue bantoue.</p>
+  </section>
+
+  <section class="acces">
+    <form class="carte" [formGroup]="formulaire" (ngSubmit)="deverrouiller()" novalidate>
+      <div class="verrou__identite">
+        <span class="verrou__avatar">
+          <shwo-avatar [email]="email()" taille="4.5rem" />
+          <span class="verrou__cadenas" aria-hidden="true">
+            <shwo-icone [icone]="icones.cadenas" taille="0.95rem" />
+          </span>
+        </span>
+        <h1 class="titre-scene carte__titre">{{ salutation() }}</h1>
+        <p class="carte__intro">Session verrouillée pour <strong class="verrou__email">{{ email() }}</strong></p>
+      </div>
+
+      @if (erreur(); as message) {
+        <p class="carte__erreur" role="alert">
+          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+          <span>{{ message }}</span>
+        </p>
+      }
+
+      <!-- Pour le gestionnaire de mots de passe du navigateur : il sait ainsi de quel compte il s'agit. -->
+      <input class="visuellement-cache" type="email" autocomplete="username" [value]="email()" readonly tabindex="-1" aria-hidden="true" />
+
+      <shwo-champ libelle="Mot de passe" pour="mot-de-passe" [erreur]="erreurMotDePasse()">
+        <div class="saisie-icone">
+          <shwo-icone class="saisie-icone__icone" [icone]="icones.cadenas" taille="1.15rem" />
+          <input
+            id="mot-de-passe"
+            [type]="motDePasseVisible() ? 'text' : 'password'"
+            formControlName="motDePasse"
+            autocomplete="current-password"
+            placeholder="Votre mot de passe"
+            aria-describedby="mot-de-passe-message"
+            autofocus
+          />
+          <button
+            type="button"
+            class="saisie-icone__bouton"
+            [attr.aria-pressed]="motDePasseVisible()"
+            [attr.aria-label]="motDePasseVisible() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+            (click)="motDePasseVisible.set(!motDePasseVisible())"
+          >
+            <shwo-icone [icone]="motDePasseVisible() ? icones.masquer : icones.afficher" taille="1.15rem" />
+          </button>
+        </div>
+      </shwo-champ>
+
+      <button shwoBouton type="submit" class="carte__envoyer" [chargement]="envoi()">
+        <shwo-icone [icone]="icones.ouvrir" taille="1.15em" />
+        Déverrouiller
+      </button>
+
+      <p class="carte__aide verrou__aide">
+        <shwo-icone [icone]="icones.autre" taille="1.1em" />
+        <span>
+          Ce n'est pas votre poste ?
+          <button type="button" class="carte__autre-compte" (click)="session.deconnecter()">Changer de compte</button>
+        </span>
+      </p>
+    </form>
+  </section>
+</main>

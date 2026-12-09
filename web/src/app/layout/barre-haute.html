@@ -123,10 +123,16 @@
               <p class="compte__role">{{ nomDuRole() }}, {{ site.peutChanger() ? 'tous les sites' : nomDuSite() }}</p>
             </div>
           </div>
-          <button type="button" class="compte__deconnexion" (click)="session.deconnecter()">
-            <shwo-icone [icone]="icones.deconnexion" taille="1.15em" />
-            Se déconnecter
-          </button>
+          <div class="compte__actions">
+            <button type="button" class="compte__action" (click)="verrouiller(menuCompte)">
+              <shwo-icone [icone]="icones.verrou" taille="1.15em" />
+              Verrouiller
+            </button>
+            <button type="button" class="compte__action compte__action--sortie" (click)="session.deconnecter()">
+              <shwo-icone [icone]="icones.deconnexion" taille="1.15em" />
+              Se déconnecter
+            </button>
+          </div>
         </div>
       </shwo-deroulant>
     }

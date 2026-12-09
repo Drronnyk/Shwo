@@ -312,7 +312,13 @@
   color: var(--texte-doux);
 }
 
-.compte__deconnexion {
+.compte__actions {
+  display: grid;
+  gap: var(--e1);
+}
+
+// Verrouiller (on s'absente un instant) et se déconnecter (on rend le poste).
+.compte__action {
   display: flex;
   align-items: center;
   gap: var(--e2);
@@ -324,16 +330,24 @@
   background: none;
   font: inherit;
   font-weight: 600;
-  color: var(--rouge);
+  color: var(--texte);
   cursor: pointer;
 
   &:hover {
-    background: var(--rouge-fond);
+    background: var(--lavande);
   }
 
   &:focus-visible {
     outline: none;
     box-shadow: var(--focus);
+  }
+}
+
+.compte__action--sortie {
+  color: var(--rouge);
+
+  &:hover {
+    background: var(--rouge-fond);
   }
 }
 
