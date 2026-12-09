@@ -6,6 +6,7 @@ using Shwo.Application.Inscriptions;
 using Shwo.Application.Referentiel;
 using Shwo.Application.Securite;
 using Shwo.Application.Sites;
+using Shwo.Application.TableauDeBord;
 
 namespace Shwo.Application;
 
@@ -41,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<CreerUtilisateur>();
         services.AddScoped<ChangerStatutInscription>();
         services.AddScoped<GenererMensualites>();
+        services.AddScoped<ObtenirTableauDeBord>();
 
         return services;
     }
