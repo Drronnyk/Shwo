@@ -1,5 +1,6 @@
 <div class="accueil">
   <section class="bienvenue" aria-labelledby="titre-accueil">
+    <shwo-carrousel-fond [photos]="photos" />
     <div class="bienvenue__texte">
       <p class="bienvenue__date">{{ aujourdhui | date: 'EEEE d MMMM y' }}</p>
       <h1 id="titre-accueil" class="titre-scene bienvenue__titre">{{ salutation() }}</h1>

@@ -7,13 +7,15 @@ import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
 import { MotifNdop } from '../../shared/ui/motif-ndop';
 import { Logo } from '../../shared/ui/logo';
+import { CarrouselFond } from '../../shared/ui/carrousel-fond';
+import { PHOTOS_CONNEXION } from '../../shared/photos-fond';
 import { Icone } from '../../shared/ui/icone';
 import { CircleAlert, CircleHelp, Eye, EyeOff, KeyRound, LockKeyhole, LogIn, Mail } from 'lucide';
 
 @Component({
   selector: 'shwo-connexion',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Bouton, Champ, Logo, MotifNdop, Icone],
+  imports: [ReactiveFormsModule, Bouton, CarrouselFond, Champ, Logo, MotifNdop, Icone],
   templateUrl: './connexion.html',
   styleUrl: './connexion.scss',
 })
@@ -25,6 +27,8 @@ export class Connexion {
     alerte: CircleAlert, afficher: Eye, masquer: EyeOff, cle: KeyRound, email: Mail, cadenas: LockKeyhole,
     entrer: LogIn, aide: CircleHelp,
   };
+
+  protected readonly photos = PHOTOS_CONNEXION;
 
   private readonly session = inject(Session);
   private readonly router = inject(Router);
