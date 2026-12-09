@@ -12,7 +12,9 @@
     restent réalistes quel que soit le jour où on le lance.
 
     L'API doit tourner (dotnet run --project src/Shwo.Api --launch-profile http).
-    Si le site « Akwa » existe déjà, le script s'arrête sans rien toucher.
+    On peut le relancer sans risque, même sur une base où l'on a déjà saisi des données à la main :
+    il réutilise les sites, langues et tarifs existants, garde les comptes déjà créés et saute les
+    apprenants dont le numéro de téléphone est déjà connu.
 
     Ce fichier est enregistré en UTF-8 avec BOM : sans cette marque, Windows PowerShell 5.1
     le lirait en ANSI et écrirait « AÃ¯cha » dans la base.
@@ -43,6 +45,12 @@ function Liste([string] $Chemin) {
     @(Appeler GET $Chemin | ForEach-Object { $_ })
 }
 
+# Le message d'erreur de l'API (ProblemDetails), lisible, à la place de la trace de PowerShell.
+function MessageApi($Erreur) {
+    try { $probleme = $Erreur.ErrorDetails.Message | ConvertFrom-Json; if ($probleme.detail) { return $probleme.detail }; return $probleme.title }
+    catch { return $Erreur.Exception.Message }
+}
+
 function IlYa([int] $JoursAvant) {
     (Get-Date).AddDays(-$JoursAvant).ToString('yyyy-MM-dd')
 }
@@ -56,16 +64,16 @@ try {
 }
 $script:entetes = @{ Authorization = "Bearer $($jeton.valeur)" }
 
-$sites = Liste '/sites'
-if ($sites | Where-Object nom -eq 'Akwa') {
-    Write-Host "Les données de démo sont déjà là (le site Akwa existe). Rien n'a été modifié." -ForegroundColor Yellow
-    return
-}
-
 # ─── Référentiel : on réutilise ce qui existe déjà ───────────────────────────────────────────
 Write-Host 'Sites, langues et tarifs…'
-$akwa = Appeler POST '/sites' @{ nom = 'Akwa'; ville = 'Douala' }
-$bonapriso = Appeler POST '/sites' @{ nom = 'Bonapriso'; ville = 'Douala' }
+$sites = Liste '/sites'
+function Site([string] $Nom, [string] $Ville) {
+    $existant = $sites | Where-Object nom -eq $Nom
+    if ($existant) { return $existant.id }
+    Appeler POST '/sites' @{ nom = $Nom; ville = $Ville }
+}
+$akwa = Site 'Akwa' 'Douala'
+$bonapriso = Site 'Bonapriso' 'Douala'
 
 $langues = Liste '/langues'
 function Langue([string] $Nom, [string] $Code) {
@@ -94,8 +102,13 @@ $comptes = @(
     @{ email = 'enseignant@shwo.cm'; motDePasse = 'Enseignant2026'; role = 'Enseignant'; siteId = $akwa }
 )
 foreach ($compte in $comptes) {
-    try { $null = Appeler POST '/utilisateurs' $compte }
-    catch { Write-Host "  $($compte.email) existe déjà, on le garde." -ForegroundColor Yellow }
+    try {
+        $null = Appeler POST '/utilisateurs' $compte
+        Write-Host "  $($compte.email) créé."
+    } catch {
+        # Le plus souvent, le compte existe déjà : il garde alors son mot de passe d'origine.
+        Write-Host "  $($compte.email) non créé : $(MessageApi $_)" -ForegroundColor Yellow
+    }
 }
 
 # ─── Apprenants, inscriptions et paiements ───────────────────────────────────────────────────
@@ -120,7 +133,15 @@ $apprenants = @(
 )
 
 Write-Host 'Apprenants, inscriptions et paiements…'
+$crees = 0
 foreach ($a in $apprenants) {
+    # Déjà connu (même numéro) : on ne le recrée pas, sinon chaque passage ajouterait des doublons.
+    $chiffres = $a.tel.Substring(4)
+    $connu = @(Appeler GET "/apprenants?q=$chiffres" | ForEach-Object { $_ }) | Where-Object telephone -eq $a.tel
+    if ($connu) {
+        Write-Host "  $($a.prenom) $($a.nom) existe déjà, on passe."
+        continue
+    }
     $enregistre = Appeler POST '/apprenants' @{
         nom = $a.nom; prenom = $a.prenom; telephone = $a.tel; email = $null; langueInterface = 'Francais'; siteId = $a.site
     }
@@ -129,12 +150,13 @@ foreach ($a in $apprenants) {
         $null = Appeler POST "/inscriptions/$inscription/paiements" @{ montant = $p.montant; mode = $p.mode; reference = $p.reference }
     }
     Write-Host "  $($a.prenom) $($a.nom)"
+    $crees++
 }
 
 # ─── Résumé ──────────────────────────────────────────────────────────────────────────────────
 $impayes = Appeler GET '/impayes'
 Write-Host ''
-Write-Host "Terminé : $($apprenants.Count) apprenants, dont $($impayes.dossiers.Count) en retard ($($impayes.montantTotal) FCFA à recouvrer)." -ForegroundColor Green
+Write-Host "Terminé : $crees apprenants ajoutés. En tout, $($impayes.dossiers.Count) dossiers en retard ($($impayes.montantTotal) FCFA à recouvrer)." -ForegroundColor Green
 Write-Host ''
 Write-Host 'Comptes pour se connecter sur http://localhost:4200 :'
 Write-Host "  Directeur   $Email (votre mot de passe des user-secrets), tous les sites"
