@@ -51,8 +51,11 @@ Le script crée, en passant par l'API :
 - huit apprenants inscrits à des dates passées, avec des paiements en espèces, Orange Money et MTN MoMo :
   six sont en retard, un est à jour avec une avance, une vient de commencer.
 
-Il s'arrête sans rien toucher si le site Akwa existe déjà. Pour repartir de zéro, supprimer la base
-puis relancer la mise à jour de la base et l'API :
+On peut le relancer sans risque, même sur une base où l'on a déjà saisi des données : il réutilise les
+sites, langues et tarifs existants, garde les comptes déjà créés et saute les apprenants déjà connus.
+Lire ce qu'il affiche : une ligne jaune dit pourquoi un compte n'a pas été créé.
+
+Pour repartir de zéro, supprimer la base, relancer la mise à jour de la base, redémarrer l'API, puis le script :
 
 ```powershell
 dotnet ef database drop --force --project src/Shwo.Infrastructure --startup-project src/Shwo.Infrastructure
@@ -65,6 +68,11 @@ dotnet ef database drop --force --project src/Shwo.Infrastructure --startup-proj
 | Directeur | celui des user-secrets | celui des user-secrets | tous les sites, les impayés de chaque site |
 | Secrétaire | `secretaire@shwo.cm` | `Secretaire2026` | le site Akwa : recherche, inscription, encaissement, impayés |
 | Enseignant | `enseignant@shwo.cm` | `Enseignant2026` | le site Akwa, en lecture, sans les impayés |
+
+Si la connexion échoue avec « E-mail ou mot de passe incorrect » :
+1. Relancer le script et lire sa sortie. « non créé » en jaune pour un compte veut dire qu'il existait déjà
+   avec un autre mot de passe : utiliser celui d'origine, ou repartir d'une base vide.
+2. Après 5 essais ratés, le compte est bloqué 15 minutes, même avec le bon mot de passe ensuite.
 
 Ces mots de passe ne servent qu'à une base de développement. Ils ne doivent jamais exister en production.
 
