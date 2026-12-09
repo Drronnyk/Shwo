@@ -1,0 +1,206 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, resource, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import {
+  ChevronLeft, ChevronRight, CircleAlert, GraduationCap, Phone, RefreshCw, RotateCcw, Search, UserRoundPlus, UserRoundX,
+  UsersRound,
+} from 'lucide';
+import type { IconNode } from 'lucide';
+import { ApprenantsApi } from '../../core/api/apprenants-api';
+import { lireProbleme } from '../../core/api/problemes';
+import { ChampRecherche, SituationApprenant } from '../../core/modeles';
+import { Referentiel } from '../../core/referentiel';
+import { Session } from '../../core/session';
+import { SiteCourant } from '../../core/site-courant';
+import { TelephonePipe } from '../../shared/format/pipes';
+import { Avatar } from '../../shared/ui/avatar';
+import { Bouton } from '../../shared/ui/bouton';
+import { Icone } from '../../shared/ui/icone';
+import { Montant } from '../../shared/ui/montant';
+import { Pastille, TonPastille } from '../../shared/ui/pastille';
+import { pagesAffichees, plageAffichee } from './pagination';
+
+const TAILLES = [15, 25, 50] as const;
+
+const SITUATIONS: Record<SituationApprenant, { libelle: string; ton: TonPastille }> = {
+  Inscrit: { libelle: 'Inscrit', ton: 'actif' },
+  EnRetard: { libelle: 'En retard', ton: 'alerte' },
+  SansInscription: { libelle: 'Sans inscription', ton: 'neutre' },
+};
+
+const CHAMPS: { valeur: ChampRecherche; libelle: string }[] = [
+  { valeur: 'Tout', libelle: 'Partout' },
+  { valeur: 'Nom', libelle: 'Nom et prénom' },
+  { valeur: 'Telephone', libelle: 'Téléphone' },
+  { valeur: 'Email', libelle: 'E-mail' },
+];
+
+interface Indicateur {
+  cle: 'total' | 'inscrits' | 'enRetard' | 'sansInscription';
+  libelle: string;
+  detail: string;
+  icone: IconNode;
+  /** Le filtre appliqué en cliquant sur la carte. Null : retire le filtre de situation. */
+  situation: SituationApprenant | null;
+  ton: 'neutre' | 'vert' | 'rouge';
+}
+
+const INDICATEURS: Indicateur[] = [
+  { cle: 'total', libelle: 'Apprenants', detail: 'Enregistrés sur ce site', icone: UsersRound, situation: null, ton: 'neutre' },
+  { cle: 'inscrits', libelle: 'Inscrits', detail: 'Au moins une formation en cours', icone: GraduationCap, situation: 'Inscrit', ton: 'vert' },
+  { cle: 'enRetard', libelle: 'En retard', detail: 'Échéance impayée depuis plus de 7 jours', icone: CircleAlert, situation: 'EnRetard', ton: 'rouge' },
+  { cle: 'sansInscription', libelle: 'Sans inscription', detail: 'Aucune formation en cours', icone: UserRoundX, situation: 'SansInscription', ton: 'neutre' },
+];
+
+const DELAI_DE_FRAPPE = 300;
+
+/**
+ * Les apprenants du site affiché, page par page : indicateurs en haut, recherche et filtres, tableau, pagination.
+ * Tout l'état (recherche, filtres, page, taille) vit dans l'adresse : le bouton Retour du navigateur,
+ * un favori ou un lien partagé retrouvent exactement la même liste.
+ */
+@Component({
+  selector: 'shwo-liste-apprenants',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, Avatar, Bouton, Icone, Montant, Pastille, TelephonePipe],
+  templateUrl: './liste.html',
+  styleUrl: './liste.scss',
+})
+export class ListeApprenants implements OnInit {
+  // Lus dans l'adresse (?q=…&page=…).
+  readonly q = input<string>();
+  readonly champ = input<string>();
+  readonly situation = input<string>();
+  readonly langue = input<string>();
+  readonly page = input<string>();
+  readonly taille = input<string>();
+
+  private readonly api = inject(ApprenantsApi);
+  private readonly router = inject(Router);
+  private readonly session = inject(Session);
+  private readonly site = inject(SiteCourant);
+  protected readonly referentiel = inject(Referentiel);
+
+  protected readonly icones = {
+    recherche: Search, nouveau: UserRoundPlus, actualiser: RefreshCw, reinitialiser: RotateCcw, telephone: Phone,
+    precedent: ChevronLeft, suivant: ChevronRight, ouvrir: ChevronRight, alerte: CircleAlert,
+  };
+  protected readonly tailles = TAILLES;
+  protected readonly champs = CHAMPS;
+  protected readonly indicateurs = INDICATEURS;
+  protected readonly situations = SITUATIONS;
+  protected readonly listeDesSituations = Object.entries(SITUATIONS) as [SituationApprenant, { libelle: string }][];
+
+  protected readonly peutEnregistrer = computed(() => this.session.aLeRole('Directeur', 'Secretaire'));
+  protected readonly nomDuSite = computed(() => {
+    const id = this.site.id();
+    return id ? this.referentiel.nomSite(id) : '';
+  });
+
+  // Les valeurs de l'adresse, nettoyées : une valeur inconnue revient à la valeur par défaut.
+  protected readonly pageDemandee = computed(() => Math.max(1, Number.parseInt(this.page() ?? '1', 10) || 1));
+  protected readonly tailleDemandee = computed(() => {
+    const t = Number.parseInt(this.taille() ?? '', 10);
+    return (TAILLES as readonly number[]).includes(t) ? t : TAILLES[0];
+  });
+  protected readonly champDemande = computed<ChampRecherche>(() =>
+    CHAMPS.some((c) => c.valeur === this.champ()) ? (this.champ() as ChampRecherche) : 'Tout',
+  );
+  protected readonly situationDemandee = computed<SituationApprenant | null>(() =>
+    this.situation() && this.situation()! in SITUATIONS ? (this.situation() as SituationApprenant) : null,
+  );
+  protected readonly filtresActifs = computed(
+    () => !!this.q() || this.champDemande() !== 'Tout' || !!this.situationDemandee() || !!this.langue(),
+  );
+
+  /** Ce que tape l'utilisateur, envoyé dans l'adresse 300 ms après la dernière touche. */
+  protected readonly saisie = signal('');
+  private minuterie: ReturnType<typeof setTimeout> | undefined;
+
+  protected readonly liste = resource({
+    params: () => {
+      const siteId = this.site.id();
+      return siteId
+        ? {
+            siteId,
+            q: this.q()?.trim() || undefined,
+            champ: this.champDemande() === 'Tout' ? undefined : this.champDemande(),
+            situation: this.situationDemandee() ?? undefined,
+            langueId: this.langue() || undefined,
+            page: this.pageDemandee(),
+            taille: this.tailleDemandee(),
+          }
+        : undefined;
+    },
+    loader: ({ params }) => this.api.lister(params),
+  });
+
+  protected readonly erreur = computed(() => {
+    const erreur = this.liste.error();
+    return erreur ? lireProbleme(erreur).title : null;
+  });
+  protected readonly pages = computed(() => {
+    const l = this.liste.hasValue() ? this.liste.value() : null;
+    return l ? pagesAffichees(l.page, l.nombreDePages) : [];
+  });
+  protected readonly plage = computed(() => {
+    const l = this.liste.hasValue() ? this.liste.value() : null;
+    return l ? plageAffichee(l.page, l.taille, l.totalFiltre) : '';
+  });
+
+  constructor() {
+    void this.referentiel.charger().catch(() => undefined);
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.minuterie));
+  }
+
+  ngOnInit(): void {
+    this.saisie.set(this.q() ?? '');
+  }
+
+  protected taper(evenement: Event): void {
+    this.saisie.set((evenement.target as HTMLInputElement).value);
+    clearTimeout(this.minuterie);
+    this.minuterie = setTimeout(() => this.naviguer({ q: this.saisie().trim() || null }, true), DELAI_DE_FRAPPE);
+  }
+
+  protected choisir(cle: 'champ' | 'situation' | 'langue', evenement: Event): void {
+    const valeur = (evenement.target as HTMLSelectElement).value;
+    this.naviguer({ [cle]: valeur || null });
+  }
+
+  protected filtrerParSituation(situation: SituationApprenant | null): void {
+    this.naviguer({ situation: this.situationDemandee() === situation ? null : situation });
+  }
+
+  protected changerDeTaille(evenement: Event): void {
+    this.naviguer({ taille: Number((evenement.target as HTMLSelectElement).value) });
+  }
+
+  protected allerA(page: number): void {
+    // Changer de page garde les filtres ; on remonte en haut du tableau.
+    void this.router.navigate([], { queryParams: { page: page > 1 ? page : null }, queryParamsHandling: 'merge' });
+    document.querySelector('#liste-apprenants')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+
+  protected reinitialiser(): void {
+    clearTimeout(this.minuterie);
+    this.saisie.set('');
+    void this.router.navigate([], { queryParams: { taille: this.taille() ?? null } });
+  }
+
+  protected actualiser(): void {
+    this.liste.reload();
+  }
+
+  protected nomLangue(id: string): string {
+    return this.referentiel.nomLangue(id);
+  }
+
+  /** Tout changement de recherche ou de filtre ramène à la première page. */
+  private naviguer(parametres: Record<string, string | number | null>, remplacer = false): void {
+    void this.router.navigate([], {
+      queryParams: { ...parametres, page: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: remplacer,
+    });
+  }
+}

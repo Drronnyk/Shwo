@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { Referentiel } from './referentiel';
 import { Session } from './session';
 import { SiteCourant } from './site-courant';
 
@@ -19,13 +20,39 @@ describe('SiteCourant', () => {
     return TestBed.inject(SiteCourant);
   }
 
-  it('laisse le directeur sur tous les sites par défaut, puis sur celui qu’il choisit', () => {
+  async function chargerLesSites() {
+    const chargement = TestBed.inject(Referentiel).charger();
+    const serveur = TestBed.inject(HttpTestingController);
+    serveur.expectOne('/api/sites').flush([
+      { id: 'site-akwa', nom: 'Akwa', ville: 'Douala' },
+      { id: 'site-bastos', nom: 'Bastos', ville: 'Yaoundé' },
+    ]);
+    serveur.expectOne('/api/langues').flush([]);
+    serveur.expectOne('/api/tarifs').flush([]);
+    await chargement;
+  }
+
+  it('place le directeur sur le premier site par défaut, jamais sur « tous les sites »', async () => {
     const site = avecUtilisateur(null);
     expect(site.peutChanger()).toBe(true);
     expect(site.id()).toBeNull();
-    site.choisir('site-akwa');
+    await chargerLesSites();
     expect(site.id()).toBe('site-akwa');
-    expect(sessionStorage.getItem('shwo.site')).toBe('site-akwa');
+  });
+
+  it('garde le site choisi par le directeur, et le mémorise pour la session', async () => {
+    const site = avecUtilisateur(null);
+    await chargerLesSites();
+    site.choisir('site-bastos');
+    expect(site.id()).toBe('site-bastos');
+    expect(sessionStorage.getItem('shwo.site')).toBe('site-bastos');
+  });
+
+  it('retombe sur le premier site si le site mémorisé n’existe plus', async () => {
+    const site = avecUtilisateur(null);
+    site.choisir('site-supprime');
+    await chargerLesSites();
+    expect(site.id()).toBe('site-akwa');
   });
 
   it('fixe la secrétaire sur son site, quoi qu’on choisisse', () => {

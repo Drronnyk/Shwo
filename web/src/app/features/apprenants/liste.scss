@@ -1,0 +1,383 @@
+.liste__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e3);
+}
+
+// ─── Les indicateurs ────────────────────────────────────────────────────────────────────────
+.indicateurs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--e4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.indicateur {
+  --accent: var(--amethyste);
+  --accent-fond: var(--lavande);
+
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--e3);
+  width: 100%;
+  height: 100%;
+  padding: var(--e4) var(--e5);
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon-panneau);
+  background: var(--surface);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--duree), box-shadow var(--duree);
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--trait));
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+
+  // Le filtre en cours : un liseré de la couleur de l'indicateur.
+  &--actif {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+
+  &--vert {
+    --accent: var(--vert);
+    --accent-fond: var(--vert-fond);
+  }
+
+  &--rouge {
+    --accent: var(--rouge);
+    --accent-fond: var(--rouge-fond);
+  }
+}
+
+.indicateur__textes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.indicateur__libelle {
+  font-size: var(--taille-s);
+  font-weight: 600;
+  color: var(--texte-doux);
+}
+
+.indicateur__valeur {
+  font-size: var(--taille-xxl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--encre);
+}
+
+.indicateur__detail {
+  font-size: var(--taille-xs);
+  color: var(--texte-doux);
+}
+
+.indicateur__icone {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--accent-fond);
+  color: var(--accent);
+}
+
+// ─── La feuille : filtres, tableau, pagination ──────────────────────────────────────────────
+.liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e4);
+  padding: var(--e4);
+}
+
+.filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e3);
+
+  select,
+  input {
+    min-height: 2.75rem;
+    border: 1.5px solid var(--trait);
+    border-radius: var(--rayon-controle);
+    background: var(--surface);
+    font: inherit;
+    color: var(--texte);
+
+    &:focus {
+      outline: none;
+      border-color: var(--amethyste);
+      box-shadow: var(--focus);
+    }
+  }
+
+  select {
+    padding: 0 var(--e3);
+  }
+}
+
+.filtres__recherche {
+  position: relative;
+  flex: 1 1 15rem;
+  color: var(--texte-doux);
+
+  shwo-icone {
+    position: absolute;
+    top: 50%;
+    left: var(--e3);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  input {
+    width: 100%;
+    padding: 0 var(--e3) 0 2.5rem;
+  }
+}
+
+.filtres__choix {
+  flex: 0 1 10.5rem;
+
+  select {
+    width: 100%;
+  }
+}
+
+.filtres__reinitialiser {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  min-height: 2.75rem;
+  padding: 0 var(--e4);
+  border: 1.5px solid var(--trait);
+  border-radius: var(--rayon-controle);
+  background: var(--surface);
+  font: inherit;
+  font-weight: 600;
+  color: var(--amethyste);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--amethyste);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    color: var(--texte-doux);
+    opacity: 0.6;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+}
+
+.liste__defilement {
+  overflow-x: auto;
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon-controle);
+}
+
+.liste__tableau {
+  min-width: 52rem;
+
+  th {
+    padding: var(--e3) var(--e4);
+    background: var(--brume);
+    font-size: var(--taille-xs);
+  }
+
+  td {
+    padding: var(--e3) var(--e4);
+    vertical-align: middle;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  // Pendant le chargement d'une autre page, l'ancienne reste visible mais s'estompe.
+  &--chargement tbody {
+    opacity: 0.5;
+    transition: opacity var(--duree);
+  }
+}
+
+.apprenant {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+}
+
+.apprenant__textes {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.apprenant__nom {
+  font-weight: 650;
+  color: var(--encre);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--amethyste);
+    text-decoration: underline;
+  }
+}
+
+.apprenant__email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.liste__telephone {
+  white-space: nowrap;
+
+  shwo-icone {
+    margin-right: var(--e1);
+    vertical-align: -0.1em;
+    color: var(--amethyste);
+  }
+}
+
+.formation {
+  display: inline-block;
+  margin: 2px var(--e1) 2px 0;
+  padding: 1px var(--e2);
+  border-radius: 999px;
+  background: var(--lavande);
+  font-size: var(--taille-s);
+  font-weight: 550;
+  color: var(--encre);
+  white-space: nowrap;
+}
+
+.liste__aucune {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.liste__ouvrir a {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--rayon-controle);
+  color: var(--texte-doux);
+
+  &:hover {
+    background: var(--lavande);
+    color: var(--amethyste);
+  }
+}
+
+.liste__vide,
+.liste__chargement {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--e3);
+  padding: var(--e6) var(--e4);
+  color: var(--texte-doux);
+}
+
+// ─── La pagination ──────────────────────────────────────────────────────────────────────────
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e3) var(--e5);
+  padding: var(--e2) var(--e1) 0;
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.pagination__taille {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+
+  select {
+    min-height: 2.25rem;
+    padding: 0 var(--e2);
+    border: 1.5px solid var(--trait);
+    border-radius: var(--rayon-controle);
+    background: var(--surface);
+    font: inherit;
+    color: var(--texte);
+  }
+}
+
+.pagination__pages {
+  display: flex;
+  align-items: center;
+  gap: var(--e1);
+  margin-left: auto;
+}
+
+.page-bouton {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  padding: 0 var(--e2);
+  border: 1px solid transparent;
+  border-radius: var(--rayon-controle);
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--texte);
+  cursor: pointer;
+
+  &:hover:not(:disabled, .page-bouton--actif, .page-bouton--saut) {
+    border-color: var(--trait);
+    background: var(--surface);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+
+  &--actif {
+    background: var(--amethyste);
+    color: var(--sur-action);
+  }
+
+  &--saut {
+    cursor: default;
+  }
+}
+
+@media (max-width: 700px) {
+  .liste__colonne-formations {
+    display: none;
+  }
+
+  .pagination__pages {
+    margin-left: 0;
+  }
+}
