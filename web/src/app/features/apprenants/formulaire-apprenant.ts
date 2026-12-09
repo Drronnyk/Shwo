@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ArrowLeft, CircleAlert } from 'lucide';
@@ -7,6 +7,7 @@ import { lireProbleme } from '../../core/api/problemes';
 import { LangueInterface } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
 import { Session } from '../../core/session';
+import { SiteCourant } from '../../core/site-courant';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
 import { Icone } from '../../shared/ui/icone';
@@ -33,12 +34,16 @@ export class FormulaireApprenant implements OnInit {
   private readonly api = inject(ApprenantsApi);
   private readonly router = inject(Router);
   private readonly session = inject(Session);
+  private readonly siteCourant = inject(SiteCourant);
   protected readonly referentiel = inject(Referentiel);
   protected readonly icones = { retour: ArrowLeft, alerte: CircleAlert };
 
   protected readonly enModification = computed(() => !!this.id());
 
-  /** Une secrétaire enregistre dans son site, sans choix possible. Le directeur choisit. */
+  /**
+   * Une secrétaire enregistre dans son site, sans choix possible. Le directeur choisit, en partant du site
+   * affiché en haut : la liste ne montre que ce site, l'apprenant y apparaît donc dès son retour.
+   */
   protected readonly siteImpose = computed(() => this.session.utilisateur()?.siteId ?? null);
 
   protected readonly formulaire = inject(FormBuilder).nonNullable.group({
@@ -61,6 +66,15 @@ export class FormulaireApprenant implements OnInit {
 
   constructor() {
     void this.referentiel.charger().catch(() => undefined);
+
+    // Le site courant n'est connu qu'une fois les sites chargés : on le reporte tant que le champ est vide.
+    effect(() => {
+      const siteId = this.siteCourant.id();
+      const champ = this.formulaire.controls.siteId;
+      if (siteId && !this.id() && !champ.value) {
+        champ.setValue(siteId);
+      }
+    });
   }
 
   async ngOnInit(): Promise<void> {
