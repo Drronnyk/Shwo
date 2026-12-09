@@ -52,6 +52,9 @@ public interface IApprenantDepot
     /// </summary>
     Task<IReadOnlyList<Apprenant>> RechercherAsync(string texte, Guid? siteId, int limite, CancellationToken ct);
 
+    /// <summary>Tous les apprenants d'un site (de tous les sites si siteId est null), en lecture seule.</summary>
+    Task<IReadOnlyList<Apprenant>> ListerParSiteAsync(Guid? siteId, CancellationToken ct);
+
     /// <summary>Les apprenants dont l'identifiant est dans la liste (les inconnus sont ignorés).</summary>
     Task<IReadOnlyList<Apprenant>> ListerParIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct);
 

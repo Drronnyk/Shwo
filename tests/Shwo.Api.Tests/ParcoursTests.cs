@@ -31,6 +31,32 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
     }
 
     [Fact]
+    public async Task La_liste_des_apprenants_est_paginee_filtree_et_donne_les_indicateurs_du_site()
+    {
+        (Guid siteId, Guid tarifId, HttpClient secretaire) = await PreparerCentreAsync();
+
+        Guid inscritId = (await secretaire.PosterAsync(
+            "/api/apprenants",
+            new { nom = "Abena", prenom = "Marie", telephone = "677 00 00 01", langueInterface = "Francais", siteId },
+            HttpStatusCode.Created)).Champ("apprenantId");
+        await secretaire.PosterAsync(
+            "/api/apprenants",
+            new { nom = "Bassa", prenom = "Paul", telephone = "677 00 00 02", langueInterface = "Francais", siteId },
+            HttpStatusCode.Created);
+        await secretaire.PosterAsync("/api/inscriptions", new { apprenantId = inscritId, tarifId }, HttpStatusCode.Created);
+
+        JsonElement page = await secretaire.LireAsync($"/api/apprenants/liste?siteId={siteId}&taille=25&situation=SansInscription");
+
+        Assert.Equal(25, page.GetProperty("taille").GetInt32());
+        Assert.Equal(1, page.GetProperty("totalFiltre").GetInt32());
+        Assert.Equal("Bassa", page.GetProperty("apprenants")[0].GetProperty("nom").GetString());
+        Assert.Equal("SansInscription", page.GetProperty("apprenants")[0].GetProperty("situation").GetString());
+        JsonElement indicateurs = page.GetProperty("indicateurs");
+        Assert.Equal(2, indicateurs.GetProperty("total").GetInt32());
+        Assert.Equal(1, indicateurs.GetProperty("inscrits").GetInt32());
+    }
+
+    [Fact]
     public async Task Une_secretaire_inscrit_un_apprenant_encaisse_et_remet_un_recu()
     {
         (Guid siteId, Guid tarifId, HttpClient secretaire) = await PreparerCentreAsync();
