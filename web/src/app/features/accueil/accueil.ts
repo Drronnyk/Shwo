@@ -10,6 +10,8 @@ import { SiteCourant } from '../../core/site-courant';
 import { prenomDepuisEmail } from '../../shared/format/identite';
 import { Icone } from '../../shared/ui/icone';
 import { MotifNdop } from '../../shared/ui/motif-ndop';
+import { CarrouselFond } from '../../shared/ui/carrousel-fond';
+import { PHOTOS_ACCUEIL } from '../../shared/photos-fond';
 
 interface Raccourci {
   titre: string;
@@ -58,7 +60,7 @@ const NOMS_DES_ROLES: Record<Role, string> = { Directeur: 'Directeur', Secretair
 @Component({
   selector: 'shwo-accueil',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, DatePipe, Icone, MotifNdop],
+  imports: [RouterLink, DatePipe, CarrouselFond, Icone, MotifNdop],
   templateUrl: './accueil.html',
   styleUrl: './accueil.scss',
 })
@@ -69,6 +71,7 @@ export class Accueil {
 
   protected readonly icones = { site: Building2, role: BadgeCheck, ouvrir: ChevronRight };
   protected readonly aujourdhui = new Date();
+  protected readonly photos = PHOTOS_ACCUEIL;
 
   private readonly role = computed<Role>(() => this.session.utilisateur()?.role ?? 'Enseignant');
 
