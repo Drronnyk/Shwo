@@ -38,9 +38,20 @@ describe('Sélecteur d’indicatif', () => {
 
   it('affiche le Cameroun par défaut, nommé pour les lecteurs d’écran', () => {
     const { bouton } = monter();
-    expect(bouton.textContent).toContain('CM');
     expect(bouton.textContent).toContain('+237');
     expect(bouton.getAttribute('aria-label')).toBe('Indicatif du pays : Cameroun, +237');
+  });
+
+  it('montre le drapeau du pays choisi, décoratif, et celui de chaque pays de la liste', () => {
+    const { bouton, options, ouvrir } = monter();
+    const drapeau = bouton.querySelector<HTMLImageElement>('img.indicatif__drapeau')!;
+    expect(drapeau.getAttribute('src')).toBe('drapeaux/cm.svg');
+    expect(drapeau.getAttribute('alt')).toBe('');
+
+    ouvrir();
+    const premier = options()[1].querySelector<HTMLImageElement>('img.indicatif__drapeau')!;
+    expect(premier.getAttribute('src')).toBe('drapeaux/ng.svg');
+    expect(premier.getAttribute('loading')).toBe('lazy');
   });
 
   it('s’ouvre sur une recherche, le pays choisi coché, les voisins en tête', () => {
