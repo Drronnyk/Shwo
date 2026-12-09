@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApprenantsApi } from './apprenants-api';
+import { ImpayesApi } from './impayes-api';
 import { InscriptionsApi } from './inscriptions-api';
 import { ReferentielApi } from './referentiel-api';
 
@@ -52,5 +53,20 @@ describe('Services de l’API', () => {
     const referentiel = await resultat;
     expect(referentiel.sites[0].nom).toBe('Akwa');
     expect(referentiel.langues[0].nom).toBe('Anglais');
+  });
+  it('liste les impayés d’un site donné', async () => {
+    const resultat = TestBed.inject(ImpayesApi).lister('s1');
+    const requete = serveur.expectOne((r) => r.url === '/api/impayes');
+    expect(requete.request.params.get('siteId')).toBe('s1');
+    requete.flush({ date: '2027-03-01', montantTotal: 0, dossiers: [] });
+    expect((await resultat).date).toBe('2027-03-01');
+  });
+
+  it('liste les impayés de tous les sites sans paramètre de site', async () => {
+    const resultat = TestBed.inject(ImpayesApi).lister(null);
+    const requete = serveur.expectOne((r) => r.url === '/api/impayes');
+    expect(requete.request.params.has('siteId')).toBe(false);
+    requete.flush({ date: '2027-03-01', montantTotal: 0, dossiers: [] });
+    await resultat;
   });
 });

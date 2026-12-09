@@ -18,6 +18,14 @@
             Apprenants
           </a>
         </li>
+        @if (voitLesImpayes()) {
+          <li>
+            <a routerLink="/impayes" routerLinkActive="actif" ariaCurrentWhenActive="page">
+              <shwo-icone [icone]="icones.impayes" />
+              Impayés
+            </a>
+          </li>
+        }
         <li>
           <a routerLink="/atelier" routerLinkActive="actif" ariaCurrentWhenActive="page">
             <shwo-icone [icone]="icones.atelier" />

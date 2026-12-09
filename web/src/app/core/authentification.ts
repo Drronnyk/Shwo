@@ -3,6 +3,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { URL_API } from './api/configuration';
+import { Role } from './modeles';
 import { Session } from './session';
 
 /**
@@ -40,3 +41,12 @@ export const exigeConnexion: CanActivateFn = (_, etat) => {
 /** L'écran de connexion n'a pas de sens si l'on est déjà connecté. */
 export const exigeDeconnexion: CanActivateFn = () =>
   inject(Session).estConnecte() ? inject(Router).createUrlTree(['/']) : true;
+
+/**
+ * Réserve une page à certains rôles. Les autres reviennent à l'accueil au lieu d'ouvrir une page
+ * que l'API refuserait (403). Ce n'est qu'un confort : la vraie protection reste dans l'API.
+ */
+export const exigeRole =
+  (...roles: Role[]): CanActivateFn =>
+  () =>
+    inject(Session).aLeRole(...roles) ? true : inject(Router).createUrlTree(['/']);

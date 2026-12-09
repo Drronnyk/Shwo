@@ -1,0 +1,127 @@
+<div class="page">
+  <header class="page__entete">
+    <div>
+      <h1>Impayés</h1>
+      <p>
+        Les dossiers dont une échéance reste impayée plus de 7 jours après sa date, pour {{ perimetre() }}.
+        @if (liste.value(); as l) {
+          Situation au {{ l.date | date: 'd MMMM y' }}.
+        }
+      </p>
+    </div>
+    @if (choisitLeSite()) {
+      <div class="impayes__site">
+        <label for="site">Site</label>
+        <select id="site" (change)="choisirSite($event)">
+          <option value="" [selected]="tousLesSites()">Tous les sites</option>
+          @for (s of referentiel.sites(); track s.id) {
+            <option [value]="s.id" [selected]="s.id === siteDemande()">{{ s.nom }}</option>
+          }
+        </select>
+      </div>
+    }
+  </header>
+
+  <div aria-live="polite">
+    @if (erreur(); as message) {
+      <p class="etat etat--erreur" role="alert">
+        <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+        <span>{{ message }}</span>
+      </p>
+    } @else if (liste.value(); as l) {
+      @if (l.dossiers.length === 0) {
+        <p class="etat etat--succes" role="status">
+          <shwo-icone [icone]="icones.ok" taille="1.15em" />
+          <span>Aucun impayé : tous les dossiers sont à jour ou dans leur délai de 7 jours.</span>
+        </p>
+      } @else {
+        <section class="feuille impayes" aria-labelledby="titre-impayes">
+          <h2 id="titre-impayes" class="visuellement-cache">Dossiers en retard</h2>
+          <div class="situation impayes__resume">
+            <div>
+              <p class="situation__libelle">À recouvrer</p>
+              <shwo-montant class="impayes__total" [valeur]="l.montantTotal" ton="retard" taille="grand" />
+            </div>
+            <div>
+              <p class="situation__libelle">Dossiers</p>
+              <p class="situation__valeur">
+                {{ l.dossiers.length }} {{ l.dossiers.length > 1 ? 'dossiers en retard' : 'dossier en retard' }}
+              </p>
+            </div>
+            <div>
+              <p class="situation__libelle">Plus ancien retard</p>
+              <p class="situation__valeur">{{ libelleRetard(plusAncienRetard()) }}</p>
+            </div>
+          </div>
+
+          <fieldset class="formulaire__choix impayes__tri">
+            <legend>Trier par</legend>
+            <div class="formulaire__options">
+              @for (t of tris; track t.cle) {
+                <label class="option">
+                  <input type="radio" name="tri" [value]="t.cle" [checked]="tri() === t.cle" (change)="choisirTri($event)" />
+                  {{ t.libelle }}
+                </label>
+              }
+            </div>
+          </fieldset>
+
+          <div class="impayes__defilement">
+            <table class="tableau">
+              <caption class="visuellement-cache">Impayés, triés par {{ tri() === 'nom' ? 'nom' : tri() === 'montant' ? 'montant' : 'ancienneté du retard' }}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Apprenant</th>
+                  <th scope="col">Cours</th>
+                  @if (tousLesSites()) {
+                    <th scope="col">Site</th>
+                  }
+                  <th scope="col">Retard</th>
+                  <th scope="col" class="nombre">En retard</th>
+                  <th scope="col" class="nombre">Reste dû</th>
+                  <th scope="col"><span class="visuellement-cache">Dossier</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (d of dossiers(); track d.inscriptionId) {
+                  <tr>
+                    <td>
+                      <a class="impayes__nom" [routerLink]="['/inscriptions', d.inscriptionId]">{{ d.prenom }} {{ d.nom }}</a>
+                      <span class="impayes__telephone">{{ d.telephone | telephone }}</span>
+                    </td>
+                    <td>
+                      <span class="impayes__cours">{{ referentiel.nomLangue(d.langueId) }} {{ d.niveau }}</span>
+                      @if (d.statut !== 'Active') {
+                        <shwo-pastille [ton]="tonStatut(d.statut)">{{ libelleStatut(d.statut) }}</shwo-pastille>
+                      }
+                    </td>
+                    @if (tousLesSites()) {
+                      <td>{{ referentiel.nomSite(d.siteId) }}</td>
+                    }
+                    <td>
+                      <shwo-pastille [ton]="tonRetard(d.joursDeRetard)">{{ libelleRetard(d.joursDeRetard) }}</shwo-pastille>
+                      <span class="impayes__depuis">
+                        depuis le {{ d.plusAncienneEcheance | date: 'd MMM' }}{{
+                          d.echeancesEnRetard > 1 ? ', ' + d.echeancesEnRetard + ' échéances' : ''
+                        }}
+                      </span>
+                    </td>
+                    <td class="nombre"><shwo-montant [valeur]="d.montantEnRetard" ton="retard" /></td>
+                    <td class="nombre"><shwo-montant [valeur]="d.resteAPayer" /></td>
+                    <td class="impayes__ouvrir">
+                      <a [routerLink]="['/inscriptions', d.inscriptionId]" tabindex="-1" aria-hidden="true">
+                        <shwo-icone [icone]="icones.ouvrir" taille="1.1em" />
+                      </a>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    } @else {
+      <p class="etat" role="status">Chargement des impayés…</p>
+    }
+  </div>
+</div>

@@ -154,3 +154,30 @@ export interface Recu {
   resteAPayer: number;
   avance: number;
 }
+
+/** Un dossier en retard de paiement : une échéance au moins n'est pas soldée plus de 7 jours après sa date. */
+export interface Impaye {
+  inscriptionId: string;
+  apprenantId: string;
+  nom: string;
+  prenom: string;
+  telephone: string;
+  siteId: string;
+  langueId: string;
+  niveau: Niveau;
+  statut: StatutInscription;
+  echeancesEnRetard: number;
+  /** Ce qui reste à payer sur les échéances en retard seulement. */
+  montantEnRetard: number;
+  plusAncienneEcheance: string;
+  joursDeRetard: number;
+  /** Tout ce qui reste dû sur le dossier, retards compris. */
+  resteAPayer: number;
+}
+
+export interface ListeImpayes {
+  /** Le jour du calcul, selon l'horloge du serveur. */
+  date: string;
+  montantTotal: number;
+  dossiers: Impaye[];
+}

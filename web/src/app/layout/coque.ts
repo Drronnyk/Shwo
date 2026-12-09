@@ -4,7 +4,7 @@ import { Session } from '../core/session';
 import { Role } from '../core/modeles';
 import { Bouton } from '../shared/ui/bouton';
 import { Icone } from '../shared/ui/icone';
-import { House, LayoutGrid, LogOut, UsersRound } from 'lucide';
+import { HandCoins, House, LayoutGrid, LogOut, UsersRound } from 'lucide';
 
 const NOMS_DES_ROLES: Record<Role, string> = {
   Directeur: 'Directeur',
@@ -21,12 +21,14 @@ const NOMS_DES_ROLES: Record<Role, string> = {
   styleUrl: './coque.scss',
 })
 export class Coque {
-  protected readonly icones = { accueil: House, apprenants: UsersRound, atelier: LayoutGrid, deconnexion: LogOut };
+  protected readonly icones = { accueil: House, apprenants: UsersRound, impayes: HandCoins, atelier: LayoutGrid, deconnexion: LogOut };
   protected readonly session = inject(Session);
   protected readonly nomDuRole = computed(() => {
     const role = this.session.utilisateur()?.role;
     return role ? NOMS_DES_ROLES[role] : '';
   });
+  /** Les enseignants n'ont pas accès aux finances : l'entrée n'apparaît pas pour eux. */
+  protected readonly voitLesImpayes = computed(() => this.session.aLeRole('Directeur', 'Secretaire'));
   protected readonly perimetre = computed(() =>
     this.session.utilisateur()?.siteId ? 'Votre site' : 'Tous les sites',
   );

@@ -1,0 +1,135 @@
+import { LOCALE_ID } from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import localeFr from '@angular/common/locales/fr';
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { ListeImpayes, Role } from '../../core/modeles';
+import { ListeDesImpayes } from './impayes';
+
+const LISTE: ListeImpayes = {
+  date: '2027-03-01',
+  montantTotal: 75000,
+  dossiers: [
+    {
+      inscriptionId: 'i1', apprenantId: 'a1', nom: 'Mbarga', prenom: 'Aïcha', telephone: '+237677123456',
+      siteId: 's1', langueId: 'l1', niveau: 'B1', statut: 'Active', echeancesEnRetard: 2, montantEnRetard: 25000,
+      plusAncienneEcheance: '2027-01-10', joursDeRetard: 50, resteAPayer: 50000,
+    },
+    {
+      inscriptionId: 'i2', apprenantId: 'a2', nom: 'Ngo Bassa', prenom: 'Lydie', telephone: '+237699000111',
+      siteId: 's2', langueId: 'l1', niveau: 'A1', statut: 'Terminee', echeancesEnRetard: 1, montantEnRetard: 50000,
+      plusAncienneEcheance: '2027-02-10', joursDeRetard: 19, resteAPayer: 50000,
+    },
+  ],
+};
+
+registerLocaleData(localeFr);
+
+describe('Liste des impayés', () => {
+  let serveur: HttpTestingController;
+
+  async function ouvrir(role: Role, siteId: string | null, site?: string) {
+    sessionStorage.setItem(
+      'shwo.session',
+      JSON.stringify({
+        jeton: { valeur: 'j', expiration: new Date(Date.now() + 86_400_000).toISOString() },
+        utilisateur: { id: 'u1', email: 'a@shwo.cm', role, siteId },
+      }),
+    );
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: LOCALE_ID, useValue: 'fr' }],
+    });
+    serveur = TestBed.inject(HttpTestingController);
+
+    const fixture = TestBed.createComponent(ListeDesImpayes);
+    if (site) fixture.componentRef.setInput('site', site);
+    const attendre = async () => {
+      await new Promise((r) => setTimeout(r));
+      fixture.detectChanges();
+    };
+    await attendre();
+    serveur.expectOne('/api/sites').flush([
+      { id: 's1', nom: 'Akwa', ville: 'Douala' },
+      { id: 's2', nom: 'Bonapriso', ville: 'Douala' },
+    ]);
+    serveur.expectOne('/api/langues').flush([{ id: 'l1', nom: 'Anglais', code: 'en' }]);
+    serveur.expectOne('/api/tarifs').flush([]);
+    await attendre();
+    const element: HTMLElement = fixture.nativeElement;
+    const lignes = () => Array.from(element.querySelectorAll('tbody tr')).map((l) => l.textContent ?? '');
+    return { fixture, element, attendre, lignes };
+  }
+
+  afterEach(() => {
+    serveur.verify();
+    sessionStorage.clear();
+  });
+
+  it('montre à la secrétaire les impayés de son site, du plus ancien retard au plus récent', async () => {
+    const { element, attendre, lignes } = await ouvrir('Secretaire', 's1');
+    const requete = serveur.expectOne((r) => r.url === '/api/impayes');
+    expect(requete.request.params.get('siteId')).toBe('s1');
+    requete.flush(LISTE);
+    await attendre();
+
+    expect(element.querySelector('.impayes__total')!.textContent).toContain('75 000');
+    expect(element.textContent).toContain('2 dossiers en retard');
+    expect(lignes()[0]).toContain('Aïcha Mbarga');
+    expect(lignes()[0]).toContain('50 jours');
+    expect(lignes()[0]).toContain('depuis le 10 janv.');
+    expect(element.querySelector('a[href="/inscriptions/i1"]')).not.toBeNull();
+    // Une secrétaire n'a qu'un site : ni choix du site, ni colonne Site.
+    expect(element.querySelector('#site')).toBeNull();
+    expect(element.querySelector('thead')!.textContent).not.toContain('Site');
+  });
+
+  it('trie par montant quand on le demande', async () => {
+    const { element, attendre, lignes } = await ouvrir('Secretaire', 's1');
+    serveur.expectOne((r) => r.url === '/api/impayes').flush(LISTE);
+    await attendre();
+
+    element.querySelector<HTMLInputElement>('input[name="tri"][value="montant"]')!.click();
+    await attendre();
+
+    expect(lignes()[0]).toContain('Lydie Ngo Bassa');
+  });
+
+  it('signale une inscription terminée : la dette reste due même après l’arrêt des cours', async () => {
+    const { attendre, lignes } = await ouvrir('Secretaire', 's1');
+    serveur.expectOne((r) => r.url === '/api/impayes').flush(LISTE);
+    await attendre();
+
+    expect(lignes()[1]).toContain('Terminée');
+    expect(lignes()[0]).not.toContain('Active');
+  });
+
+  it('montre au directeur tous les sites par défaut, avec la colonne Site', async () => {
+    const { element, attendre, lignes } = await ouvrir('Directeur', null);
+    const requete = serveur.expectOne((r) => r.url === '/api/impayes');
+    expect(requete.request.params.has('siteId')).toBe(false);
+    requete.flush(LISTE);
+    await attendre();
+
+    expect(element.querySelector<HTMLSelectElement>('#site')!.value).toBe('');
+    expect(lignes()[1]).toContain('Bonapriso');
+  });
+
+  it('demande le site choisi par le directeur dans l’adresse', async () => {
+    const { attendre } = await ouvrir('Directeur', null, 's2');
+    const requete = serveur.expectOne((r) => r.url === '/api/impayes');
+    expect(requete.request.params.get('siteId')).toBe('s2');
+    requete.flush({ ...LISTE, dossiers: [LISTE.dossiers[1]], montantTotal: 50000 });
+    await attendre();
+  });
+
+  it('dit clairement quand tout le monde est à jour', async () => {
+    const { element, attendre } = await ouvrir('Secretaire', 's1');
+    serveur.expectOne((r) => r.url === '/api/impayes').flush({ date: '2027-03-01', montantTotal: 0, dossiers: [] });
+    await attendre();
+
+    expect(element.textContent).toContain('Aucun impayé');
+    expect(element.querySelector('table')).toBeNull();
+  });
+});
