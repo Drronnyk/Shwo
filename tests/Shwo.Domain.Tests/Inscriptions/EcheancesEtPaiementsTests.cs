@@ -152,6 +152,52 @@ public class EcheancesEtPaiementsTests
         Assert.Equal(Fcfa(35_000m), inscription.ResteAPayer);
     }
 
+    [Fact]
+    public void Terminer_a_une_date_passee_retire_les_mensualites_impayees_d_apres_la_fin()
+    {
+        // Aïcha s'inscrit le 20 mars, arrête fin juin sans prévenir ; la fin est saisie le 20 septembre.
+        Inscription inscription = Inscrire(Le20Mars);
+        inscription.GenererEcheancesJusquAu(new DateOnly(2027, 9, 20));
+        inscription.EnregistrerPaiement(Fcfa(110_000m), ModePaiement.Especes, null, new DateOnly(2027, 6, 20));
+
+        inscription.Terminer(new DateOnly(2027, 6, 30));
+
+        // Les mensualités de juillet, août et septembre, jamais payées, disparaissent.
+        Assert.Equal(
+            [new(2027, 3, 20), new(2027, 4, 20), new(2027, 5, 20), new(2027, 6, 20)],
+            DatesDesMensualites(inscription));
+        Assert.Equal(Montant.Zero, inscription.ResteAPayer);
+    }
+
+    [Fact]
+    public void Terminer_garde_une_mensualite_d_apres_la_fin_deja_payee()
+    {
+        // L'apprenant avait payé juillet d'avance : ce paiement reste rattaché à sa mensualité.
+        Inscription inscription = Inscrire(Le20Mars);
+        inscription.GenererEcheancesJusquAu(new DateOnly(2027, 8, 20));
+        inscription.EnregistrerPaiement(Fcfa(135_000m), ModePaiement.Especes, null, new DateOnly(2027, 7, 1));
+
+        inscription.Terminer(new DateOnly(2027, 6, 30));
+
+        Assert.Equal(
+            [new(2027, 3, 20), new(2027, 4, 20), new(2027, 5, 20), new(2027, 6, 20), new(2027, 7, 20)],
+            DatesDesMensualites(inscription));
+        Assert.Equal(Montant.Zero, inscription.ResteAPayer);
+        Assert.Equal(Montant.Zero, inscription.Avance);
+    }
+
+    [Fact]
+    public void Terminer_garde_les_frais_d_inscription_meme_impayes()
+    {
+        Inscription inscription = Inscrire(Le20Mars);
+        inscription.GenererEcheancesJusquAu(new DateOnly(2027, 5, 20));
+
+        inscription.Terminer(Le20Mars);
+
+        // Frais (10 000) + mensualité de mars (25 000) : le premier jour de cours est dû.
+        Assert.Equal(Fcfa(35_000m), inscription.ResteAPayer);
+    }
+
     // ---------- Paiements ----------
 
     [Fact]

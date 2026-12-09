@@ -164,8 +164,10 @@ public sealed class Inscription : Entite
     }
 
     /// <summary>
-    /// Termine l'inscription. Aucune nouvelle mensualité n'est générée,
-    /// mais les sommes déjà dues restent à payer.
+    /// Termine l'inscription. Aucune nouvelle mensualité n'est générée.
+    /// La date de fin dit quand les cours se sont arrêtés : les mensualités datées après elle
+    /// et sur lesquelles rien n'a été payé sont retirées (l'apprenant a arrêté sans prévenir,
+    /// la fin est saisie plus tard). Les frais d'inscription et tout ce qui a été payé restent.
     /// </summary>
     public void Terminer(DateOnly dateFin)
     {
@@ -178,6 +180,14 @@ public sealed class Inscription : Entite
         {
             throw new ArgumentException("La date de fin ne peut pas précéder la date de début.", nameof(dateFin));
         }
+
+        HashSet<Echeance> nonDues = Situation()
+            .Where(s => s.Echeance.Type == TypeEcheance.Mensualite
+                && s.Echeance.DateEcheance > dateFin
+                && s.MontantPaye == Montant.Zero)
+            .Select(s => s.Echeance)
+            .ToHashSet();
+        _echeances.RemoveAll(nonDues.Contains);
 
         DateFin = dateFin;
         Statut = StatutInscription.Terminee;
