@@ -12,12 +12,12 @@ const AICHA: Apprenant = {
 describe('Formulaire d’un apprenant', () => {
   let serveur: HttpTestingController;
 
-  async function ouvrir(id?: string) {
+  async function ouvrir(id?: string, { siteId = 's1' as string | null, role = 'Secretaire' } = {}) {
     sessionStorage.setItem(
       'shwo.session',
       JSON.stringify({
         jeton: { valeur: 'j', expiration: new Date(Date.now() + 86_400_000).toISOString() },
-        utilisateur: { id: 'u1', email: 'a@shwo.cm', role: 'Secretaire', siteId: 's1' },
+        utilisateur: { id: 'u1', email: 'a@shwo.cm', role, siteId },
       }),
     );
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
@@ -31,7 +31,10 @@ describe('Formulaire d’un apprenant', () => {
       fixture.detectChanges();
     };
     await attendre();
-    serveur.expectOne('/api/sites').flush([{ id: 's1', nom: 'Akwa', ville: 'Douala' }]);
+    serveur.expectOne('/api/sites').flush([
+      { id: 's1', nom: 'Akwa', ville: 'Douala' },
+      { id: 's2', nom: 'Bastos', ville: 'Yaoundé' },
+    ]);
     serveur.expectOne('/api/langues').flush([]);
     serveur.expectOne('/api/tarifs').flush([]);
     await attendre();
@@ -48,6 +51,27 @@ describe('Formulaire d’un apprenant', () => {
   it('sans identifiant, enregistre un nouvel apprenant', async () => {
     const { element } = await ouvrir();
     expect(element.querySelector('h1')!.textContent).toContain('Nouvel apprenant');
+  });
+
+  it('enregistre le nouvel apprenant du directeur dans le site affiché en haut, sans choix possible', async () => {
+    sessionStorage.setItem('shwo.site', 's2');
+    const { element, champ, attendre } = await ouvrir(undefined, { siteId: null, role: 'Directeur' });
+
+    expect(element.querySelector('#site')).toBeNull();
+    expect(element.textContent).toContain('Site : Bastos, celui affiché en haut.');
+    const navigation = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    for (const [id, valeur] of [['prenom', 'Paul'], ['nom', 'Ndongo'], ['telephone', '677123456']]) {
+      champ(id).value = valeur;
+      champ(id).dispatchEvent(new Event('input'));
+    }
+    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+
+    const requete = serveur.expectOne('/api/apprenants');
+    expect(requete.request.body.siteId).toBe('s2');
+    requete.flush({ apprenantId: 'a9', telephoneDejaConnu: false });
+    await attendre();
+    expect(navigation).toHaveBeenCalledWith(['/apprenants', 'a9'], { queryParams: { enregistre: 1 } });
   });
 
   it('avec un identifiant, charge la fiche et pré-remplit les champs', async () => {

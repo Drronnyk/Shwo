@@ -6,7 +6,7 @@ import { ApprenantsApi } from '../../core/api/apprenants-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { LangueInterface } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
-import { Session } from '../../core/session';
+import { SiteCourant } from '../../core/site-courant';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
 import { Icone } from '../../shared/ui/icone';
@@ -16,7 +16,7 @@ const TELEPHONE_CAMEROUN = /^(\+?237)?\s*[62](\s*\d){8}$/;
 
 /**
  * La fiche d'un apprenant, en saisie :
- * - /apprenants/nouveau : on l'enregistre (le site est imposé à la secrétaire, choisi par le directeur) ;
+ * - /apprenants/nouveau : on l'enregistre dans le site affiché en haut de la page ;
  * - /apprenants/:id/modifier : on la corrige, depuis le crayon du menu de la liste. Le site ne change pas ici.
  */
 @Component({
@@ -32,14 +32,21 @@ export class FormulaireApprenant implements OnInit {
 
   private readonly api = inject(ApprenantsApi);
   private readonly router = inject(Router);
-  private readonly session = inject(Session);
+  private readonly siteCourant = inject(SiteCourant);
   protected readonly referentiel = inject(Referentiel);
   protected readonly icones = { retour: ArrowLeft, alerte: CircleAlert };
 
   protected readonly enModification = computed(() => !!this.id());
 
-  /** Une secrétaire enregistre dans son site, sans choix possible. Le directeur choisit. */
-  protected readonly siteImpose = computed(() => this.session.utilisateur()?.siteId ?? null);
+  /**
+   * Un nouvel apprenant rejoint toujours le site affiché en haut, comme la liste qui ne montre que lui.
+   * Le directeur qui veut enregistrer à Bastos passe d'abord sur Bastos : pas de choix dans le formulaire.
+   */
+  protected readonly siteCourantId = this.siteCourant.id;
+  protected readonly peutChangerDeSite = this.siteCourant.peutChanger;
+
+  /** En modification : le site de la fiche, affiché sans pouvoir le changer. */
+  protected readonly siteFiche = signal<string | null>(null);
 
   protected readonly formulaire = inject(FormBuilder).nonNullable.group({
     prenom: ['', [Validators.required, Validators.maxLength(100)]],
@@ -47,7 +54,6 @@ export class FormulaireApprenant implements OnInit {
     telephone: ['', [Validators.required, Validators.pattern(TELEPHONE_CAMEROUN)]],
     email: ['', [Validators.email]],
     langueInterface: ['Francais' as LangueInterface],
-    siteId: [this.session.utilisateur()?.siteId ?? '', Validators.required],
   });
 
   /** En modification : la fiche se charge avant de s'afficher, et peut être introuvable. */
@@ -78,8 +84,8 @@ export class FormulaireApprenant implements OnInit {
         telephone: apprenant.telephone,
         email: apprenant.email ?? '',
         langueInterface: apprenant.langueInterface,
-        siteId: apprenant.siteId,
       });
+      this.siteFiche.set(apprenant.siteId);
       this.nomActuel.set(`${apprenant.prenom} ${apprenant.nom}`);
     } catch {
       this.introuvable.set(true);
@@ -88,7 +94,7 @@ export class FormulaireApprenant implements OnInit {
     }
   }
 
-  protected erreurChamp(nom: 'prenom' | 'nom' | 'telephone' | 'email' | 'siteId'): string | null {
+  protected erreurChamp(nom: 'prenom' | 'nom' | 'telephone' | 'email'): string | null {
     const champ = this.formulaire.controls[nom];
     if (!this.tentee() || champ.valid) {
       return null;
@@ -100,14 +106,14 @@ export class FormulaireApprenant implements OnInit {
         ? 'Saisissez un numéro de téléphone.'
         : 'Saisissez un numéro camerounais de 9 chiffres commençant par 6 ou 2, par exemple 6 77 12 34 56.',
       email: 'Cette adresse e-mail n’est pas valide. Laissez le champ vide si l’apprenant n’en a pas.',
-      siteId: 'Choisissez le site où l’apprenant suit ses cours.',
     }[nom];
   }
 
   protected async enregistrer(): Promise<void> {
     this.tentee.set(true);
     this.erreur.set(null);
-    if (this.formulaire.invalid) {
+    const siteId = this.siteCourantId();
+    if (this.formulaire.invalid || (!this.id() && !siteId)) {
       return;
     }
 
@@ -129,7 +135,7 @@ export class FormulaireApprenant implements OnInit {
         return;
       }
 
-      const resultat = await this.api.enregistrer({ ...fiche, siteId: v.siteId });
+      const resultat = await this.api.enregistrer({ ...fiche, siteId: siteId! });
       await this.router.navigate(['/apprenants', resultat.apprenantId], {
         queryParams: { enregistre: 1, ...(resultat.telephoneDejaConnu ? { memeTelephone: 1 } : {}) },
       });
