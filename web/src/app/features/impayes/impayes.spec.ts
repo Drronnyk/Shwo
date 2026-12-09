@@ -124,6 +124,15 @@ describe('Liste des impayés', () => {
     await attendre();
   });
 
+  it('part du site affiché en haut de l’écran quand l’adresse n’en donne pas', async () => {
+    sessionStorage.setItem('shwo.site', 's2');
+    const { attendre } = await ouvrir('Directeur', null);
+    const requete = serveur.expectOne((r) => r.url === '/api/impayes');
+    expect(requete.request.params.get('siteId')).toBe('s2');
+    requete.flush({ ...LISTE, dossiers: [LISTE.dossiers[1]], montantTotal: 50000 });
+    await attendre();
+  });
+
   it('dit clairement quand tout le monde est à jour', async () => {
     const { element, attendre } = await ouvrir('Secretaire', 's1');
     serveur.expectOne((r) => r.url === '/api/impayes').flush({ date: '2027-03-01', montantTotal: 0, dossiers: [] });

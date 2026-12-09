@@ -1,53 +1,72 @@
 <a class="coque__evitement" href="#contenu">Aller au contenu</a>
 
-<div class="coque">
-  <aside class="coque__menu">
-    <a class="coque__nom" routerLink="/">Shwo</a>
+<div class="coque" [class.coque--rail]="enRail()" [class.coque--tiroir-ouvert]="tiroirOuvert()">
+  <aside class="menu" id="menu-principal" [attr.inert]="ecranEtroit() && !tiroirOuvert() ? '' : null">
+    <a class="menu__marque" routerLink="/" [attr.aria-label]="enRail() ? 'Shwo, accueil' : null">
+      <shwo-logo [avecNom]="!enRail()" />
+    </a>
 
-    <nav aria-label="Navigation principale">
-      <ul>
-        <li>
-          <a routerLink="/" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
-            <shwo-icone [icone]="icones.accueil" />
-            Accueil
-          </a>
-        </li>
-        <li>
-          <a routerLink="/apprenants" routerLinkActive="actif" ariaCurrentWhenActive="page">
-            <shwo-icone [icone]="icones.apprenants" />
-            Apprenants
-          </a>
-        </li>
-        @if (voitLesImpayes()) {
-          <li>
-            <a routerLink="/impayes" routerLinkActive="actif" ariaCurrentWhenActive="page">
-              <shwo-icone [icone]="icones.impayes" />
-              Impayés
-            </a>
-          </li>
-        }
-        <li>
-          <a routerLink="/atelier" routerLinkActive="actif" ariaCurrentWhenActive="page">
-            <shwo-icone [icone]="icones.atelier" />
-            Composants
-          </a>
-        </li>
-      </ul>
+    <nav class="menu__navigation" aria-label="Navigation principale">
+      @for (section of sections(); track section.titre; let i = $index) {
+        <div class="menu__section">
+          <p class="menu__titre" [id]="'section-' + i">{{ section.titre }}</p>
+          <ul [attr.aria-labelledby]="'section-' + i">
+            @for (entree of section.entrees; track entree.libelle) {
+              <li>
+                @if (entree.lien; as lien) {
+                  <a
+                    class="menu__lien"
+                    [routerLink]="lien"
+                    routerLinkActive="menu__lien--actif"
+                    [routerLinkActiveOptions]="{ exact: entree.exact ?? false }"
+                    ariaCurrentWhenActive="page"
+                    [attr.title]="enRail() ? entree.libelle : null"
+                  >
+                    <shwo-icone [icone]="entree.icone" />
+                    <span class="menu__libelle">{{ entree.libelle }}</span>
+                  </a>
+                } @else {
+                  <span class="menu__lien menu__lien--bientot" aria-disabled="true" [attr.title]="entree.libelle + ', bientôt disponible'">
+                    <shwo-icone [icone]="entree.icone" />
+                    <span class="menu__libelle">{{ entree.libelle }}</span>
+                    <span class="menu__bientot">Bientôt</span>
+                  </span>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      }
     </nav>
 
-    @if (session.utilisateur(); as utilisateur) {
-      <div class="coque__utilisateur">
-        <p class="coque__email">{{ utilisateur.email }}</p>
-        <p class="coque__role">{{ nomDuRole() }}, {{ perimetre().toLowerCase() }}</p>
-        <button shwoBouton variante="discret" type="button" class="coque__deconnexion" (click)="session.deconnecter()">
-          <shwo-icone [icone]="icones.deconnexion" taille="1.1em" />
-          Se déconnecter
-        </button>
-      </div>
-    }
+    <div class="menu__pied">
+      <a
+        class="menu__lien"
+        routerLink="/atelier"
+        routerLinkActive="menu__lien--actif"
+        ariaCurrentWhenActive="page"
+        [attr.title]="enRail() ? 'Atelier des composants' : null"
+      >
+        <shwo-icone [icone]="icones.atelier" />
+        <span class="menu__libelle">Atelier des composants</span>
+      </a>
+    </div>
   </aside>
 
-  <main id="contenu" class="coque__page" tabindex="-1">
-    <router-outlet />
-  </main>
+  @if (ecranEtroit() && tiroirOuvert()) {
+    <div class="coque__voile" aria-hidden="true" (click)="tiroirOuvert.set(false)"></div>
+  }
+
+  <div class="coque__principal">
+    <shwo-barre-haute
+      [ecranEtroit]="ecranEtroit()"
+      [replie]="replie()"
+      [tiroirOuvert]="tiroirOuvert()"
+      (basculerMenu)="basculerMenu()"
+    />
+
+    <main id="contenu" class="coque__page" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
 </div>

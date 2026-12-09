@@ -6,13 +6,14 @@ import { Session } from '../../core/session';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
 import { MotifNdop } from '../../shared/ui/motif-ndop';
+import { Logo } from '../../shared/ui/logo';
 import { Icone } from '../../shared/ui/icone';
-import { CircleAlert, Eye, EyeOff } from 'lucide';
+import { CircleAlert, CircleHelp, Eye, EyeOff, KeyRound, LockKeyhole, LogIn, Mail } from 'lucide';
 
 @Component({
   selector: 'shwo-connexion',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Bouton, Champ, MotifNdop, Icone],
+  imports: [ReactiveFormsModule, Bouton, Champ, Logo, MotifNdop, Icone],
   templateUrl: './connexion.html',
   styleUrl: './connexion.scss',
 })
@@ -20,7 +21,10 @@ export class Connexion {
   /** L'adresse demandée avant d'être renvoyé ici (?retour=…), pour y revenir après la connexion. */
   readonly retour = input<string>();
 
-  protected readonly icones = { alerte: CircleAlert, afficher: Eye, masquer: EyeOff };
+  protected readonly icones = {
+    alerte: CircleAlert, afficher: Eye, masquer: EyeOff, cle: KeyRound, email: Mail, cadenas: LockKeyhole,
+    entrer: LogIn, aide: CircleHelp,
+  };
 
   private readonly session = inject(Session);
   private readonly router = inject(Router);

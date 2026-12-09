@@ -133,7 +133,7 @@ export class Onglet {
       background: var(--lavande); color: var(--amethyste-fonce);
       font-size: var(--taille-xs); font-weight: 600; text-align: center; line-height: 1.4rem;
     }
-    .onglet--actif .onglet__compteur { background: var(--amethyste); color: var(--blanc); }
+    .onglet--actif .onglet__compteur { background: var(--amethyste); color: var(--sur-action); }
     .onglet__alerte { width: 8px; height: 8px; border-radius: 50%; background: var(--rouge); }
     .onglet__detail { font-size: var(--taille-xs); line-height: 1.3; max-width: 16rem; }
 

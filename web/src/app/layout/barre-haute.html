@@ -1,0 +1,145 @@
+<header class="barre">
+  <button
+    type="button"
+    class="barre__icone"
+    aria-controls="menu-principal"
+    [attr.aria-expanded]="ecranEtroit() ? tiroirOuvert() : !replie()"
+    [attr.aria-label]="ecranEtroit() ? 'Ouvrir le menu' : replie() ? 'Déplier le menu' : 'Replier le menu'"
+    (click)="basculerMenu.emit()"
+  >
+    <shwo-icone [icone]="ecranEtroit() ? icones.menu : replie() ? icones.deplier : icones.replier" />
+  </button>
+
+  <form class="barre__recherche" role="search" (submit)="rechercher($event, champ)">
+    <label for="recherche-globale" class="visuellement-cache">Rechercher un apprenant</label>
+    <shwo-icone [icone]="icones.recherche" taille="1.15em" />
+    <input #champ id="recherche-globale" type="search" placeholder="Rechercher un apprenant" autocomplete="off" spellcheck="false" />
+    <kbd aria-hidden="true">Ctrl K</kbd>
+  </form>
+
+  <div class="barre__outils">
+    @if (site.peutChanger()) {
+      <shwo-deroulant #menuSite libelle="Choisir le site">
+        <button declencheur type="button" class="barre__site" [attr.aria-expanded]="menuSite.ouvert()" (click)="menuSite.basculer()">
+          <shwo-icone [icone]="icones.site" taille="1.15em" />
+          <span class="barre__site-textes">
+            <span class="barre__site-libelle">Site affiché</span>
+            <span class="barre__site-nom">{{ nomDuSite() }}</span>
+          </span>
+          <shwo-icone [icone]="icones.chevron" taille="1em" />
+        </button>
+        <ul class="liste-choix">
+          <li>
+            <button type="button" class="choix" [attr.aria-pressed]="site.id() === null" (click)="choisirSite(null, menuSite)">
+              <span class="choix__textes">
+                <span class="choix__nom">Tous les sites</span>
+                <span class="choix__detail">{{ referentiel.sites().length }} sites, chiffres cumulés</span>
+              </span>
+              @if (site.id() === null) {
+                <shwo-icone [icone]="icones.coche" taille="1.1em" />
+              }
+            </button>
+          </li>
+          @for (s of referentiel.sites(); track s.id) {
+            <li>
+              <button type="button" class="choix" [attr.aria-pressed]="site.id() === s.id" (click)="choisirSite(s.id, menuSite)">
+                <span class="choix__textes">
+                  <span class="choix__nom">{{ s.nom }}</span>
+                  <span class="choix__detail">{{ s.ville }}</span>
+                </span>
+                @if (site.id() === s.id) {
+                  <shwo-icone [icone]="icones.coche" taille="1.1em" />
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      </shwo-deroulant>
+    } @else {
+      <p class="barre__site barre__site--fixe">
+        <shwo-icone [icone]="icones.lieu" taille="1.15em" />
+        <span class="barre__site-textes">
+          <span class="barre__site-libelle">Votre site</span>
+          <span class="barre__site-nom">{{ nomDuSite() }}</span>
+        </span>
+      </p>
+    }
+
+    <button
+      type="button"
+      class="barre__icone"
+      [attr.aria-label]="theme.mode() === 'clair' ? 'Passer en thème sombre' : 'Passer en thème clair'"
+      [attr.title]="theme.mode() === 'clair' ? 'Thème sombre' : 'Thème clair'"
+      (click)="theme.basculer()"
+    >
+      <shwo-icone [icone]="theme.mode() === 'clair' ? icones.lune : icones.soleil" />
+    </button>
+
+    @if (voitLesImpayes()) {
+      <shwo-deroulant #menuRelances libelle="Relances">
+        <button
+          declencheur
+          type="button"
+          class="barre__icone"
+          [attr.aria-expanded]="menuRelances.ouvert()"
+          [attr.aria-label]="nombreDeRelances() > 0 ? 'Relances : ' + nombreDeRelances() + ' dossiers en retard' : 'Relances'"
+          (click)="menuRelances.basculer()"
+        >
+          <shwo-icone [icone]="icones.cloche" />
+          @if (nombreDeRelances() > 0) {
+            <span class="barre__compteur" aria-hidden="true">{{ nombreDeRelances() > 99 ? '99+' : nombreDeRelances() }}</span>
+          }
+        </button>
+        <div class="relances">
+          <p class="relances__titre">Relances</p>
+          @if (relances.hasValue()) {
+            @let l = relances.value();
+            @if (l.dossiers.length > 0) {
+              <p class="relances__texte">
+                {{ l.dossiers.length }} {{ l.dossiers.length > 1 ? 'dossiers ont' : 'dossier a' }} une échéance impayée depuis plus de 7 jours,
+                {{ site.id() === null ? 'sur tous les sites' : 'à ' + nomDuSite() }}.
+              </p>
+              <shwo-montant [valeur]="l.montantTotal" ton="retard" />
+              <a class="relances__lien" routerLink="/impayes" (click)="menuRelances.fermer()">Voir les dossiers à relancer</a>
+            } @else {
+              <p class="relances__texte relances__texte--ok">
+                <shwo-icone [icone]="icones.ok" taille="1.1em" />
+                Aucun retard de paiement. Tout est à jour.
+              </p>
+            }
+          } @else if (relances.error()) {
+            <p class="relances__texte">Les relances n'ont pas pu être chargées.</p>
+          } @else {
+            <p class="relances__texte">Chargement…</p>
+          }
+        </div>
+      </shwo-deroulant>
+    }
+
+    @if (session.utilisateur(); as utilisateur) {
+      <shwo-deroulant #menuCompte libelle="Votre compte">
+        <button declencheur type="button" class="barre__compte" [attr.aria-expanded]="menuCompte.ouvert()" (click)="menuCompte.basculer()">
+          <shwo-avatar [email]="utilisateur.email" />
+          <span class="barre__compte-textes">
+            <span class="barre__compte-nom">{{ nomAffiche() }}</span>
+            <span class="barre__compte-role">{{ nomDuRole() }}</span>
+          </span>
+          <shwo-icone [icone]="icones.chevron" taille="1em" />
+        </button>
+        <div class="compte">
+          <div class="compte__identite">
+            <shwo-avatar [email]="utilisateur.email" taille="3rem" />
+            <div>
+              <p class="compte__email">{{ utilisateur.email }}</p>
+              <p class="compte__role">{{ nomDuRole() }}, {{ site.peutChanger() ? 'tous les sites' : nomDuSite() }}</p>
+            </div>
+          </div>
+          <button type="button" class="compte__deconnexion" (click)="session.deconnecter()">
+            <shwo-icone [icone]="icones.deconnexion" taille="1.15em" />
+            Se déconnecter
+          </button>
+        </div>
+      </shwo-deroulant>
+    }
+  </div>
+</header>

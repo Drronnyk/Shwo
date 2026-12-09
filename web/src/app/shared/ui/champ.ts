@@ -39,7 +39,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       padding: var(--e2) var(--e3);
       border: 1.5px solid var(--trait);
       border-radius: var(--rayon-controle);
-      background: var(--blanc);
+      background: var(--surface);
       font: inherit;
       color: var(--texte);
       transition: border-color var(--duree), box-shadow var(--duree);

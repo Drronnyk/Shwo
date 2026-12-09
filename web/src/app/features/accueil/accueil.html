@@ -1,0 +1,53 @@
+<div class="accueil">
+  <section class="bienvenue" aria-labelledby="titre-accueil">
+    <div class="bienvenue__texte">
+      <p class="bienvenue__date">{{ aujourdhui | date: 'EEEE d MMMM y' }}</p>
+      <h1 id="titre-accueil" class="titre-scene bienvenue__titre">{{ salutation() }}</h1>
+      <p class="bienvenue__mission">{{ mission() }}</p>
+
+      <dl class="contexte">
+        <div class="contexte__carte">
+          <shwo-icone [icone]="icones.site" />
+          <div>
+            <dt>Site</dt>
+            <dd>
+              {{ lieu().nom }}
+              @if (lieu().detail; as detail) {
+                <span class="contexte__detail">{{ detail }}</span>
+              }
+            </dd>
+          </div>
+        </div>
+        <div class="contexte__carte">
+          <shwo-icone [icone]="icones.role" />
+          <div>
+            <dt>Rôle</dt>
+            <dd>{{ nomDuRole() }}</dd>
+          </div>
+        </div>
+      </dl>
+    </div>
+
+    <div class="etoffe" aria-hidden="true">
+      <shwo-motif-ndop class="etoffe__motif" couleur="#c4b0f2" />
+    </div>
+  </section>
+
+  <section class="raccourcis" aria-labelledby="titre-raccourcis">
+    <h2 id="titre-raccourcis">Par où commencer</h2>
+    <ul>
+      @for (r of raccourcis(); track r.lien) {
+        <li>
+          <a class="raccourci" [routerLink]="r.lien">
+            <span class="raccourci__icone"><shwo-icone [icone]="r.icone" /></span>
+            <span class="raccourci__textes">
+              <span class="raccourci__titre">{{ r.titre }}</span>
+              <span class="raccourci__description">{{ r.description }}</span>
+            </span>
+            <shwo-icone class="raccourci__fleche" [icone]="icones.ouvrir" taille="1.1em" />
+          </a>
+        </li>
+      }
+    </ul>
+  </section>
+</div>

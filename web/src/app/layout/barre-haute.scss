@@ -1,0 +1,367 @@
+// ─── La barre du haut ───────────────────────────────────────────────────────────────────────
+:host {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: block;
+}
+
+.barre {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  min-height: 4.5rem;
+  padding: var(--e3) clamp(var(--e4), 3vw, var(--e6));
+  border-bottom: 1px solid var(--trait);
+  background: color-mix(in srgb, var(--brume) 85%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+// Les boutons ronds de la barre : menu, thème, relances.
+.barre__icone {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon-controle);
+  background: var(--surface);
+  color: var(--texte-doux);
+  cursor: pointer;
+  transition: color var(--duree), border-color var(--duree);
+
+  &:hover {
+    color: var(--amethyste);
+    border-color: color-mix(in srgb, var(--amethyste) 40%, var(--trait));
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+}
+
+.barre__compteur {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 5px;
+  border: 2px solid var(--brume);
+  border-radius: 999px;
+  background: var(--rouge);
+  color: var(--blanc);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1rem;
+  text-align: center;
+
+  :root[data-theme='sombre'] & {
+    color: var(--nuit);
+  }
+}
+
+.barre__recherche {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  flex: 0 1 26rem;
+  min-width: 0;
+  height: 2.75rem;
+  padding: 0 var(--e2) 0 var(--e3);
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon-controle);
+  background: var(--surface);
+  color: var(--texte-doux);
+  transition: border-color var(--duree), box-shadow var(--duree);
+
+  &:focus-within {
+    border-color: var(--amethyste);
+    box-shadow: var(--focus);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--texte);
+
+    &::placeholder {
+      color: var(--texte-doux);
+    }
+
+    &:focus {
+      outline: none;
+    }
+  }
+}
+
+.barre__outils {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  margin-left: auto;
+}
+
+// Le site courant : le directeur le change d'un clic, les autres le voient seulement.
+.barre__site {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  height: 2.75rem;
+  margin: 0;
+  padding: 0 var(--e3);
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon-controle);
+  background: var(--surface);
+  font: inherit;
+  color: var(--amethyste);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover:not(.barre__site--fixe) {
+    border-color: color-mix(in srgb, var(--amethyste) 40%, var(--trait));
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+
+  &--fixe {
+    cursor: default;
+  }
+}
+
+.barre__site-textes,
+.barre__compte-textes {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.barre__site-libelle {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--texte-doux);
+}
+
+.barre__site-nom {
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--taille-s);
+  font-weight: 600;
+  color: var(--encre);
+}
+
+.barre__compte {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  height: 2.75rem;
+  margin-left: var(--e2);
+  padding: 0 var(--e2) 0 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  color: var(--texte-doux);
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+}
+
+.barre__compte-nom {
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--taille-s);
+  font-weight: 700;
+  color: var(--encre);
+}
+
+.barre__compte-role {
+  font-size: var(--taille-xs);
+  color: var(--texte-doux);
+}
+
+// ─── Contenu des panneaux déroulants ────────────────────────────────────────────────────────
+.liste-choix {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 17rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choix {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e3);
+  width: 100%;
+  padding: var(--e2) var(--e3);
+  border: 0;
+  border-radius: var(--rayon-controle);
+  background: none;
+  font: inherit;
+  color: var(--amethyste);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &[aria-pressed='true'] {
+    background: var(--lavande);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+}
+
+.choix__textes {
+  display: flex;
+  flex-direction: column;
+}
+
+.choix__nom {
+  font-weight: 600;
+  color: var(--encre);
+}
+
+.choix__detail {
+  font-size: var(--taille-xs);
+  color: var(--texte-doux);
+}
+
+.relances {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--e2);
+  width: 19rem;
+  padding: var(--e2) var(--e2) var(--e3);
+}
+
+.relances__titre {
+  font-weight: 700;
+  color: var(--encre);
+}
+
+.relances__texte {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+
+  &--ok {
+    display: flex;
+    gap: var(--e2);
+    color: var(--vert);
+  }
+}
+
+.relances__lien {
+  margin-top: var(--e1);
+  font-size: var(--taille-s);
+  font-weight: 600;
+}
+
+.compte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  width: 18rem;
+}
+
+.compte__identite {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  padding: var(--e3) var(--e2) var(--e4);
+  border-bottom: 1px solid var(--trait);
+
+  > div {
+    min-width: 0;
+  }
+}
+
+.compte__email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+  color: var(--encre);
+}
+
+.compte__role {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.compte__deconnexion {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 var(--e3);
+  border: 0;
+  border-radius: var(--rayon-controle);
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--rouge);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--rouge-fond);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+}
+
+// ─── Écrans moyens : la barre du haut se resserre ───────────────────────────────────────────
+@media (max-width: 1180px) {
+  .barre__compte-textes,
+  .barre__recherche kbd {
+    display: none;
+  }
+}
+
+// ─── Écran étroit ───────────────────────────────────────────────────────────────────────────
+@media (max-width: 900px) {
+  .barre {
+    flex-wrap: wrap;
+    padding-inline: var(--e4);
+  }
+
+  .barre__recherche {
+    order: 3;
+    flex: 1 1 100%;
+  }
+
+  .barre__site-libelle {
+    display: none;
+  }
+
+  .barre__site-nom {
+    max-width: 7rem;
+  }
+}

@@ -6,6 +6,7 @@ import { ImpayesApi } from '../../core/api/impayes-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { Referentiel } from '../../core/referentiel';
 import { Session } from '../../core/session';
+import { SiteCourant } from '../../core/site-courant';
 import { libelleStatut, tonStatut } from '../../shared/format/libelles';
 import { TelephonePipe } from '../../shared/format/pipes';
 import { Icone } from '../../shared/ui/icone';
@@ -21,7 +22,8 @@ const TRIS: { cle: CleTri; libelle: string }[] = [
 
 /**
  * Qui relancer aujourd'hui : les dossiers dont une échéance reste impayée plus de 7 jours après sa date.
- * La secrétaire voit son site. Le directeur voit tous les sites, ou un seul choisi dans l'adresse (?site=…),
+ * La secrétaire voit son site. Le directeur voit tous les sites, ou celui choisi en haut de l'écran,
+ * ou celui donné dans l'adresse (?site=…),
  * pour qu'un lien vers « les impayés d'Akwa » puisse se partager ou se mettre en favori.
  */
 @Component({
@@ -38,6 +40,7 @@ export class ListeDesImpayes {
   private readonly api = inject(ImpayesApi);
   private readonly router = inject(Router);
   private readonly session = inject(Session);
+  private readonly siteCourant = inject(SiteCourant);
   protected readonly referentiel = inject(Referentiel);
 
   protected readonly icones = { alerte: CircleAlert, ok: CircleCheck, ouvrir: ChevronRight };
@@ -50,7 +53,7 @@ export class ListeDesImpayes {
   /** Le directeur n'est rattaché à aucun site : lui seul choisit. */
   protected readonly choisitLeSite = computed(() => this.session.utilisateur()?.siteId === null);
   protected readonly siteDemande = computed(() =>
-    this.choisitLeSite() ? (this.site() ?? null) : (this.session.utilisateur()?.siteId ?? null),
+    this.choisitLeSite() ? (this.site() ?? this.siteCourant.id()) : (this.session.utilisateur()?.siteId ?? null),
   );
   protected readonly tousLesSites = computed(() => this.siteDemande() === null);
 
@@ -79,6 +82,8 @@ export class ListeDesImpayes {
 
   protected choisirSite(evenement: Event): void {
     const site = (evenement.target as HTMLSelectElement).value;
+    // Le choix fait ici devient aussi le site affiché en haut de l'écran.
+    this.siteCourant.choisir(site || null);
     void this.router.navigate([], { queryParams: { site: site || null }, queryParamsHandling: 'merge' });
   }
 

@@ -1,0 +1,195 @@
+.accueil {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e7);
+  max-width: 76rem;
+}
+
+// ─── La bannière de bienvenue ───────────────────────────────────────────────────────────────
+.bienvenue {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 20rem);
+  gap: var(--e6);
+  padding: clamp(var(--e5), 4vw, 3.5rem);
+  overflow: hidden;
+  border-radius: var(--rayon-scene);
+  background:
+    radial-gradient(ellipse 60% 90% at 0% 100%, rgb(124 88 196 / 0.45), transparent 70%),
+    var(--nuit);
+  // Un filet clair : en thème sombre, la bannière se détache quand même du fond de page.
+  box-shadow: inset 0 0 0 1px var(--nuit-trait);
+  color: var(--nuit-texte);
+}
+
+.bienvenue__texte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+}
+
+.bienvenue__date {
+  font-size: var(--taille-s);
+  font-weight: 600;
+  color: var(--lilas);
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+.bienvenue__titre {
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  color: var(--blanc);
+}
+
+.bienvenue__mission {
+  max-width: 34rem;
+  font-size: var(--taille-l);
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--nuit-texte) 90%, white);
+}
+
+// Les cartes de contexte : où l'on est, avec quel rôle.
+.contexte {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e3);
+  margin: var(--e4) 0 0;
+}
+
+.contexte__carte {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  padding: var(--e3) var(--e5) var(--e3) var(--e4);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: var(--rayon-panneau);
+  background: rgb(255 255 255 / 0.05);
+  color: var(--lilas);
+
+  dt {
+    font-size: var(--taille-xs);
+    font-weight: 500;
+    color: var(--nuit-texte);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 650;
+    color: var(--blanc);
+  }
+}
+
+.contexte__detail {
+  margin-left: var(--e2);
+  font-weight: 400;
+  color: var(--nuit-texte);
+}
+
+// L'étoffe : un pan de ndop tendu à droite de la bannière, comme une tenture au mur du centre.
+.etoffe {
+  position: relative;
+  align-self: stretch;
+  min-height: 15rem;
+  border-radius: 999px 999px var(--rayon-panneau) var(--rayon-panneau);
+  overflow: hidden;
+  background: linear-gradient(160deg, #4b3678, #2b1f45);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+
+.etoffe__motif {
+  position: absolute;
+  inset: 0;
+  opacity: 0.4;
+  mask-image: linear-gradient(to bottom, black 40%, transparent);
+}
+
+// ─── Les raccourcis ─────────────────────────────────────────────────────────────────────────
+.raccourcis {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e4);
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    gap: var(--e4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.raccourci {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e4);
+  height: 100%;
+  padding: var(--e5);
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon-panneau);
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color var(--duree);
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--amethyste) 50%, var(--trait));
+
+    .raccourci__fleche {
+      color: var(--amethyste);
+      transform: translateX(3px);
+    }
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+}
+
+.raccourci__icone {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--rayon-controle);
+  background: var(--lavande);
+  color: var(--amethyste);
+}
+
+.raccourci__textes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e1);
+  flex: 1;
+}
+
+.raccourci__titre {
+  font-weight: 650;
+  color: var(--encre);
+}
+
+.raccourci__description {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.raccourci__fleche {
+  margin-top: 0.15em;
+  color: var(--texte-doux);
+  transition: transform var(--duree), color var(--duree);
+}
+
+@media (max-width: 760px) {
+  .bienvenue {
+    grid-template-columns: 1fr;
+  }
+
+  .etoffe {
+    display: none;
+  }
+}

@@ -44,16 +44,16 @@ export type VarianteBouton = 'principal' | 'secondaire' | 'discret' | 'danger';
     :host([disabled]) { cursor: not-allowed; opacity: 0.6; }
     :host(:focus-visible) { outline: none; box-shadow: var(--focus); }
 
-    :host(.bouton--principal) { background: var(--amethyste); color: var(--blanc); }
+    :host(.bouton--principal) { background: var(--amethyste); color: var(--sur-action); }
     :host(.bouton--principal:hover:not([disabled])) { background: var(--amethyste-fonce); }
 
-    :host(.bouton--secondaire) { background: var(--blanc); color: var(--amethyste); border-color: var(--trait); }
+    :host(.bouton--secondaire) { background: var(--surface); color: var(--amethyste); border-color: var(--trait); }
     :host(.bouton--secondaire:hover:not([disabled])) { border-color: var(--amethyste); }
 
     :host(.bouton--discret) { background: transparent; color: var(--amethyste); padding: 0 var(--e3); }
     :host(.bouton--discret:hover:not([disabled])) { background: var(--lavande); }
 
-    :host(.bouton--danger) { background: var(--blanc); color: var(--rouge); border-color: color-mix(in srgb, var(--rouge) 40%, transparent); }
+    :host(.bouton--danger) { background: var(--surface); color: var(--rouge); border-color: color-mix(in srgb, var(--rouge) 40%, transparent); }
     :host(.bouton--danger:hover:not([disabled])) { background: var(--rouge-fond); }
 
     .bouton__texte { display: inline-flex; align-items: center; gap: var(--e2); }
