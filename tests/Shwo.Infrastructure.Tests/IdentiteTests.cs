@@ -133,4 +133,95 @@ public sealed class IdentiteTests(BaseDeTestPostgres postgres) : IClassFixture<B
 
         Assert.False(creeUneSecondeFois);
     }
+
+    private async Task<(Guid Id, string Email)> CreerSecretaireAsync()
+    {
+        Site site = Site.Creer($"Akwa {Guid.NewGuid():N}", "Douala");
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            db.Sites.Add(site);
+            await db.SaveChangesAsync();
+        }
+
+        string email = EmailUnique();
+        Resultat<Guid> creation = await DansUneRequeteAsync(sp => sp.GetRequiredService<CreerUtilisateur>()
+            .ExecuterAsync(new CreerUtilisateurCommande(email, "MotDePasse1", Roles.Secretaire, site.Id)));
+        return (creation.Valeur, email);
+    }
+
+    private Task<IdentiteVerifiee?> VerifierAsync(string email, string motDePasse) =>
+        DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>().VerifierAsync(email, motDePasse, CancellationToken.None));
+
+    private Task<bool> JetonValideAsync(Guid id, string tampon) =>
+        DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>().JetonEncoreValideAsync(id, tampon, CancellationToken.None));
+
+    [Fact]
+    public async Task Un_compte_desactive_ne_se_connecte_plus_et_son_tampon_change()
+    {
+        (Guid id, string email) = await CreerSecretaireAsync();
+        IdentiteVerifiee avant = (await VerifierAsync(email, "MotDePasse1"))!;
+        Assert.True(await JetonValideAsync(id, avant.Tampon));
+
+        await DansUneRequeteAsync(async sp =>
+        {
+            await sp.GetRequiredService<IServiceIdentite>().DefinirActifAsync(id, false, CancellationToken.None);
+            return true;
+        });
+
+        Assert.Null(await VerifierAsync(email, "MotDePasse1"));
+        Assert.False(await JetonValideAsync(id, avant.Tampon));
+        CompteDto compte = (await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>().TrouverAsync(id, CancellationToken.None)))!;
+        Assert.False(compte.Actif);
+    }
+
+    [Fact]
+    public async Task Un_changement_de_role_remplace_l_ancien_role_et_retire_le_site()
+    {
+        (Guid id, string email) = await CreerSecretaireAsync();
+
+        await DansUneRequeteAsync(async sp =>
+        {
+            await sp.GetRequiredService<IServiceIdentite>().ChangerRoleAsync(id, Roles.Directeur, null, CancellationToken.None);
+            return true;
+        });
+
+        IdentiteVerifiee apres = (await VerifierAsync(email, "MotDePasse1"))!;
+        Assert.Equal(Roles.Directeur, apres.Utilisateur.Role);
+        Assert.Null(apres.Utilisateur.SiteId);
+        IReadOnlyList<CompteDto> comptes = await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>().ListerAsync(CancellationToken.None));
+        Assert.Equal(Roles.Directeur, comptes.Single(c => c.Id == id).Role);
+    }
+
+    [Fact]
+    public async Task Une_reinitialisation_debloque_un_compte_bloque()
+    {
+        (Guid id, string email) = await CreerSecretaireAsync();
+        for (int i = 0; i < 5; i++)
+        {
+            await VerifierAsync(email, "MauvaisMotDePasse1");
+        }
+
+        Resultat<bool> resultat = await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
+            .ReinitialiserMotDePasseAsync(id, "Provisoire2026", CancellationToken.None));
+
+        Assert.True(resultat.EstSucces, resultat.Erreur?.Message);
+        Assert.NotNull(await VerifierAsync(email, "Provisoire2026"));
+    }
+
+    [Fact]
+    public async Task Changer_son_mot_de_passe_renvoie_un_nouveau_tampon()
+    {
+        (Guid id, string email) = await CreerSecretaireAsync();
+        IdentiteVerifiee avant = (await VerifierAsync(email, "MotDePasse1"))!;
+
+        Resultat<IdentiteVerifiee> mauvais = await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
+            .ChangerMotDePasseAsync(id, "PasLeBon12345", "NouveauSecret9", CancellationToken.None));
+        Resultat<IdentiteVerifiee> bon = await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
+            .ChangerMotDePasseAsync(id, "MotDePasse1", "NouveauSecret9", CancellationToken.None));
+
+        Assert.Equal("Le mot de passe actuel est incorrect.", mauvais.Erreur!.Message);
+        Assert.NotEqual(avant.Tampon, bon.Valeur!.Tampon);
+        Assert.False(await JetonValideAsync(id, avant.Tampon));
+        Assert.True(await JetonValideAsync(id, bon.Valeur.Tampon));
+    }
 }

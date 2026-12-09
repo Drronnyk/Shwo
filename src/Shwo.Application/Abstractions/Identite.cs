@@ -1,7 +1,19 @@
+using Shwo.Application.Common;
+
 namespace Shwo.Application.Abstractions;
 
 /// <summary>Qui est connecté : ce qu'on met dans le jeton et ce que les cas d'usage consultent.</summary>
 public sealed record UtilisateurConnecte(Guid Id, string Email, string Role, Guid? SiteId);
+
+/// <summary>
+/// Un compte dont le mot de passe vient d'être vérifié, avec son tampon de sécurité.
+/// Le tampon change à chaque désactivation, changement de rôle ou de mot de passe :
+/// un jeton qui porte un ancien tampon n'est plus accepté.
+/// </summary>
+public sealed record IdentiteVerifiee(UtilisateurConnecte Utilisateur, string Tampon);
+
+/// <summary>Un compte du personnel, tel que le directeur le voit dans la liste.</summary>
+public sealed record CompteDto(Guid Id, string Email, string Role, Guid? SiteId, bool Actif);
 
 /// <summary>
 /// Les comptes utilisateurs. L'implémentation (ASP.NET Core Identity) est dans l'Infrastructure :
@@ -9,18 +21,47 @@ public sealed record UtilisateurConnecte(Guid Id, string Email, string Role, Gui
 /// </summary>
 public interface IServiceIdentite
 {
-    /// <summary>Renvoie l'utilisateur si l'e-mail et le mot de passe correspondent, sinon null.</summary>
-    Task<UtilisateurConnecte?> VerifierAsync(string email, string motDePasse, CancellationToken ct);
+    /// <summary>
+    /// Renvoie le compte si l'e-mail et le mot de passe correspondent et que le compte est actif, sinon null.
+    /// </summary>
+    Task<IdentiteVerifiee?> VerifierAsync(string email, string motDePasse, CancellationToken ct);
 
     Task<bool> EmailExisteAsync(string email, CancellationToken ct);
 
     /// <summary>Échoue avec « saisie-invalide » si le mot de passe ne respecte pas les règles.</summary>
-    Task<Common.Resultat<Guid>> CreerAsync(string email, string motDePasse, string role, Guid? siteId, CancellationToken ct);
+    Task<Resultat<Guid>> CreerAsync(string email, string motDePasse, string role, Guid? siteId, CancellationToken ct);
+
+    /// <summary>Tous les comptes, triés par e-mail.</summary>
+    Task<IReadOnlyList<CompteDto>> ListerAsync(CancellationToken ct);
+
+    Task<CompteDto?> TrouverAsync(Guid id, CancellationToken ct);
+
+    /// <summary>Active ou désactive le compte. Les jetons déjà distribués ne sont plus acceptés.</summary>
+    Task DefinirActifAsync(Guid id, bool actif, CancellationToken ct);
+
+    /// <summary>Change le rôle et le site. Les jetons déjà distribués ne sont plus acceptés.</summary>
+    Task ChangerRoleAsync(Guid id, string role, Guid? siteId, CancellationToken ct);
+
+    /// <summary>
+    /// Remplace le mot de passe sans demander l'ancien (le directeur, pour un oubli).
+    /// Échoue avec « saisie-invalide » si le nouveau ne respecte pas les règles.
+    /// </summary>
+    Task<Resultat<bool>> ReinitialiserMotDePasseAsync(Guid id, string nouveauMotDePasse, CancellationToken ct);
+
+    /// <summary>
+    /// Change son propre mot de passe : l'ancien est exigé. Renvoie le compte avec son nouveau tampon,
+    /// pour fabriquer un nouveau jeton (l'ancien n'est plus accepté).
+    /// </summary>
+    Task<Resultat<IdentiteVerifiee>> ChangerMotDePasseAsync(
+        Guid id, string ancienMotDePasse, string nouveauMotDePasse, CancellationToken ct);
+
+    /// <summary>Vrai si le compte existe, est actif et que le tampon du jeton est encore le bon.</summary>
+    Task<bool> JetonEncoreValideAsync(Guid id, string tampon, CancellationToken ct);
 }
 
 public sealed record Jeton(string Valeur, DateTimeOffset Expiration);
 
 public interface IGenerateurJeton
 {
-    Jeton Generer(UtilisateurConnecte utilisateur);
+    Jeton Generer(IdentiteVerifiee identite);
 }

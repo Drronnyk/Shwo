@@ -40,6 +40,11 @@ public static class DependencyInjection
         services.AddScoped<ObtenirRecu>();
         services.AddScoped<SeConnecter>();
         services.AddScoped<CreerUtilisateur>();
+        services.AddScoped<ListerComptes>();
+        services.AddScoped<ChangerActivationCompte>();
+        services.AddScoped<ChangerRoleCompte>();
+        services.AddScoped<ReinitialiserMotDePasse>();
+        services.AddScoped<ChangerMonMotDePasse>();
         services.AddScoped<ChangerStatutInscription>();
         services.AddScoped<GenererMensualites>();
         services.AddScoped<ObtenirTableauDeBord>();

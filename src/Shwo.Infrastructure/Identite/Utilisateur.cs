@@ -10,4 +10,10 @@ public sealed class Utilisateur : IdentityUser<Guid>
 {
     /// <summary>Le site de rattachement. Null pour le directeur, qui voit tous les sites.</summary>
     public Guid? SiteId { get; set; }
+
+    /// <summary>
+    /// Faux quand le directeur a désactivé le compte (départ du centre…). On garde le compte au lieu
+    /// de le supprimer : son e-mail reste dans les journaux et ne peut pas être réattribué par erreur.
+    /// </summary>
+    public bool Actif { get; set; } = true;
 }
