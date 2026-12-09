@@ -89,7 +89,7 @@
       }
 
       <div class="formulaire__actions">
-        <button shwoBouton type="submit" [chargement]="envoi()">
+        <button shwoBouton type="submit" [chargement]="envoi()" [desactive]="formulaire.invalid">
           {{ enModification() ? 'Enregistrer les modifications' : 'Enregistrer l’apprenant' }}
         </button>
         <a shwoBouton variante="discret" [routerLink]="enModification() ? ['/apprenants', id()] : '/apprenants'">Annuler</a>

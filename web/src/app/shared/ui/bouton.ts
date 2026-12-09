@@ -6,6 +6,7 @@ export type VarianteBouton = 'principal' | 'secondaire' | 'discret' | 'danger';
  * Bouton de Shwo, posé sur un vrai <button> pour garder le clavier, le focus et les lecteurs d'écran :
  *   <button shwoBouton variante="principal" [chargement]="envoi()">Encaisser</button>
  * Pendant le chargement, le bouton est désactivé et garde sa largeur (pas de saut de mise en page).
+ * [desactive]="formulaire.invalid" le grise tant que la saisie n'est pas complète.
  */
 @Component({
   selector: 'button[shwoBouton], a[shwoBouton]',
@@ -15,7 +16,7 @@ export type VarianteBouton = 'principal' | 'secondaire' | 'discret' | 'danger';
     '[class]': "'bouton bouton--' + variante()",
     '[class.bouton--chargement]': 'chargement()',
     '[attr.aria-busy]': 'chargement() || null',
-    '[attr.disabled]': 'chargement() || null',
+    '[attr.disabled]': 'chargement() || desactive() || null',
   },
   template: `
     <span class="bouton__texte"><ng-content /></span>
@@ -71,4 +72,6 @@ export type VarianteBouton = 'principal' | 'secondaire' | 'discret' | 'danger';
 export class Bouton {
   readonly variante = input<VarianteBouton>('principal');
   readonly chargement = input(false);
+  /** Grisé et inactif, par exemple tant qu'un formulaire n'est pas complet. */
+  readonly desactive = input(false);
 }

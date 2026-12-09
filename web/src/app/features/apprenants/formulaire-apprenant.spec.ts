@@ -102,16 +102,38 @@ describe('Formulaire d’un apprenant', () => {
     await attendre();
   });
 
-  it('refuse un numéro camerounais mal formé avant d’appeler le serveur', async () => {
+  it('garde le bouton Enregistrer grisé tant que le prénom, le nom et un bon numéro ne sont pas saisis', async () => {
     const { fixture, element, champ } = await ouvrir();
-    for (const [id, valeur] of [['prenom', 'Paul'], ['nom', 'Ndongo'], ['telephone', '577 12 34 56']]) {
+    const bouton = element.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const saisir = (id: string, valeur: string) => {
       champ(id).value = valeur;
       champ(id).dispatchEvent(new Event('input'));
-    }
-    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+      fixture.detectChanges();
+    };
+
+    expect(bouton.disabled).toBe(true);
+    saisir('prenom', 'Paul');
+    saisir('nom', 'Ndongo');
+    expect(bouton.disabled).toBe(true);
+    saisir('telephone', '577 12 34 56');
+    expect(bouton.disabled).toBe(true);
+    saisir('telephone', '677 12 34 56');
+    expect(bouton.disabled).toBe(false);
+    saisir('email', 'pas-un-email');
+    expect(bouton.disabled).toBe(true);
+  });
+
+  it('explique ce qui ne va pas dès qu’on quitte un champ mal rempli', async () => {
+    const { fixture, element, champ } = await ouvrir();
+    expect(element.querySelector('#telephone-message')).toBeNull();
+
+    champ('telephone').value = '577 12 34 56';
+    champ('telephone').dispatchEvent(new Event('input'));
+    champ('telephone').dispatchEvent(new Event('blur'));
     fixture.detectChanges();
 
     expect(element.querySelector('#telephone-message')!.textContent).toContain('commençant par 6 ou 2');
+    expect(element.querySelector('#prenom-message')).toBeNull();
   });
 
   it('enregistre le nouvel apprenant du directeur dans le site affiché en haut, sans choix possible', async () => {
