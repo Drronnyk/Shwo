@@ -26,6 +26,15 @@ public sealed class Langue : Entite
             NormaliserCode(code));
     }
 
+    /// <summary>
+    /// Change le nom affiché. Le code ISO, lui, ne change pas : c'est l'identité de la langue
+    /// (« en » reste l'anglais). Un code faux se corrige en créant une nouvelle langue.
+    /// </summary>
+    public void Renommer(string nom)
+    {
+        Nom = Garde.TexteObligatoire(nom, "Le nom de la langue", LongueurMaxNom, nameof(nom));
+    }
+
     private static string NormaliserCode(string? code)
     {
         string texte = code?.Trim() ?? string.Empty;

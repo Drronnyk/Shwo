@@ -31,4 +31,17 @@ public sealed class Site : Entite
     {
         Nom = Garde.TexteObligatoire(nom, "Le nom du site", LongueurMaxNom, nameof(nom));
     }
+
+    /// <summary>
+    /// Change le nom et la ville. Les deux sont vérifiés avant d'être appliqués :
+    /// une ville invalide ne laisse pas un site à moitié modifié.
+    /// </summary>
+    public void Modifier(string nom, string ville)
+    {
+        string nouveauNom = Garde.TexteObligatoire(nom, "Le nom du site", LongueurMaxNom, nameof(nom));
+        string nouvelleVille = Garde.TexteObligatoire(ville, "La ville du site", LongueurMaxVille, nameof(ville));
+
+        Nom = nouveauNom;
+        Ville = nouvelleVille;
+    }
 }
