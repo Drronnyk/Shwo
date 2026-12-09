@@ -81,6 +81,16 @@ describe('Liste des apprenants', () => {
     expect(element.textContent).toContain('1 à 15 sur 32');
   });
 
+  it('montre les colonnes utiles au guichet, sans le reste à payer', async () => {
+    const { element, attendre } = await ouvrir('Secretaire');
+    serveur.expectOne((r) => r.url === '/api/apprenants/liste').flush(PAGE);
+    await attendre();
+
+    const colonnes = Array.from(element.querySelectorAll('thead th')).map((t) => t.textContent!.trim());
+    expect(colonnes).toEqual(['Apprenant', 'Téléphone', 'Formations en cours', 'Situation', 'Actions']);
+    expect(element.querySelector('tbody')!.textContent).not.toContain('45');
+  });
+
   it('demande la page, la taille et les filtres lus dans l’adresse', async () => {
     await ouvrir('Secretaire', { page: '2', taille: '25', q: 'mba', situation: 'EnRetard' });
     const requete = serveur.expectOne((r) => r.url === '/api/apprenants/liste');

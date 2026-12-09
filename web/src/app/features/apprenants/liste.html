@@ -129,7 +129,6 @@
                   <th scope="col">Téléphone</th>
                   <th scope="col" class="liste__colonne-formations">Formations en cours</th>
                   <th scope="col">Situation</th>
-                  <th scope="col" class="nombre">Reste à payer</th>
                   <th scope="col"><span class="visuellement-cache">Actions</span></th>
                 </tr>
               </thead>
@@ -158,13 +157,6 @@
                     </td>
                     <td>
                       <shwo-pastille [ton]="situations[a.situation].ton">{{ situations[a.situation].libelle }}</shwo-pastille>
-                    </td>
-                    <td class="nombre">
-                      @if (a.resteAPayer > 0) {
-                        <shwo-montant [valeur]="a.resteAPayer" [ton]="a.situation === 'EnRetard' ? 'retard' : 'du'" />
-                      } @else {
-                        <span class="liste__aucune">Rien</span>
-                      }
                     </td>
                     <td class="liste__menu">
                       <shwo-menu-ligne [libelle]="'Actions pour ' + a.prenom + ' ' + a.nom">

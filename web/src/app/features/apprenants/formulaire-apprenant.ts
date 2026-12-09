@@ -119,7 +119,8 @@ export class FormulaireApprenant implements OnInit {
   protected erreurChamp(nom: 'prenom' | 'nom' | 'telephone' | 'email'): string | null {
     const champ = this.formulaire.controls[nom];
     const telephoneRefuse = nom === 'telephone' && this.formulaire.hasError('telephone');
-    if (!this.tentee() || (champ.valid && !telephoneRefuse)) {
+    // Le bouton reste grisé tant que la saisie n'est pas complète : on explique pourquoi dès qu'on quitte le champ.
+    if (!(this.tentee() || champ.touched) || (champ.valid && !telephoneRefuse)) {
       return null;
     }
     return {

@@ -3,8 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
 import {
-  Bell, Building2, Check, ChevronDown, CircleCheck, LockKeyhole, LogOut, MapPin, Menu, Moon, PanelLeftClose, PanelLeftOpen,
-  Search, Sun,
+  Bell, Building2, Check, ChevronDown, CircleCheck, LockKeyhole, LogOut, MapPin, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun,
 } from 'lucide';
 import { ImpayesApi } from '../core/api/impayes-api';
 import { Role } from '../core/modeles';
@@ -15,6 +14,7 @@ import { Theme } from '../core/theme';
 import { prenomDepuisEmail } from '../shared/format/identite';
 import { Avatar } from '../shared/ui/avatar';
 import { Deroulant } from '../shared/ui/deroulant';
+import { DrapeauxLangues } from '../shared/ui/drapeaux-langues';
 import { Icone } from '../shared/ui/icone';
 import { Montant } from '../shared/ui/montant';
 
@@ -26,16 +26,15 @@ const NOMS_DES_ROLES: Record<Role, string> = {
 
 /**
  * La barre en haut de chaque page, de gauche à droite :
- * le bouton du menu, la recherche d'apprenant (Ctrl K), puis le site courant, le thème,
+ * le bouton du menu, les drapeaux des langues enseignées, puis le site courant, le thème,
  * les relances (dossiers en retard de paiement) et le compte, qui porte le verrouillage et la déconnexion.
  */
 @Component({
   selector: 'shwo-barre-haute',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Avatar, Deroulant, Icone, Montant],
+  imports: [RouterLink, Avatar, Deroulant, DrapeauxLangues, Icone, Montant],
   templateUrl: './barre-haute.html',
   styleUrl: './barre-haute.scss',
-  host: { '(document:keydown)': 'raccourci($event)' },
 })
 export class BarreHaute {
   readonly ecranEtroit = input.required<boolean>();
@@ -44,7 +43,7 @@ export class BarreHaute {
   readonly basculerMenu = output();
 
   protected readonly icones = {
-    replier: PanelLeftClose, deplier: PanelLeftOpen, menu: Menu, recherche: Search, site: Building2, lieu: MapPin,
+    replier: PanelLeftClose, deplier: PanelLeftOpen, menu: Menu, site: Building2, lieu: MapPin,
     chevron: ChevronDown, coche: Check, lune: Moon, soleil: Sun, cloche: Bell, ok: CircleCheck, deconnexion: LogOut, verrou: LockKeyhole,
   };
 
@@ -102,22 +101,6 @@ export class BarreHaute {
     // La page des impayés suit le site choisi : on retire un éventuel ?site=… de l'adresse.
     if (this.url().startsWith('/impayes')) {
       void this.router.navigate(['/impayes']);
-    }
-  }
-
-  protected rechercher(evenement: Event, champ: HTMLInputElement): void {
-    evenement.preventDefault();
-    const texte = champ.value.trim();
-    void this.router.navigate(['/apprenants'], { queryParams: texte ? { q: texte } : {} });
-    champ.value = '';
-    champ.blur();
-  }
-
-  /** Ctrl K (ou Cmd K sur Mac) place le curseur dans la recherche, de n'importe quelle page. */
-  protected raccourci(evenement: KeyboardEvent): void {
-    if ((evenement.ctrlKey || evenement.metaKey) && evenement.key.toLowerCase() === 'k') {
-      evenement.preventDefault();
-      document.querySelector<HTMLInputElement>('#recherche-globale')?.focus();
     }
   }
 }

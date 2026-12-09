@@ -10,12 +10,7 @@
     <shwo-icone [icone]="ecranEtroit() ? icones.menu : replie() ? icones.deplier : icones.replier" />
   </button>
 
-  <form class="barre__recherche" role="search" (submit)="rechercher($event, champ)">
-    <label for="recherche-globale" class="visuellement-cache">Rechercher un apprenant</label>
-    <shwo-icone [icone]="icones.recherche" taille="1.15em" />
-    <input #champ id="recherche-globale" type="search" placeholder="Rechercher un apprenant" autocomplete="off" spellcheck="false" />
-    <kbd aria-hidden="true">Ctrl K</kbd>
-  </form>
+  <shwo-drapeaux-langues class="barre__langues" />
 
   <div class="barre__outils">
     @if (site.peutChanger()) {
