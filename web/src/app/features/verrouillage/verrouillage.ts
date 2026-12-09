@@ -51,6 +51,11 @@ export class Verrouillage {
   protected readonly erreur = signal<string | null>(null);
   protected readonly motDePasseVisible = signal(false);
   protected readonly tentee = signal(false);
+  /**
+   * Le champ reste en lecture seule jusqu'à ce qu'on le touche : le navigateur ne peut pas y glisser
+   * un mot de passe enregistré à l'ouverture. Un poste verrouillé doit vraiment redemander le mot de passe.
+   */
+  protected readonly touche = signal(false);
 
   protected readonly erreurMotDePasse = computed(() =>
     this.tentee() && this.formulaire.controls.motDePasse.invalid ? 'Saisissez votre mot de passe.' : null,

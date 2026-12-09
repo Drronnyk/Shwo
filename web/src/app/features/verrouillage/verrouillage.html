@@ -40,9 +40,6 @@
         </p>
       }
 
-      <!-- Pour le gestionnaire de mots de passe du navigateur : il sait ainsi de quel compte il s'agit. -->
-      <input class="visuellement-cache" type="email" autocomplete="username" [value]="email()" readonly tabindex="-1" aria-hidden="true" />
-
       <shwo-champ libelle="Mot de passe" pour="mot-de-passe" [erreur]="erreurMotDePasse()">
         <div class="saisie-icone">
           <shwo-icone class="saisie-icone__icone" [icone]="icones.cadenas" taille="1.15rem" />
@@ -50,10 +47,13 @@
             id="mot-de-passe"
             [type]="motDePasseVisible() ? 'text' : 'password'"
             formControlName="motDePasse"
-            autocomplete="current-password"
+            autocomplete="off"
+            data-1p-ignore
+            data-lpignore="true"
+            [readonly]="!touche()"
+            (focus)="touche.set(true)"
             placeholder="Votre mot de passe"
             aria-describedby="mot-de-passe-message"
-            autofocus
           />
           <button
             type="button"

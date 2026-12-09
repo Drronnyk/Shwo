@@ -33,6 +33,7 @@ describe('Écran de verrouillage', () => {
     const element: HTMLElement = fixture.nativeElement;
     const motDePasse = element.querySelector<HTMLInputElement>('#mot-de-passe')!;
     const saisir = (valeur: string) => {
+      motDePasse.dispatchEvent(new Event('focus'));
       motDePasse.value = valeur;
       motDePasse.dispatchEvent(new Event('input'));
       element.querySelector('form')!.dispatchEvent(new Event('submit'));
@@ -51,7 +52,22 @@ describe('Écran de verrouillage', () => {
     expect(element.textContent).toContain('awa.ndongo@shwo.cm');
     expect(element.textContent).toContain('Awa');
     expect(element.querySelector('#email')).toBeNull();
-    expect(element.querySelector<HTMLInputElement>('input[autocomplete="username"]')!.value).toBe('awa.ndongo@shwo.cm');
+  });
+
+  it('ouvre avec un champ vide que le navigateur ne peut pas préremplir', async () => {
+    const { element, attendre } = await ouvrir();
+    const motDePasse = element.querySelector<HTMLInputElement>('#mot-de-passe')!;
+
+    expect(motDePasse.value).toBe('');
+    // Aucun champ « compte » à associer à un mot de passe enregistré, et le champ refuse l'écriture
+    // tant que la personne ne l'a pas touché : le remplissage automatique au chargement n'a pas prise.
+    expect(element.querySelector('input[autocomplete="username"]')).toBeNull();
+    expect(motDePasse.autocomplete).toBe('off');
+    expect(motDePasse.readOnly).toBe(true);
+
+    motDePasse.dispatchEvent(new Event('focus'));
+    await attendre();
+    expect(motDePasse.readOnly).toBe(false);
   });
 
   it('reprend la session et revient sur la page quittée', async () => {
