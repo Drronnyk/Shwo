@@ -154,12 +154,50 @@ describe('Verrouillage', () => {
     expect(naviguer).toHaveBeenCalledWith(['/verrouillage'], { queryParams: { retour: '/apprenants' } });
   });
 
-  it('reste verrouillée après un rechargement de la page', () => {
-    session.verrouiller('/');
+  /** Comme un F5 : une nouvelle Session relit le sessionStorage. */
+  function recharger(): Session {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     serveur = TestBed.inject(HttpTestingController);
-    expect(TestBed.inject(Session).estVerrouillee()).toBe(true);
+    return TestBed.inject(Session);
+  }
+
+  describe('après un rechargement de la page', () => {
+    beforeEach(() => vi.useFakeTimers({ toFake: ['Date'] }));
+    afterEach(() => vi.useRealTimers());
+
+    it('reste verrouillée pendant les 10 minutes qui suivent le verrouillage', () => {
+      vi.setSystemTime(new Date('2027-05-20T09:00:00Z'));
+      session.verrouiller('/');
+
+      vi.setSystemTime(new Date('2027-05-20T09:09:59Z'));
+      const rechargee = recharger();
+
+      expect(rechargee.estVerrouillee()).toBe(true);
+      expect(rechargee.utilisateur()?.email).toBe('awa@shwo.cm');
+    });
+
+    it('ferme la session au-delà de 10 minutes : on repart de la page de connexion', () => {
+      vi.setSystemTime(new Date('2027-05-20T09:00:00Z'));
+      session.verrouiller('/');
+
+      vi.setSystemTime(new Date('2027-05-20T09:10:01Z'));
+      const rechargee = recharger();
+
+      expect(rechargee.estVerrouillee()).toBe(false);
+      expect(rechargee.utilisateur()).toBeNull();
+      expect(sessionStorage.getItem('shwo.session')).toBeNull();
+      expect(garder(exigeConnexion)).toBe('/connexion?retour=%2Fapprenants');
+    });
+
+    it('ferme aussi une session verrouillée sans date, enregistrée avant cette règle', () => {
+      sessionStorage.setItem(
+        'shwo.session',
+        JSON.stringify({ jeton: null, utilisateur: { id: '1', email: 'awa@shwo.cm', role: 'Secretaire', siteId: 'site-akwa' }, verrouillee: true }),
+      );
+
+      expect(recharger().utilisateur()).toBeNull();
+    });
   });
 
   it('se déverrouille avec le seul mot de passe, sur le compte déjà connu', async () => {

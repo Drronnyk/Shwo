@@ -16,6 +16,7 @@ describe('Écran de verrouillage', () => {
       JSON.stringify({
         jeton: null,
         verrouillee: true,
+        verrouilleeLe: new Date().toISOString(),
         utilisateur: { id: '1', email: 'awa.ndongo@shwo.cm', role: 'Secretaire', siteId: 's1' },
       }),
     );
