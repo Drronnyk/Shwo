@@ -32,12 +32,35 @@ public class TelephoneTests
     [InlineData("6771234567")]
     [InlineData("577123456")]
     [InlineData("67712345a")]
-    [InlineData("+33 6 12 34 56 78")]
-    public void Un_numero_qui_n_est_pas_camerounais_est_refuse(string saisie)
+    [InlineData("+237 577 12 34 56")]
+    [InlineData("+237 6771 2345")]
+    public void Un_numero_camerounais_mal_forme_est_refuse(string saisie)
     {
         ArgumentException exception = Assert.Throws<ArgumentException>(() => Telephone.Creer(saisie));
 
         Assert.Contains("camerounais", exception.Message);
+    }
+
+    [Theory]
+    [InlineData("+33 6 12 34 56 78", "+33612345678")]
+    [InlineData("+234 803 123 4567", "+2348031234567")]
+    [InlineData("0033 6 12 34 56 78", "+33612345678")]
+    [InlineData("+1 (514) 555-0123", "+15145550123")]
+    public void Un_numero_etranger_est_garde_au_format_international(string saisie, string attendu)
+    {
+        Assert.Equal(attendu, Telephone.Creer(saisie).Valeur);
+    }
+
+    [Theory]
+    [InlineData("+33 612")]
+    [InlineData("+1234567890123456")]
+    [InlineData("+0612345678")]
+    [InlineData("+33 6 12 34 56 7a")]
+    public void Un_numero_etranger_mal_forme_est_refuse(string saisie)
+    {
+        ArgumentException exception = Assert.Throws<ArgumentException>(() => Telephone.Creer(saisie));
+
+        Assert.Contains("international", exception.Message);
     }
 
     [Theory]
