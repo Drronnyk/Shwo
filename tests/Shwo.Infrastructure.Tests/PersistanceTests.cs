@@ -133,6 +133,42 @@ public class PersistanceTests(BaseDeTestPostgres postgres) : IClassFixture<BaseD
     }
 
     [Fact]
+    public async Task Les_mensualites_generees_sur_les_inscriptions_actives_sont_sauvegardees()
+    {
+        (Site site, _, Tarif tarif, Apprenant apprenant) = await ReferentielAsync();
+        Inscription active = Inscription.Creer(apprenant.Id, site.Id, tarif, Le20Mars);
+        Inscription suspendue = Inscription.Creer(apprenant.Id, site.Id, tarif, Le20Mars);
+        suspendue.Suspendre();
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            db.Inscriptions.AddRange(active, suspendue);
+            await db.SaveChangesAsync();
+        }
+
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            IReadOnlyList<Inscription> actives = await new InscriptionDepot(db).ListerActivesAsync(CancellationToken.None);
+
+            // Les inscriptions des autres tests partagent la base : on ne regarde que les nôtres.
+            Assert.Contains(actives, i => i.Id == active.Id);
+            Assert.DoesNotContain(actives, i => i.Id == suspendue.Id);
+
+            foreach (Inscription inscription in actives)
+            {
+                inscription.GenererEcheancesJusquAu(new DateOnly(2027, 4, 20));
+            }
+
+            await db.SauvegarderAsync(CancellationToken.None);
+        }
+
+        await using ShwoDbContext lecture = postgres.NouveauContexte();
+        Inscription finale = (await new InscriptionDepot(lecture).TrouverAsync(active.Id, CancellationToken.None))!;
+        // Frais + mensualités du 20 mars et du 20 avril.
+        Assert.Equal(3, finale.Echeances.Count);
+        Assert.Equal(new DateOnly(2027, 5, 20), finale.ProchaineDateEcheance);
+    }
+
+    [Fact]
     public async Task Chaque_paiement_recoit_un_numero_de_recu_unique_et_croissant()
     {
         (Site site, _, Tarif tarif, Apprenant apprenant) = await ReferentielAsync();

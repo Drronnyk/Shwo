@@ -25,7 +25,7 @@ public sealed class ObtenirInscription(
 
         // On calcule les mensualités échues pour afficher un montant juste, mais on ne sauvegarde pas :
         // une lecture ne modifie jamais la base. L'enregistrement est fait par les opérations d'écriture
-        // (paiement, changement de statut) et, plus tard, par la tâche planifiée quotidienne.
+        // (paiement, changement de statut) et par la tâche quotidienne (GenererMensualites).
         inscription.GenererEcheancesJusquAu(aujourdHui);
 
         return Resultat<InscriptionDto>.Succes(InscriptionDto.Depuis(inscription, aujourdHui));

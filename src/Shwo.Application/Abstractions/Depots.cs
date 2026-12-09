@@ -59,6 +59,12 @@ public interface IInscriptionDepot
 {
     Task<Inscription?> TrouverAsync(Guid id, CancellationToken ct);
 
+    /// <summary>
+    /// Les inscriptions actives, complètes et suivies : la tâche quotidienne leur ajoute
+    /// des mensualités, puis l'unité de travail les sauvegarde.
+    /// </summary>
+    Task<IReadOnlyList<Inscription>> ListerActivesAsync(CancellationToken ct);
+
     Task<IReadOnlyList<Inscription>> ListerParApprenantAsync(Guid apprenantId, CancellationToken ct);
 
     void Ajouter(Inscription inscription);

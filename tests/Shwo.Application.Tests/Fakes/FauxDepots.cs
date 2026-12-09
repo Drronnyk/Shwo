@@ -95,6 +95,9 @@ public sealed class FauxInscriptionDepot : IInscriptionDepot
     public Task<Inscription?> TrouverAsync(Guid id, CancellationToken ct) =>
         Task.FromResult(Inscriptions.SingleOrDefault(i => i.Id == id));
 
+    public Task<IReadOnlyList<Inscription>> ListerActivesAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Inscription>>(Inscriptions.Where(i => i.Statut == StatutInscription.Active).ToList());
+
     public Task<IReadOnlyList<Inscription>> ListerParApprenantAsync(Guid apprenantId, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<Inscription>>(Inscriptions.Where(i => i.ApprenantId == apprenantId).ToList());
 
