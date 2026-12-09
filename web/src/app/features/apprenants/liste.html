@@ -94,6 +94,12 @@
     </div>
 
     <div aria-live="polite">
+      @if (annonce(); as message) {
+        <p class="etat etat--succes liste__annonce" role="status">
+          <shwo-icone [icone]="icones.ok" taille="1.15em" />
+          <span>{{ message }}</span>
+        </p>
+      }
       @if (erreur(); as message) {
         <p class="etat etat--erreur" role="alert">
           <shwo-icone [icone]="icones.alerte" taille="1.15em" />
@@ -124,7 +130,7 @@
                   <th scope="col" class="liste__colonne-formations">Formations en cours</th>
                   <th scope="col">Situation</th>
                   <th scope="col" class="nombre">Reste à payer</th>
-                  <th scope="col"><span class="visuellement-cache">Fiche</span></th>
+                  <th scope="col"><span class="visuellement-cache">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -160,10 +166,26 @@
                         <span class="liste__aucune">Rien</span>
                       }
                     </td>
-                    <td class="liste__ouvrir">
-                      <a [routerLink]="['/apprenants', a.id]" [attr.aria-label]="'Ouvrir la fiche de ' + a.prenom + ' ' + a.nom">
-                        <shwo-icone [icone]="icones.ouvrir" taille="1.1em" />
-                      </a>
+                    <td class="liste__menu">
+                      <shwo-menu-ligne [libelle]="'Actions pour ' + a.prenom + ' ' + a.nom">
+                        <a role="menuitem" class="menu-ligne__choix" [routerLink]="['/apprenants', a.id]">
+                          <shwo-icone [icone]="icones.voir" taille="1.1em" />
+                          Voir la fiche
+                        </a>
+                        @if (peutEnregistrer()) {
+                          <a role="menuitem" class="menu-ligne__choix" [routerLink]="['/apprenants', a.id, 'modifier']">
+                            <shwo-icone [icone]="icones.modifier" taille="1.1em" />
+                            Modifier
+                          </a>
+                        }
+                        @if (peutArchiver()) {
+                          <div class="menu-ligne__separateur" role="separator"></div>
+                          <button type="button" role="menuitem" class="menu-ligne__choix menu-ligne__choix--danger" (click)="demanderArchivage(a)">
+                            <shwo-icone [icone]="icones.archiver" taille="1.1em" />
+                            Archiver
+                          </button>
+                        }
+                      </shwo-menu-ligne>
                     </td>
                   </tr>
                 }
@@ -216,4 +238,34 @@
       }
     </div>
   </section>
+
+  <!-- La confirmation d'archivage : une vraie boîte modale (focus piégé, Échap pour annuler). -->
+  <dialog
+    #confirmation
+    class="confirmation"
+    aria-labelledby="confirmation-titre"
+    aria-describedby="confirmation-texte"
+    (close)="confirmationFermee()"
+  >
+    @if (aArchiver(); as a) {
+      <h2 id="confirmation-titre" class="confirmation__titre">Archiver {{ a.prenom }} {{ a.nom }} ?</h2>
+      <p id="confirmation-texte" class="confirmation__texte">
+        La fiche sort de la liste et de la recherche. Rien n'est effacé : les inscriptions, les paiements et les reçus
+        restent conservés. L'accès à l'espace apprenant est fermé.
+      </p>
+      @if (erreurArchivage(); as message) {
+        <p class="etat etat--erreur" role="alert">
+          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+          <span>{{ message }}</span>
+        </p>
+      }
+      <div class="confirmation__actions">
+        <button shwoBouton variante="discret" type="button" autofocus (click)="fermerConfirmation()">Annuler</button>
+        <button shwoBouton variante="danger" type="button" class="confirmation__valider" [chargement]="archivage()" (click)="archiver(a)">
+          <shwo-icone [icone]="icones.archiver" taille="1.1em" />
+          Archiver
+        </button>
+      </div>
+    }
+  </dialog>
 </div>

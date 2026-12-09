@@ -30,6 +30,24 @@ describe('Services de l’API', () => {
     expect((await resultat)[0].id).toBe('i1');
   });
 
+  it('modifie la fiche d’un apprenant', async () => {
+    const fiche = { nom: 'Mbarga', prenom: 'Aïcha', telephone: '699001122', email: null, langueInterface: 'Anglais' as const };
+    const resultat = TestBed.inject(ApprenantsApi).modifier('a1', fiche);
+    const requete = serveur.expectOne('/api/apprenants/a1');
+    expect(requete.request.method).toBe('PUT');
+    expect(requete.request.body).toEqual(fiche);
+    requete.flush({ id: 'a1', ...fiche, telephone: '+237699001122', siteId: 's1' });
+    expect((await resultat).telephone).toBe('+237699001122');
+  });
+
+  it('archive un apprenant', async () => {
+    const resultat = TestBed.inject(ApprenantsApi).archiver('a1');
+    const requete = serveur.expectOne('/api/apprenants/a1/archivage');
+    expect(requete.request.method).toBe('POST');
+    requete.flush({ id: 'a1' });
+    expect((await resultat).id).toBe('a1');
+  });
+
   it('encaisse un paiement sur l’inscription', async () => {
     const resultat = TestBed.inject(InscriptionsApi).encaisser('i1', { montant: 20000, mode: 'OrangeMoney', reference: 'OM-1' });
     const requete = serveur.expectOne('/api/inscriptions/i1/paiements');

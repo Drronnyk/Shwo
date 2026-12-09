@@ -1,0 +1,217 @@
+import {
+  ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, ElementRef, Injector, ViewEncapsulation, afterNextRender, inject,
+  input, signal,
+} from '@angular/core';
+import { EllipsisVertical } from 'lucide';
+import { Icone } from './icone';
+
+/** Hauteur réservée sous le bouton : en dessous, le menu s'ouvre vers le haut. */
+const PLACE_MINIMALE = 200;
+
+interface Position {
+  haut: number | null;
+  bas: number | null;
+  droite: number;
+}
+
+/**
+ * Le bouton « ⋮ » d'une ligne de tableau et son menu d'actions :
+ *   <shwo-menu-ligne libelle="Actions pour Aïcha Mbarga">
+ *     <a role="menuitem" class="menu-ligne__choix" routerLink="…">…</a>
+ *     <button role="menuitem" class="menu-ligne__choix menu-ligne__choix--danger" (click)="…">…</button>
+ *   </shwo-menu-ligne>
+ *
+ * Le menu est en position fixe, calculée à l'ouverture : un tableau qui défile (overflow) ne le coupe pas,
+ * et il s'ouvre vers le haut près du bas de l'écran. Il se ferme après un choix, au clic ailleurs,
+ * sur Échap (le focus revient au bouton), sur Tab et au défilement (il ne suivrait plus sa ligne).
+ * Flèches haut et bas, Début et Fin passent d'un choix à l'autre.
+ */
+@Component({
+  selector: 'shwo-menu-ligne',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  // Les choix sont fournis par la page : sans encapsulation, les classes menu-ligne__* les atteignent.
+  encapsulation: ViewEncapsulation.None,
+  imports: [Icone],
+  host: {
+    class: 'menu-ligne',
+    '(document:click)': 'clicAilleurs($event)',
+    '(window:resize)': 'fermer()',
+  },
+  template: `
+    <button
+      type="button"
+      class="menu-ligne__bouton"
+      aria-haspopup="menu"
+      [attr.aria-expanded]="ouvert()"
+      [attr.aria-label]="libelle()"
+      (click)="basculer()"
+    >
+      <shwo-icone [icone]="iconeMenu" taille="1.2em" />
+    </button>
+    @if (ouvert()) {
+      @let p = position();
+      <div
+        class="menu-ligne__panneau"
+        role="menu"
+        [attr.aria-label]="libelle()"
+        [style.top.px]="p.haut"
+        [style.bottom.px]="p.bas"
+        [style.right.px]="p.droite"
+        (keydown)="clavier($event)"
+        (click)="choixFait($event)"
+      >
+        <ng-content />
+      </div>
+    }
+  `,
+  styles: `
+    .menu-ligne { display: inline-flex; }
+    .menu-ligne__bouton {
+      display: inline-grid;
+      place-items: center;
+      width: 2.25rem;
+      height: 2.25rem;
+      border: 0;
+      border-radius: var(--rayon-controle);
+      background: transparent;
+      color: var(--texte-doux);
+      cursor: pointer;
+    }
+    .menu-ligne__bouton:hover, .menu-ligne__bouton[aria-expanded='true'] { background: var(--lavande); color: var(--amethyste); }
+    .menu-ligne__panneau {
+      position: fixed;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      min-width: 12rem;
+      padding: var(--e1);
+      border: 1px solid var(--trait);
+      border-radius: var(--rayon-panneau);
+      background: var(--surface);
+      box-shadow: var(--ombre-flottante);
+      animation: menu-ligne-apparition 120ms ease-out;
+    }
+    .menu-ligne__choix {
+      display: flex;
+      align-items: center;
+      gap: var(--e2);
+      min-height: 2.5rem;
+      padding: 0 var(--e3);
+      border: 0;
+      border-radius: var(--rayon-controle);
+      background: transparent;
+      color: var(--encre);
+      font: inherit;
+      text-align: left;
+      text-decoration: none;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .menu-ligne__choix:hover, .menu-ligne__choix:focus-visible { background: var(--lavande); outline: none; }
+    .menu-ligne__choix shwo-icone { color: var(--texte-doux); }
+    .menu-ligne__choix--danger, .menu-ligne__choix--danger shwo-icone { color: var(--rouge); }
+    .menu-ligne__choix--danger:hover, .menu-ligne__choix--danger:focus-visible { background: var(--rouge-fond); }
+    .menu-ligne__separateur { height: 1px; margin: var(--e1) 0; background: var(--trait); }
+    @keyframes menu-ligne-apparition { from { opacity: 0; transform: translateY(-4px); } }
+    @media (prefers-reduced-motion: reduce) { .menu-ligne__panneau { animation: none; } }
+  `,
+})
+export class MenuLigne {
+  /** Annoncé par les lecteurs d'écran : « Actions pour Aïcha Mbarga ». */
+  readonly libelle = input.required<string>();
+
+  protected readonly iconeMenu = EllipsisVertical;
+  protected readonly ouvert = signal(false);
+  protected readonly position = signal<Position>({ haut: 0, bas: null, droite: 0 });
+
+  private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injecteur = inject(Injector);
+  private readonly document = inject(DOCUMENT);
+
+  constructor() {
+    // Le défilement ne remonte pas jusqu'au document : on l'écoute en phase de capture, partout.
+    const auDefilement = (): void => this.fermer();
+    this.document.addEventListener('scroll', auDefilement, { capture: true, passive: true });
+    inject(DestroyRef).onDestroy(() => this.document.removeEventListener('scroll', auDefilement, { capture: true }));
+  }
+
+  protected basculer(): void {
+    if (this.ouvert()) {
+      this.fermer();
+      return;
+    }
+
+    const bouton = this.bouton().getBoundingClientRect();
+    const fenetre = this.document.defaultView!;
+    const versLeHaut = fenetre.innerHeight - bouton.bottom < PLACE_MINIMALE && bouton.top > PLACE_MINIMALE;
+    this.position.set({
+      haut: versLeHaut ? null : bouton.bottom + 4,
+      bas: versLeHaut ? fenetre.innerHeight - bouton.top + 4 : null,
+      droite: fenetre.innerWidth - bouton.right,
+    });
+    this.ouvert.set(true);
+    afterNextRender(() => this.choix()[0]?.focus(), { injector: this.injecteur });
+  }
+
+  fermer(rendreLeFocus = false): void {
+    if (!this.ouvert()) {
+      return;
+    }
+    this.ouvert.set(false);
+    if (rendreLeFocus) {
+      this.bouton().focus();
+    }
+  }
+
+  protected clicAilleurs(evenement: MouseEvent): void {
+    if (!this.hote.nativeElement.contains(evenement.target as Node)) {
+      this.fermer();
+    }
+  }
+
+  /** Un clic sur un choix (lien ou bouton) ferme le menu, après que le choix a fait son travail. */
+  protected choixFait(evenement: MouseEvent): void {
+    if ((evenement.target as HTMLElement).closest('[role="menuitem"]')) {
+      this.fermer();
+    }
+  }
+
+  protected clavier(evenement: KeyboardEvent): void {
+    const choix = this.choix();
+    const actuel = choix.indexOf(this.document.activeElement as HTMLElement);
+    const aller = (index: number): void => {
+      evenement.preventDefault();
+      choix[(index + choix.length) % choix.length]?.focus();
+    };
+
+    switch (evenement.key) {
+      case 'ArrowDown':
+        aller(actuel + 1);
+        break;
+      case 'ArrowUp':
+        aller(actuel - 1);
+        break;
+      case 'Home':
+        aller(0);
+        break;
+      case 'End':
+        aller(choix.length - 1);
+        break;
+      case 'Escape':
+        evenement.preventDefault();
+        this.fermer(true);
+        break;
+      case 'Tab':
+        this.fermer();
+        break;
+    }
+  }
+
+  private bouton(): HTMLButtonElement {
+    return this.hote.nativeElement.querySelector<HTMLButtonElement>('.menu-ligne__bouton')!;
+  }
+
+  private choix(): HTMLElement[] {
+    return Array.from(this.hote.nativeElement.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+  }
+}

@@ -38,6 +38,8 @@ export class FicheApprenant {
   /** Lu dans l'adresse : /apprenants/:id?enregistre=1&memeTelephone=1 */
   readonly id = input.required<string>();
   readonly enregistre = input<string>();
+  /** Lu dans l'adresse au retour du formulaire de modification : /apprenants/:id?modifie=1 */
+  readonly modifie = input<string>();
   readonly memeTelephone = input<string>();
 
   private readonly apprenantsApi = inject(ApprenantsApi);

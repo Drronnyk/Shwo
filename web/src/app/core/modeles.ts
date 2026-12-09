@@ -107,6 +107,15 @@ export interface PageApprenants {
   indicateurs: IndicateursApprenants;
 }
 
+/** Ce que l'on envoie à PUT /api/apprenants/{id} : la fiche corrigée, sans le site. */
+export interface ModificationApprenant {
+  nom: string;
+  prenom: string;
+  telephone: string;
+  email: string | null;
+  langueInterface: LangueInterface;
+}
+
 export interface NouvelApprenant {
   nom: string;
   prenom: string;

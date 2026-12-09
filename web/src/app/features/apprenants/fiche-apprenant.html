@@ -17,6 +17,12 @@
       <span>Apprenant enregistré. Vous pouvez maintenant l'inscrire à un cours.</span>
     </p>
   }
+  @if (modifie()) {
+    <p class="etat etat--succes" role="status">
+      <shwo-icone [icone]="icones.ok" taille="1.15em" />
+      <span>Fiche mise à jour.</span>
+    </p>
+  }
   @if (memeTelephone()) {
     <p class="etat etat--attention" role="status">
       <shwo-icone [icone]="icones.attention" taille="1.15em" />
