@@ -88,6 +88,18 @@ internal sealed class ApprenantDepot(ShwoDbContext db) : IApprenantDepot
             .ToListAsync(ct);
     }
 
+    // La liste d'un site, en lecture seule, déjà triée : le filtre sur SiteId profite de l'index du site.
+    public async Task<IReadOnlyList<Apprenant>> ListerParSiteAsync(Guid? siteId, CancellationToken ct)
+    {
+        IQueryable<Apprenant> requete = db.Apprenants.AsNoTracking();
+        if (siteId is not null)
+        {
+            requete = requete.Where(a => a.SiteId == siteId);
+        }
+
+        return await requete.OrderBy(a => a.Nom).ThenBy(a => a.Prenom).ToListAsync(ct);
+    }
+
     // Une seule requête « WHERE id = ANY(@ids) » plutôt qu'une par apprenant.
     public async Task<IReadOnlyList<Apprenant>> ListerParIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
         await db.Apprenants.AsNoTracking().Where(a => ids.Contains(a.Id)).ToListAsync(ct);

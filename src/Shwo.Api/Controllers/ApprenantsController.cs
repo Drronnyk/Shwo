@@ -93,6 +93,32 @@ public sealed class ApprenantsController : ControllerBase
         return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
     }
 
+    /// <summary>La liste des apprenants d'un site, page par page, avec recherche, filtres et indicateurs.</summary>
+    /// <param name="siteId">Le site voulu. Une secrétaire ou un enseignant reçoit toujours le sien.</param>
+    /// <param name="q">Facultatif : nom, prénom, téléphone ou e-mail.</param>
+    /// <param name="champ">Où chercher q : Tout (par défaut), Nom, Telephone ou Email.</param>
+    /// <param name="situation">Facultatif : Inscrit, EnRetard ou SansInscription.</param>
+    /// <param name="langueId">Facultatif : seulement les apprenants qui suivent cette langue.</param>
+    /// <param name="page">À partir de 1.</param>
+    /// <param name="taille">15, 25 ou 50 lignes par page.</param>
+    [HttpGet("liste")]
+    [Authorize(Policy = Politiques.Lecture)]
+    [ProducesResponseType<PageApprenantsDto>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<PageApprenantsDto>> Lister(
+        [FromQuery] Guid? siteId,
+        [FromQuery] string? q,
+        [FromQuery] ChampRecherche champ,
+        [FromQuery] SituationApprenant? situation,
+        [FromQuery] Guid? langueId,
+        [FromServices] ListerApprenants listerApprenants,
+        CancellationToken ct,
+        [FromQuery] int page = 1,
+        [FromQuery] int taille = 15)
+    {
+        return Ok(await listerApprenants.ExecuterAsync(
+            new ListerApprenantsRequete(siteId, q, champ, situation, langueId, page, taille), ct));
+    }
+
     /// <summary>Recherche par nom, prénom ou téléphone (US-05). Au moins 2 caractères, 20 résultats au plus.</summary>
     /// <param name="q">Le texte tapé au guichet, par exemple « mbarga » ou « 677 12 ».</param>
     /// <param name="siteId">Facultatif : limite la recherche à un site.</param>

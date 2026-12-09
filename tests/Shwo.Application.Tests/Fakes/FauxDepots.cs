@@ -85,6 +85,9 @@ public sealed class FauxApprenantDepot : IApprenantDepot
         return Task.FromResult(trouves);
     }
 
+    public Task<IReadOnlyList<Apprenant>> ListerParSiteAsync(Guid? siteId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Apprenant>>(Apprenants.Where(a => siteId is null || a.SiteId == siteId).ToList());
+
     public Task<IReadOnlyList<Apprenant>> ListerParIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<Apprenant>>(Apprenants.Where(a => ids.Contains(a.Id)).ToList());
 
