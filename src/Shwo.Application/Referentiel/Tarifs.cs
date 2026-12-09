@@ -44,6 +44,29 @@ public sealed class CreerTarif(ILangueDepot langues, ITarifDepot tarifs, IUniteD
     }
 }
 
+public sealed record ModifierTarifCommande(Guid TarifId, decimal Mensualite, decimal FraisInscription);
+
+/// <summary>
+/// US-03 : le directeur change les montants d'un tarif. La langue et le niveau, eux, ne changent pas.
+/// Les inscriptions existantes ne sont pas touchées : elles ont copié le tarif à leur création.
+/// </summary>
+public sealed class ModifierTarif(ITarifDepot tarifs, IUniteDeTravail uniteDeTravail)
+{
+    public async Task<Resultat<TarifDto>> ExecuterAsync(ModifierTarifCommande commande, CancellationToken ct = default)
+    {
+        Tarif? tarif = await tarifs.TrouverAsync(commande.TarifId, ct);
+        if (tarif is null)
+        {
+            return Erreur.Introuvable("Le tarif");
+        }
+
+        tarif.ModifierMontants(Montant.Creer(commande.Mensualite), Montant.Creer(commande.FraisInscription));
+        await uniteDeTravail.SauvegarderAsync(ct);
+
+        return Resultat<TarifDto>.Succes(TarifDto.Depuis(tarif));
+    }
+}
+
 public sealed class ListerTarifs(ITarifDepot tarifs)
 {
     public async Task<IReadOnlyList<TarifDto>> ExecuterAsync(CancellationToken ct = default) =>

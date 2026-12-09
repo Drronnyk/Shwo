@@ -20,10 +20,13 @@ public static class DependencyInjection
 
         services.AddScoped<CreerSite>();
         services.AddScoped<ListerSites>();
+        services.AddScoped<ModifierSite>();
         services.AddScoped<CreerLangue>();
         services.AddScoped<ListerLangues>();
+        services.AddScoped<RenommerLangue>();
         services.AddScoped<CreerTarif>();
         services.AddScoped<ListerTarifs>();
+        services.AddScoped<ModifierTarif>();
         services.AddScoped<EnregistrerApprenant>();
         services.AddScoped<ObtenirApprenant>();
         services.AddScoped<RechercherApprenants>();

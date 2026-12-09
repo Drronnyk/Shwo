@@ -82,4 +82,25 @@ public class SiteTests
         Assert.Throws<ArgumentException>(() => site.Renommer(" "));
         Assert.Equal("Douala Akwa", site.Nom);
     }
+
+    [Fact]
+    public void Modifier_un_site_change_son_nom_et_sa_ville()
+    {
+        Site site = Site.Creer("Douala Akwa", "Douala");
+
+        site.Modifier(" Yaoundé Bastos ", " Yaoundé ");
+
+        Assert.Equal("Yaoundé Bastos", site.Nom);
+        Assert.Equal("Yaoundé", site.Ville);
+    }
+
+    [Fact]
+    public void Modifier_un_site_avec_une_ville_vide_est_refuse_sans_changer_le_nom()
+    {
+        Site site = Site.Creer("Douala Akwa", "Douala");
+
+        Assert.Throws<ArgumentException>(() => site.Modifier("Douala Bonapriso", " "));
+        Assert.Equal("Douala Akwa", site.Nom);
+        Assert.Equal("Douala", site.Ville);
+    }
 }
