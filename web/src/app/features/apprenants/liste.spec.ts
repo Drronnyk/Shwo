@@ -105,6 +105,86 @@ describe('Liste des apprenants', () => {
     expect(navigation).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: expect.objectContaining({ taille: 50, page: null }) }));
   });
 
+  describe('menu ⋮ de chaque ligne', () => {
+    // jsdom ne sait pas ouvrir une boîte de dialogue modale : on imite le navigateur.
+    beforeAll(() => {
+      HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+        this.setAttribute('open', '');
+      };
+      HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+        this.removeAttribute('open');
+        this.dispatchEvent(new Event('close'));
+      };
+    });
+
+    async function ouvrirLeMenu(role: Role) {
+      const vue = await ouvrir(role);
+      serveur.expectOne((r) => r.url === '/api/apprenants/liste').flush(PAGE);
+      await vue.attendre();
+      const premiereLigne = vue.element.querySelector('tbody tr')!;
+      premiereLigne.querySelector<HTMLButtonElement>('.menu-ligne__bouton')!.click();
+      vue.fixture.detectChanges();
+      const choix = () => Array.from(premiereLigne.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+      return { ...vue, premiereLigne, choix };
+    }
+
+    it('nomme le bouton de chaque ligne d’après l’apprenant', async () => {
+      const { premiereLigne } = await ouvrirLeMenu('Secretaire');
+      expect(premiereLigne.querySelector('.menu-ligne__bouton')!.getAttribute('aria-label')).toBe('Actions pour Aïcha Mbarga');
+    });
+
+    it('propose Voir et Modifier à la secrétaire, mais pas Archiver', async () => {
+      const { choix } = await ouvrirLeMenu('Secretaire');
+      expect(choix().map((c) => c.textContent!.trim())).toEqual(['Voir la fiche', 'Modifier']);
+      expect(choix()[0].getAttribute('href')).toBe('/apprenants/a1');
+      expect(choix()[1].getAttribute('href')).toBe('/apprenants/a1/modifier');
+    });
+
+    it('ne propose que Voir à l’enseignant', async () => {
+      const { choix } = await ouvrirLeMenu('Enseignant');
+      expect(choix().map((c) => c.textContent!.trim())).toEqual(['Voir la fiche']);
+    });
+
+    it('laisse le directeur archiver après confirmation, puis recharge la liste', async () => {
+      const { element, choix, attendre } = await ouvrirLeMenu('Directeur');
+      expect(choix().map((c) => c.textContent!.trim())).toEqual(['Voir la fiche', 'Modifier', 'Archiver']);
+
+      choix()[2].click();
+      await attendre();
+      const dialogue = element.querySelector('dialog')!;
+      expect(dialogue.hasAttribute('open')).toBe(true);
+      expect(dialogue.textContent).toContain('Archiver Aïcha Mbarga ?');
+
+      dialogue.querySelector<HTMLButtonElement>('.confirmation__valider')!.click();
+      const requete = serveur.expectOne('/api/apprenants/a1/archivage');
+      expect(requete.request.method).toBe('POST');
+      requete.flush({ id: 'a1' });
+      await attendre();
+
+      serveur.expectOne((r) => r.url === '/api/apprenants/liste').flush({ ...PAGE, apprenants: [PAGE.apprenants[1]] });
+      await attendre();
+      expect(dialogue.hasAttribute('open')).toBe(false);
+      expect(element.querySelector('[role="status"]')!.textContent).toContain('Aïcha Mbarga : fiche archivée');
+    });
+
+    it('affiche dans la confirmation la raison d’un refus, sans fermer', async () => {
+      const { element, choix, attendre } = await ouvrirLeMenu('Directeur');
+      choix()[2].click();
+      await attendre();
+      const dialogue = element.querySelector('dialog')!;
+
+      dialogue.querySelector<HTMLButtonElement>('.confirmation__valider')!.click();
+      serveur.expectOne('/api/apprenants/a1/archivage').flush(
+        { title: 'conflit', detail: 'Aïcha Mbarga a encore une formation en cours : terminez-la avant de l’archiver.' },
+        { status: 409, statusText: 'Conflict' },
+      );
+      await attendre();
+
+      expect(dialogue.hasAttribute('open')).toBe(true);
+      expect(dialogue.querySelector('[role="alert"]')!.textContent).toContain('formation en cours');
+    });
+  });
+
   it('montre le bouton Nouvel apprenant à la secrétaire, pas à l’enseignant', async () => {
     const secretaire = await ouvrir('Secretaire');
     serveur.expectOne((r) => r.url === '/api/apprenants/liste').flush(PAGE);

@@ -26,7 +26,13 @@ export const routes: Routes = [
       {
         path: 'apprenants/nouveau',
         title: 'Nouvel apprenant · Shwo',
-        loadComponent: () => import('./features/apprenants/nouvel-apprenant').then((m) => m.NouvelApprenant),
+        loadComponent: () => import('./features/apprenants/formulaire-apprenant').then((m) => m.FormulaireApprenant),
+      },
+      {
+        path: 'apprenants/:id/modifier',
+        title: 'Modifier la fiche · Shwo',
+        canActivate: [exigeRole('Directeur', 'Secretaire')],
+        loadComponent: () => import('./features/apprenants/formulaire-apprenant').then((m) => m.FormulaireApprenant),
       },
       {
         path: 'apprenants/:id',

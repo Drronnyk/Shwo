@@ -1,13 +1,15 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, resource, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, inject, input, resource, signal, viewChild,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
-  ChevronLeft, ChevronRight, CircleAlert, GraduationCap, Phone, RefreshCw, RotateCcw, Search, UserRoundPlus, UserRoundX,
-  UsersRound,
+  ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Eye, GraduationCap, Pencil, Phone, RefreshCw, RotateCcw, Search, Trash2,
+  UserRoundPlus, UserRoundX, UsersRound,
 } from 'lucide';
 import type { IconNode } from 'lucide';
 import { ApprenantsApi } from '../../core/api/apprenants-api';
 import { lireProbleme } from '../../core/api/problemes';
-import { ChampRecherche, SituationApprenant } from '../../core/modeles';
+import { ChampRecherche, LigneApprenant, SituationApprenant } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
 import { Session } from '../../core/session';
 import { SiteCourant } from '../../core/site-courant';
@@ -15,6 +17,7 @@ import { TelephonePipe } from '../../shared/format/pipes';
 import { Avatar } from '../../shared/ui/avatar';
 import { Bouton } from '../../shared/ui/bouton';
 import { Icone } from '../../shared/ui/icone';
+import { MenuLigne } from '../../shared/ui/menu-ligne';
 import { Montant } from '../../shared/ui/montant';
 import { Pastille, TonPastille } from '../../shared/ui/pastille';
 import { pagesAffichees, plageAffichee } from './pagination';
@@ -61,7 +64,7 @@ const DELAI_DE_FRAPPE = 300;
 @Component({
   selector: 'shwo-liste-apprenants',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Avatar, Bouton, Icone, Montant, Pastille, TelephonePipe],
+  imports: [RouterLink, Avatar, Bouton, Icone, MenuLigne, Montant, Pastille, TelephonePipe],
   templateUrl: './liste.html',
   styleUrl: './liste.scss',
 })
@@ -82,7 +85,8 @@ export class ListeApprenants implements OnInit {
 
   protected readonly icones = {
     recherche: Search, nouveau: UserRoundPlus, actualiser: RefreshCw, reinitialiser: RotateCcw, telephone: Phone,
-    precedent: ChevronLeft, suivant: ChevronRight, ouvrir: ChevronRight, alerte: CircleAlert,
+    precedent: ChevronLeft, suivant: ChevronRight, alerte: CircleAlert, ok: CircleCheck,
+    voir: Eye, modifier: Pencil, archiver: Trash2,
   };
   protected readonly tailles = TAILLES;
   protected readonly champs = CHAMPS;
@@ -90,7 +94,9 @@ export class ListeApprenants implements OnInit {
   protected readonly situations = SITUATIONS;
   protected readonly listeDesSituations = Object.entries(SITUATIONS) as [SituationApprenant, { libelle: string }][];
 
+  /** Enregistrer et modifier : le secrétariat. Archiver : le directeur seul. Voir : tout le personnel. */
   protected readonly peutEnregistrer = computed(() => this.session.aLeRole('Directeur', 'Secretaire'));
+  protected readonly peutArchiver = computed(() => this.session.aLeRole('Directeur'));
   protected readonly nomDuSite = computed(() => {
     const id = this.site.id();
     return id ? this.referentiel.nomSite(id) : '';
@@ -111,6 +117,13 @@ export class ListeApprenants implements OnInit {
   protected readonly filtresActifs = computed(
     () => !!this.q() || this.champDemande() !== 'Tout' || !!this.situationDemandee() || !!this.langue(),
   );
+
+  // L'archivage : l'apprenant en attente de confirmation, l'envoi en cours, un refus du serveur, puis l'annonce.
+  private readonly confirmation = viewChild.required<ElementRef<HTMLDialogElement>>('confirmation');
+  protected readonly aArchiver = signal<LigneApprenant | null>(null);
+  protected readonly archivage = signal(false);
+  protected readonly erreurArchivage = signal<string | null>(null);
+  protected readonly annonce = signal<string | null>(null);
 
   /** Ce que tape l'utilisateur, envoyé dans l'adresse 300 ms après la dernière touche. */
   protected readonly saisie = signal('');
@@ -189,6 +202,40 @@ export class ListeApprenants implements OnInit {
 
   protected actualiser(): void {
     this.liste.reload();
+  }
+
+  protected demanderArchivage(apprenant: LigneApprenant): void {
+    this.annonce.set(null);
+    this.erreurArchivage.set(null);
+    this.aArchiver.set(apprenant);
+    this.confirmation().nativeElement.showModal();
+  }
+
+  protected async archiver(apprenant: LigneApprenant): Promise<void> {
+    this.archivage.set(true);
+    this.erreurArchivage.set(null);
+    try {
+      await this.api.archiver(apprenant.id);
+      this.annonce.set(`${apprenant.prenom} ${apprenant.nom} : fiche archivée.`);
+      this.fermerConfirmation();
+      this.liste.reload();
+    } catch (e) {
+      // Un refus (formation en cours, reste à payer) s'affiche dans la boîte, qui reste ouverte.
+      const probleme = lireProbleme(e);
+      this.erreurArchivage.set(probleme.detail ?? probleme.title);
+    } finally {
+      this.archivage.set(false);
+    }
+  }
+
+  protected fermerConfirmation(): void {
+    this.confirmation().nativeElement.close();
+  }
+
+  /** Fermée par Annuler, par Échap ou après l'archivage. */
+  protected confirmationFermee(): void {
+    this.aArchiver.set(null);
+    this.erreurArchivage.set(null);
   }
 
   protected nomLangue(id: string): string {

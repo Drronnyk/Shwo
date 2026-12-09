@@ -3,11 +3,20 @@ using Microsoft.AspNetCore.Mvc;
 using Shwo.Api.Common;
 using Shwo.Application.Apprenants;
 using Shwo.Application.Common;
+using Shwo.Domain.Apprenants;
 
 namespace Shwo.Api.Controllers;
 
 /// <summary>L'e-mail de connexion (facultatif : celui de la fiche par défaut) et un mot de passe provisoire.</summary>
 public sealed record CompteApprenantRequete(string? Email, string MotDePasse);
+
+/// <summary>La fiche corrigée. L'Id est dans l'URL, le site ne change pas ici.</summary>
+public sealed record ModifierApprenantRequete(
+    string Nom,
+    string Prenom,
+    string Telephone,
+    string? Email,
+    LangueInterface LangueInterface);
 
 /// <summary>
 /// Le contrôleur ne contient aucune règle : il traduit HTTP en appel de cas d'usage, et le résultat en HTTP.
@@ -73,6 +82,47 @@ public sealed class ApprenantsController : ControllerBase
         CancellationToken ct)
     {
         Resultat<ApprenantDto> resultat = await obtenirApprenant.ExecuterAsync(id, ct);
+
+        return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
+    }
+
+    /// <summary>Corrige la fiche d'un apprenant : nom, prénom, téléphone, e-mail et langue d'interface.</summary>
+    /// <response code="400">Une saisie invalide (téléphone, e-mail…).</response>
+    /// <response code="404">L'apprenant n'existe pas, appartient à un autre site, ou est archivé.</response>
+    [HttpPut("{id:guid}")]
+    [Authorize(Policy = Politiques.Secretariat)]
+    [ProducesResponseType<ApprenantDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ApprenantDto>> Modifier(
+        Guid id,
+        ModifierApprenantRequete requete,
+        [FromServices] ModifierApprenant modifierApprenant,
+        CancellationToken ct)
+    {
+        Resultat<ApprenantDto> resultat = await modifierApprenant.ExecuterAsync(
+            new ModifierApprenantCommande(id, requete.Nom, requete.Prenom, requete.Telephone, requete.Email, requete.LangueInterface), ct);
+
+        return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
+    }
+
+    /// <summary>
+    /// Archive l'apprenant : il sort de la liste et de la recherche, mais rien n'est effacé en base.
+    /// Son compte d'espace apprenant, s'il en a un, est désactivé.
+    /// </summary>
+    /// <response code="404">L'apprenant n'existe pas, ou est déjà archivé.</response>
+    /// <response code="409">Il a encore une formation en cours ou un reste à payer.</response>
+    [HttpPost("{id:guid}/archivage")]
+    [Authorize(Policy = Politiques.Direction)]
+    [ProducesResponseType<ApprenantDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ApprenantDto>> Archiver(
+        Guid id,
+        [FromServices] ArchiverApprenant archiverApprenant,
+        CancellationToken ct)
+    {
+        Resultat<ApprenantDto> resultat = await archiverApprenant.ExecuterAsync(id, ct);
 
         return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
     }

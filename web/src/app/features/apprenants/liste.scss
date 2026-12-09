@@ -275,18 +275,45 @@
   color: var(--texte-doux);
 }
 
-.liste__ouvrir a {
-  display: inline-grid;
-  place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--rayon-controle);
-  color: var(--texte-doux);
+.liste__menu {
+  width: 3rem;
+  text-align: right;
+}
 
-  &:hover {
-    background: var(--lavande);
-    color: var(--amethyste);
+.liste__annonce {
+  margin-bottom: var(--e4);
+}
+
+// La confirmation d'archivage, au centre de l'écran sur un voile.
+.confirmation {
+  width: min(28rem, calc(100vw - 2 * var(--e4)));
+  padding: var(--e5);
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon-panneau);
+  background: var(--surface);
+  color: var(--encre);
+  box-shadow: var(--ombre-flottante);
+
+  &::backdrop {
+    background: color-mix(in srgb, var(--encre) 40%, transparent);
   }
+}
+
+.confirmation__titre {
+  margin-bottom: var(--e3);
+  font-size: var(--taille-l);
+}
+
+.confirmation__texte {
+  margin-bottom: var(--e4);
+  color: var(--texte-doux);
+}
+
+.confirmation__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--e3);
+  margin-top: var(--e4);
 }
 
 .liste__vide,

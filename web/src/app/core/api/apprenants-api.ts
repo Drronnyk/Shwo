@@ -1,7 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Apprenant, ApprenantEnregistre, FiltresApprenants, InscriptionResume, NouvelApprenant, PageApprenants } from '../modeles';
+import {
+  Apprenant, ApprenantEnregistre, FiltresApprenants, InscriptionResume, ModificationApprenant, NouvelApprenant, PageApprenants,
+} from '../modeles';
 import { URL_API } from './configuration';
 
 /** Les appels de /api/apprenants. */
@@ -32,6 +34,16 @@ export class ApprenantsApi {
 
   enregistrer(apprenant: NouvelApprenant): Promise<ApprenantEnregistre> {
     return firstValueFrom(this.http.post<ApprenantEnregistre>(this.url, apprenant));
+  }
+
+  /** Corrige la fiche (secrétariat). Renvoie la fiche telle qu'enregistrée : téléphone au format +237…. */
+  modifier(id: string, fiche: ModificationApprenant): Promise<Apprenant> {
+    return firstValueFrom(this.http.put<Apprenant>(`${this.url}/${id}`, fiche));
+  }
+
+  /** Archive l'apprenant (directeur) : il sort de la liste, rien n'est effacé. 409 s'il a un cours ou une dette. */
+  archiver(id: string): Promise<Apprenant> {
+    return firstValueFrom(this.http.post<Apprenant>(`${this.url}/${id}/archivage`, {}));
   }
 
   inscriptions(id: string): Promise<InscriptionResume[]> {

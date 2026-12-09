@@ -285,4 +285,25 @@ public class PersistanceTests(BaseDeTestPostgres postgres) : IClassFixture<BaseD
         Assert.Empty(joker);
         Assert.NotEqual(aicha.Id, parNom[0].Id);
     }
+
+    [Fact]
+    public async Task Un_apprenant_archive_est_garde_en_base_mais_sort_de_la_liste_et_de_la_recherche()
+    {
+        (Site site, _, _, Apprenant aicha) = await ReferentielAsync();
+        DateTimeOffset archivage = new(2027, 5, 20, 9, 0, 0, TimeSpan.Zero);
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            Apprenant relu = await db.Apprenants.SingleAsync(a => a.Id == aicha.Id);
+            relu.Archiver(archivage);
+            await db.SaveChangesAsync();
+        }
+
+        await using ShwoDbContext lecture = postgres.NouveauContexte();
+        ApprenantDepot depot = new(lecture);
+
+        Apprenant? archive = await depot.TrouverAsync(aicha.Id, CancellationToken.None);
+        Assert.Equal(archivage, archive!.ArchiveLe);
+        Assert.Empty(await depot.ListerParSiteAsync(site.Id, CancellationToken.None));
+        Assert.Empty(await depot.RechercherAsync("mbarga", site.Id, 20, CancellationToken.None));
+    }
 }
