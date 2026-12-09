@@ -1,0 +1,99 @@
+// Le choix du site, pour le directeur : un menu déroulant à l'allure des champs de formulaire.
+.impayes__site {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e1);
+
+  label {
+    font-size: var(--taille-s);
+    font-weight: 600;
+    color: var(--encre);
+  }
+
+  select {
+    min-width: 14rem;
+    min-height: 2.75rem;
+    padding: 0 var(--e3);
+    border: 1.5px solid var(--trait);
+    border-radius: var(--rayon-controle);
+    background: var(--blanc);
+    font: inherit;
+    color: var(--texte);
+
+    &:focus {
+      outline: none;
+      border-color: var(--amethyste);
+      box-shadow: var(--focus);
+    }
+  }
+}
+
+.impayes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e5);
+}
+
+.impayes__resume {
+  padding-bottom: var(--e5);
+  border-bottom: 1px solid var(--lavande);
+}
+
+// Sur un petit écran, le tableau défile de côté plutôt que d'écraser les colonnes.
+.impayes__defilement {
+  // relative : le titre caché du tableau (en position absolue) reste dans la zone qui défile.
+  position: relative;
+  overflow-x: auto;
+}
+
+.tableau {
+  // En dessous de cette largeur, le tableau défile au lieu de couper les noms et les numéros.
+  min-width: 46rem;
+
+  td {
+    vertical-align: top;
+  }
+}
+
+.impayes__telephone,
+shwo-pastille {
+  white-space: nowrap;
+}
+
+.impayes__nom {
+  display: block;
+  font-weight: 600;
+  color: var(--encre);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--amethyste);
+    text-decoration: underline;
+  }
+}
+
+.impayes__telephone,
+.impayes__depuis {
+  display: block;
+  margin-top: var(--e1);
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.impayes__cours {
+  display: block;
+  margin-bottom: var(--e1);
+}
+
+.impayes__ouvrir {
+  width: 1%;
+
+  a {
+    display: inline-flex;
+    color: var(--texte-doux);
+  }
+}
+
+tbody tr:hover .impayes__ouvrir a {
+  color: var(--amethyste);
+}

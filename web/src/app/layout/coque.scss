@@ -121,7 +121,8 @@ nav a {
 // Sur un petit écran, le menu passe en haut.
 @media (max-width: 800px) {
   .coque {
-    grid-template-columns: 1fr;
+    // minmax(0, …) : la colonne ne s'élargit pas pour un contenu trop large, c'est lui qui défile.
+    grid-template-columns: minmax(0, 1fr);
     background: none;
   }
 
@@ -144,8 +145,10 @@ nav a {
     flex: 0 1 auto;
   }
 
+  // Quatre entrées ne tiennent pas sur un téléphone : elles passent à la ligne.
   nav ul {
     flex-direction: row;
+    flex-wrap: wrap;
   }
 
   .coque__utilisateur {

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { exigeConnexion, exigeDeconnexion } from './core/authentification';
+import { exigeConnexion, exigeDeconnexion, exigeRole } from './core/authentification';
 
 export const routes: Routes = [
   {
@@ -42,6 +42,12 @@ export const routes: Routes = [
         path: 'inscriptions/:id/paiements/:paiementId/recu',
         title: 'Reçu · Shwo',
         loadComponent: () => import('./features/inscriptions/recu').then((m) => m.RecuPaiement),
+      },
+      {
+        path: 'impayes',
+        title: 'Impayés · Shwo',
+        canActivate: [exigeRole('Directeur', 'Secretaire')],
+        loadComponent: () => import('./features/impayes/impayes').then((m) => m.ListeDesImpayes),
       },
       {
         path: 'atelier',

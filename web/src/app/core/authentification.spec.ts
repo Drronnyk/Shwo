@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter, Router } from '@angular/router';
-import { intercepteurJeton } from './authentification';
+import { ActivatedRouteSnapshot, provideRouter, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
+import { exigeRole, intercepteurJeton } from './authentification';
 import { Session } from './session';
 
 describe('Session et intercepteur', () => {
@@ -79,5 +79,33 @@ describe('Session et intercepteur', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     expect(TestBed.inject(Session).estConnecte()).toBe(false);
+  });
+});
+
+describe('Garde par rôle', () => {
+  function ouvrirAvecLeRole(role: 'Directeur' | 'Secretaire' | 'Enseignant') {
+    sessionStorage.setItem(
+      'shwo.session',
+      JSON.stringify({
+        jeton: { valeur: 'j', expiration: new Date(Date.now() + 86_400_000).toISOString() },
+        utilisateur: { id: '1', email: 'a@b.cm', role, siteId: 's1' },
+      }),
+    );
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    const garde = exigeRole('Directeur', 'Secretaire');
+    return TestBed.runInInjectionContext(() => garde({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot));
+  }
+
+  afterEach(() => sessionStorage.clear());
+
+  it('laisse passer un rôle autorisé', () => {
+    expect(ouvrirAvecLeRole('Secretaire')).toBe(true);
+  });
+
+  it('renvoie un autre rôle vers l’accueil au lieu d’afficher une page qui répondrait 403', () => {
+    const resultat = ouvrirAvecLeRole('Enseignant');
+    expect(resultat).toBeInstanceOf(UrlTree);
+    expect(TestBed.inject(Router).serializeUrl(resultat as UrlTree)).toBe('/');
   });
 });
