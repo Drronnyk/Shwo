@@ -64,44 +64,6 @@
   }
 }
 
-.barre__recherche {
-  display: flex;
-  align-items: center;
-  gap: var(--e2);
-  flex: 0 1 26rem;
-  min-width: 0;
-  height: 2.75rem;
-  padding: 0 var(--e2) 0 var(--e3);
-  border: 1px solid var(--trait);
-  border-radius: var(--rayon-controle);
-  background: var(--surface);
-  color: var(--texte-doux);
-  transition: border-color var(--duree), box-shadow var(--duree);
-
-  &:focus-within {
-    border-color: var(--amethyste);
-    box-shadow: var(--focus);
-  }
-
-  input {
-    flex: 1;
-    min-width: 0;
-    height: 100%;
-    border: 0;
-    background: none;
-    font: inherit;
-    color: var(--texte);
-
-    &::placeholder {
-      color: var(--texte-doux);
-    }
-
-    &:focus {
-      outline: none;
-    }
-  }
-}
-
 .barre__outils {
   display: flex;
   align-items: center;
@@ -353,8 +315,7 @@
 
 // ─── Écrans moyens : la barre du haut se resserre ───────────────────────────────────────────
 @media (max-width: 1180px) {
-  .barre__compte-textes,
-  .barre__recherche kbd {
+  .barre__compte-textes {
     display: none;
   }
 }
@@ -366,9 +327,8 @@
     padding-inline: var(--e4);
   }
 
-  .barre__recherche {
-    order: 3;
-    flex: 1 1 100%;
+  .barre__langues {
+    display: none;
   }
 
   .barre__site-libelle {
