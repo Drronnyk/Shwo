@@ -30,26 +30,35 @@
         </p>
       }
 
+      <p class="formulaire__legende"><span aria-hidden="true">*</span> Champ obligatoire</p>
+
       <div class="formulaire__ligne">
-        <shwo-champ libelle="Prénom" pour="prenom" [erreur]="erreurChamp('prenom')">
-          <input id="prenom" formControlName="prenom" autocomplete="off" aria-describedby="prenom-message" />
+        <shwo-champ libelle="Prénom" pour="prenom" [obligatoire]="true" [erreur]="erreurChamp('prenom')">
+          <input id="prenom" formControlName="prenom" autocomplete="off" placeholder="Ex. Aïcha" aria-required="true" aria-describedby="prenom-message" />
         </shwo-champ>
-        <shwo-champ libelle="Nom de famille" pour="nom" [erreur]="erreurChamp('nom')">
-          <input id="nom" formControlName="nom" autocomplete="off" aria-describedby="nom-message" />
+        <shwo-champ libelle="Nom de famille" pour="nom" [obligatoire]="true" [erreur]="erreurChamp('nom')">
+          <input id="nom" formControlName="nom" autocomplete="off" placeholder="Ex. Mbarga" aria-required="true" aria-describedby="nom-message" />
         </shwo-champ>
       </div>
 
       <div class="formulaire__ligne">
-        <shwo-champ
-          libelle="Téléphone"
-          pour="telephone"
-          aide="9 chiffres, par exemple 6 77 12 34 56. Celui d'un parent convient pour un enfant."
-          [erreur]="erreurChamp('telephone')"
-        >
-          <input id="telephone" type="tel" inputmode="tel" formControlName="telephone" aria-describedby="telephone-message" />
+        <shwo-champ libelle="Téléphone" pour="telephone" [obligatoire]="true" [erreur]="erreurChamp('telephone')">
+          <div class="telephone">
+            <shwo-selecteur-indicatif formControlName="indicatif" />
+            <input
+              id="telephone"
+              type="tel"
+              inputmode="tel"
+              formControlName="telephone"
+              autocomplete="tel-national"
+              [placeholder]="exempleTelephone()"
+              aria-required="true"
+              aria-describedby="telephone-message"
+            />
+          </div>
         </shwo-champ>
         <shwo-champ libelle="Adresse e-mail" pour="email" [facultatif]="true" [erreur]="erreurChamp('email')">
-          <input id="email" type="email" inputmode="email" formControlName="email" aria-describedby="email-message" />
+          <input id="email" type="email" inputmode="email" formControlName="email" placeholder="Ex. aicha.mbarga@gmail.com" aria-describedby="email-message" />
         </shwo-champ>
       </div>
 
