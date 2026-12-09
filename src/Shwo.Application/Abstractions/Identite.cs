@@ -3,7 +3,8 @@ using Shwo.Application.Common;
 namespace Shwo.Application.Abstractions;
 
 /// <summary>Qui est connecté : ce qu'on met dans le jeton et ce que les cas d'usage consultent.</summary>
-public sealed record UtilisateurConnecte(Guid Id, string Email, string Role, Guid? SiteId);
+/// <param name="ApprenantId">Pour un compte apprenant : l'apprenant dont c'est l'espace. Null pour le personnel.</param>
+public sealed record UtilisateurConnecte(Guid Id, string Email, string Role, Guid? SiteId, Guid? ApprenantId = null);
 
 /// <summary>
 /// Un compte dont le mot de passe vient d'être vérifié, avec son tampon de sécurité.
@@ -13,7 +14,7 @@ public sealed record UtilisateurConnecte(Guid Id, string Email, string Role, Gui
 public sealed record IdentiteVerifiee(UtilisateurConnecte Utilisateur, string Tampon);
 
 /// <summary>Un compte du personnel, tel que le directeur le voit dans la liste.</summary>
-public sealed record CompteDto(Guid Id, string Email, string Role, Guid? SiteId, bool Actif);
+public sealed record CompteDto(Guid Id, string Email, string Role, Guid? SiteId, bool Actif, Guid? ApprenantId = null);
 
 /// <summary>
 /// Les comptes utilisateurs. L'implémentation (ASP.NET Core Identity) est dans l'Infrastructure :
@@ -30,6 +31,11 @@ public interface IServiceIdentite
 
     /// <summary>Échoue avec « saisie-invalide » si le mot de passe ne respecte pas les règles.</summary>
     Task<Resultat<Guid>> CreerAsync(string email, string motDePasse, string role, Guid? siteId, CancellationToken ct);
+
+    /// <summary>Crée le compte d'un apprenant (rôle Apprenant), rattaché à son site.</summary>
+    Task<Resultat<Guid>> CreerCompteApprenantAsync(string email, string motDePasse, Guid apprenantId, Guid siteId, CancellationToken ct);
+
+    Task<bool> CompteApprenantExisteAsync(Guid apprenantId, CancellationToken ct);
 
     /// <summary>Tous les comptes, triés par e-mail.</summary>
     Task<IReadOnlyList<CompteDto>> ListerAsync(CancellationToken ct);

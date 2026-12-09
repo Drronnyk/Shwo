@@ -16,4 +16,7 @@ public sealed class Utilisateur : IdentityUser<Guid>
     /// de le supprimer : son e-mail reste dans les journaux et ne peut pas être réattribué par erreur.
     /// </summary>
     public bool Actif { get; set; } = true;
+
+    /// <summary>Pour un compte apprenant (US-12) : l'apprenant dont c'est l'espace. Null pour le personnel.</summary>
+    public Guid? ApprenantId { get; set; }
 }

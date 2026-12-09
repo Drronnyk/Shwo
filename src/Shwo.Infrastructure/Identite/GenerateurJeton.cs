@@ -18,6 +18,9 @@ public sealed class GenerateurJeton(IOptions<OptionsJwt> options, TimeProvider h
     /// <summary>Le tampon de sécurité du compte au moment de la connexion (voir <see cref="IdentiteVerifiee"/>).</summary>
     public const string RevendicationTampon = "tampon";
 
+    /// <summary>Pour un compte apprenant : l'apprenant dont c'est l'espace.</summary>
+    public const string RevendicationApprenant = "apprenant_id";
+
     public Jeton Generer(IdentiteVerifiee identite)
     {
         UtilisateurConnecte utilisateur = identite.Utilisateur;
@@ -35,6 +38,11 @@ public sealed class GenerateurJeton(IOptions<OptionsJwt> options, TimeProvider h
         if (utilisateur.SiteId is Guid siteId)
         {
             revendications.Add(new Claim(RevendicationSite, siteId.ToString()));
+        }
+
+        if (utilisateur.ApprenantId is Guid apprenantId)
+        {
+            revendications.Add(new Claim(RevendicationApprenant, apprenantId.ToString()));
         }
 
         SecurityTokenDescriptor description = new()

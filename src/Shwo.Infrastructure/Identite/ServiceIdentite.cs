@@ -35,11 +35,23 @@ internal sealed class ServiceIdentite(
     public async Task<bool> EmailExisteAsync(string email, CancellationToken ct) =>
         await utilisateurs.FindByEmailAsync(email) is not null;
 
-    public async Task<Resultat<Guid>> CreerAsync(string email, string motDePasse, string role, Guid? siteId, CancellationToken ct)
+    public Task<Resultat<Guid>> CreerAsync(string email, string motDePasse, string role, Guid? siteId, CancellationToken ct) =>
+        CreerAvecRoleAsync(email, motDePasse, role, siteId, apprenantId: null);
+
+    public Task<Resultat<Guid>> CreerCompteApprenantAsync(string email, string motDePasse, Guid apprenantId, Guid siteId, CancellationToken ct) =>
+        CreerAvecRoleAsync(email, motDePasse, Application.Securite.Roles.Apprenant, siteId, apprenantId);
+
+    public async Task<bool> CompteApprenantExisteAsync(Guid apprenantId, CancellationToken ct) =>
+        await utilisateurs.Users.AnyAsync(u => u.ApprenantId == apprenantId, ct);
+
+    private async Task<Resultat<Guid>> CreerAvecRoleAsync(string email, string motDePasse, string role, Guid? siteId, Guid? apprenantId)
     {
         await CreerRoleSiBesoinAsync(role);
 
-        Utilisateur utilisateur = new() { Id = Guid.CreateVersion7(), UserName = email, Email = email, SiteId = siteId };
+        Utilisateur utilisateur = new()
+        {
+            Id = Guid.CreateVersion7(), UserName = email, Email = email, SiteId = siteId, ApprenantId = apprenantId,
+        };
 
         IdentityResult creation = await utilisateurs.CreateAsync(utilisateur, motDePasse ?? string.Empty);
         if (!creation.Succeeded)
@@ -186,13 +198,14 @@ internal sealed class ServiceIdentite(
     {
         string role = (await utilisateurs.GetRolesAsync(utilisateur)).Single();
         string tampon = await utilisateurs.GetSecurityStampAsync(utilisateur);
-        return new IdentiteVerifiee(new UtilisateurConnecte(utilisateur.Id, utilisateur.Email!, role, utilisateur.SiteId), tampon);
+        return new IdentiteVerifiee(
+            new UtilisateurConnecte(utilisateur.Id, utilisateur.Email!, role, utilisateur.SiteId, utilisateur.ApprenantId), tampon);
     }
 
     private async Task<CompteDto> VersDtoAsync(Utilisateur utilisateur)
     {
         string role = (await utilisateurs.GetRolesAsync(utilisateur)).SingleOrDefault() ?? string.Empty;
-        return new CompteDto(utilisateur.Id, utilisateur.Email!, role, utilisateur.SiteId, utilisateur.Actif);
+        return new CompteDto(utilisateur.Id, utilisateur.Email!, role, utilisateur.SiteId, utilisateur.Actif, utilisateur.ApprenantId);
     }
 
     private static string Messages(IdentityResult resultat) => string.Join(" ", resultat.Errors.Select(e => e.Description));

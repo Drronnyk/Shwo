@@ -40,8 +40,8 @@ public sealed class ObtenirRecu(
     public async Task<Resultat<RecuDto>> ExecuterAsync(Guid inscriptionId, Guid paiementId, CancellationToken ct = default)
     {
         Inscription? inscription = await inscriptions.TrouverAsync(inscriptionId, ct);
-        // Une inscription d'un autre site est traitée comme inexistante.
-        if (inscription is null || !perimetre.Autorise(inscription.SiteId))
+        // Une inscription d'un autre site, ou d'un autre apprenant pour un apprenant connecté, est traitée comme inexistante.
+        if (inscription is null || !perimetre.AutoriseApprenant(inscription.ApprenantId, inscription.SiteId))
         {
             return Erreur.Introuvable("L'inscription");
         }

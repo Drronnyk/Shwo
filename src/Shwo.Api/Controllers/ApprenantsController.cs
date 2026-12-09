@@ -6,6 +6,9 @@ using Shwo.Application.Common;
 
 namespace Shwo.Api.Controllers;
 
+/// <summary>L'e-mail de connexion (facultatif : celui de la fiche par défaut) et un mot de passe provisoire.</summary>
+public sealed record CompteApprenantRequete(string? Email, string MotDePasse);
+
 /// <summary>
 /// Le contrôleur ne contient aucune règle : il traduit HTTP en appel de cas d'usage, et le résultat en HTTP.
 /// </summary>
@@ -30,6 +33,32 @@ public sealed class ApprenantsController : ControllerBase
 
         return resultat.EstSucces
             ? CreatedAtAction(nameof(Obtenir), new { id = resultat.Valeur!.ApprenantId }, resultat.Valeur)
+            : this.VersProbleme(resultat.Erreur!);
+    }
+
+    /// <summary>Ouvre à l'apprenant un accès à son espace, en lecture seule (US-12).</summary>
+    /// <remarks>Mot de passe provisoire : 10 caractères minimum, avec majuscule, minuscule et chiffre.
+    /// L'apprenant le change ensuite avec POST /api/auth/mot-de-passe.</remarks>
+    /// <response code="201">Le compte est créé.</response>
+    /// <response code="400">Pas d'e-mail (ni sur la fiche ni dans la demande), ou mot de passe trop faible.</response>
+    /// <response code="404">L'apprenant n'existe pas, ou appartient à un autre site.</response>
+    /// <response code="409">L'apprenant a déjà un compte, ou l'e-mail est déjà pris.</response>
+    [HttpPost("{id:guid}/compte")]
+    [Authorize(Policy = Politiques.Secretariat)]
+    [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<Guid>> CreerCompte(
+        Guid id,
+        CompteApprenantRequete requete,
+        [FromServices] CreerCompteApprenant creerCompte,
+        CancellationToken ct)
+    {
+        Resultat<Guid> resultat = await creerCompte.ExecuterAsync(new CreerCompteApprenantCommande(id, requete.Email, requete.MotDePasse), ct);
+
+        return resultat.EstSucces
+            ? Created($"/api/utilisateurs/{resultat.Valeur}", resultat.Valeur)
             : this.VersProbleme(resultat.Erreur!);
     }
 

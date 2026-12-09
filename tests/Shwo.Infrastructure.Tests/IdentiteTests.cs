@@ -224,4 +224,34 @@ public sealed class IdentiteTests(BaseDeTestPostgres postgres) : IClassFixture<B
         Assert.False(await JetonValideAsync(id, avant.Tampon));
         Assert.True(await JetonValideAsync(id, bon.Valeur.Tampon));
     }
+
+    [Fact]
+    public async Task Un_compte_apprenant_porte_son_apprenant_et_reste_unique()
+    {
+        Site site = Site.Creer($"Akwa {Guid.NewGuid():N}", "Douala");
+        Shwo.Domain.Apprenants.Apprenant apprenant = Shwo.Domain.Apprenants.Apprenant.Creer(
+            "Mbarga", "Aïcha", Shwo.Domain.ValueObjects.Telephone.Creer("677123456"), null,
+            Shwo.Domain.Apprenants.LangueInterface.Francais, site.Id);
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            db.Sites.Add(site);
+            db.Apprenants.Add(apprenant);
+            await db.SaveChangesAsync();
+        }
+
+        string email = EmailUnique();
+        Resultat<Guid> creation = await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
+            .CreerCompteApprenantAsync(email, "Apprenant2026", apprenant.Id, site.Id, CancellationToken.None));
+        Assert.True(creation.EstSucces, creation.Erreur?.Message);
+
+        IdentiteVerifiee verifiee = (await VerifierAsync(email, "Apprenant2026"))!;
+        Assert.Equal(Roles.Apprenant, verifiee.Utilisateur.Role);
+        Assert.Equal(apprenant.Id, verifiee.Utilisateur.ApprenantId);
+        Assert.True(await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
+            .CompteApprenantExisteAsync(apprenant.Id, CancellationToken.None)));
+
+        // Même si le cas d'usage était contourné, la base refuse un second compte pour le même apprenant.
+        await Assert.ThrowsAnyAsync<Exception>(() => DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
+            .CreerCompteApprenantAsync(EmailUnique(), "Apprenant2026", apprenant.Id, site.Id, CancellationToken.None)));
+    }
 }
