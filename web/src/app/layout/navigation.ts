@@ -1,6 +1,6 @@
 import type { IconNode } from 'lucide';
 import {
-  Building2, ChartColumnBig, HandCoins, House, Languages, UsersRound, UserCog,
+  Building2, ClipboardList, HandCoins, House, Languages, LayoutDashboard, Settings, UserCog, UsersRound, Wallet,
 } from 'lucide';
 import { Role } from '../core/modeles';
 
@@ -24,21 +24,29 @@ const SECRETARIAT: readonly Role[] = ['Directeur', 'Secretaire'];
 const DIRECTION: readonly Role[] = ['Directeur'];
 
 /**
- * Le menu de Shwo, décrit comme une donnée : un seul endroit à modifier quand un écran arrive,
+ * Les dix onglets de Shwo, décrits comme une donnée : un seul endroit à modifier quand un écran arrive,
  * et une règle testable pour savoir qui voit quoi. L'API reste la vraie protection.
+ * Les nouveaux onglets sont réservés au directeur, en attendant de décider ce que voient
+ * la secrétaire et l'enseignant.
  */
 const MENU: SectionMenu[] = [
   {
     titre: 'Pilotage',
     entrees: [
       { libelle: 'Accueil', icone: House, lien: '/', exact: true, roles: TOUS },
-      { libelle: 'Tableau de bord', icone: ChartColumnBig, lien: null, roles: DIRECTION },
+      // Les chiffres de tous les sites, d'un coup d'œil.
+      { libelle: 'Tableau de bord', icone: LayoutDashboard, lien: null, roles: DIRECTION },
     ],
   },
   {
     titre: 'Guichet',
     entrees: [
       { libelle: 'Apprenants', icone: UsersRound, lien: '/apprenants', roles: TOUS },
+      // Tous les dossiers du site : langue, niveau, statut.
+      { libelle: 'Inscriptions', icone: ClipboardList, lien: null, roles: DIRECTION },
+      // Le journal de caisse : ce qui est entré, par qui, par quel moyen.
+      { libelle: 'Encaissements', icone: Wallet, lien: null, roles: DIRECTION },
+      // Ce qui reste à recevoir : la main tendue vers les pièces.
       { libelle: 'Impayés', icone: HandCoins, lien: '/impayes', roles: SECRETARIAT },
     ],
   },
@@ -51,7 +59,11 @@ const MENU: SectionMenu[] = [
   },
   {
     titre: 'Administration',
-    entrees: [{ libelle: 'Personnel', icone: UserCog, lien: null, roles: DIRECTION }],
+    entrees: [
+      { libelle: 'Personnel', icone: UserCog, lien: null, roles: DIRECTION },
+      // Le centre : nom et logo des reçus, délai avant un retard de paiement…
+      { libelle: 'Paramètres', icone: Settings, lien: null, roles: DIRECTION },
+    ],
   },
 ];
 

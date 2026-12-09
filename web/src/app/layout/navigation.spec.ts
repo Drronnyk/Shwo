@@ -9,6 +9,20 @@ describe('Navigation', () => {
     expect(titres).toEqual(['Pilotage', 'Guichet', 'Référentiel', 'Administration']);
   });
 
+  it('donne au directeur les dix onglets de l’application, dans l’ordre', () => {
+    expect(libelles('Directeur')).toEqual([
+      ['Pilotage', ['Accueil', 'Tableau de bord']],
+      ['Guichet', ['Apprenants', 'Inscriptions', 'Encaissements', 'Impayés']],
+      ['Référentiel', ['Sites', 'Langues et tarifs']],
+      ['Administration', ['Personnel', 'Paramètres']],
+    ]);
+  });
+
+  it('donne une icône différente à chaque onglet', () => {
+    const icones = navigationPour('Directeur').flatMap((s) => s.entrees.map((e) => e.icone));
+    expect(new Set(icones).size).toBe(icones.length);
+  });
+
   it('retire à l’enseignant les finances et les sections du directeur', () => {
     expect(libelles('Enseignant')).toEqual([
       ['Pilotage', ['Accueil']],
@@ -28,6 +42,8 @@ describe('Navigation', () => {
       .flatMap((s) => s.entrees)
       .filter((e) => e.lien === null)
       .map((e) => e.libelle);
-    expect(bientot).toEqual(['Tableau de bord', 'Sites', 'Langues et tarifs', 'Personnel']);
+    expect(bientot).toEqual([
+      'Tableau de bord', 'Inscriptions', 'Encaissements', 'Sites', 'Langues et tarifs', 'Personnel', 'Paramètres',
+    ]);
   });
 });
