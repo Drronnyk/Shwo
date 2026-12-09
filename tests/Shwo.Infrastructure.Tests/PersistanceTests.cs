@@ -196,6 +196,47 @@ public class PersistanceTests(BaseDeTestPostgres postgres) : IClassFixture<BaseD
     }
 
     [Fact]
+    public async Task Les_inscriptions_d_un_site_sont_listees_completes_quel_que_soit_leur_statut()
+    {
+        (Site site, _, Tarif tarif, Apprenant apprenant) = await ReferentielAsync();
+        (Site autreSite, _, _, Apprenant autreApprenant) = await ReferentielAsync();
+        Inscription active = Inscription.Creer(apprenant.Id, site.Id, tarif, Le20Mars);
+        active.EnregistrerPaiement(Montant.Creer(5_000m), ModePaiement.Especes, null, Le20Mars);
+        Inscription terminee = Inscription.Creer(apprenant.Id, site.Id, tarif, Le20Mars);
+        terminee.Terminer(Le20Mars);
+        Inscription ailleurs = Inscription.Creer(autreApprenant.Id, autreSite.Id, tarif, Le20Mars);
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            db.Inscriptions.AddRange(active, terminee, ailleurs);
+            await db.SaveChangesAsync();
+        }
+
+        await using ShwoDbContext lecture = postgres.NouveauContexte();
+        InscriptionDepot depot = new(lecture);
+        IReadOnlyList<Inscription> duSite = await depot.ListerParSiteAsync(site.Id, CancellationToken.None);
+        IReadOnlyList<Inscription> tous = await depot.ListerParSiteAsync(null, CancellationToken.None);
+
+        Assert.Equal(new HashSet<Guid> { active.Id, terminee.Id }, duSite.Select(i => i.Id).ToHashSet());
+        Inscription relue = duSite.Single(i => i.Id == active.Id);
+        Assert.Equal(2, relue.Echeances.Count);
+        Assert.Single(relue.Paiements);
+        Assert.Contains(tous, i => i.Id == ailleurs.Id);
+    }
+
+    [Fact]
+    public async Task Les_apprenants_sont_retrouves_par_leurs_identifiants()
+    {
+        (_, _, _, Apprenant premier) = await ReferentielAsync();
+        (_, _, _, Apprenant second) = await ReferentielAsync();
+
+        await using ShwoDbContext lecture = postgres.NouveauContexte();
+        IReadOnlyList<Apprenant> trouves = await new ApprenantDepot(lecture)
+            .ListerParIdsAsync([premier.Id, second.Id, Guid.NewGuid()], CancellationToken.None);
+
+        Assert.Equal(new HashSet<Guid> { premier.Id, second.Id }, trouves.Select(a => a.Id).ToHashSet());
+    }
+
+    [Fact]
     public async Task Le_nom_de_site_est_compare_sans_tenir_compte_des_majuscules()
     {
         (Site site, _, _, _) = await ReferentielAsync();

@@ -88,6 +88,10 @@ internal sealed class ApprenantDepot(ShwoDbContext db) : IApprenantDepot
             .ToListAsync(ct);
     }
 
+    // Une seule requête « WHERE id = ANY(@ids) » plutôt qu'une par apprenant.
+    public async Task<IReadOnlyList<Apprenant>> ListerParIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
+        await db.Apprenants.AsNoTracking().Where(a => ids.Contains(a.Id)).ToListAsync(ct);
+
     public void Ajouter(Apprenant apprenant) => db.Apprenants.Add(apprenant);
 }
 
@@ -106,6 +110,18 @@ internal sealed class InscriptionDepot(ShwoDbContext db) : IInscriptionDepot
     // soit pris pour une modification à sauvegarder.
     public async Task<IReadOnlyList<Inscription>> ListerParApprenantAsync(Guid apprenantId, CancellationToken ct) =>
         await db.Inscriptions.AsNoTracking().Where(i => i.ApprenantId == apprenantId).ToListAsync(ct);
+
+    // Lecture seule, comme ci-dessus. Le filtre sur SiteId profite de l'index (SiteId, Statut).
+    public async Task<IReadOnlyList<Inscription>> ListerParSiteAsync(Guid? siteId, CancellationToken ct)
+    {
+        IQueryable<Inscription> requete = db.Inscriptions.AsNoTracking();
+        if (siteId is not null)
+        {
+            requete = requete.Where(i => i.SiteId == siteId);
+        }
+
+        return await requete.ToListAsync(ct);
+    }
 
     public void Ajouter(Inscription inscription) => db.Inscriptions.Add(inscription);
 }
