@@ -84,6 +84,40 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
     }
 
     [Fact]
+    public async Task La_secretaire_voit_les_impayes_de_son_site_et_l_enseignant_n_y_a_pas_acces()
+    {
+        (Guid siteId, Guid tarifId, HttpClient secretaire) = await PreparerCentreAsync();
+        (Guid autreSiteId, _, _) = await PreparerCentreAsync();
+        HttpClient directeur = await api.DirecteurAsync();
+
+        Guid apprenantId = (await secretaire.PosterAsync(
+            "/api/apprenants",
+            new { nom = "Ngono", prenom = "Paul", telephone = $"699 {Outils.Unique():000000}", langueInterface = "Francais", siteId },
+            HttpStatusCode.Created)).Champ("apprenantId");
+        // Inscrit il y a 20 jours sans rien payer : frais et 1re mensualité en retard, la 2e pas encore due.
+        DateOnly debut = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(1)).AddDays(-20);
+        Guid inscriptionId = (await secretaire.PosterAsync(
+            "/api/inscriptions", new { apprenantId, tarifId, dateDebut = debut }, HttpStatusCode.Created)).EnGuid();
+
+        JsonElement liste = await secretaire.LireAsync($"/api/impayes?siteId={autreSiteId}");
+        JsonElement dossier = Assert.Single(liste.GetProperty("dossiers").EnumerateArray());
+        Assert.Equal(inscriptionId, dossier.Champ("inscriptionId"));
+        Assert.Equal("Ngono", dossier.GetProperty("nom").GetString());
+        Assert.Equal(35_000, dossier.GetProperty("montantEnRetard").GetDecimal());
+
+        JsonElement autreSite = await directeur.LireAsync($"/api/impayes?siteId={autreSiteId}");
+        Assert.Equal(0, autreSite.GetProperty("dossiers").GetArrayLength());
+
+        string emailProf = $"prof{Outils.Unique()}@tests.cm";
+        await directeur.PosterAsync(
+            "/api/utilisateurs",
+            new { email = emailProf, motDePasse = "Enseignant2026", role = "Enseignant", siteId },
+            HttpStatusCode.Created);
+        HttpClient enseignant = await api.ClientConnecteAsync(emailProf, "Enseignant2026");
+        await enseignant.LireAsync("/api/impayes", HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
     public async Task Une_saisie_invalide_donne_un_400_lisible()
     {
         (Guid siteId, _, HttpClient secretaire) = await PreparerCentreAsync();

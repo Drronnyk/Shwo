@@ -52,6 +52,9 @@ public interface IApprenantDepot
     /// </summary>
     Task<IReadOnlyList<Apprenant>> RechercherAsync(string texte, Guid? siteId, int limite, CancellationToken ct);
 
+    /// <summary>Les apprenants dont l'identifiant est dans la liste (les inconnus sont ignorés).</summary>
+    Task<IReadOnlyList<Apprenant>> ListerParIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct);
+
     void Ajouter(Apprenant apprenant);
 }
 
@@ -60,6 +63,12 @@ public interface IInscriptionDepot
     Task<Inscription?> TrouverAsync(Guid id, CancellationToken ct);
 
     Task<IReadOnlyList<Inscription>> ListerParApprenantAsync(Guid apprenantId, CancellationToken ct);
+
+    /// <summary>
+    /// Toutes les inscriptions d'un site (de tous les sites si siteId est null), quel que soit leur statut,
+    /// en lecture seule : une inscription terminée peut encore avoir des dettes.
+    /// </summary>
+    Task<IReadOnlyList<Inscription>> ListerParSiteAsync(Guid? siteId, CancellationToken ct);
 
     void Ajouter(Inscription inscription);
 }

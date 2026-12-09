@@ -85,6 +85,9 @@ public sealed class FauxApprenantDepot : IApprenantDepot
         return Task.FromResult(trouves);
     }
 
+    public Task<IReadOnlyList<Apprenant>> ListerParIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Apprenant>>(Apprenants.Where(a => ids.Contains(a.Id)).ToList());
+
     public void Ajouter(Apprenant apprenant) => Apprenants.Add(apprenant);
 }
 
@@ -97,6 +100,9 @@ public sealed class FauxInscriptionDepot : IInscriptionDepot
 
     public Task<IReadOnlyList<Inscription>> ListerParApprenantAsync(Guid apprenantId, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<Inscription>>(Inscriptions.Where(i => i.ApprenantId == apprenantId).ToList());
+
+    public Task<IReadOnlyList<Inscription>> ListerParSiteAsync(Guid? siteId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Inscription>>(Inscriptions.Where(i => siteId is null || i.SiteId == siteId).ToList());
 
     public void Ajouter(Inscription inscription) => Inscriptions.Add(inscription);
 }

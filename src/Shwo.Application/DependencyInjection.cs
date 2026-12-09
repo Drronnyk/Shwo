@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shwo.Application.Apprenants;
+using Shwo.Application.Impayes;
 using Shwo.Application.Inscriptions;
 using Shwo.Application.Referentiel;
 using Shwo.Application.Securite;
@@ -35,6 +36,7 @@ public static class DependencyInjection
         services.AddScoped<SeConnecter>();
         services.AddScoped<CreerUtilisateur>();
         services.AddScoped<ChangerStatutInscription>();
+        services.AddScoped<ListerImpayes>();
 
         return services;
     }
