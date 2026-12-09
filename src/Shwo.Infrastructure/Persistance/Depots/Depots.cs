@@ -97,6 +97,11 @@ internal sealed class InscriptionDepot(ShwoDbContext db) : IInscriptionDepot
     public Task<Inscription?> TrouverAsync(Guid id, CancellationToken ct) =>
         db.Inscriptions.SingleOrDefaultAsync(i => i.Id == id, ct);
 
+    // Sans AsNoTracking, cette fois : les mensualités ajoutées doivent être vues par SaveChanges.
+    // L'index (SiteId, Statut) ne sert pas ici ; le volume d'un centre de langues reste modeste.
+    public async Task<IReadOnlyList<Inscription>> ListerActivesAsync(CancellationToken ct) =>
+        await db.Inscriptions.Where(i => i.Statut == StatutInscription.Active).ToListAsync(ct);
+
     // Lecture seule : AsNoTracking évite que GenererEcheancesJusquAu, appelé pour l'affichage,
     // soit pris pour une modification à sauvegarder.
     public async Task<IReadOnlyList<Inscription>> ListerParApprenantAsync(Guid apprenantId, CancellationToken ct) =>

@@ -35,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<SeConnecter>();
         services.AddScoped<CreerUtilisateur>();
         services.AddScoped<ChangerStatutInscription>();
+        services.AddScoped<GenererMensualites>();
 
         return services;
     }
