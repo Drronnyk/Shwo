@@ -15,8 +15,12 @@ public sealed class GenerateurJeton(IOptions<OptionsJwt> options, TimeProvider h
 {
     public const string RevendicationSite = "site_id";
 
-    public Jeton Generer(UtilisateurConnecte utilisateur)
+    /// <summary>Le tampon de sécurité du compte au moment de la connexion (voir <see cref="IdentiteVerifiee"/>).</summary>
+    public const string RevendicationTampon = "tampon";
+
+    public Jeton Generer(IdentiteVerifiee identite)
     {
+        UtilisateurConnecte utilisateur = identite.Utilisateur;
         OptionsJwt jwt = options.Value;
         DateTime maintenant = horloge.GetUtcNow().UtcDateTime;
         DateTime expiration = maintenant.AddMinutes(jwt.DureeEnMinutes);
@@ -26,6 +30,7 @@ public sealed class GenerateurJeton(IOptions<OptionsJwt> options, TimeProvider h
             new(JwtRegisteredClaimNames.Sub, utilisateur.Id.ToString()),
             new(JwtRegisteredClaimNames.Email, utilisateur.Email),
             new("role", utilisateur.Role),
+            new(RevendicationTampon, identite.Tampon),
         ];
         if (utilisateur.SiteId is Guid siteId)
         {

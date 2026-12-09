@@ -25,6 +25,12 @@ internal static class Outils
         return await VerifierAsync(reponse, attendu);
     }
 
+    public static async Task<JsonElement> ModifierAsync(this HttpClient client, string url, object corps, HttpStatusCode attendu)
+    {
+        HttpResponseMessage reponse = await client.PutAsJsonAsync(url, corps);
+        return await VerifierAsync(reponse, attendu);
+    }
+
     public static async Task<JsonElement> LireAsync(this HttpClient client, string url, HttpStatusCode attendu = HttpStatusCode.OK)
     {
         HttpResponseMessage reponse = await client.GetAsync(url);

@@ -5,16 +5,36 @@ namespace Shwo.Application.Tests.Fakes;
 
 public sealed class FauxServiceIdentite : IServiceIdentite
 {
-    public sealed record Compte(Guid Id, string Email, string MotDePasse, string Role, Guid? SiteId);
+    public sealed record Compte(Guid Id, string Email, string MotDePasse, string Role, Guid? SiteId)
+    {
+        public bool Actif { get; set; } = true;
+
+        public string MotDePasse { get; set; } = MotDePasse;
+
+        public string Role { get; set; } = Role;
+
+        public Guid? SiteId { get; set; } = SiteId;
+
+        /// <summary>Change à chaque modification des droits, comme le SecurityStamp d'Identity.</summary>
+        public string Tampon { get; set; } = Guid.NewGuid().ToString();
+
+        public void Renouveler() => Tampon = Guid.NewGuid().ToString();
+
+        public CompteDto VersDto() => new(Id, Email, Role, SiteId, Actif);
+
+        public IdentiteVerifiee VersIdentite() => new(new UtilisateurConnecte(Id, Email, Role, SiteId), Tampon);
+    }
 
     public List<Compte> Comptes { get; } = [];
 
-    public Task<UtilisateurConnecte?> VerifierAsync(string email, string motDePasse, CancellationToken ct)
+    private Compte? Trouver(Guid id) => Comptes.SingleOrDefault(c => c.Id == id);
+
+    public Task<IdentiteVerifiee?> VerifierAsync(string email, string motDePasse, CancellationToken ct)
     {
         Compte? compte = Comptes.SingleOrDefault(c =>
-            string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase) && c.MotDePasse == motDePasse);
+            string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase) && c.MotDePasse == motDePasse && c.Actif);
 
-        return Task.FromResult(compte is null ? null : new UtilisateurConnecte(compte.Id, compte.Email, compte.Role, compte.SiteId));
+        return Task.FromResult(compte?.VersIdentite());
     }
 
     public Task<bool> EmailExisteAsync(string email, CancellationToken ct) =>
@@ -26,10 +46,71 @@ public sealed class FauxServiceIdentite : IServiceIdentite
         Comptes.Add(compte);
         return Task.FromResult(Resultat<Guid>.Succes(compte.Id));
     }
+
+    public Task<IReadOnlyList<CompteDto>> ListerAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<CompteDto>>(Comptes.OrderBy(c => c.Email).Select(c => c.VersDto()).ToList());
+
+    public Task<CompteDto?> TrouverAsync(Guid id, CancellationToken ct) => Task.FromResult(Trouver(id)?.VersDto());
+
+    public Task DefinirActifAsync(Guid id, bool actif, CancellationToken ct)
+    {
+        Compte compte = Trouver(id)!;
+        compte.Actif = actif;
+        compte.Renouveler();
+        return Task.CompletedTask;
+    }
+
+    public Task ChangerRoleAsync(Guid id, string role, Guid? siteId, CancellationToken ct)
+    {
+        Compte compte = Trouver(id)!;
+        compte.Role = role;
+        compte.SiteId = siteId;
+        compte.Renouveler();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Règle simplifiée des tests : 10 caractères minimum.</summary>
+    private static Erreur? Faible(string motDePasse) =>
+        motDePasse.Length < 10 ? Erreur.Invalide("Le mot de passe doit contenir au moins 10 caractères.") : null;
+
+    public Task<Resultat<bool>> ReinitialiserMotDePasseAsync(Guid id, string nouveauMotDePasse, CancellationToken ct)
+    {
+        if (Faible(nouveauMotDePasse) is Erreur erreur)
+        {
+            return Task.FromResult<Resultat<bool>>(erreur);
+        }
+
+        Compte compte = Trouver(id)!;
+        compte.MotDePasse = nouveauMotDePasse;
+        compte.Renouveler();
+        return Task.FromResult(Resultat<bool>.Succes(true));
+    }
+
+    public Task<Resultat<IdentiteVerifiee>> ChangerMotDePasseAsync(
+        Guid id, string ancienMotDePasse, string nouveauMotDePasse, CancellationToken ct)
+    {
+        Compte? compte = Trouver(id);
+        if (compte is null || compte.MotDePasse != ancienMotDePasse)
+        {
+            return Task.FromResult<Resultat<IdentiteVerifiee>>(Erreur.Invalide("Le mot de passe actuel est incorrect."));
+        }
+
+        if (Faible(nouveauMotDePasse) is Erreur erreur)
+        {
+            return Task.FromResult<Resultat<IdentiteVerifiee>>(erreur);
+        }
+
+        compte.MotDePasse = nouveauMotDePasse;
+        compte.Renouveler();
+        return Task.FromResult(Resultat<IdentiteVerifiee>.Succes(compte.VersIdentite()));
+    }
+
+    public Task<bool> JetonEncoreValideAsync(Guid id, string tampon, CancellationToken ct) =>
+        Task.FromResult(Trouver(id) is { Actif: true } compte && compte.Tampon == tampon);
 }
 
 public sealed class FauxGenerateurJeton : IGenerateurJeton
 {
-    public Jeton Generer(UtilisateurConnecte utilisateur) =>
-        new($"jeton-de-{utilisateur.Email}-{utilisateur.Role}", DateTimeOffset.MaxValue);
+    public Jeton Generer(IdentiteVerifiee identite) =>
+        new($"jeton-de-{identite.Utilisateur.Email}-{identite.Utilisateur.Role}", DateTimeOffset.MaxValue);
 }
