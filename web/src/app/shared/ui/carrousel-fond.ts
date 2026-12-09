@@ -47,6 +47,7 @@ export interface PhotoFond {
     .carrousel__photo {
       position: absolute; inset: 0; width: 100%; height: 100%;
       object-fit: cover;
+      filter: saturate(0.85) brightness(0.8); /* une photo très claire ne délave pas le voile */
       opacity: 0;
       transform: scale(1.04);
       transition: opacity 1400ms ease, transform 9000ms linear;
@@ -55,7 +56,7 @@ export interface PhotoFond {
     .carrousel__voile {
       position: absolute; inset: 0;
       background: var(--voile-carrousel,
-        linear-gradient(100deg, rgb(27 20 39 / 0.92) 0%, rgb(27 20 39 / 0.72) 45%, rgb(58 38 102 / 0.45) 100%));
+        linear-gradient(100deg, rgb(27 20 39 / 0.94) 0%, rgb(27 20 39 / 0.84) 50%, rgb(40 27 72 / 0.62) 100%));
     }
     .carrousel__credit {
       position: absolute; right: var(--e4); bottom: var(--e3);

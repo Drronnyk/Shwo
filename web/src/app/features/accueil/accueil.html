@@ -29,9 +29,12 @@
       </dl>
     </div>
 
-    <div class="etoffe" aria-hidden="true">
-      <shwo-motif-ndop class="etoffe__motif" couleur="#c4b0f2" />
-    </div>
+    <!-- La tenture ndop ne sert qu'en l'absence de photo : posée sur une photo, elle la cacherait. -->
+    @if (photos.length === 0) {
+      <div class="etoffe" aria-hidden="true">
+        <shwo-motif-ndop class="etoffe__motif" couleur="#c4b0f2" />
+      </div>
+    }
   </section>
 
   <section class="raccourcis" aria-labelledby="titre-raccourcis">
