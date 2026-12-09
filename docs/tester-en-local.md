@@ -47,9 +47,11 @@ powershell -ExecutionPolicy Bypass -File scripts\donnees-demo.ps1
 directeur n'est pas `Directeur2026`, l'ajouter : `... -File scripts\donnees-demo.ps1 -MotDePasse "le-vôtre"`.
 
 Le script crée, en passant par l'API :
-- les sites Akwa et Bonapriso (Douala), l'anglais et l'allemand, quatre tarifs ;
-- huit apprenants inscrits à des dates passées, avec des paiements en espèces, Orange Money et MTN MoMo :
-  six sont en retard, un est à jour avec une avance, une vient de commencer.
+- les sites Akwa et Bonapriso (Douala) et Bastos (Yaoundé), l'anglais et l'allemand, six tarifs (A1 à B1) ;
+- 35 apprenants inscrits à des dates passées, avec des paiements en espèces, Orange Money et MTN MoMo :
+  certains sont en retard, d'autres à jour ou en avance, quelques-uns n'ont encore rien payé ou viennent
+  de commencer. Les anglophones ont l'anglais comme langue d'interface, et quelques-uns ont un e-mail
+  fictif en `@exemple.cm`.
 
 On peut le relancer sans risque, même sur une base où l'on a déjà saisi des données : il réutilise les
 sites, langues et tarifs existants, garde les comptes déjà créés et saute les apprenants déjà connus.
