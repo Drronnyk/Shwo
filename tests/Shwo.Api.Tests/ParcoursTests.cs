@@ -84,34 +84,6 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
     }
 
     [Fact]
-    public async Task Le_directeur_voit_les_recettes_du_mois_par_site_et_la_secretaire_n_y_a_pas_acces()
-    {
-        (Guid siteId, Guid tarifId, HttpClient secretaire) = await PreparerCentreAsync();
-        HttpClient directeur = await api.DirecteurAsync();
-
-        Guid apprenantId = (await secretaire.PosterAsync(
-            "/api/apprenants",
-            new { nom = "Ekane", prenom = "Joëlle", telephone = "655 44 33 22", langueInterface = "Francais", siteId },
-            HttpStatusCode.Created)).Champ("apprenantId");
-        Guid inscriptionId = (await secretaire.PosterAsync(
-            "/api/inscriptions", new { apprenantId, tarifId }, HttpStatusCode.Created)).EnGuid();
-        await secretaire.PosterAsync(
-            $"/api/inscriptions/{inscriptionId}/paiements",
-            new { montant = 12_000, mode = "MtnMobileMoney", reference = "MOMO-77" },
-            HttpStatusCode.Created);
-
-        JsonElement tableau = await directeur.LireAsync("/api/tableau-de-bord");
-        JsonElement bilan = tableau.GetProperty("sites").EnumerateArray().Single(s => s.Champ("siteId") == siteId);
-        Assert.Equal(12_000, bilan.GetProperty("recettes").GetDecimal());
-        Assert.Equal(12_000, bilan.GetProperty("mtnMobileMoney").GetDecimal());
-        Assert.Equal(1, bilan.GetProperty("inscriptionsActives").GetInt32());
-        Assert.True(tableau.GetProperty("recettes").GetDecimal() >= 12_000);
-
-        await directeur.LireAsync("/api/tableau-de-bord?annee=2026&mois=13", HttpStatusCode.BadRequest);
-        await secretaire.LireAsync("/api/tableau-de-bord", HttpStatusCode.Forbidden);
-    }
-
-    [Fact]
     public async Task La_secretaire_voit_les_impayes_de_son_site_et_l_enseignant_n_y_a_pas_acces()
     {
         (Guid siteId, Guid tarifId, HttpClient secretaire) = await PreparerCentreAsync();
@@ -224,5 +196,33 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
             HttpStatusCode.Forbidden);
 
         await directeur.LireAsync($"/api/inscriptions/{inscriptionId}");
+    }
+
+    [Fact]
+    public async Task Le_directeur_voit_les_recettes_du_mois_par_site_et_la_secretaire_n_y_a_pas_acces()
+    {
+        (Guid siteId, Guid tarifId, HttpClient secretaire) = await PreparerCentreAsync();
+        HttpClient directeur = await api.DirecteurAsync();
+
+        Guid apprenantId = (await secretaire.PosterAsync(
+            "/api/apprenants",
+            new { nom = "Ekane", prenom = "Joëlle", telephone = "655 44 33 22", langueInterface = "Francais", siteId },
+            HttpStatusCode.Created)).Champ("apprenantId");
+        Guid inscriptionId = (await secretaire.PosterAsync(
+            "/api/inscriptions", new { apprenantId, tarifId }, HttpStatusCode.Created)).EnGuid();
+        await secretaire.PosterAsync(
+            $"/api/inscriptions/{inscriptionId}/paiements",
+            new { montant = 12_000, mode = "MtnMobileMoney", reference = "MOMO-77" },
+            HttpStatusCode.Created);
+
+        JsonElement tableau = await directeur.LireAsync("/api/tableau-de-bord");
+        JsonElement bilan = tableau.GetProperty("sites").EnumerateArray().Single(s => s.Champ("siteId") == siteId);
+        Assert.Equal(12_000, bilan.GetProperty("recettes").GetDecimal());
+        Assert.Equal(12_000, bilan.GetProperty("mtnMobileMoney").GetDecimal());
+        Assert.Equal(1, bilan.GetProperty("inscriptionsActives").GetInt32());
+        Assert.True(tableau.GetProperty("recettes").GetDecimal() >= 12_000);
+
+        await directeur.LireAsync("/api/tableau-de-bord?annee=2026&mois=13", HttpStatusCode.BadRequest);
+        await secretaire.LireAsync("/api/tableau-de-bord", HttpStatusCode.Forbidden);
     }
 }
