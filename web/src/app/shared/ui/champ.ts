@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 /**
- * Habille un champ de saisie : libellé au-dessus, aide en dessous, erreur à la place de l'aide.
+ * Habille un champ de saisie : libellé au-dessus (avec * si obligatoire), aide en dessous, erreur à la place de l'aide.
  *   <shwo-champ libelle="Téléphone" pour="tel" aide="9 chiffres, commençant par 6 ou 2" [erreur]="erreurTel()">
  *     <input id="tel" />
  *   </shwo-champ>
@@ -14,6 +14,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   template: `
     <label class="champ__libelle" [attr.for]="pour()">
       {{ libelle() }}
+      @if (obligatoire()) {
+        <span class="champ__obligatoire" aria-hidden="true">*</span>
+      }
       @if (facultatif()) {
         <span class="champ__facultatif">facultatif</span>
       }
@@ -28,6 +31,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   styles: `
     :host { display: flex; flex-direction: column; gap: var(--e1); }
     .champ__libelle { font-weight: 600; font-size: var(--taille-s); color: var(--encre); }
+    .champ__obligatoire { margin-left: 2px; color: var(--rouge); font-size: 0.85em; font-weight: 700; }
     .champ__facultatif { font-weight: 400; color: var(--texte-doux); margin-left: var(--e1); }
     .champ__message { font-size: var(--taille-s); color: var(--texte-doux); }
     .champ__message--erreur { color: var(--rouge); font-weight: 600; }
@@ -56,4 +60,9 @@ export class Champ {
   readonly aide = input<string>();
   readonly erreur = input<string | null>();
   readonly facultatif = input(false);
+  /**
+   * Un petit astérisque rouge après le libellé. Il est caché aux lecteurs d'écran :
+   * mettre aussi aria-required="true" sur l'input, qui l'annonce comme « obligatoire ».
+   */
+  readonly obligatoire = input(false);
 }

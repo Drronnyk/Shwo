@@ -28,7 +28,12 @@ describe('formaterTelephone', () => {
     expect(formaterTelephone('+237222334455')).toBe('2 22 33 44 55');
   });
 
+  it('écrit un numéro étranger avec son indicatif, puis par paires', () => {
+    expect(formaterTelephone('+33612345678')).toBe('+33 6 12 34 56 78');
+    expect(formaterTelephone('+2348031234567')).toBe('+234 80 31 23 45 67');
+  });
+
   it('rend un numéro inattendu tel quel', () => {
-    expect(formaterTelephone('+33612345678')).toBe('+33612345678');
+    expect(formaterTelephone('677123')).toBe('677123');
   });
 });

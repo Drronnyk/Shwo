@@ -53,6 +53,67 @@ describe('Formulaire d’un apprenant', () => {
     expect(element.querySelector('h1')!.textContent).toContain('Nouvel apprenant');
   });
 
+  it('marque d’un astérisque rouge le prénom, le nom et le téléphone, et explique l’astérisque', async () => {
+    const { element, champ } = await ouvrir();
+    const marques = Array.from(element.querySelectorAll('shwo-champ'))
+      .filter((c) => c.querySelector('.champ__obligatoire'))
+      .map((c) => c.querySelector('label')!.getAttribute('for'));
+
+    expect(marques).toEqual(['prenom', 'nom', 'telephone']);
+    for (const id of ['prenom', 'nom', 'telephone']) {
+      expect(champ(id).getAttribute('aria-required')).toBe('true');
+    }
+    expect(element.querySelector('.formulaire__legende')!.textContent).toContain('Champ obligatoire');
+  });
+
+  it('donne un exemple dans chaque champ, sans texte d’aide sous le téléphone', async () => {
+    const { element, champ } = await ouvrir();
+
+    for (const id of ['prenom', 'nom', 'telephone', 'email']) {
+      expect(champ(id).placeholder).not.toBe('');
+    }
+    expect(champ('telephone').placeholder).toBe('6 77 12 34 56');
+    expect(element.querySelector('#telephone-message')).toBeNull();
+  });
+
+  it('enregistre un numéro étranger avec l’indicatif choisi dans la liste', async () => {
+    const { fixture, element, champ, attendre } = await ouvrir();
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    element.querySelector<HTMLButtonElement>('.indicatif__bouton')!.click();
+    fixture.detectChanges();
+    const recherche = element.querySelector<HTMLInputElement>('.indicatif__recherche')!;
+    recherche.value = 'France';
+    recherche.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    element.querySelector<HTMLElement>('[role="option"]')!.click();
+    fixture.detectChanges();
+    expect(champ('telephone').placeholder).toBe('Numéro sans l’indicatif');
+
+    for (const [id, valeur] of [['prenom', 'Claire'], ['nom', 'Martin'], ['telephone', '6 12 34 56 78']]) {
+      champ(id).value = valeur;
+      champ(id).dispatchEvent(new Event('input'));
+    }
+    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+
+    const requete = serveur.expectOne('/api/apprenants');
+    expect(requete.request.body.telephone).toBe('+33612345678');
+    requete.flush({ apprenantId: 'a9', telephoneDejaConnu: false });
+    await attendre();
+  });
+
+  it('refuse un numéro camerounais mal formé avant d’appeler le serveur', async () => {
+    const { fixture, element, champ } = await ouvrir();
+    for (const [id, valeur] of [['prenom', 'Paul'], ['nom', 'Ndongo'], ['telephone', '577 12 34 56']]) {
+      champ(id).value = valeur;
+      champ(id).dispatchEvent(new Event('input'));
+    }
+    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+
+    expect(element.querySelector('#telephone-message')!.textContent).toContain('commençant par 6 ou 2');
+  });
+
   it('enregistre le nouvel apprenant du directeur dans le site affiché en haut, sans choix possible', async () => {
     sessionStorage.setItem('shwo.site', 's2');
     const { element, champ, attendre } = await ouvrir(undefined, { siteId: null, role: 'Directeur' });
@@ -69,6 +130,7 @@ describe('Formulaire d’un apprenant', () => {
 
     const requete = serveur.expectOne('/api/apprenants');
     expect(requete.request.body.siteId).toBe('s2');
+    expect(requete.request.body.telephone).toBe('+237677123456');
     requete.flush({ apprenantId: 'a9', telephoneDejaConnu: false });
     await attendre();
     expect(navigation).toHaveBeenCalledWith(['/apprenants', 'a9'], { queryParams: { enregistre: 1 } });
@@ -82,7 +144,8 @@ describe('Formulaire d’un apprenant', () => {
     expect(element.querySelector('h1')!.textContent).toContain('Modifier la fiche');
     expect(champ('prenom').value).toBe('Aïcha');
     expect(champ('nom').value).toBe('Mbarga');
-    expect(champ('telephone').value).toBe('+237677123456');
+    expect(champ('telephone').value).toBe('677123456');
+    expect(element.querySelector('.indicatif__bouton')!.textContent).toContain('+237');
     expect(element.querySelector<HTMLInputElement>('input[value="Francais"]')!.checked).toBe(true);
     expect(element.querySelector('#site')).toBeNull();
   });
@@ -108,6 +171,15 @@ describe('Formulaire d’un apprenant', () => {
     await attendre();
 
     expect(navigation).toHaveBeenCalledWith(['/apprenants', 'a1'], { queryParams: { modifie: 1 } });
+  });
+
+  it('sépare un numéro étranger enregistré en indicatif et numéro', async () => {
+    const { element, attendre, champ } = await ouvrir('a1');
+    serveur.expectOne('/api/apprenants/a1').flush({ ...AICHA, telephone: '+2348031234567' });
+    await attendre();
+
+    expect(element.querySelector('.indicatif__bouton')!.textContent).toContain('+234');
+    expect(champ('telephone').value).toBe('8031234567');
   });
 
   it('signale une fiche introuvable (archivée ou d’un autre site)', async () => {
