@@ -14,6 +14,8 @@ Le front Angular de Shwo. Il parle à l'API .NET du dossier `src/Shwo.Api`.
    ```
 3. Ouvrir http://localhost:4200 et se connecter avec le compte du premier directeur.
 
+Le guide complet (secrets, base, données de démo, comptes de test) est dans [`docs/tester-en-local.md`](../docs/tester-en-local.md).
+
 Le fichier `proxy.conf.json` redirige les appels `/api` vers l'API sur le port 5226 : le navigateur ne voit
 qu'une seule adresse, donc pas de réglage CORS à faire.
 
