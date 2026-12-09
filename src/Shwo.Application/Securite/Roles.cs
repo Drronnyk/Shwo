@@ -2,7 +2,6 @@ namespace Shwo.Application.Securite;
 
 /// <summary>
 /// Les rôles du centre. Un utilisateur a exactement un rôle.
-/// Le rôle Apprenant viendra avec le front, quand les apprenants consulteront leur propre situation.
 /// </summary>
 public static class Roles
 {
@@ -15,6 +14,13 @@ public static class Roles
     /// <summary>Consulte, sans rien modifier.</summary>
     public const string Enseignant = "Enseignant";
 
+    /// <summary>
+    /// Consulte son propre dossier (US-12), en lecture seule. Son compte est créé par la secrétaire
+    /// depuis la fiche de l'apprenant, jamais par la route des comptes du personnel.
+    /// </summary>
+    public const string Apprenant = "Apprenant";
+
+    /// <summary>Les rôles du personnel : ceux qu'on peut donner avec la gestion des comptes.</summary>
     public static readonly IReadOnlyList<string> Tous = [Directeur, Secretaire, Enseignant];
 
     /// <summary>Un secrétaire ou un enseignant travaille dans un site ; le directeur, dans tous.</summary>

@@ -59,11 +59,13 @@ public sealed class AuthController : ControllerBase
     public ActionResult<UtilisateurConnecte> Moi()
     {
         string? site = User.FindFirst("site_id")?.Value;
+        string? apprenant = User.FindFirst("apprenant_id")?.Value;
 
         return new UtilisateurConnecte(
             Guid.Parse(User.FindFirst("sub")!.Value),
             User.FindFirst("email")!.Value,
             User.FindFirst("role")!.Value,
-            site is null ? null : Guid.Parse(site));
+            site is null ? null : Guid.Parse(site),
+            apprenant is null ? null : Guid.Parse(apprenant));
     }
 }

@@ -74,6 +74,12 @@ public sealed class ChangerRoleCompte(IServiceIdentite identite, ISiteDepot site
             return Erreur.Introuvable("Le compte");
         }
 
+        if (avant.Role == Roles.Apprenant)
+        {
+            // Un compte apprenant est lié à un dossier : en faire un compte du personnel n'aurait pas de sens.
+            return Erreur.Conflit("Un compte apprenant ne change pas de rôle.");
+        }
+
         Resultat<RoleEtSite> roleEtSite = await RoleEtSite.ValiderAsync(commande.Role, commande.SiteId, sites, ct);
         if (!roleEtSite.EstSucces)
         {

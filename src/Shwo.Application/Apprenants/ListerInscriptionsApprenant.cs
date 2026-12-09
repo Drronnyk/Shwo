@@ -34,7 +34,7 @@ public sealed class ListerInscriptionsApprenant(
     public async Task<Resultat<IReadOnlyList<InscriptionResumeDto>>> ExecuterAsync(Guid apprenantId, CancellationToken ct = default)
     {
         Apprenant? apprenant = await apprenants.TrouverAsync(apprenantId, ct);
-        if (apprenant is null || !perimetre.Autorise(apprenant.SiteId))
+        if (apprenant is null || !perimetre.AutoriseApprenant(apprenant.Id, apprenant.SiteId))
         {
             return Erreur.Introuvable("L'apprenant");
         }

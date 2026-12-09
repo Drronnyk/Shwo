@@ -10,7 +10,7 @@ public sealed class ObtenirApprenant(IApprenantDepot apprenants, IPerimetreUtili
     {
         Apprenant? apprenant = await apprenants.TrouverAsync(id, ct);
 
-        return apprenant is null || !perimetre.Autorise(apprenant.SiteId)
+        return apprenant is null || !perimetre.AutoriseApprenant(apprenant.Id, apprenant.SiteId)
             ? Erreur.Introuvable("L'apprenant")
             : Resultat<ApprenantDto>.Succes(ApprenantDto.Depuis(apprenant));
     }

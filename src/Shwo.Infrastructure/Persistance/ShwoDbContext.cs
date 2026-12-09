@@ -43,6 +43,9 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options) : Ide
         modelBuilder.Entity<IdentityUserToken<Guid>>().ToTable("utilisateurs_jetons");
         modelBuilder.Entity<IdentityRoleClaim<Guid>>().ToTable("roles_revendications");
         modelBuilder.Entity<Utilisateur>().HasOne<Site>().WithMany().HasForeignKey(u => u.SiteId).OnDelete(DeleteBehavior.Restrict);
+        // Un apprenant a au plus un compte : l'index unique le garantit même si deux secrétaires cliquent en même temps.
+        modelBuilder.Entity<Utilisateur>().HasOne<Apprenant>().WithMany().HasForeignKey(u => u.ApprenantId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<Utilisateur>().HasIndex(u => u.ApprenantId).IsUnique();
 
         modelBuilder.HasSequence<long>(SequenceNumerosRecus).StartsAt(1).IncrementsBy(1);
 

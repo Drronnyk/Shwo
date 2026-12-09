@@ -416,6 +416,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<bool>("Actif")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid?>("ApprenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("text");
@@ -464,6 +467,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasColumnType("character varying(256)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ApprenantId")
+                        .IsUnique();
 
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");
@@ -587,6 +593,11 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
             modelBuilder.Entity("Shwo.Infrastructure.Identite.Utilisateur", b =>
                 {
+                    b.HasOne("Shwo.Domain.Apprenants.Apprenant", null)
+                        .WithMany()
+                        .HasForeignKey("ApprenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Shwo.Domain.Referentiel.Site", null)
                         .WithMany()
                         .HasForeignKey("SiteId")

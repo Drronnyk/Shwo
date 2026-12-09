@@ -9,6 +9,8 @@ public sealed class FauxServiceIdentite : IServiceIdentite
     {
         public bool Actif { get; set; } = true;
 
+        public Guid? ApprenantId { get; init; }
+
         public string MotDePasse { get; set; } = MotDePasse;
 
         public string Role { get; set; } = Role;
@@ -20,9 +22,9 @@ public sealed class FauxServiceIdentite : IServiceIdentite
 
         public void Renouveler() => Tampon = Guid.NewGuid().ToString();
 
-        public CompteDto VersDto() => new(Id, Email, Role, SiteId, Actif);
+        public CompteDto VersDto() => new(Id, Email, Role, SiteId, Actif, ApprenantId);
 
-        public IdentiteVerifiee VersIdentite() => new(new UtilisateurConnecte(Id, Email, Role, SiteId), Tampon);
+        public IdentiteVerifiee VersIdentite() => new(new UtilisateurConnecte(Id, Email, Role, SiteId, ApprenantId), Tampon);
     }
 
     public List<Compte> Comptes { get; } = [];
@@ -46,6 +48,16 @@ public sealed class FauxServiceIdentite : IServiceIdentite
         Comptes.Add(compte);
         return Task.FromResult(Resultat<Guid>.Succes(compte.Id));
     }
+
+    public Task<Resultat<Guid>> CreerCompteApprenantAsync(string email, string motDePasse, Guid apprenantId, Guid siteId, CancellationToken ct)
+    {
+        Compte compte = new(Guid.NewGuid(), email, motDePasse, Securite.Roles.Apprenant, siteId) { ApprenantId = apprenantId };
+        Comptes.Add(compte);
+        return Task.FromResult(Resultat<Guid>.Succes(compte.Id));
+    }
+
+    public Task<bool> CompteApprenantExisteAsync(Guid apprenantId, CancellationToken ct) =>
+        Task.FromResult(Comptes.Any(c => c.ApprenantId == apprenantId));
 
     public Task<IReadOnlyList<CompteDto>> ListerAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<CompteDto>>(Comptes.OrderBy(c => c.Email).Select(c => c.VersDto()).ToList());
