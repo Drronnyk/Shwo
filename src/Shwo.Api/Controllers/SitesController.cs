@@ -6,6 +6,9 @@ using Shwo.Application.Sites;
 
 namespace Shwo.Api.Controllers;
 
+/// <summary>Le nouveau nom et la nouvelle ville d'un site.</summary>
+public sealed record ModifierSiteRequete(string Nom, string Ville);
+
 [ApiController]
 [Route("api/sites")]
 [Produces("application/json")]
@@ -34,5 +37,28 @@ public sealed class SitesController : ControllerBase
         return resultat.EstSucces
             ? Created($"/api/sites/{resultat.Valeur}", resultat.Valeur)
             : this.VersProbleme(resultat.Erreur!);
+    }
+
+    /// <summary>Corrige le nom ou la ville d'un site (US-01).</summary>
+    /// <response code="200">Le site modifié.</response>
+    /// <response code="400">Le nom ou la ville est vide ou trop long.</response>
+    /// <response code="404">Le site n'existe pas.</response>
+    /// <response code="409">Un autre site porte déjà ce nom.</response>
+    [HttpPut("{id:guid}")]
+    [Authorize(Policy = Politiques.Direction)]
+    [ProducesResponseType<SiteDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<SiteDto>> Modifier(
+        Guid id,
+        ModifierSiteRequete requete,
+        [FromServices] ModifierSite modifierSite,
+        CancellationToken ct)
+    {
+        Resultat<SiteDto> resultat = await modifierSite.ExecuterAsync(
+            new ModifierSiteCommande(id, requete.Nom, requete.Ville), ct);
+
+        return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
     }
 }

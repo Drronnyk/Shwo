@@ -29,6 +29,28 @@ public sealed class CreerLangue(ILangueDepot langues, IUniteDeTravail uniteDeTra
     }
 }
 
+public sealed record RenommerLangueCommande(Guid LangueId, string Nom);
+
+/// <summary>
+/// US-02 : le directeur corrige le nom d'une langue. Le code ISO ne change pas.
+/// </summary>
+public sealed class RenommerLangue(ILangueDepot langues, IUniteDeTravail uniteDeTravail)
+{
+    public async Task<Resultat<LangueDto>> ExecuterAsync(RenommerLangueCommande commande, CancellationToken ct = default)
+    {
+        Langue? langue = await langues.TrouverAsync(commande.LangueId, ct);
+        if (langue is null)
+        {
+            return Erreur.Introuvable("La langue");
+        }
+
+        langue.Renommer(commande.Nom);
+        await uniteDeTravail.SauvegarderAsync(ct);
+
+        return Resultat<LangueDto>.Succes(new LangueDto(langue.Id, langue.Nom, langue.Code));
+    }
+}
+
 public sealed class ListerLangues(ILangueDepot langues)
 {
     public async Task<IReadOnlyList<LangueDto>> ExecuterAsync(CancellationToken ct = default) =>

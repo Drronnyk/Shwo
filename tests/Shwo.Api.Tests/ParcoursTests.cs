@@ -84,6 +84,44 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
     }
 
     [Fact]
+    public async Task Le_directeur_corrige_le_referentiel_sans_toucher_aux_inscriptions_existantes()
+    {
+        (Guid siteId, Guid tarifId, HttpClient secretaire) = await PreparerCentreAsync();
+        HttpClient directeur = await api.DirecteurAsync();
+        int n = Outils.Unique();
+
+        Guid apprenantId = (await secretaire.PosterAsync(
+            "/api/apprenants",
+            new { nom = "Ngo", prenom = "Paul", telephone = "699 00 11 22", langueInterface = "Francais", siteId },
+            HttpStatusCode.Created)).Champ("apprenantId");
+        Guid inscriptionId = (await secretaire.PosterAsync(
+            "/api/inscriptions", new { apprenantId, tarifId }, HttpStatusCode.Created)).EnGuid();
+
+        JsonElement site = await directeur.ModifierAsync(
+            $"/api/sites/{siteId}", new { nom = $"Bonapriso {n}", ville = "Douala" }, HttpStatusCode.OK);
+        Assert.Equal($"Bonapriso {n}", site.GetProperty("nom").GetString());
+
+        JsonElement tarif = await directeur.ModifierAsync(
+            $"/api/tarifs/{tarifId}", new { mensualite = 30_000, fraisInscription = 5_000 }, HttpStatusCode.OK);
+        Assert.Equal(30_000, tarif.GetProperty("mensualite").GetDecimal());
+
+        // L'inscription a copié l'ancien tarif : 25 000 + 10 000 de frais.
+        JsonElement fiche = await secretaire.LireAsync($"/api/inscriptions/{inscriptionId}");
+        Assert.Equal(35_000, fiche.GetProperty("totalDu").GetDecimal());
+
+        Guid langueId = (await directeur.PosterAsync(
+            "/api/langues", new { nom = "Alemand", code = Outils.CodeLangue() }, HttpStatusCode.Created)).EnGuid();
+        JsonElement langue = await directeur.ModifierAsync(
+            $"/api/langues/{langueId}", new { nom = "Allemand" }, HttpStatusCode.OK);
+        Assert.Equal("Allemand", langue.GetProperty("nom").GetString());
+
+        // Seul le directeur modifie le référentiel.
+        await secretaire.ModifierAsync($"/api/sites/{siteId}", new { nom = "Pirate", ville = "Douala" }, HttpStatusCode.Forbidden);
+        await secretaire.ModifierAsync($"/api/tarifs/{tarifId}", new { mensualite = 1_000, fraisInscription = 0 }, HttpStatusCode.Forbidden);
+        await directeur.ModifierAsync($"/api/tarifs/{Guid.NewGuid()}", new { mensualite = 1_000, fraisInscription = 0 }, HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task La_secretaire_voit_les_impayes_de_son_site_et_l_enseignant_n_y_a_pas_acces()
     {
         (Guid siteId, Guid tarifId, HttpClient secretaire) = await PreparerCentreAsync();
