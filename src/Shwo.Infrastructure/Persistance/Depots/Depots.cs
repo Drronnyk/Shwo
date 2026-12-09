@@ -70,7 +70,7 @@ internal sealed class ApprenantDepot(ShwoDbContext db) : IApprenantDepot
         // Pour le téléphone, on compare les chiffres seuls : « 677 12 » doit trouver « +237677123456 ».
         string chiffres = new(texte.Where(char.IsAsciiDigit).ToArray());
 
-        IQueryable<Apprenant> requete = db.Apprenants.AsNoTracking();
+        IQueryable<Apprenant> requete = db.Apprenants.AsNoTracking().Where(a => a.ArchiveLe == null);
 
         if (siteId is not null)
         {
@@ -91,7 +91,7 @@ internal sealed class ApprenantDepot(ShwoDbContext db) : IApprenantDepot
     // La liste d'un site, en lecture seule, déjà triée : le filtre sur SiteId profite de l'index du site.
     public async Task<IReadOnlyList<Apprenant>> ListerParSiteAsync(Guid? siteId, CancellationToken ct)
     {
-        IQueryable<Apprenant> requete = db.Apprenants.AsNoTracking();
+        IQueryable<Apprenant> requete = db.Apprenants.AsNoTracking().Where(a => a.ArchiveLe == null);
         if (siteId is not null)
         {
             requete = requete.Where(a => a.SiteId == siteId);

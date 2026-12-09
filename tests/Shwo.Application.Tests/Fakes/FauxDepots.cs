@@ -72,6 +72,7 @@ public sealed class FauxApprenantDepot : IApprenantDepot
         string chiffres = new(texte.Where(char.IsAsciiDigit).ToArray());
 
         IReadOnlyList<Apprenant> trouves = Apprenants
+            .Where(a => !a.EstArchive)
             .Where(a => siteId is null || a.SiteId == siteId)
             .Where(a => chiffres.Length >= 3
                 ? a.Telephone.Valeur.Contains(chiffres, StringComparison.Ordinal)
@@ -86,7 +87,7 @@ public sealed class FauxApprenantDepot : IApprenantDepot
     }
 
     public Task<IReadOnlyList<Apprenant>> ListerParSiteAsync(Guid? siteId, CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<Apprenant>>(Apprenants.Where(a => siteId is null || a.SiteId == siteId).ToList());
+        Task.FromResult<IReadOnlyList<Apprenant>>(Apprenants.Where(a => !a.EstArchive && (siteId is null || a.SiteId == siteId)).ToList());
 
     public Task<IReadOnlyList<Apprenant>> ListerParIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<Apprenant>>(Apprenants.Where(a => ids.Contains(a.Id)).ToList());

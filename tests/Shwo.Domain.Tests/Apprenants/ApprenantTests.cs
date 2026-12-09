@@ -105,6 +105,73 @@ public class ApprenantTests
     }
 
     [Fact]
+    public void Modifier_change_tous_les_champs_de_la_fiche()
+    {
+        Apprenant apprenant = CreerApprenant();
+        Telephone nouveauNumero = Telephone.Creer("699 00 11 22");
+
+        apprenant.Modifier(" Mbarga Ndzi ", " Aïcha Laure ", nouveauNumero, " Aicha@Exemple.CM ", LangueInterface.Anglais);
+
+        Assert.Equal("Mbarga Ndzi", apprenant.Nom);
+        Assert.Equal("Aïcha Laure", apprenant.Prenom);
+        Assert.Equal(nouveauNumero, apprenant.Telephone);
+        Assert.Equal("aicha@exemple.cm", apprenant.Email);
+        Assert.Equal(LangueInterface.Anglais, apprenant.LangueInterface);
+        Assert.Equal(SiteDouala, apprenant.SiteId);
+    }
+
+    [Fact]
+    public void Une_modification_invalide_ne_change_rien()
+    {
+        Apprenant apprenant = CreerApprenant(email: "aicha@exemple.cm");
+
+        Assert.Throws<ArgumentException>(
+            () => apprenant.Modifier("Ndzi", "Laure", Telephone.Creer("699001122"), "invalide", LangueInterface.Anglais));
+        Assert.Throws<ArgumentException>(
+            () => apprenant.Modifier("Ndzi", " ", Telephone.Creer("699001122"), null, LangueInterface.Anglais));
+        Assert.Throws<ArgumentException>(
+            () => apprenant.Modifier("Ndzi", "Laure", Telephone.Creer("699001122"), null, (LangueInterface)9));
+
+        Assert.Equal("Mbarga", apprenant.Nom);
+        Assert.Equal("Aïcha", apprenant.Prenom);
+        Assert.Equal(Numero, apprenant.Telephone);
+        Assert.Equal("aicha@exemple.cm", apprenant.Email);
+        Assert.Equal(LangueInterface.Francais, apprenant.LangueInterface);
+    }
+
+    [Fact]
+    public void Un_nouvel_apprenant_n_est_pas_archive()
+    {
+        Apprenant apprenant = CreerApprenant();
+
+        Assert.False(apprenant.EstArchive);
+        Assert.Null(apprenant.ArchiveLe);
+    }
+
+    [Fact]
+    public void Archiver_garde_la_date_de_l_archivage()
+    {
+        Apprenant apprenant = CreerApprenant();
+        DateTimeOffset maintenant = new(2027, 5, 20, 9, 0, 0, TimeSpan.Zero);
+
+        apprenant.Archiver(maintenant);
+
+        Assert.True(apprenant.EstArchive);
+        Assert.Equal(maintenant, apprenant.ArchiveLe);
+    }
+
+    [Fact]
+    public void Un_apprenant_archive_ne_peut_etre_ni_archive_a_nouveau_ni_modifie()
+    {
+        Apprenant apprenant = CreerApprenant();
+        apprenant.Archiver(DateTimeOffset.UtcNow);
+
+        Assert.Throws<InvalidOperationException>(() => apprenant.Archiver(DateTimeOffset.UtcNow));
+        Assert.Throws<InvalidOperationException>(
+            () => apprenant.Modifier("Ndzi", "Laure", Numero, null, LangueInterface.Francais));
+    }
+
+    [Fact]
     public void Changer_de_site_met_a_jour_le_site()
     {
         Apprenant apprenant = CreerApprenant();

@@ -49,10 +49,13 @@ public interface IApprenantDepot
 
     /// <summary>
     /// Recherche par nom, prénom ou téléphone (US-05), limitée à un site si siteId est fourni.
+    /// Les apprenants archivés n'en font pas partie.
     /// </summary>
     Task<IReadOnlyList<Apprenant>> RechercherAsync(string texte, Guid? siteId, int limite, CancellationToken ct);
 
-    /// <summary>Tous les apprenants d'un site (de tous les sites si siteId est null), en lecture seule.</summary>
+    /// <summary>
+    /// Tous les apprenants d'un site (de tous les sites si siteId est null), en lecture seule, sauf les archivés.
+    /// </summary>
     Task<IReadOnlyList<Apprenant>> ListerParSiteAsync(Guid? siteId, CancellationToken ct);
 
     /// <summary>Les apprenants dont l'identifiant est dans la liste (les inconnus sont ignorés).</summary>
