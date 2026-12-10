@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Inscription, NouveauPaiement, PaiementEnregistre, Recu } from '../modeles';
+import { Inscription, Niveau, NouveauPaiement, PaiementEnregistre, Recu } from '../modeles';
 import { URL_API } from './configuration';
 
 /** Les appels de /api/inscriptions : le dossier, les paiements et les reçus. */
@@ -10,9 +10,12 @@ export class InscriptionsApi {
   private readonly http = inject(HttpClient);
   private readonly url = `${inject(URL_API)}/inscriptions`;
 
-  /** Renvoie l'identifiant de la nouvelle inscription. dateDebut au format « 2027-01-10 », ou aujourd'hui si absente. */
-  inscrire(apprenantId: string, tarifId: string, dateDebut: string | null): Promise<string> {
-    return firstValueFrom(this.http.post<string>(this.url, { apprenantId, tarifId, dateDebut }));
+  /**
+   * Inscrit à une langue et un niveau : le prix vient de la grille du site de l'apprenant.
+   * Renvoie l'identifiant de la nouvelle inscription. dateDebut au format « 2027-01-10 », ou aujourd'hui si absente.
+   */
+  inscrire(apprenantId: string, langueId: string, niveau: Niveau, dateDebut: string | null): Promise<string> {
+    return firstValueFrom(this.http.post<string>(this.url, { apprenantId, langueId, niveau, dateDebut }));
   }
 
   obtenir(id: string): Promise<Inscription> {

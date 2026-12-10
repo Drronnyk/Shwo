@@ -1,0 +1,155 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { CircleAlert, Save } from 'lucide';
+import { LanguesApi } from '../../core/api/langues-api';
+import { lireProbleme } from '../../core/api/problemes';
+import { LIBELLES_NIVEAUX, NIVEAUX, semaines } from '../../core/langues';
+import { Langue, Niveau } from '../../core/modeles';
+import { Bouton } from '../../shared/ui/bouton';
+import { Icone } from '../../shared/ui/icone';
+
+interface LigneNiveau {
+  niveau: Niveau;
+  propose: boolean;
+  duree: number;
+}
+
+/**
+ * L'onglet Niveaux : les six niveaux du CECRL, cochés s'ils sont proposés, avec leur durée en semaines.
+ * La secrétaire les lit ; le directeur les coche, règle les durées et enregistre d'un coup.
+ */
+@Component({
+  selector: 'shwo-onglet-niveaux',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Bouton, Icone],
+  template: `
+    @if (erreur(); as message) {
+      <p class="etat etat--erreur" role="alert">
+        <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+        <span>{{ message }}</span>
+      </p>
+    }
+
+    <ul class="niveaux" [style.--couleur-langue]="langue().couleur">
+      @for (l of lignes(); track l.niveau; let i = $index) {
+        <li class="niveau" [class.niveau--propose]="l.propose">
+          @if (peutModifier()) {
+            <label class="niveau__case">
+              <input type="checkbox" [checked]="l.propose" (change)="basculer(i, $event)" />
+              <span class="niveau__code">{{ l.niveau }}</span>
+              <span class="niveau__libelle">{{ libelles[l.niveau] }}</span>
+            </label>
+            <label class="niveau__duree">
+              <input class="saisie-compacte" type="number" min="1" max="104" [value]="l.duree" [disabled]="!l.propose"
+                [attr.aria-label]="'Durée du niveau ' + l.niveau + ' en semaines'" (input)="changerDuree(i, $event)" />
+              semaines
+            </label>
+          } @else {
+            <span class="niveau__case">
+              <span class="niveau__code">{{ l.niveau }}</span>
+              <span class="niveau__libelle">{{ libelles[l.niveau] }}</span>
+            </span>
+            <span class="niveau__duree">{{ l.propose ? semaines(l.duree) : 'Non proposé' }}</span>
+          }
+        </li>
+      }
+    </ul>
+
+    @if (peutModifier()) {
+      <div class="niveaux__actions">
+        <p class="formulaire__aide">
+          Un niveau retiré n'est plus proposé à l'inscription. Les apprenants qui le suivent déjà ne sont pas touchés.
+        </p>
+        <button shwoBouton type="button" [chargement]="envoi()" [desactive]="!modifie()" (click)="enregistrer()">
+          <shwo-icone [icone]="icones.enregistrer" taille="1.1em" />
+          Enregistrer les niveaux
+        </button>
+      </div>
+    }
+  `,
+  styles: `
+    .niveaux { display: flex; flex-direction: column; gap: var(--e2); margin: 0; padding: 0; list-style: none; }
+    .niveau {
+      display: flex; justify-content: space-between; align-items: center; gap: var(--e4);
+      padding: var(--e3) var(--e4); border: 1.5px solid var(--trait); border-radius: var(--rayon-controle);
+      background: var(--surface); color: var(--texte-doux);
+    }
+    .niveau--propose {
+      border-color: color-mix(in srgb, var(--couleur-langue) 40%, var(--trait));
+      background: color-mix(in srgb, var(--couleur-langue) 6%, var(--surface));
+      color: var(--texte);
+    }
+    .niveau__case { display: flex; align-items: center; gap: var(--e3); cursor: pointer; }
+    .niveau__case input { width: 1.1rem; height: 1.1rem; accent-color: var(--couleur-langue); }
+    .niveau__code {
+      display: inline-grid; place-items: center; min-width: 2.5rem; padding: 2px var(--e2);
+      border-radius: 6px; background: var(--lavande); font-weight: 700; color: var(--encre);
+    }
+    .niveau--propose .niveau__code { background: var(--couleur-langue); color: #fff; }
+    .niveau__libelle { font-weight: 550; }
+    .niveau__duree { display: flex; align-items: center; gap: var(--e2); font-size: var(--taille-s); }
+    .niveau__duree input { width: 4.5rem; text-align: right; }
+    .niveaux__actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--e3); margin-top: var(--e4); }
+    .niveaux__actions p { flex: 1 1 16rem; }
+  `,
+})
+export class OngletNiveaux {
+  readonly langue = input.required<Langue>();
+  readonly peutModifier = input(false);
+  readonly change = output<Langue>();
+
+  private readonly api = inject(LanguesApi);
+  protected readonly icones = { alerte: CircleAlert, enregistrer: Save };
+  protected readonly libelles = LIBELLES_NIVEAUX;
+  protected readonly semaines = semaines;
+
+  protected readonly lignes = signal<LigneNiveau[]>([]);
+  protected readonly envoi = signal(false);
+  protected readonly erreur = signal<string | null>(null);
+
+  private readonly depart = computed(() => this.depuis(this.langue()));
+  protected readonly modifie = computed(() => JSON.stringify(this.lignes()) !== JSON.stringify(this.depart()));
+
+  constructor() {
+    // Une autre langue, ou la même relue après enregistrement : on repart de ce que dit le serveur.
+    effect(() => this.lignes.set(this.depart()));
+  }
+
+  protected basculer(index: number, evenement: Event): void {
+    const propose = (evenement.target as HTMLInputElement).checked;
+    this.lignes.update((l) => l.map((ligne, i) => (i === index ? { ...ligne, propose } : ligne)));
+  }
+
+  protected changerDuree(index: number, evenement: Event): void {
+    const duree = Number((evenement.target as HTMLInputElement).value);
+    this.lignes.update((l) => l.map((ligne, i) => (i === index ? { ...ligne, duree } : ligne)));
+  }
+
+  protected async enregistrer(): Promise<void> {
+    this.erreur.set(null);
+    const proposes = this.lignes().filter((l) => l.propose);
+    if (proposes.some((l) => !Number.isInteger(l.duree) || l.duree < 1 || l.duree > 104)) {
+      this.erreur.set('Chaque niveau proposé dure entre 1 et 104 semaines.');
+      return;
+    }
+    this.envoi.set(true);
+    try {
+      const langue = await this.api.definirNiveaux(
+        this.langue().id,
+        proposes.map((l) => ({ niveau: l.niveau, dureeSemaines: l.duree })),
+      );
+      this.change.emit(langue);
+    } catch (e) {
+      const probleme = lireProbleme(e);
+      this.erreur.set(probleme.detail ?? probleme.title);
+    } finally {
+      this.envoi.set(false);
+    }
+  }
+
+  private depuis(langue: Langue): LigneNiveau[] {
+    return NIVEAUX.map((niveau) => {
+      const n = langue.niveaux.find((x) => x.niveau === niveau);
+      return { niveau, propose: !!n, duree: n?.dureeSemaines ?? 12 };
+    });
+  }
+}

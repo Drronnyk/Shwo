@@ -1,0 +1,196 @@
+<div class="page page--large">
+  <header class="page__entete">
+    <div>
+      <h1>Langues</h1>
+      <p>
+        Les langues du centre, leurs niveaux et leurs prix site par site. Une langue n'est proposée à l'inscription que
+        sur les sites où elle est ouverte et où chacun de ses niveaux a un prix.
+      </p>
+    </div>
+    <div class="liste__actions">
+      <button shwoBouton variante="secondaire" type="button" (click)="actualiser()" [chargement]="apercu.isLoading()">
+        <shwo-icone [icone]="icones.actualiser" taille="1.1em" />
+        Actualiser
+      </button>
+      @if (estDirecteur()) {
+        <button shwoBouton type="button" (click)="ajouter()">
+          <shwo-icone [icone]="icones.ajouter" taille="1.1em" />
+          Ajouter une langue
+        </button>
+      }
+    </div>
+  </header>
+
+  <ul class="indicateurs indicateurs--langues" aria-label="Indicateurs des langues">
+    <li class="indicateur indicateur--fixe">
+      <span class="indicateur__textes">
+        <span class="indicateur__libelle">Langues</span>
+        <span class="indicateur__valeur">{{ totaux().langues }}</span>
+        <span class="indicateur__detail">{{ totaux().pretes }} prête{{ totaux().pretes > 1 ? 's' : '' }} à l'inscription</span>
+      </span>
+      <span class="indicateur__icone"><shwo-icone [icone]="icones.prete" /></span>
+    </li>
+    <li class="indicateur indicateur--fixe" [class.indicateur--alerte]="totaux().aCompleter > 0">
+      <span class="indicateur__textes">
+        <span class="indicateur__libelle">À compléter</span>
+        <span class="indicateur__valeur">{{ totaux().aCompleter }}</span>
+        <span class="indicateur__detail">Un prix ou un niveau manque</span>
+      </span>
+      <span class="indicateur__icone"><shwo-icone [icone]="icones.aCompleter" /></span>
+    </li>
+    <li class="indicateur indicateur--fixe">
+      <span class="indicateur__textes">
+        <span class="indicateur__libelle">Inscrits en cours</span>
+        <span class="indicateur__valeur">{{ apercu.hasValue() ? totaux().inscrits : '–' }}</span>
+        <span class="indicateur__detail">Toutes langues confondues</span>
+      </span>
+      <span class="indicateur__icone"><shwo-icone [icone]="icones.inscrits" /></span>
+    </li>
+    <li class="indicateur indicateur--fixe">
+      <span class="indicateur__textes">
+        <span class="indicateur__libelle">Encaissé</span>
+        <span class="indicateur__valeur indicateur__valeur--montant">{{ apercu.hasValue() ? fcfa(totaux().encaisse) : '–' }}<small> FCFA</small></span>
+        <span class="indicateur__detail">Depuis le début, paiements annulés exclus</span>
+      </span>
+      <span class="indicateur__icone"><shwo-icone [icone]="icones.encaisse" /></span>
+    </li>
+  </ul>
+
+  <section class="feuille liste" aria-labelledby="titre-langues">
+    <h2 id="titre-langues" class="visuellement-cache">Liste des langues</h2>
+
+    <div class="filtres">
+      @if (estDirecteur()) {
+        <label class="filtres__choix">
+          <span class="visuellement-cache">Site</span>
+          <select (change)="choisirSite($event)">
+            <option value="" [selected]="!siteFiltre()">Tous les sites</option>
+            @for (s of referentiel.sites(); track s.id) {
+              <option [value]="s.id" [selected]="siteFiltre() === s.id">{{ s.nom }}</option>
+            }
+          </select>
+        </label>
+      } @else if (siteFiltre(); as s) {
+        <p class="langues__site">Site {{ referentiel.nomSite(s) }}</p>
+      }
+
+      <div class="bascule-vue" role="group" aria-label="Affichage">
+        <button type="button" [attr.aria-pressed]="vueDemandee() === 'cartes'" (click)="changerDeVue('cartes')">
+          <shwo-icone [icone]="icones.cartes" taille="1.05em" />
+          Cartes
+        </button>
+        <button type="button" [attr.aria-pressed]="vueDemandee() === 'tableau'" (click)="changerDeVue('tableau')">
+          <shwo-icone [icone]="icones.tableau" taille="1.05em" />
+          Tableau
+        </button>
+      </div>
+    </div>
+
+    @if (erreur(); as message) {
+      <p class="etat etat--erreur" role="alert">
+        <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+        <span>{{ message }}</span>
+      </p>
+    } @else if (lignes().length === 0) {
+      <div class="liste__vide">
+        <p>Aucune langue n'est encore enregistrée.</p>
+        @if (estDirecteur()) {
+          <button shwoBouton type="button" (click)="ajouter()">Ajouter la première langue</button>
+        }
+      </div>
+    } @else if (vueDemandee() === 'cartes') {
+      <ul class="cartes">
+        @for (l of lignes(); track l.langue.id) {
+          <li>
+            <button type="button" class="carte" [style.--couleur-langue]="l.langue.couleur" (click)="ouvrirFiche(l.langue.id)"
+              [attr.aria-label]="'Ouvrir la fiche ' + l.langue.nom">
+              <span class="carte__entete">
+                <img class="carte__drapeau" [src]="'drapeaux/' + l.langue.drapeau + '.svg'" alt="" width="40" height="30" />
+                <span class="carte__titres">
+                  <span class="carte__nom">{{ l.langue.nom }}</span>
+                  <span class="carte__niveaux">{{ plage(l.langue) }}</span>
+                </span>
+                <span class="carte__code">{{ l.langue.code.toUpperCase() }}</span>
+              </span>
+
+              <span class="carte__chiffres">
+                <span class="carte__chiffre">
+                  <span class="carte__libelle">Inscrits</span>
+                  <span class="carte__valeur">{{ apercu.hasValue() ? l.inscrits : '–' }}</span>
+                </span>
+                <span class="carte__chiffre">
+                  <span class="carte__libelle">Encaissé</span>
+                  <shwo-montant [valeur]="l.encaisse" />
+                </span>
+              </span>
+              <span class="carte__jauge" aria-hidden="true"><span [style.width.%]="part(l)"></span></span>
+
+              <span class="carte__pied">
+                <shwo-pastille [ton]="tonEtat(l.etat)">{{ libellesEtats[l.etat] }}</shwo-pastille>
+                <span class="carte__detail">
+                  {{ l.detail ?? ouverture(l) }}
+                </span>
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="liste__defilement">
+        <table class="tableau liste__tableau">
+          <caption class="visuellement-cache">Langues du centre</caption>
+          <thead>
+            <tr>
+              <th scope="col">Langue</th>
+              <th scope="col">Niveaux</th>
+              <th scope="col">Échéances</th>
+              <th scope="col">Sites ouverts</th>
+              <th scope="col" class="nombre">Inscrits</th>
+              <th scope="col" class="nombre">Encaissé</th>
+              <th scope="col">État</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of lignes(); track l.langue.id) {
+              <tr class="ligne-langue" [style.--couleur-langue]="l.langue.couleur" (click)="ouvrirFiche(l.langue.id)">
+                <td>
+                  <span class="ligne-langue__nom">
+                    <img [src]="'drapeaux/' + l.langue.drapeau + '.svg'" alt="" width="24" height="18" />
+                    <button type="button" class="lien" (click)="ouvrirFiche(l.langue.id); $event.stopPropagation()">{{ l.langue.nom }}</button>
+                    <span class="carte__code">{{ l.langue.code.toUpperCase() }}</span>
+                  </span>
+                </td>
+                <td>{{ plage(l.langue) }}</td>
+                <td>{{ l.langue.nombreEcheances }}</td>
+                <td>{{ l.sitesOuverts }} / {{ nombreSites() }}</td>
+                <td class="nombre">{{ apercu.hasValue() ? l.inscrits : '–' }}</td>
+                <td class="nombre"><shwo-montant [valeur]="l.encaisse" /></td>
+                <td>
+                  <span class="ligne-langue__etat">
+                    <shwo-pastille [ton]="tonEtat(l.etat)">{{ libellesEtats[l.etat] }}</shwo-pastille>
+                    @if (l.detail) {
+                      <span class="carte__detail">{{ l.detail }}</span>
+                    }
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <shwo-boite-langue (enregistree)="enregistree($event)" />
+
+  @if (langue(); as id) {
+    <shwo-fiche-langue
+      [langueId]="id"
+      [siteId]="siteFiltre()"
+      [peutModifier]="estDirecteur()"
+      (fermer)="fermerFiche()"
+      (modifier)="modifier($event)"
+      (change)="apercu.reload()"
+    />
+  }
+</div>

@@ -1,0 +1,251 @@
+// Les indicateurs, les filtres et le tableau viennent de styles/_listes.scss, communs aux listes.
+
+.indicateurs--langues {
+  margin-bottom: var(--e5);
+}
+
+// Ici, les indicateurs ne filtrent pas : pas de main au survol.
+.indicateur--fixe {
+  cursor: default;
+
+  &:hover {
+    border-color: var(--trait);
+  }
+}
+
+.indicateur--alerte {
+  --accent: var(--ocre);
+  --accent-fond: var(--ocre-fond);
+}
+
+.indicateur__valeur--montant small {
+  font-size: 0.45em;
+  font-weight: 600;
+  color: var(--texte-doux);
+}
+
+.filtres {
+  justify-content: space-between;
+}
+
+.langues__site {
+  font-weight: 600;
+  color: var(--texte-doux);
+}
+
+// Cartes ou tableau : deux boutons collés, celui de la vue en cours est plein.
+.bascule-vue {
+  display: inline-flex;
+  padding: 3px;
+  border: 1.5px solid var(--trait);
+  border-radius: var(--rayon-controle);
+  background: var(--brume);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--e2);
+    min-height: 2.25rem;
+    padding: 0 var(--e3);
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    font: inherit;
+    font-weight: 600;
+    color: var(--texte-doux);
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      background: var(--surface);
+      color: var(--encre);
+      box-shadow: 0 1px 2px rgb(28 18 54 / 0.12);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--focus);
+    }
+  }
+}
+
+// ─── Les cartes ─────────────────────────────────────────────────────────────────────────────
+.cartes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: var(--e4);
+  margin: var(--e4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.carte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e4);
+  width: 100%;
+  height: 100%;
+  padding: var(--e4) var(--e5) var(--e5);
+  border: 1.5px solid var(--trait);
+  border-top: 5px solid var(--couleur-langue);
+  border-radius: var(--rayon-panneau);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--couleur-langue) 7%, var(--surface)), var(--surface) 45%);
+  font: inherit;
+  color: var(--texte);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--duree), transform var(--duree), box-shadow var(--duree);
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--couleur-langue) 55%, var(--trait));
+    border-top-color: var(--couleur-langue);
+    box-shadow: var(--ombre-flottante);
+    transform: translateY(-2px);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover {
+      transform: none;
+    }
+  }
+}
+
+.carte__entete {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+}
+
+.carte__drapeau {
+  width: 2.5rem;
+  height: auto;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px var(--trait);
+}
+
+.carte__titres {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.carte__nom {
+  font-size: var(--taille-l);
+  font-weight: 700;
+  color: var(--encre);
+}
+
+.carte__niveaux {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.carte__code {
+  padding: 1px var(--e2);
+  border-radius: 6px;
+  background: var(--couleur-langue);
+  color: #fff;
+  font-size: var(--taille-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.carte__chiffres {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--e4);
+}
+
+.carte__chiffre {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.carte__libelle {
+  font-size: var(--taille-xs);
+  font-weight: 600;
+  color: var(--texte-doux);
+}
+
+.carte__valeur {
+  font-size: var(--taille-l);
+  font-weight: 650;
+  color: var(--encre);
+}
+
+// La part de la recette : la langue qui rapporte le plus remplit la jauge.
+.carte__jauge {
+  height: 6px;
+  margin-top: calc(-1 * var(--e2));
+  border-radius: 999px;
+  background: var(--lavande);
+
+  span {
+    display: block;
+    height: 100%;
+    min-width: 4px;
+    border-radius: 999px;
+    background: var(--couleur-langue);
+  }
+}
+
+.carte__pied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e2);
+}
+
+.carte__detail {
+  font-size: var(--taille-xs);
+  color: var(--texte-doux);
+}
+
+// ─── Le tableau ─────────────────────────────────────────────────────────────────────────────
+.ligne-langue {
+  cursor: pointer;
+}
+
+.ligne-langue__nom {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+
+  img {
+    border-radius: 3px;
+    box-shadow: 0 0 0 1px var(--trait);
+  }
+}
+
+.ligne-langue__etat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.lien {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 650;
+  color: var(--encre);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--amethyste);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+}

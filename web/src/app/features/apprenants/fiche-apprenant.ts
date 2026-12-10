@@ -5,12 +5,13 @@ import { Router, RouterLink } from '@angular/router';
 import { ArrowLeft, CircleAlert, GraduationCap } from 'lucide';
 import { ApprenantsApi } from '../../core/api/apprenants-api';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
+import { LanguesApi } from '../../core/api/langues-api';
+import { languesPretes, semaines, tarifDe } from '../../core/langues';
 import { lireProbleme } from '../../core/api/problemes';
-import { Tarif } from '../../core/modeles';
+import { Niveau } from '../../core/modeles';
 import { Notifications } from '../../core/notifications';
 import { Referentiel } from '../../core/referentiel';
 import { Session } from '../../core/session';
-import { formaterFcfa } from '../../shared/format/fcfa';
 import { libelleStatut, nomComplet, tonStatut } from '../../shared/format/libelles';
 import { TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
@@ -65,30 +66,85 @@ export class FicheApprenant {
     return erreur ? lireProbleme(erreur) : null;
   });
 
-  /** Les tarifs, groupés par langue pour la liste de choix. */
-  protected readonly tarifsParLangue = computed(() =>
-    this.referentiel
-      .langues()
-      .map((langue) => ({ langue, tarifs: this.referentiel.tarifs().filter((t) => t.langueId === langue.id) }))
-      .filter((groupe) => groupe.tarifs.length > 0),
-  );
+  private readonly languesApi = inject(LanguesApi);
+  protected readonly semaines = semaines;
+
+  /**
+   * Les langues prêtes sur le site de l'apprenant : ouvertes, et un prix pour chacun de leurs niveaux.
+   * Une langue « à compléter » n'apparaît pas : on n'inscrit personne sans prix.
+   */
+  protected readonly languesProposees = computed(() => {
+    const siteId = this.apprenant.value()?.siteId;
+    return siteId ? languesPretes(this.referentiel.langues(), this.referentiel.tarifs(), siteId) : [];
+  });
+
+  /** Les frais d'inscription du centre, chargés à l'ouverture du formulaire. */
+  protected readonly parametres = resource({
+    params: () => (this.formulaireOuvert() ? true : undefined),
+    loader: () => this.languesApi.parametres(),
+  });
 
   protected readonly formulaireOuvert = signal(false);
   protected readonly envoi = signal(false);
   protected readonly tentee = signal(false);
   protected readonly erreurInscription = signal<string | null>(null);
   protected readonly formulaire = inject(FormBuilder).nonNullable.group({
-    tarifId: ['', Validators.required],
+    langueId: ['', Validators.required],
+    niveau: ['' as Niveau | '', Validators.required],
     dateDebut: [aujourdhuiIso(), Validators.required],
+  });
+
+  // Les choix en cours, en signaux : le résumé (prix, durée, échéances) se met à jour à chaque clic.
+  protected readonly langueChoisie = signal<string>('');
+  protected readonly niveauChoisi = signal<Niveau | ''>('');
+
+  protected readonly langue = computed(() => this.referentiel.langue(this.langueChoisie()));
+
+  /** Ce que coûtera l'inscription, avant de la valider. */
+  protected readonly resume = computed(() => {
+    const langue = this.langue();
+    const niveau = this.niveauChoisi();
+    const siteId = this.apprenant.value()?.siteId;
+    if (!langue || !niveau || !siteId) {
+      return null;
+    }
+    const tarif = tarifDe(this.referentiel.tarifs(), langue.id, siteId, niveau);
+    const duree = langue.niveaux.find((n) => n.niveau === niveau)?.dureeSemaines ?? null;
+    const frais = this.parametres.value()?.fraisInscription ?? null;
+    if (!tarif) {
+      return null;
+    }
+    return {
+      mensualite: tarif.mensualite,
+      echeances: langue.nombreEcheances,
+      total: tarif.mensualite * langue.nombreEcheances + (frais ?? 0),
+      frais,
+      duree,
+    };
   });
 
   constructor() {
     void this.referentiel.charger().catch(() => undefined);
   }
 
-  protected libelleTarif(tarif: Tarif): string {
-    const frais = tarif.fraisInscription > 0 ? `, frais d’inscription ${formaterFcfa(tarif.fraisInscription)} FCFA` : '';
-    return `${tarif.niveau}, ${formaterFcfa(tarif.mensualite)} FCFA par mois${frais}`;
+  protected ouvrirFormulaire(): void {
+    // Les langues ont pu être complétées depuis l'ouverture de la session : on relit le référentiel.
+    void this.referentiel.recharger().catch(() => undefined);
+    this.formulaireOuvert.set(true);
+  }
+
+  protected choisirLangue(id: string): void {
+    this.langueChoisie.set(id);
+    this.formulaire.controls.langueId.setValue(id);
+    // Le niveau d'une autre langue n'a plus de sens : on garde le même seulement s'il est proposé.
+    const niveaux = this.referentiel.langue(id)?.niveaux ?? [];
+    const garde = niveaux.some((n) => n.niveau === this.niveauChoisi()) ? this.niveauChoisi() : (niveaux.length === 1 ? niveaux[0].niveau : '');
+    this.choisirNiveau(garde);
+  }
+
+  protected choisirNiveau(niveau: Niveau | ''): void {
+    this.niveauChoisi.set(niveau);
+    this.formulaire.controls.niveau.setValue(niveau);
   }
 
   protected async inscrire(): Promise<void> {
@@ -100,8 +156,8 @@ export class FicheApprenant {
 
     this.envoi.set(true);
     try {
-      const { tarifId, dateDebut } = this.formulaire.getRawValue();
-      const inscriptionId = await this.inscriptionsApi.inscrire(this.id(), tarifId, dateDebut);
+      const { langueId, niveau, dateDebut } = this.formulaire.getRawValue();
+      const inscriptionId = await this.inscriptionsApi.inscrire(this.id(), langueId, niveau as Niveau, dateDebut);
       this.notifications.afficher('Inscription enregistrée. Encaissez maintenant les frais d’inscription ou la première mensualité.');
       await this.router.navigate(['/inscriptions', inscriptionId]);
     } catch (e) {

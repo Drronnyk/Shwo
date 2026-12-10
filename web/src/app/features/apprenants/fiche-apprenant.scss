@@ -94,3 +94,56 @@ h3 {
     display: none;
   }
 }
+
+.drapeau {
+  width: 1.25rem;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--trait);
+}
+
+// La langue cochée prend sa couleur, pour la reconnaître d'un coup d'œil.
+.option--langue:has(input:checked) {
+  border-color: var(--couleur-langue, var(--amethyste));
+  background: color-mix(in srgb, var(--couleur-langue, var(--amethyste)) 10%, var(--surface));
+}
+
+.option__detail {
+  font-size: var(--taille-xs);
+  font-weight: 500;
+  color: var(--texte-doux);
+}
+
+// Le résumé du cours choisi : ce que l'apprenant paiera, avant de valider.
+.resume-cours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e4) var(--e6);
+  margin: 0;
+  padding: var(--e4) var(--e5);
+  border-radius: var(--rayon-controle);
+  background: var(--brume);
+
+  dt {
+    font-size: var(--taille-xs);
+    font-weight: 600;
+    color: var(--texte-doux);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+    color: var(--encre);
+  }
+}
+
+.resume-cours__total {
+  margin-left: auto;
+}
+
+.choix__erreur {
+  font-size: var(--taille-s);
+  font-weight: 600;
+  color: var(--rouge);
+}
