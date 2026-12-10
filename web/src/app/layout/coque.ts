@@ -1,13 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { LayoutGrid } from 'lucide';
+import { FicheOuverte } from '../core/fiche-ouverte';
 import { Referentiel } from '../core/referentiel';
 import { Session } from '../core/session';
 import { Icone } from '../shared/ui/icone';
 import { Logo } from '../shared/ui/logo';
 import { BarreHaute } from './barre-haute';
+import { HoteFiche } from './hote-fiche';
 import { navigationPour } from './navigation';
 
 const CLE_REPLIE = 'shwo.menu-replie';
@@ -17,13 +19,13 @@ const ECRAN_ETROIT = '(max-width: 900px)';
  * La structure de toutes les pages une fois connecté :
  * - à gauche, la barre latérale sombre, menu groupé en sections, repliable en rail d'icônes ;
  * - en haut, la barre de recherche, de site et de compte (voir BarreHaute) ;
- * - au centre, la page.
+ * - au centre, la page ; par-dessus, la fiche ouverte s'il y en a une (voir HoteFiche).
  * Sur un écran étroit, la barre latérale devient un tiroir qui glisse par-dessus la page.
  */
 @Component({
   selector: 'shwo-coque',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, BarreHaute, Icone, Logo],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, BarreHaute, HoteFiche, Icone, Logo],
   templateUrl: './coque.html',
   styleUrl: './coque.scss',
 })
@@ -47,9 +49,18 @@ export class Coque {
     // Les noms des sites servent partout : barre du haut, accueil, listes.
     void inject(Referentiel).charger().catch(() => undefined);
     this.requeteEtroite.addEventListener('change', (e) => this.ecranEtroit.set(e.matches));
+    // Le bouton Retour du navigateur referme la fiche ouverte : elle n'a pas d'adresse à elle,
+    // on ne la laisse pas flotter au-dessus d'une autre page.
+    const router = inject(Router);
+    const fiche = inject(FicheOuverte);
+    router.events
+      .pipe(
+        filter((e) => e instanceof NavigationStart && e.navigationTrigger === 'popstate'),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => fiche.fermer());
     // Sur un écran étroit, le tiroir se referme dès qu'on a choisi une page.
-    inject(Router)
-      .events.pipe(
+    router.events.pipe(
         filter((e) => e instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
