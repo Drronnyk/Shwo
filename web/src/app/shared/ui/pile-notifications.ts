@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CircleAlert, CircleCheck, TriangleAlert, X } from 'lucide';
-import { Notifications, TonNotification } from '../../core/notifications';
+import { DUREE_NOTIFICATION_MS, Notifications, TonNotification } from '../../core/notifications';
 import { Icone } from './icone';
 
 const ICONES: Record<TonNotification, typeof CircleCheck> = {
@@ -34,7 +34,7 @@ const ICONES: Record<TonNotification, typeof CircleCheck> = {
           <button type="button" class="notification__fermer" aria-label="Fermer le message" (click)="notifications.fermer(n.id)">
             <shwo-icone [icone]="fermer" taille="1.1em" />
           </button>
-          <span class="notification__duree" aria-hidden="true"></span>
+          <span class="notification__duree" aria-hidden="true" [style.animation-duration.ms]="duree"></span>
         </div>
       }
     </div>
@@ -90,7 +90,7 @@ const ICONES: Record<TonNotification, typeof CircleCheck> = {
     }
     .notification__fermer:hover { background: rgb(255 255 255 / 0.2); }
     .notification__fermer:focus-visible { outline: 2px solid #ffffff; outline-offset: 1px; }
-    /* Une fine barre qui se vide en 30 secondes, et s'arrête avec le décompte au survol. */
+    /* Une fine barre qui se vide pendant DUREE_NOTIFICATION_MS (durée posée dans le gabarit), et s'arrête avec le décompte au survol. */
     .notification__duree {
       position: absolute;
       left: 0;
@@ -100,7 +100,7 @@ const ICONES: Record<TonNotification, typeof CircleCheck> = {
       background: #ffffff;
       opacity: 0.45;
       transform-origin: left;
-      animation: notification-duree 30s linear forwards;
+      animation: notification-duree linear forwards;
     }
     .notification:hover .notification__duree, .notification:focus-within .notification__duree { animation-play-state: paused; }
     @keyframes notification-arrivee { from { opacity: 0; transform: translateX(1rem); } }
@@ -115,4 +115,6 @@ export class PileNotifications {
   protected readonly notifications = inject(Notifications);
   protected readonly icones = ICONES;
   protected readonly fermer = X;
+  /** La même durée que le décompte du service : la barre est vide quand le message disparaît. */
+  protected readonly duree = DUREE_NOTIFICATION_MS;
 }

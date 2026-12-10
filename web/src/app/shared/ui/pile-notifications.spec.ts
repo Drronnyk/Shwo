@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Notifications } from '../../core/notifications';
+import { DUREE_NOTIFICATION_MS, Notifications } from '../../core/notifications';
 import { PileNotifications } from './pile-notifications';
 
 describe('Pile des notifications', () => {
@@ -21,6 +21,15 @@ describe('Pile des notifications', () => {
     expect(cartes.map((c) => c.getAttribute('role'))).toEqual(['alert', 'status']);
     expect(cartes[1].textContent).toContain('Apprenant enregistré.');
     expect(cartes[1].classList).toContain('notification--succes');
+  });
+
+  it('vide sa barre de durée en même temps que le décompte du service', () => {
+    const { fixture, notifications, element } = monter();
+    notifications.afficher('Fiche mise à jour.');
+    fixture.detectChanges();
+
+    const barre = element.querySelector<HTMLElement>('.notification__duree')!;
+    expect(barre.style.animationDuration).toBe(`${DUREE_NOTIFICATION_MS}ms`);
   });
 
   it('se ferme avec sa croix', () => {

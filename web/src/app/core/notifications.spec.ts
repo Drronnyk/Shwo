@@ -13,7 +13,7 @@ describe('Notifications', () => {
 
   const messages = () => notifications.liste().map((n) => n.message);
 
-  it('affiche un message de succès par défaut, puis l’efface au bout de 30 secondes', () => {
+  it('affiche un message de succès par défaut, puis l’efface au bout de 5 secondes', () => {
     notifications.afficher('Apprenant enregistré.');
     expect(notifications.liste()[0]).toMatchObject({ message: 'Apprenant enregistré.', ton: 'succes' });
 
@@ -22,16 +22,18 @@ describe('Notifications', () => {
 
     vi.advanceTimersByTime(1);
     expect(messages()).toEqual([]);
-    expect(DUREE_NOTIFICATION_MS).toBe(30_000);
+    expect(DUREE_NOTIFICATION_MS).toBe(5_000);
   });
 
   it('empile les messages, le plus récent en haut, chacun avec son propre délai', () => {
+    // Les délais sont relatifs à la durée : les tests suivent si on la change.
+    const tiers = Math.floor(DUREE_NOTIFICATION_MS / 3);
     notifications.afficher('Premier.');
-    vi.advanceTimersByTime(10_000);
+    vi.advanceTimersByTime(tiers);
     notifications.afficher('Second.', 'attention');
 
     expect(messages()).toEqual(['Second.', 'Premier.']);
-    vi.advanceTimersByTime(20_000);
+    vi.advanceTimersByTime(DUREE_NOTIFICATION_MS - tiers);
     expect(messages()).toEqual(['Second.']);
   });
 
@@ -44,14 +46,16 @@ describe('Notifications', () => {
   it('attend que la souris quitte le message pour reprendre le décompte', () => {
     notifications.afficher('Fiche mise à jour.');
     const id = notifications.liste()[0].id;
-    vi.advanceTimersByTime(25_000);
+    const ecoule = DUREE_NOTIFICATION_MS * 0.8;
+    vi.advanceTimersByTime(ecoule);
 
     notifications.suspendre(id);
     vi.advanceTimersByTime(60_000);
     expect(messages()).toEqual(['Fiche mise à jour.']);
 
+    // Il ne restait que 20 % du temps : le décompte reprend là où il s'était arrêté.
     notifications.reprendre(id);
-    vi.advanceTimersByTime(4_999);
+    vi.advanceTimersByTime(DUREE_NOTIFICATION_MS - ecoule - 1);
     expect(messages()).toEqual(['Fiche mise à jour.']);
     vi.advanceTimersByTime(1);
     expect(messages()).toEqual([]);
