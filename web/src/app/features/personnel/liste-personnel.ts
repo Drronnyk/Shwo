@@ -9,6 +9,7 @@ import {
 import type { IconNode } from 'lucide';
 import { PersonnelApi } from '../../core/api/personnel-api';
 import { lireProbleme } from '../../core/api/problemes';
+import { FicheOuverte } from '../../core/fiche-ouverte';
 import { MembrePersonnel, Role, StatutMembre } from '../../core/modeles';
 import { Notifications } from '../../core/notifications';
 import { Referentiel } from '../../core/referentiel';
@@ -72,6 +73,7 @@ export class ListePersonnel implements OnInit {
 
   private readonly api = inject(PersonnelApi);
   private readonly router = inject(Router);
+  private readonly fiche = inject(FicheOuverte);
   private readonly site = inject(SiteCourant);
   private readonly notifications = inject(Notifications);
   protected readonly referentiel = inject(Referentiel);
@@ -119,8 +121,11 @@ export class ListePersonnel implements OnInit {
   protected readonly liste = resource({
     params: () => {
       const siteId = this.site.id();
+      // Lu ici pour recharger la liste quand une fiche ouverte par-dessus a été modifiée.
+      const version = this.fiche.version();
       return siteId
         ? {
+            version,
             siteId,
             q: this.q()?.trim() || undefined,
             role: this.roleDemande() ?? undefined,
@@ -130,7 +135,7 @@ export class ListePersonnel implements OnInit {
           }
         : undefined;
     },
-    loader: ({ params }) => this.api.lister(params),
+    loader: ({ params: { version: _, ...filtres } }) => this.api.lister(filtres),
   });
 
   protected readonly erreur = computed(() => {
@@ -193,6 +198,11 @@ export class ListePersonnel implements OnInit {
     clearTimeout(this.minuterie);
     this.saisie.set('');
     void this.router.navigate([], { queryParams: { taille: this.taille() ?? null } });
+  }
+
+  /** Ouvre la fiche en panneau par-dessus la liste ; « Modifier » l'ouvre directement en modification. */
+  protected voir(id: string, edition = false): void {
+    this.fiche.ouvrir('membre', id, { edition });
   }
 
   protected actualiser(): void {

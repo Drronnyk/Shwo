@@ -1,120 +1,132 @@
-<div class="page">
-  <header>
-    <a class="page__retour" routerLink="/apprenants">
-      <shwo-icone [icone]="icones.retour" taille="1em" />
-      Apprenants
-    </a>
-    @if (apprenant.value(); as a) {
-      <h1>{{ nomComplet(a) }}</h1>
-    } @else {
-      <h1>Fiche de l'apprenant</h1>
-    }
-  </header>
-
+<shwo-panneau-fiche
+  [titre]="apprenant.value() ? nomComplet(apprenant.value()!) : 'Fiche de l’apprenant'"
+  [sousTitre]="apprenant.value() ? 'Apprenant du site ' + referentiel.nomSite(apprenant.value()!.siteId) : ''"
+  [initiales]="apprenant.value() ? initialesDuNom(apprenant.value()!.prenom, apprenant.value()!.nom) : ''"
+  [onglets]="onglets"
+  [(onglet)]="onglet"
+  (fermer)="fermer()"
+>
   @if (erreurChargement(); as probleme) {
     <p class="etat etat--erreur" role="alert">
       <shwo-icone [icone]="icones.alerte" taille="1.15em" />
       <span>{{ probleme.status === 404 ? "Cet apprenant n'existe pas, ou il dépend d'un autre site." : probleme.title }}</span>
     </p>
   } @else if (apprenant.value(); as a) {
-    <section class="feuille" aria-labelledby="titre-identite">
-      <h2 id="titre-identite" class="fiche-apprenant__titre">Coordonnées</h2>
-      <dl class="fiche">
-        <dt>Téléphone</dt>
-        <dd>{{ a.telephone | telephone }}</dd>
-        <dt>E-mail</dt>
-        <dd>{{ a.email ?? 'Non renseigné' }}</dd>
-        <dt>Langue des documents</dt>
-        <dd>{{ a.langueInterface === 'Francais' ? 'Français' : 'English' }}</dd>
-        <dt>Site</dt>
-        <dd>{{ referentiel.nomSite(a.siteId) }}</dd>
-      </dl>
-    </section>
-
-    <section class="fiche-apprenant__dossiers" aria-labelledby="titre-dossiers">
-      <div class="fiche-apprenant__entete">
-        <h2 id="titre-dossiers">Inscriptions</h2>
-        @if (peutInscrire() && !formulaireOuvert()) {
-          <button shwoBouton variante="secondaire" type="button" (click)="formulaireOuvert.set(true)">
-            <shwo-icone [icone]="icones.cours" taille="1.1em" />
-            Inscrire à un cours
-          </button>
-        }
-      </div>
-
-      @if (formulaireOuvert()) {
-        <form class="feuille formulaire" [formGroup]="formulaire" (ngSubmit)="inscrire()" novalidate>
-          <h3>Nouvelle inscription</h3>
-          @if (erreurInscription(); as message) {
-            <p class="etat etat--erreur" role="alert">
-              <shwo-icone [icone]="icones.alerte" taille="1.15em" />
-              <span>{{ message }}</span>
-            </p>
+    @switch (onglet()) {
+      @case ('informations') {
+        <div class="fiche-apprenant__entete">
+          <h3 class="fiche-apprenant__titre">Informations</h3>
+          @if (peutInscrire() && !enEdition()) {
+            <button shwoBouton variante="secondaire" type="button" (click)="enEdition.set(true)">
+              <shwo-icone [icone]="icones.modifier" taille="1.1em" />
+              Modifier
+            </button>
           }
-          <div class="formulaire__ligne">
-            <shwo-champ
-              libelle="Cours"
-              pour="tarif"
-              [erreur]="tentee() && formulaire.controls.tarifId.invalid ? 'Choisissez la langue et le niveau du cours.' : null"
-            >
-              <select id="tarif" formControlName="tarifId" aria-describedby="tarif-message">
-                <option value="" disabled>Choisir une langue et un niveau</option>
-                @for (groupe of tarifsParLangue(); track groupe.langue.id) {
-                  <optgroup [label]="groupe.langue.nom">
-                    @for (tarif of groupe.tarifs; track tarif.id) {
-                      <option [value]="tarif.id">{{ groupe.langue.nom }} {{ libelleTarif(tarif) }}</option>
-                    }
-                  </optgroup>
-                }
-              </select>
-            </shwo-champ>
-            <shwo-champ libelle="Premier jour de cours" pour="debut" aide="La première mensualité est due ce jour-là.">
-              <input id="debut" type="date" formControlName="dateDebut" aria-describedby="debut-message" />
-            </shwo-champ>
-          </div>
-          <div class="formulaire__actions">
-            <button shwoBouton type="submit" [chargement]="envoi()">Inscrire</button>
-            <button shwoBouton variante="discret" type="button" (click)="formulaireOuvert.set(false)">Annuler</button>
-          </div>
-        </form>
-      }
-
-      @if (dossiers.value(); as liste) {
-        @if (liste.length === 0) {
-          <p class="fiche-apprenant__vide">Aucune inscription pour le moment.</p>
+        </div>
+        @if (enEdition()) {
+          <shwo-formulaire-apprenant [id]="a.id" [integre]="true" (termine)="modificationTerminee($event)" />
         } @else {
-          <ul class="dossiers">
-            @for (d of liste; track d.id) {
-              <li>
-                <a class="dossier-ligne" [routerLink]="['/inscriptions', d.id]">
-                  <span class="dossier-ligne__cours">
-                    <span class="dossier-ligne__nom">{{ referentiel.nomLangue(d.langueId) }} {{ d.niveau }}</span>
-                    <span class="dossier-ligne__dates">
-                      Depuis le {{ d.dateDebut | date: 'd MMMM y' }}{{
-                        d.prochaineDateEcheance ? ', prochaine échéance le ' + (d.prochaineDateEcheance | date: 'd MMMM') : ''
-                      }}
-                    </span>
-                  </span>
-                  <span class="dossier-ligne__etat">
-                    <shwo-pastille [ton]="d.echeancesEnRetard > 0 ? 'alerte' : tonStatut(d.statut)">
-                      {{ d.echeancesEnRetard > 0 ? (d.echeancesEnRetard > 1 ? d.echeancesEnRetard + ' retards' : '1 retard') : libelleStatut(d.statut) }}
-                    </shwo-pastille>
-                  </span>
-                  <span class="dossier-ligne__reste">
-                    @if (d.resteAPayer > 0) {
-                      <shwo-montant [valeur]="d.resteAPayer" [ton]="d.echeancesEnRetard > 0 ? 'retard' : 'du'" />
-                    } @else {
-                      <span class="dossier-ligne__solde">À jour</span>
-                    }
-                  </span>
-                </a>
-              </li>
-            }
-          </ul>
+          <section class="feuille" aria-label="Coordonnées">
+            <dl class="fiche">
+              <dt>Téléphone</dt>
+              <dd>{{ a.telephone | telephone }}</dd>
+              <dt>E-mail</dt>
+              <dd>{{ a.email ?? 'Non renseigné' }}</dd>
+              <dt>Langue des documents</dt>
+              <dd>{{ a.langueInterface === 'Francais' ? 'Français' : 'English' }}</dd>
+              <dt>Site</dt>
+              <dd>{{ referentiel.nomSite(a.siteId) }}</dd>
+            </dl>
+          </section>
         }
       }
-    </section>
+      @case ('inscriptions') {
+      <section class="fiche-apprenant__dossiers" aria-labelledby="titre-dossiers">
+        <div class="fiche-apprenant__entete">
+          <h3 id="titre-dossiers" class="fiche-apprenant__titre">Inscriptions</h3>
+          @if (peutInscrire() && !formulaireOuvert()) {
+            <button shwoBouton variante="secondaire" type="button" (click)="formulaireOuvert.set(true)">
+              <shwo-icone [icone]="icones.cours" taille="1.1em" />
+              Inscrire à un cours
+            </button>
+          }
+        </div>
+
+        @if (formulaireOuvert()) {
+          <form class="feuille formulaire" [formGroup]="formulaire" (ngSubmit)="inscrire()" novalidate>
+            <h4>Nouvelle inscription</h4>
+            @if (erreurInscription(); as message) {
+              <p class="etat etat--erreur" role="alert">
+                <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+                <span>{{ message }}</span>
+              </p>
+            }
+            <div class="formulaire__ligne">
+              <shwo-champ
+                libelle="Cours"
+                pour="tarif"
+                [erreur]="tentee() && formulaire.controls.tarifId.invalid ? 'Choisissez la langue et le niveau du cours.' : null"
+              >
+                <select id="tarif" formControlName="tarifId" aria-describedby="tarif-message">
+                  <option value="" disabled>Choisir une langue et un niveau</option>
+                  @for (groupe of tarifsParLangue(); track groupe.langue.id) {
+                    <optgroup [label]="groupe.langue.nom">
+                      @for (tarif of groupe.tarifs; track tarif.id) {
+                        <option [value]="tarif.id">{{ groupe.langue.nom }} {{ libelleTarif(tarif) }}</option>
+                      }
+                    </optgroup>
+                  }
+                </select>
+              </shwo-champ>
+              <shwo-champ libelle="Premier jour de cours" pour="debut" aide="La première mensualité est due ce jour-là.">
+                <input id="debut" type="date" formControlName="dateDebut" aria-describedby="debut-message" />
+              </shwo-champ>
+            </div>
+            <div class="formulaire__actions">
+              <button shwoBouton type="submit" [chargement]="envoi()">Inscrire</button>
+              <button shwoBouton variante="discret" type="button" (click)="formulaireOuvert.set(false)">Annuler</button>
+            </div>
+          </form>
+        }
+
+        @if (dossiers.value(); as liste) {
+          @if (liste.length === 0) {
+            <p class="fiche-apprenant__vide">Aucune inscription pour le moment.</p>
+          } @else {
+            <ul class="dossiers">
+              @for (d of liste; track d.id) {
+                <li>
+                  <a class="dossier-ligne" [routerLink]="['/inscriptions', d.id]" (click)="fermer()">
+                    <span class="dossier-ligne__cours">
+                      <span class="dossier-ligne__nom">{{ referentiel.nomLangue(d.langueId) }} {{ d.niveau }}</span>
+                      <span class="dossier-ligne__dates">
+                        Depuis le {{ d.dateDebut | date: 'd MMMM y' }}{{
+                          d.prochaineDateEcheance ? ', prochaine échéance le ' + (d.prochaineDateEcheance | date: 'd MMMM') : ''
+                        }}
+                      </span>
+                    </span>
+                    <span class="dossier-ligne__etat">
+                      <shwo-pastille [ton]="d.echeancesEnRetard > 0 ? 'alerte' : tonStatut(d.statut)">
+                        {{ d.echeancesEnRetard > 0 ? (d.echeancesEnRetard > 1 ? d.echeancesEnRetard + ' retards' : '1 retard') : libelleStatut(d.statut) }}
+                      </shwo-pastille>
+                    </span>
+                    <span class="dossier-ligne__reste">
+                      @if (d.resteAPayer > 0) {
+                        <shwo-montant [valeur]="d.resteAPayer" [ton]="d.echeancesEnRetard > 0 ? 'retard' : 'du'" />
+                      } @else {
+                        <span class="dossier-ligne__solde">À jour</span>
+                      }
+                    </span>
+                  </a>
+                </li>
+              }
+            </ul>
+          }
+        }
+      </section>
+      }
+    }
   } @else {
     <p class="etat" role="status">Chargement de la fiche…</p>
   }
-</div>
+</shwo-panneau-fiche>

@@ -234,14 +234,27 @@
   min-width: 0;
 }
 
+// Le nom ouvre la fiche en panneau : un bouton, à l'allure d'un lien.
 .personne__nom {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   font-weight: 650;
   color: var(--encre);
+  text-align: left;
   text-decoration: none;
+  cursor: pointer;
 
   &:hover {
     color: var(--amethyste);
     text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-radius: 4px;
+    box-shadow: var(--focus);
   }
 }
 
