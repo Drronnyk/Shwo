@@ -24,8 +24,7 @@
     <article class="recu" [class.recu--annule]="r.estAnnule" aria-label="Reçu {{ r.numero }}">
       <header class="recu__entete">
         <div>
-          <p class="recu__marque">Shwo</p>
-          <p class="recu__centre">Centre de langues, site de {{ r.site }}</p>
+          <shwo-logo class="recu__marque" taille="2.75rem" [sousTitre]="'Centre de langues, site de ' + r.site" />
         </div>
         <div class="recu__numero">
           <p class="recu__libelle">Reçu n°</p>

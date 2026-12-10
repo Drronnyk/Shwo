@@ -6,6 +6,37 @@
   </p>
 </header>
 
+<section class="atelier__section" aria-labelledby="titre-marque">
+  <h2 id="titre-marque">La marque</h2>
+  <p class="atelier__explication">
+    Deux bulles de dialogue qui se répondent, dans un carré arrondi en dégradé violet. Toutes les couleurs de
+    l'interface viennent de ce dégradé (docs/charte-graphique.md).
+  </p>
+
+  <div class="marque">
+    <div class="marque__planche marque__planche--clair">
+      <shwo-logo taille="3.5rem" />
+    </div>
+    <div class="marque__planche marque__planche--nuit">
+      <shwo-logo taille="3.5rem" />
+    </div>
+    <div class="marque__planche marque__planche--tailles">
+      <shwo-logo [avecNom]="false" taille="4rem" />
+      <shwo-logo [avecNom]="false" taille="2.5rem" />
+      <shwo-logo [avecNom]="false" taille="1.5rem" />
+      <shwo-logo [avecNom]="false" taille="1rem" />
+    </div>
+  </div>
+
+  <ul class="gamme" aria-label="La gamme violette">
+    @for (nuance of gamme; track nuance) {
+      <li class="gamme__nuance" [style.background]="'var(--violet-' + nuance + ')'">
+        <span [class.gamme__texte--clair]="nuance >= 500">{{ nuance }}</span>
+      </li>
+    }
+  </ul>
+</section>
+
 <section class="atelier__section" aria-labelledby="titre-dossier">
   <h2 id="titre-dossier">Onglets détaillés</h2>
   <p class="atelier__explication">

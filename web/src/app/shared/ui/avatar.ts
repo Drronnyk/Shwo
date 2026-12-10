@@ -23,7 +23,7 @@ import { initiales, initialesDuNom } from '../format/identite';
       border-radius: 50%;
       background: linear-gradient(140deg, hsl(var(--teinte) 45% 58%), hsl(var(--teinte) 42% 38%));
       box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px color-mix(in srgb, var(--amethyste) 35%, transparent);
-      color: #ffffff;
+      color: var(--blanc);
       font-size: calc(var(--taille-avatar) * 0.38);
       font-weight: 700;
       letter-spacing: 0.02em;

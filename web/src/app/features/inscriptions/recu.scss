@@ -20,14 +20,11 @@
   border-bottom: 1.5px solid var(--encre);
 }
 
+// Le logo en tête du reçu : icône, nom, puis le site qui encaisse.
 .recu__marque {
-  font-size: var(--taille-xl);
-  font-weight: 700;
-  letter-spacing: -0.025em;
   color: var(--encre);
 }
 
-.recu__centre,
 .recu__date {
   font-size: var(--taille-s);
   color: var(--texte-doux);

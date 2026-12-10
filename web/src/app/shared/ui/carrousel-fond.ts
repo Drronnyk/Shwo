@@ -53,7 +53,7 @@ export interface PhotoFond {
     .carrousel__voile {
       position: absolute; inset: 0;
       background: var(--voile-carrousel,
-        linear-gradient(100deg, rgb(27 20 39 / 0.94) 0%, rgb(27 20 39 / 0.84) 50%, rgb(40 27 72 / 0.62) 100%));
+        linear-gradient(100deg, rgb(28 18 54 / 0.94) 0%, rgb(28 18 54 / 0.84) 50%, rgb(63 29 130 / 0.6) 100%));
     }
     @media (prefers-reduced-motion: reduce) {
       .carrousel__photo { transition: none; transform: none; }

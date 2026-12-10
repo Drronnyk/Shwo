@@ -59,3 +59,61 @@
     font-size: var(--taille-s);
   }
 }
+
+// ─── La marque ────────────────────────────────────────────────────────────────────────────
+.marque {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--e4);
+}
+
+.marque__planche {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e5);
+  min-height: 9rem;
+  padding: var(--e5);
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon-panneau);
+
+  &--clair {
+    background: var(--blanc);
+    color: var(--violet-900);
+  }
+
+  &--nuit {
+    border-color: var(--nuit-trait);
+    background: var(--nuit);
+    color: var(--blanc);
+  }
+
+  &--tailles {
+    align-items: flex-end;
+    background: var(--surface);
+  }
+}
+
+.gamme {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--rayon-panneau);
+  list-style: none;
+}
+
+.gamme__nuance {
+  display: flex;
+  align-items: flex-end;
+  min-height: 4.5rem;
+  padding: var(--e2);
+  font-size: var(--taille-xs);
+  font-weight: 600;
+  color: var(--violet-900);
+}
+
+.gamme__texte--clair {
+  color: var(--blanc);
+}
