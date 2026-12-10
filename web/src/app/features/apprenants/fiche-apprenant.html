@@ -11,25 +11,6 @@
     }
   </header>
 
-  @if (enregistre()) {
-    <p class="etat etat--succes" role="status">
-      <shwo-icone [icone]="icones.ok" taille="1.15em" />
-      <span>Apprenant enregistré. Vous pouvez maintenant l'inscrire à un cours.</span>
-    </p>
-  }
-  @if (modifie()) {
-    <p class="etat etat--succes" role="status">
-      <shwo-icone [icone]="icones.ok" taille="1.15em" />
-      <span>Fiche mise à jour.</span>
-    </p>
-  }
-  @if (memeTelephone()) {
-    <p class="etat etat--attention" role="status">
-      <shwo-icone [icone]="icones.attention" taille="1.15em" />
-      <span>Un autre apprenant a déjà ce numéro. C'est normal pour des frères et sœurs ou un parent ; sinon, vérifiez le numéro.</span>
-    </p>
-  }
-
   @if (erreurChargement(); as probleme) {
     <p class="etat etat--erreur" role="alert">
       <shwo-icone [icone]="icones.alerte" taille="1.15em" />

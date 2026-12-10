@@ -35,13 +35,6 @@
       </div>
     </header>
 
-    @if (nouvelle() && !dernierPaiement()) {
-      <p class="etat etat--succes" role="status">
-        <shwo-icone [icone]="icones.ok" taille="1.15em" />
-        <span>Inscription enregistrée. Encaissez maintenant les frais d'inscription ou la première mensualité.</span>
-      </p>
-    }
-
     @if (dernierPaiement(); as p) {
       <div class="etat etat--succes encaisse" role="status">
         <shwo-icone [icone]="icones.ok" taille="1.15em" />

@@ -2,11 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, resource, 
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { ArrowLeft, CircleAlert, CircleCheck, GraduationCap, TriangleAlert } from 'lucide';
+import { ArrowLeft, CircleAlert, GraduationCap } from 'lucide';
 import { ApprenantsApi } from '../../core/api/apprenants-api';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { Tarif } from '../../core/modeles';
+import { Notifications } from '../../core/notifications';
 import { Referentiel } from '../../core/referentiel';
 import { Session } from '../../core/session';
 import { formaterFcfa } from '../../shared/format/fcfa';
@@ -35,19 +36,16 @@ function aujourdhuiIso(): string {
   styleUrl: './fiche-apprenant.scss',
 })
 export class FicheApprenant {
-  /** Lu dans l'adresse : /apprenants/:id?enregistre=1&memeTelephone=1 */
+  /** Lu dans l'adresse : /apprenants/:id */
   readonly id = input.required<string>();
-  readonly enregistre = input<string>();
-  /** Lu dans l'adresse au retour du formulaire de modification : /apprenants/:id?modifie=1 */
-  readonly modifie = input<string>();
-  readonly memeTelephone = input<string>();
 
   private readonly apprenantsApi = inject(ApprenantsApi);
   private readonly inscriptionsApi = inject(InscriptionsApi);
   private readonly router = inject(Router);
   private readonly session = inject(Session);
+  private readonly notifications = inject(Notifications);
   protected readonly referentiel = inject(Referentiel);
-  protected readonly icones = { retour: ArrowLeft, alerte: CircleAlert, ok: CircleCheck, attention: TriangleAlert, cours: GraduationCap };
+  protected readonly icones = { retour: ArrowLeft, alerte: CircleAlert, cours: GraduationCap };
   protected readonly nomComplet = nomComplet;
   protected readonly libelleStatut = libelleStatut;
   protected readonly tonStatut = tonStatut;
@@ -104,7 +102,8 @@ export class FicheApprenant {
     try {
       const { tarifId, dateDebut } = this.formulaire.getRawValue();
       const inscriptionId = await this.inscriptionsApi.inscrire(this.id(), tarifId, dateDebut);
-      await this.router.navigate(['/inscriptions', inscriptionId], { queryParams: { nouvelle: 1 } });
+      this.notifications.afficher('Inscription enregistrée. Encaissez maintenant les frais d’inscription ou la première mensualité.');
+      await this.router.navigate(['/inscriptions', inscriptionId]);
     } catch (e) {
       const probleme = lireProbleme(e);
       this.erreurInscription.set(probleme.detail ?? probleme.title);

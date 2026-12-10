@@ -42,8 +42,6 @@ const MODES: { valeur: ModePaiement; libelle: string }[] = [
 })
 export class DossierInscription {
   readonly id = input.required<string>();
-  /** ?nouvelle=1 juste après l'inscription. */
-  readonly nouvelle = input<string>();
 
   private readonly inscriptionsApi = inject(InscriptionsApi);
   private readonly apprenantsApi = inject(ApprenantsApi);

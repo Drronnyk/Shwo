@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { LOCALE_ID } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
 import { PageApprenants, Role } from '../../core/modeles';
+import { Notifications } from '../../core/notifications';
 import { ListeApprenants } from './liste';
 
 const PAGE: PageApprenants = {
@@ -174,7 +175,7 @@ describe('Liste des apprenants', () => {
       serveur.expectOne((r) => r.url === '/api/apprenants/liste').flush({ ...PAGE, apprenants: [PAGE.apprenants[1]] });
       await attendre();
       expect(dialogue.hasAttribute('open')).toBe(false);
-      expect(element.querySelector('[role="status"]')!.textContent).toContain('Aïcha Mbarga : fiche archivée');
+      expect(TestBed.inject(Notifications).liste()[0].message).toBe('Fiche de Aïcha Mbarga archivée.');
     });
 
     it('affiche dans la confirmation la raison d’un refus, sans fermer', async () => {
