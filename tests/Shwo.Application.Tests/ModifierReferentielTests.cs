@@ -72,24 +72,27 @@ public class ModifierReferentielTests
     // --- Langues ---
 
     [Fact]
-    public async Task Une_langue_est_renommee_sans_changer_son_code()
+    public async Task Une_langue_est_modifiee_sans_changer_son_code()
     {
         Langue langue = Langue.Creer("Anglais", "en");
         _langues.Ajouter(langue);
 
-        Resultat<LangueDto> resultat = await new RenommerLangue(_langues, _uniteDeTravail)
-            .ExecuterAsync(new RenommerLangueCommande(langue.Id, "Anglais (général)"));
+        Resultat<LangueDto> resultat = await new ModifierLangue(_langues, _uniteDeTravail)
+            .ExecuterAsync(new ModifierLangueCommande(langue.Id, "Anglais (général)", "us", "#0f766e", "Cours du soir", 5));
 
         Assert.True(resultat.EstSucces);
-        Assert.Equal(new LangueDto(langue.Id, "Anglais (général)", "en"), resultat.Valeur);
+        Assert.Equal("Anglais (général)", resultat.Valeur!.Nom);
+        Assert.Equal("en", resultat.Valeur.Code);
+        Assert.Equal("us", resultat.Valeur.Drapeau);
+        Assert.Equal(5, resultat.Valeur.NombreEcheances);
         Assert.Equal(1, _uniteDeTravail.NombreDeSauvegardes);
     }
 
     [Fact]
-    public async Task Renommer_une_langue_inconnue_renvoie_introuvable()
+    public async Task Modifier_une_langue_inconnue_renvoie_introuvable()
     {
-        Resultat<LangueDto> resultat = await new RenommerLangue(_langues, _uniteDeTravail)
-            .ExecuterAsync(new RenommerLangueCommande(Guid.NewGuid(), "Anglais"));
+        Resultat<LangueDto> resultat = await new ModifierLangue(_langues, _uniteDeTravail)
+            .ExecuterAsync(new ModifierLangueCommande(Guid.NewGuid(), "Anglais", null, null, null, 3));
 
         Assert.Equal("introuvable", resultat.Erreur!.Code);
     }
@@ -97,17 +100,16 @@ public class ModifierReferentielTests
     // --- Tarifs ---
 
     [Fact]
-    public async Task Les_montants_d_un_tarif_sont_modifies()
+    public async Task La_mensualite_d_un_tarif_est_modifiee()
     {
-        Tarif tarif = Tarif.Creer(Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m), Montant.Creer(10_000m));
+        Tarif tarif = Tarif.Creer(Guid.NewGuid(), Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m));
         _tarifs.Ajouter(tarif);
 
         Resultat<TarifDto> resultat = await new ModifierTarif(_tarifs, _uniteDeTravail)
-            .ExecuterAsync(new ModifierTarifCommande(tarif.Id, 30_000m, 5_000m));
+            .ExecuterAsync(new ModifierTarifCommande(tarif.Id, 30_000m));
 
         Assert.True(resultat.EstSucces);
         Assert.Equal(30_000m, resultat.Valeur!.Mensualite);
-        Assert.Equal(5_000m, resultat.Valeur.FraisInscription);
         Assert.Equal(Niveau.B1, resultat.Valeur.Niveau);
         Assert.Equal(1, _uniteDeTravail.NombreDeSauvegardes);
     }
@@ -116,7 +118,7 @@ public class ModifierReferentielTests
     public async Task Modifier_un_tarif_inconnu_renvoie_introuvable()
     {
         Resultat<TarifDto> resultat = await new ModifierTarif(_tarifs, _uniteDeTravail)
-            .ExecuterAsync(new ModifierTarifCommande(Guid.NewGuid(), 30_000m, 0m));
+            .ExecuterAsync(new ModifierTarifCommande(Guid.NewGuid(), 30_000m));
 
         Assert.Equal("introuvable", resultat.Erreur!.Code);
     }

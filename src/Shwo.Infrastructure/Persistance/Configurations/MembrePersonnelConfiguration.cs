@@ -24,6 +24,14 @@ internal sealed class MembrePersonnelConfiguration : IEntityTypeConfiguration<Me
             .UsePropertyAccessMode(PropertyAccessMode.Field)
             .IsRequired();
 
+        builder.OwnsMany(m => m.NiveauxEnseignes, niveaux =>
+        {
+            niveaux.ToTable("membres_personnel_niveaux");
+            niveaux.WithOwner().HasForeignKey("MembrePersonnelId");
+            niveaux.HasKey("MembrePersonnelId", nameof(NiveauEnseigne.LangueId), nameof(NiveauEnseigne.Niveau));
+        });
+        builder.Navigation(m => m.NiveauxEnseignes).HasField("_niveauxEnseignes").UsePropertyAccessMode(PropertyAccessMode.Field);
+
         builder.HasOne<Site>().WithMany().HasForeignKey(m => m.SiteId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(m => new { m.Nom, m.Prenom });
     }

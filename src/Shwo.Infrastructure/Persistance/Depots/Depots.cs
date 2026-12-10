@@ -46,13 +46,38 @@ internal sealed class TarifDepot(ShwoDbContext db) : ITarifDepot
     public Task<Tarif?> TrouverAsync(Guid id, CancellationToken ct) =>
         db.Tarifs.SingleOrDefaultAsync(t => t.Id == id, ct);
 
-    public Task<bool> ExisteAsync(Guid langueId, Niveau niveau, CancellationToken ct) =>
-        db.Tarifs.AnyAsync(t => t.LangueId == langueId && t.Niveau == niveau, ct);
+    public Task<Tarif?> TrouverAsync(Guid langueId, Guid siteId, Niveau niveau, CancellationToken ct) =>
+        db.Tarifs.SingleOrDefaultAsync(t => t.LangueId == langueId && t.SiteId == siteId && t.Niveau == niveau, ct);
+
+    public Task<bool> ExisteAsync(Guid langueId, Guid siteId, Niveau niveau, CancellationToken ct) =>
+        db.Tarifs.AnyAsync(t => t.LangueId == langueId && t.SiteId == siteId && t.Niveau == niveau, ct);
 
     public async Task<IReadOnlyList<Tarif>> ListerAsync(CancellationToken ct) =>
-        await db.Tarifs.AsNoTracking().OrderBy(t => t.LangueId).ThenBy(t => t.Niveau).ToListAsync(ct);
+        await db.Tarifs.AsNoTracking().OrderBy(t => t.LangueId).ThenBy(t => t.SiteId).ThenBy(t => t.Niveau).ToListAsync(ct);
+
+    // Suivie (sans AsNoTracking) : la grille est modifiée puis sauvegardée par l'unité de travail.
+    public async Task<IReadOnlyList<Tarif>> ListerParLangueAsync(Guid langueId, CancellationToken ct) =>
+        await db.Tarifs.Where(t => t.LangueId == langueId).ToListAsync(ct);
 
     public void Ajouter(Tarif tarif) => db.Tarifs.Add(tarif);
+
+    public void Retirer(Tarif tarif) => db.Tarifs.Remove(tarif);
+}
+
+internal sealed class ParametresCentreDepot(ShwoDbContext db) : IParametresCentreDepot
+{
+    // Une seule ligne. Si la base n'en a pas encore, on la crée : elle sera enregistrée à la prochaine sauvegarde.
+    public async Task<ParametresCentre> ObtenirAsync(CancellationToken ct)
+    {
+        ParametresCentre? parametres = await db.ParametresCentre.FirstOrDefaultAsync(ct);
+        if (parametres is null)
+        {
+            parametres = ParametresCentre.Creer();
+            db.ParametresCentre.Add(parametres);
+        }
+
+        return parametres;
+    }
 }
 
 internal sealed class ApprenantDepot(ShwoDbContext db) : IApprenantDepot

@@ -35,11 +35,25 @@ public interface ITarifDepot
 {
     Task<Tarif?> TrouverAsync(Guid id, CancellationToken ct);
 
-    Task<bool> ExisteAsync(Guid langueId, Niveau niveau, CancellationToken ct);
+    /// <summary>Le prix d'une langue à un niveau dans un site, s'il est fixé.</summary>
+    Task<Tarif?> TrouverAsync(Guid langueId, Guid siteId, Niveau niveau, CancellationToken ct);
+
+    Task<bool> ExisteAsync(Guid langueId, Guid siteId, Niveau niveau, CancellationToken ct);
 
     Task<IReadOnlyList<Tarif>> ListerAsync(CancellationToken ct);
 
+    /// <summary>La grille d'une langue, suivie : le directeur la modifie.</summary>
+    Task<IReadOnlyList<Tarif>> ListerParLangueAsync(Guid langueId, CancellationToken ct);
+
     void Ajouter(Tarif tarif);
+
+    void Retirer(Tarif tarif);
+}
+
+public interface IParametresCentreDepot
+{
+    /// <summary>Les réglages du centre. S'ils n'existent pas encore, ils sont créés (frais à zéro).</summary>
+    Task<ParametresCentre> ObtenirAsync(CancellationToken ct);
 }
 
 public interface IApprenantDepot

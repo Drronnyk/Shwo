@@ -13,8 +13,8 @@ public class EcheancesEtPaiementsTests
     /// <summary>Anglais B1 : mensualité 25 000 FCFA, frais d'inscription 10 000 FCFA.</summary>
     private static Inscription Inscrire(DateOnly dateDebut, decimal frais = 10_000m)
     {
-        Tarif tarif = Tarif.Creer(Guid.NewGuid(), Niveau.B1, Fcfa(25_000m), Fcfa(frais));
-        return Inscription.Creer(Guid.NewGuid(), Guid.NewGuid(), tarif, dateDebut);
+        Tarif tarif = Tarif.Creer(Guid.NewGuid(), Guid.NewGuid(), Niveau.B1, Fcfa(25_000m));
+        return Inscription.Creer(Guid.NewGuid(), Guid.NewGuid(), tarif, Fcfa(frais), dateDebut);
     }
 
     private static List<DateOnly> DatesDesMensualites(Inscription inscription) =>

@@ -17,7 +17,7 @@ namespace Shwo.Infrastructure.Persistance.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -267,6 +267,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<int?>("NombreEcheances")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("SiteId")
                         .HasColumnType("uuid");
 
@@ -396,10 +399,33 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasColumnType("character(2)")
                         .IsFixedLength();
 
+                    b.Property<string>("Couleur")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character(7)")
+                        .IsFixedLength();
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Drapeau")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character(2)")
+                        .IsFixedLength();
+
                     b.Property<string>("Nom")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
+
+                    b.Property<int>("NombreEcheances")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<Guid[]>("SitesActifs")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
 
                     b.HasKey("Id");
 
@@ -407,6 +433,20 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .IsUnique();
 
                     b.ToTable("langues", (string)null);
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Referentiel.ParametresCentre", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("FraisInscription")
+                        .HasPrecision(12)
+                        .HasColumnType("numeric(12,0)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("parametres_centre", (string)null);
                 });
 
             modelBuilder.Entity("Shwo.Domain.Referentiel.Site", b =>
@@ -434,10 +474,6 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
-                    b.Property<decimal>("FraisInscription")
-                        .HasPrecision(12)
-                        .HasColumnType("numeric(12,0)");
-
                     b.Property<Guid>("LangueId")
                         .HasColumnType("uuid");
 
@@ -450,9 +486,14 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<Guid>("SiteId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("LangueId", "Niveau")
+                    b.HasIndex("SiteId");
+
+                    b.HasIndex("LangueId", "Niveau", "SiteId")
                         .IsUnique();
 
                     b.ToTable("tarifs", (string)null);
@@ -642,6 +683,53 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .WithMany()
                         .HasForeignKey("SiteId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.OwnsMany("Shwo.Domain.Personnel.NiveauEnseigne", "NiveauxEnseignes", b1 =>
+                        {
+                            b1.Property<Guid>("MembrePersonnelId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("LangueId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Niveau")
+                                .HasMaxLength(30)
+                                .HasColumnType("character varying(30)");
+
+                            b1.HasKey("MembrePersonnelId", "LangueId", "Niveau");
+
+                            b1.ToTable("membres_personnel_niveaux", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("MembrePersonnelId");
+                        });
+
+                    b.Navigation("NiveauxEnseignes");
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Referentiel.Langue", b =>
+                {
+                    b.OwnsMany("Shwo.Domain.Referentiel.NiveauLangue", "Niveaux", b1 =>
+                        {
+                            b1.Property<Guid>("LangueId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Niveau")
+                                .HasMaxLength(30)
+                                .HasColumnType("character varying(30)");
+
+                            b1.Property<int>("DureeSemaines")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("LangueId", "Niveau");
+
+                            b1.ToTable("langues_niveaux", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("LangueId");
+                        });
+
+                    b.Navigation("Niveaux");
                 });
 
             modelBuilder.Entity("Shwo.Domain.Referentiel.Tarif", b =>
@@ -649,6 +737,12 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.HasOne("Shwo.Domain.Referentiel.Langue", null)
                         .WithMany()
                         .HasForeignKey("LangueId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Shwo.Domain.Referentiel.Site", null)
+                        .WithMany()
+                        .HasForeignKey("SiteId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

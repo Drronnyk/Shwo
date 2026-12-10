@@ -22,13 +22,13 @@ public class GenererMensualitesTests
     // Le 19 mars 2027 à 23 h 30 UTC, soit déjà le 20 mars à 0 h 30 à Douala.
     private readonly FakeTimeProvider _horloge = new(new DateTimeOffset(2027, 3, 19, 23, 30, 0, TimeSpan.Zero));
 
-    private readonly Tarif _anglaisB1 = Tarif.Creer(Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m), Montant.Creer(10_000m));
+    private readonly Tarif _anglaisB1 = Tarif.Creer(Guid.NewGuid(), Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m));
 
     private GenererMensualites Generer() => new(_inscriptions, _uniteDeTravail, _horloge, NullLogger<GenererMensualites>.Instance);
 
     private Inscription Inscrire(DateOnly debut)
     {
-        Inscription inscription = Inscription.Creer(Guid.NewGuid(), Guid.NewGuid(), _anglaisB1, debut);
+        Inscription inscription = Inscription.Creer(Guid.NewGuid(), Guid.NewGuid(), _anglaisB1, Montant.Creer(10_000m), debut);
         _inscriptions.Ajouter(inscription);
         return inscription;
     }

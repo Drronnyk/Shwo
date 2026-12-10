@@ -11,17 +11,17 @@ public class InscriptionTests
     private static readonly DateOnly Le20Mars = new(2027, 3, 20);
 
     private static Tarif TarifAnglaisB1() =>
-        Tarif.Creer(Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m), Montant.Creer(10_000m));
+        Tarif.Creer(Guid.NewGuid(), SiteId, Niveau.B1, Montant.Creer(25_000m));
 
     private static Inscription InscriptionActive() =>
-        Inscription.Creer(ApprenantId, SiteId, TarifAnglaisB1(), Le20Mars);
+        Inscription.Creer(ApprenantId, SiteId, TarifAnglaisB1(), Montant.Creer(10_000m), Le20Mars);
 
     [Fact]
     public void Une_nouvelle_inscription_est_active_et_copie_le_tarif()
     {
         Tarif tarif = TarifAnglaisB1();
 
-        Inscription inscription = Inscription.Creer(ApprenantId, SiteId, tarif, Le20Mars);
+        Inscription inscription = Inscription.Creer(ApprenantId, SiteId, tarif, Montant.Creer(10_000m), Le20Mars);
 
         Assert.Equal(StatutInscription.Active, inscription.Statut);
         Assert.Equal(ApprenantId, inscription.ApprenantId);
@@ -38,9 +38,9 @@ public class InscriptionTests
     public void Modifier_le_tarif_apres_coup_ne_change_pas_l_inscription()
     {
         Tarif tarif = TarifAnglaisB1();
-        Inscription inscription = Inscription.Creer(ApprenantId, SiteId, tarif, Le20Mars);
+        Inscription inscription = Inscription.Creer(ApprenantId, SiteId, tarif, Montant.Creer(10_000m), Le20Mars);
 
-        tarif.ModifierMontants(Montant.Creer(40_000m), Montant.Creer(15_000m));
+        tarif.ModifierMensualite(Montant.Creer(40_000m));
 
         Assert.Equal(Montant.Creer(25_000m), inscription.Mensualite);
         Assert.Equal(Montant.Creer(10_000m), inscription.FraisInscription);
@@ -49,16 +49,16 @@ public class InscriptionTests
     [Fact]
     public void Une_inscription_sans_apprenant_sans_site_ou_sans_tarif_est_refusee()
     {
-        Assert.Throws<ArgumentException>(() => Inscription.Creer(Guid.Empty, SiteId, TarifAnglaisB1(), Le20Mars));
-        Assert.Throws<ArgumentException>(() => Inscription.Creer(ApprenantId, Guid.Empty, TarifAnglaisB1(), Le20Mars));
-        Assert.Throws<ArgumentNullException>(() => Inscription.Creer(ApprenantId, SiteId, null!, Le20Mars));
+        Assert.Throws<ArgumentException>(() => Inscription.Creer(Guid.Empty, SiteId, TarifAnglaisB1(), Montant.Creer(10_000m), Le20Mars));
+        Assert.Throws<ArgumentException>(() => Inscription.Creer(ApprenantId, Guid.Empty, TarifAnglaisB1(), Montant.Creer(10_000m), Le20Mars));
+        Assert.Throws<ArgumentNullException>(() => Inscription.Creer(ApprenantId, SiteId, null!, Montant.Zero, Le20Mars));
     }
 
     [Fact]
     public void Une_inscription_sans_date_de_debut_est_refusee()
     {
         ArgumentException exception = Assert.Throws<ArgumentException>(
-            () => Inscription.Creer(ApprenantId, SiteId, TarifAnglaisB1(), default));
+            () => Inscription.Creer(ApprenantId, SiteId, TarifAnglaisB1(), Montant.Creer(10_000m), default));
 
         Assert.Contains("date de début", exception.Message);
     }
@@ -133,5 +133,52 @@ public class InscriptionTests
         Assert.Throws<InvalidOperationException>(inscription.Suspendre);
         Assert.Throws<InvalidOperationException>(() => inscription.Reprendre(Le20Mars));
         Assert.Throws<InvalidOperationException>(() => inscription.Terminer(Le20Mars.AddDays(10)));
+    }
+}
+
+public class NombreEcheancesTests
+{
+    private static readonly DateOnly Le20Mars = new(2027, 3, 20);
+
+    private static Inscription Inscrire(int? echeances) => Inscription.Creer(
+        Guid.NewGuid(), Guid.NewGuid(), Tarif.Creer(Guid.NewGuid(), Guid.NewGuid(), Niveau.A1, Montant.Creer(20_000m)),
+        Montant.Creer(10_000m), Le20Mars, echeances);
+
+    [Fact]
+    public void Une_inscription_s_arrete_au_nombre_de_mensualites_prevu()
+    {
+        Inscription inscription = Inscrire(3);
+
+        inscription.GenererEcheancesJusquAu(new DateOnly(2027, 12, 31));
+
+        Assert.Equal(3, inscription.Echeances.Count(e => e.Type == TypeEcheance.Mensualite));
+        Assert.True(inscription.MensualitesToutesGenerees);
+        Assert.Equal(Montant.Creer(70_000m), inscription.TotalDu);
+    }
+
+    [Fact]
+    public void Sans_nombre_prevu_les_mensualites_continuent_comme_avant()
+    {
+        Inscription inscription = Inscrire(null);
+
+        inscription.GenererEcheancesJusquAu(new DateOnly(2027, 12, 31));
+
+        Assert.Equal(10, inscription.Echeances.Count(e => e.Type == TypeEcheance.Mensualite));
+        Assert.False(inscription.MensualitesToutesGenerees);
+    }
+
+    [Fact]
+    public void Les_frais_d_inscription_viennent_du_centre_et_non_du_tarif()
+    {
+        Inscription inscription = Inscrire(3);
+
+        Assert.Equal(Montant.Creer(10_000m), inscription.FraisInscription);
+        Assert.Equal(3, inscription.NombreEcheances);
+    }
+
+    [Fact]
+    public void Zero_mensualite_est_refuse()
+    {
+        Assert.Throws<ArgumentException>(() => Inscrire(0));
     }
 }

@@ -20,7 +20,7 @@ public class PersistanceTests(BaseDeTestPostgres postgres) : IClassFixture<BaseD
     {
         Site site = Site.Creer($"Douala {Guid.NewGuid():N}", "Douala");
         Langue langue = Langue.Creer("Anglais", CodeDeLangueUnique());
-        Tarif tarif = Tarif.Creer(langue.Id, Niveau.B1, Montant.Creer(25_000m), Montant.Creer(10_000m));
+        Tarif tarif = Tarif.Creer(langue.Id, site.Id, Niveau.B1, Montant.Creer(25_000m));
         Apprenant apprenant = Apprenant.Creer(
             "Mbarga", "Aïcha", Telephone.Creer("677 12 34 56"), "aicha@exemple.cm", LangueInterface.Anglais, site.Id);
 
@@ -57,7 +57,7 @@ public class PersistanceTests(BaseDeTestPostgres postgres) : IClassFixture<BaseD
     public async Task Une_inscription_est_relue_complete_avec_ses_echeances_et_ses_paiements()
     {
         (Site site, _, Tarif tarif, Apprenant apprenant) = await ReferentielAsync();
-        Inscription inscription = Inscription.Creer(apprenant.Id, site.Id, tarif, Le20Mars);
+        Inscription inscription = Inscription.Creer(apprenant.Id, site.Id, tarif, Montant.Creer(10_000m), Le20Mars);
         inscription.GenererEcheancesJusquAu(new DateOnly(2027, 4, 20));
         inscription.EnregistrerPaiement(Montant.Creer(20_000m), ModePaiement.OrangeMoney, "OM-123", Le20Mars);
         Paiement annule = inscription.EnregistrerPaiement(Montant.Creer(5_000m), ModePaiement.Especes, null, Le20Mars);
@@ -85,7 +85,7 @@ public class PersistanceTests(BaseDeTestPostgres postgres) : IClassFixture<BaseD
     public async Task Les_modifications_d_une_inscription_relue_sont_sauvegardees()
     {
         (Site site, _, Tarif tarif, Apprenant apprenant) = await ReferentielAsync();
-        Inscription inscription = Inscription.Creer(apprenant.Id, site.Id, tarif, Le20Mars);
+        Inscription inscription = Inscription.Creer(apprenant.Id, site.Id, tarif, Montant.Creer(10_000m), Le20Mars);
         await using (ShwoDbContext db = postgres.NouveauContexte())
         {
             db.Inscriptions.Add(inscription);
@@ -110,7 +110,7 @@ public class PersistanceTests(BaseDeTestPostgres postgres) : IClassFixture<BaseD
     public async Task Les_mensualites_retirees_a_la_fin_d_une_inscription_sont_supprimees_de_la_base()
     {
         (Site site, _, Tarif tarif, Apprenant apprenant) = await ReferentielAsync();
-        Inscription inscription = Inscription.Creer(apprenant.Id, site.Id, tarif, Le20Mars);
+        Inscription inscription = Inscription.Creer(apprenant.Id, site.Id, tarif, Montant.Creer(10_000m), Le20Mars);
         inscription.GenererEcheancesJusquAu(new DateOnly(2027, 6, 20));
         await using (ShwoDbContext db = postgres.NouveauContexte())
         {
@@ -136,8 +136,8 @@ public class PersistanceTests(BaseDeTestPostgres postgres) : IClassFixture<BaseD
     public async Task Les_mensualites_generees_sur_les_inscriptions_actives_sont_sauvegardees()
     {
         (Site site, _, Tarif tarif, Apprenant apprenant) = await ReferentielAsync();
-        Inscription active = Inscription.Creer(apprenant.Id, site.Id, tarif, Le20Mars);
-        Inscription suspendue = Inscription.Creer(apprenant.Id, site.Id, tarif, Le20Mars);
+        Inscription active = Inscription.Creer(apprenant.Id, site.Id, tarif, Montant.Creer(10_000m), Le20Mars);
+        Inscription suspendue = Inscription.Creer(apprenant.Id, site.Id, tarif, Montant.Creer(10_000m), Le20Mars);
         suspendue.Suspendre();
         await using (ShwoDbContext db = postgres.NouveauContexte())
         {
@@ -172,7 +172,7 @@ public class PersistanceTests(BaseDeTestPostgres postgres) : IClassFixture<BaseD
     public async Task Chaque_paiement_recoit_un_numero_de_recu_unique_et_croissant()
     {
         (Site site, _, Tarif tarif, Apprenant apprenant) = await ReferentielAsync();
-        Inscription inscription = Inscription.Creer(apprenant.Id, site.Id, tarif, Le20Mars);
+        Inscription inscription = Inscription.Creer(apprenant.Id, site.Id, tarif, Montant.Creer(10_000m), Le20Mars);
         Paiement premier = inscription.EnregistrerPaiement(Montant.Creer(10_000m), ModePaiement.Especes, null, Le20Mars);
         Assert.Equal(0, premier.NumeroRecu); // pas encore enregistré : pas de numéro
 
@@ -200,11 +200,11 @@ public class PersistanceTests(BaseDeTestPostgres postgres) : IClassFixture<BaseD
     {
         (Site site, _, Tarif tarif, Apprenant apprenant) = await ReferentielAsync();
         (Site autreSite, _, _, Apprenant autreApprenant) = await ReferentielAsync();
-        Inscription active = Inscription.Creer(apprenant.Id, site.Id, tarif, Le20Mars);
+        Inscription active = Inscription.Creer(apprenant.Id, site.Id, tarif, Montant.Creer(10_000m), Le20Mars);
         active.EnregistrerPaiement(Montant.Creer(5_000m), ModePaiement.Especes, null, Le20Mars);
-        Inscription terminee = Inscription.Creer(apprenant.Id, site.Id, tarif, Le20Mars);
+        Inscription terminee = Inscription.Creer(apprenant.Id, site.Id, tarif, Montant.Creer(10_000m), Le20Mars);
         terminee.Terminer(Le20Mars);
-        Inscription ailleurs = Inscription.Creer(autreApprenant.Id, autreSite.Id, tarif, Le20Mars);
+        Inscription ailleurs = Inscription.Creer(autreApprenant.Id, autreSite.Id, tarif, Montant.Creer(10_000m), Le20Mars);
         await using (ShwoDbContext db = postgres.NouveauContexte())
         {
             db.Inscriptions.AddRange(active, terminee, ailleurs);

@@ -4,56 +4,55 @@ using Shwo.Domain.ValueObjects;
 namespace Shwo.Domain.Referentiel;
 
 /// <summary>
-/// Le prix d'une langue à un niveau donné : une mensualité et des frais d'inscription uniques.
+/// Le prix d'une langue à un niveau, dans un site : la mensualité. Un même cours peut coûter
+/// plus cher à Bonapriso qu'à Bastos. Les frais d'inscription, eux, sont ceux du centre (ParametresCentre).
 /// </summary>
 public sealed class Tarif : Entite
 {
     public Guid LangueId { get; private set; }
 
+    public Guid SiteId { get; private set; }
+
     public Niveau Niveau { get; private set; }
 
     public Montant Mensualite { get; private set; }
 
-    public Montant FraisInscription { get; private set; }
-
-    private Tarif(Guid langueId, Niveau niveau, Montant mensualite, Montant fraisInscription)
+    private Tarif(Guid langueId, Guid siteId, Niveau niveau, Montant mensualite)
     {
         LangueId = langueId;
+        SiteId = siteId;
         Niveau = niveau;
         Mensualite = mensualite;
-        FraisInscription = fraisInscription;
     }
 
-    public static Tarif Creer(Guid langueId, Niveau niveau, Montant mensualite, Montant fraisInscription)
+    public static Tarif Creer(Guid langueId, Guid siteId, Niveau niveau, Montant mensualite)
     {
         Garde.IdObligatoire(langueId, "La langue du tarif", nameof(langueId));
+        Garde.IdObligatoire(siteId, "Le site du tarif", nameof(siteId));
 
         if (!Enum.IsDefined(niveau))
         {
             throw new ArgumentException("Le niveau du tarif est inconnu.", nameof(niveau));
         }
 
-        VerifierMontants(mensualite, fraisInscription);
+        VerifierMensualite(mensualite);
 
-        return new Tarif(langueId, niveau, mensualite, fraisInscription);
+        return new Tarif(langueId, siteId, niveau, mensualite);
     }
 
     /// <summary>
-    /// Change les montants pour les futures inscriptions. Les inscriptions existantes
-    /// gardent le tarif copié au moment de leur création.
+    /// Change le prix pour les futures inscriptions. Les inscriptions existantes
+    /// gardent la mensualité copiée au moment de leur création.
     /// </summary>
-    public void ModifierMontants(Montant mensualite, Montant fraisInscription)
+    public void ModifierMensualite(Montant mensualite)
     {
-        VerifierMontants(mensualite, fraisInscription);
-
+        VerifierMensualite(mensualite);
         Mensualite = mensualite;
-        FraisInscription = fraisInscription;
     }
 
-    private static void VerifierMontants(Montant mensualite, Montant fraisInscription)
+    private static void VerifierMensualite(Montant mensualite)
     {
         ArgumentNullException.ThrowIfNull(mensualite);
-        ArgumentNullException.ThrowIfNull(fraisInscription);
 
         if (mensualite == Montant.Zero)
         {

@@ -26,13 +26,13 @@ public class RecuTests
         Langue anglais = Langue.Creer("Anglais", "en");
         Apprenant aicha = Apprenant.Creer(
             "Mbarga", "Aïcha", Telephone.Creer("677123456"), null, LangueInterface.Francais, akwa.Id);
-        Tarif tarif = Tarif.Creer(anglais.Id, Niveau.B1, Montant.Creer(25_000m), Montant.Creer(10_000m));
+        Tarif tarif = Tarif.Creer(anglais.Id, Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m));
 
         _sites.Sites.Add(akwa);
         _langues.Langues.Add(anglais);
         _apprenants.Ajouter(aicha);
 
-        _inscription = Inscription.Creer(aicha.Id, akwa.Id, tarif, new DateOnly(2027, 3, 20));
+        _inscription = Inscription.Creer(aicha.Id, akwa.Id, tarif, Montant.Creer(10_000m), new DateOnly(2027, 3, 20));
         _paiement = _inscription.EnregistrerPaiement(
             Montant.Creer(20_000m), ModePaiement.OrangeMoney, "OM-4521", new DateOnly(2027, 3, 20));
         _inscriptions.Ajouter(_inscription);

@@ -36,6 +36,7 @@ public sealed record InscriptionDto(
     DateOnly DateDebut,
     DateOnly? DateFin,
     decimal Mensualite,
+    int? NombreEcheances,
     DateOnly? ProchaineDateEcheance,
     decimal TotalDu,
     decimal TotalPaye,
@@ -59,8 +60,11 @@ public sealed record InscriptionDto(
             inscription.DateDebut,
             inscription.DateFin,
             inscription.Mensualite.Valeur,
-            // Une inscription suspendue ou terminée n'a pas de prochaine échéance.
-            inscription.Statut == StatutInscription.Active ? inscription.ProchaineDateEcheance : null,
+            inscription.NombreEcheances,
+            // Une inscription suspendue, terminée ou dont toutes les mensualités sont générées n'a pas de prochaine échéance.
+            inscription.Statut == StatutInscription.Active && !inscription.MensualitesToutesGenerees
+                ? inscription.ProchaineDateEcheance
+                : null,
             inscription.TotalDu.Valeur,
             inscription.TotalPaye.Valeur,
             inscription.ResteAPayer.Valeur,

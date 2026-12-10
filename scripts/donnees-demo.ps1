@@ -3,7 +3,8 @@
     Remplit une base de développement avec des données de démonstration, en passant par l'API.
 
 .DESCRIPTION
-    Crée trois sites (Akwa et Bonapriso à Douala, Bastos à Yaoundé), deux langues, six tarifs, une
+    Crée trois sites (Akwa et Bonapriso à Douala, Bastos à Yaoundé), deux langues (A1 à B1,
+    ouvertes sur les trois sites, avec leur grille de prix), les frais d'inscription du centre, une
     secrétaire, un enseignant et 35 apprenants inscrits à des dates passées, avec des paiements
     partiels, complets ou en avance : chaque écran (recherche, dossier, reçu, impayés) a ainsi
     quelque chose à montrer, et les listes sont assez longues pour tester la recherche et le tri.
@@ -78,26 +79,50 @@ $bonapriso = Site 'Bonapriso' 'Douala'
 $bastos = Site 'Bastos' 'Yaoundé'
 
 $langues = Liste '/langues'
-function Langue([string] $Nom, [string] $Code) {
+function Langue([string] $Nom, [string] $Code, [string] $Drapeau, [string] $Couleur, [string] $Description) {
     $existante = $langues | Where-Object code -eq $Code
     if ($existante) { return $existante.id }
-    Appeler POST '/langues' @{ nom = $Nom; code = $Code }
+    Appeler POST '/langues' @{
+        nom = $Nom; code = $Code; drapeau = $Drapeau; couleur = $Couleur; description = $Description; nombreEcheances = 3
+        niveaux = @(
+            @{ niveau = 'A1'; dureeSemaines = 12 },
+            @{ niveau = 'A2'; dureeSemaines = 12 },
+            @{ niveau = 'B1'; dureeSemaines = 16 }
+        )
+    }
 }
-$anglais = Langue 'Anglais' 'en'
-$allemand = Langue 'Allemand' 'de'
+$anglais = Langue 'Anglais' 'en' 'gb' '#1d4ed8' 'Anglais général, du débutant au niveau intermédiaire.'
+$allemand = Langue 'Allemand' 'de' 'de' '#b45309' 'Allemand général, avec préparation aux examens du Goethe-Institut.'
 
-$tarifs = Liste '/tarifs'
-function Tarif([string] $LangueId, [string] $Niveau, [int] $Mensualite, [int] $Frais) {
-    $existant = $tarifs | Where-Object { $_.langueId -eq $LangueId -and $_.niveau -eq $Niveau }
-    if ($existant) { return $existant.id }
-    Appeler POST '/tarifs' @{ langueId = $LangueId; niveau = $Niveau; mensualite = $Mensualite; fraisInscription = $Frais }
+# Chaque langue est ouverte sur les trois sites (sans effet si c'est déjà fait), puis sa grille de prix est
+# enregistrée d'un coup : un prix par niveau et par site. Bonapriso est un peu plus cher.
+$grilles = @{
+    $anglais = @{ A1 = 25000; A2 = 25000; B1 = 30000 }
+    $allemand = @{ A1 = 35000; A2 = 35000; B1 = 40000 }
 }
-$anglaisA1 = Tarif $anglais 'A1' 25000 10000
-$anglaisA2 = Tarif $anglais 'A2' 25000 10000
-$anglaisB1 = Tarif $anglais 'B1' 30000 10000
-$allemandA1 = Tarif $allemand 'A1' 35000 15000
-$allemandA2 = Tarif $allemand 'A2' 35000 15000
-$allemandB1 = Tarif $allemand 'B1' 40000 15000
+foreach ($langueId in $grilles.Keys) {
+    $cases = @()
+    foreach ($site in @($akwa, $bonapriso, $bastos)) {
+        $null = Appeler PUT "/langues/$langueId/sites/$site" @{}
+        foreach ($niveau in $grilles[$langueId].Keys) {
+            $prix = $grilles[$langueId][$niveau]
+            if ($site -eq $bonapriso) { $prix += 5000 }
+            $cases += @{ siteId = $site; niveau = $niveau; mensualite = $prix }
+        }
+    }
+    $null = Appeler PUT "/langues/$langueId/tarifs" @{ cases = $cases }
+}
+
+# Les frais d'inscription sont ceux du centre : les mêmes pour toutes les langues.
+$null = Appeler PUT '/parametres/frais-inscription' @{ fraisInscription = 10000 }
+
+# Le cours suivi par chaque apprenant : une langue et un niveau. Le prix vient de la grille de son site.
+$anglaisA1 = @{ langueId = $anglais; niveau = 'A1' }
+$anglaisA2 = @{ langueId = $anglais; niveau = 'A2' }
+$anglaisB1 = @{ langueId = $anglais; niveau = 'B1' }
+$allemandA1 = @{ langueId = $allemand; niveau = 'A1' }
+$allemandA2 = @{ langueId = $allemand; niveau = 'A2' }
+$allemandB1 = @{ langueId = $allemand; niveau = 'B1' }
 
 # ─── Comptes du personnel ────────────────────────────────────────────────────────────────────
 Write-Host 'Comptes de la secrétaire et de l''enseignant…'
@@ -212,7 +237,9 @@ foreach ($a in $apprenants) {
         nom = $a.nom; prenom = $a.prenom; telephone = $a.tel; email = $a.email
         langueInterface = $(if ($a.langue) { $a.langue } else { 'Francais' }); siteId = $a.site
     }
-    $inscription = Appeler POST '/inscriptions' @{ apprenantId = $enregistre.apprenantId; tarifId = $a.tarif; dateDebut = (IlYa $a.debut) }
+    $inscription = Appeler POST '/inscriptions' @{
+        apprenantId = $enregistre.apprenantId; langueId = $a.tarif.langueId; niveau = $a.tarif.niveau; dateDebut = (IlYa $a.debut)
+    }
     foreach ($p in $a.paiements) {
         $null = Appeler POST "/inscriptions/$inscription/paiements" @{ montant = $p.montant; mode = $p.mode; reference = $p.reference }
     }

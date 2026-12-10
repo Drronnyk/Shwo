@@ -23,6 +23,8 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options) : Ide
 
     public DbSet<Tarif> Tarifs => Set<Tarif>();
 
+    public DbSet<ParametresCentre> ParametresCentre => Set<ParametresCentre>();
+
     public DbSet<Apprenant> Apprenants => Set<Apprenant>();
 
     public DbSet<Inscription> Inscriptions => Set<Inscription>();

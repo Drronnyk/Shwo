@@ -25,7 +25,16 @@ public static class DependencyInjection
         services.AddScoped<ModifierSite>();
         services.AddScoped<CreerLangue>();
         services.AddScoped<ListerLangues>();
-        services.AddScoped<RenommerLangue>();
+        services.AddScoped<ModifierLangue>();
+        services.AddScoped<DefinirNiveauxLangue>();
+        services.AddScoped<ChangerOuvertureLangue>();
+        services.AddScoped<ApercuLangues>();
+        services.AddScoped<StatistiquesLangue>();
+        services.AddScoped<ListerEnseignantsLangue>();
+        services.AddScoped<DefinirNiveauxEnseignant>();
+        services.AddScoped<DefinirGrilleTarifs>();
+        services.AddScoped<ObtenirParametresCentre>();
+        services.AddScoped<ModifierFraisInscription>();
         services.AddScoped<CreerTarif>();
         services.AddScoped<ListerTarifs>();
         services.AddScoped<ModifierTarif>();

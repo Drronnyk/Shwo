@@ -49,13 +49,28 @@ public sealed class FauxTarifDepot : ITarifDepot
     public Task<Tarif?> TrouverAsync(Guid id, CancellationToken ct) =>
         Task.FromResult(Tarifs.SingleOrDefault(t => t.Id == id));
 
-    public Task<bool> ExisteAsync(Guid langueId, Niveau niveau, CancellationToken ct) =>
-        Task.FromResult(Tarifs.Any(t => t.LangueId == langueId && t.Niveau == niveau));
+    public Task<Tarif?> TrouverAsync(Guid langueId, Guid siteId, Niveau niveau, CancellationToken ct) =>
+        Task.FromResult(Tarifs.SingleOrDefault(t => t.LangueId == langueId && t.SiteId == siteId && t.Niveau == niveau));
+
+    public Task<bool> ExisteAsync(Guid langueId, Guid siteId, Niveau niveau, CancellationToken ct) =>
+        Task.FromResult(Tarifs.Any(t => t.LangueId == langueId && t.SiteId == siteId && t.Niveau == niveau));
 
     public Task<IReadOnlyList<Tarif>> ListerAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<Tarif>>(Tarifs.ToList());
 
+    public Task<IReadOnlyList<Tarif>> ListerParLangueAsync(Guid langueId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Tarif>>(Tarifs.Where(t => t.LangueId == langueId).ToList());
+
     public void Ajouter(Tarif tarif) => Tarifs.Add(tarif);
+
+    public void Retirer(Tarif tarif) => Tarifs.Remove(tarif);
+}
+
+public sealed class FauxParametresCentreDepot : IParametresCentreDepot
+{
+    public ParametresCentre Parametres { get; } = ParametresCentre.Creer();
+
+    public Task<ParametresCentre> ObtenirAsync(CancellationToken ct) => Task.FromResult(Parametres);
 }
 
 public sealed class FauxApprenantDepot : IApprenantDepot
