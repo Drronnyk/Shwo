@@ -51,6 +51,10 @@ const ICONES: Record<TonNotification, typeof CircleCheck> = {
       width: min(24rem, calc(100vw - 2 * var(--e4)));
       pointer-events: none;
     }
+    /*
+     * Un fond plein et un texte blanc : le message se voit d'un coup d'œil. Couleurs fixes, identiques dans
+     * les deux thèmes, choisies pour que le blanc reste lisible (contraste d'au moins 4,5:1).
+     */
     .notification {
       position: relative;
       display: flex;
@@ -58,19 +62,18 @@ const ICONES: Record<TonNotification, typeof CircleCheck> = {
       gap: var(--e3);
       overflow: hidden;
       padding: var(--e3) var(--e3) var(--e3) var(--e4);
-      border: 1px solid var(--trait);
-      border-left: 4px solid var(--ton);
       border-radius: var(--rayon-panneau);
-      background: var(--surface);
+      background: var(--fond-notification);
       box-shadow: var(--ombre-flottante);
-      color: var(--encre);
+      color: #ffffff;
+      font-weight: 550;
       pointer-events: auto;
       animation: notification-arrivee 200ms ease-out;
     }
-    .notification--succes { --ton: var(--vert); }
-    .notification--attention { --ton: var(--ocre); }
-    .notification--erreur { --ton: var(--rouge); }
-    .notification__icone { flex: none; margin-top: 1px; color: var(--ton); }
+    .notification--succes { --fond-notification: #15803d; }
+    .notification--attention { --fond-notification: #b45309; }
+    .notification--erreur { --fond-notification: #dc2626; }
+    .notification__icone { flex: none; margin-top: 1px; color: #ffffff; }
     .notification__message { flex: 1; line-height: 1.45; }
     .notification__fermer {
       flex: none;
@@ -82,10 +85,11 @@ const ICONES: Record<TonNotification, typeof CircleCheck> = {
       border: 0;
       border-radius: var(--rayon-controle);
       background: transparent;
-      color: var(--texte-doux);
+      color: #ffffff;
       cursor: pointer;
     }
-    .notification__fermer:hover { background: var(--lavande); color: var(--encre); }
+    .notification__fermer:hover { background: rgb(255 255 255 / 0.2); }
+    .notification__fermer:focus-visible { outline: 2px solid #ffffff; outline-offset: 1px; }
     /* Une fine barre qui se vide en 30 secondes, et s'arrête avec le décompte au survol. */
     .notification__duree {
       position: absolute;
@@ -93,8 +97,8 @@ const ICONES: Record<TonNotification, typeof CircleCheck> = {
       bottom: 0;
       height: 3px;
       width: 100%;
-      background: var(--ton);
-      opacity: 0.35;
+      background: #ffffff;
+      opacity: 0.45;
       transform-origin: left;
       animation: notification-duree 30s linear forwards;
     }
