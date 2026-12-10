@@ -1,0 +1,41 @@
+using Shwo.Application.Abstractions;
+using Shwo.Application.Common;
+using Shwo.Domain.Personnel;
+
+namespace Shwo.Application.Personnel;
+
+/// <summary>
+/// « Désactiver » ou « Réactiver » dans le menu de la liste. On ne supprime jamais une fiche :
+/// le nom d'un ancien enseignant doit rester lisible dans l'historique des cours.
+/// </summary>
+public sealed class ChangerActivationMembrePersonnel(IMembrePersonnelDepot membres, IUniteDeTravail uniteDeTravail)
+{
+    public async Task<Resultat<MembrePersonnelDto>> ExecuterAsync(Guid id, bool actif, CancellationToken ct = default)
+    {
+        MembrePersonnel? membre = await membres.TrouverAsync(id, ct);
+        if (membre is null)
+        {
+            return Erreur.Introuvable("Le membre du personnel");
+        }
+
+        if (membre.Actif == actif)
+        {
+            return Erreur.Conflit(actif
+                ? $"{membre.Prenom} {membre.Nom} est déjà actif."
+                : $"{membre.Prenom} {membre.Nom} est déjà désactivé.");
+        }
+
+        if (actif)
+        {
+            membre.Reactiver();
+        }
+        else
+        {
+            membre.Desactiver();
+        }
+
+        await uniteDeTravail.SauvegarderAsync(ct);
+
+        return Resultat<MembrePersonnelDto>.Succes(MembrePersonnelDto.Depuis(membre));
+    }
+}

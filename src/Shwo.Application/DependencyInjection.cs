@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shwo.Application.Apprenants;
 using Shwo.Application.Impayes;
 using Shwo.Application.Inscriptions;
+using Shwo.Application.Personnel;
 using Shwo.Application.Referentiel;
 using Shwo.Application.Securite;
 using Shwo.Application.Sites;
@@ -52,6 +53,12 @@ public static class DependencyInjection
         services.AddScoped<ChangerStatutInscription>();
         services.AddScoped<GenererMensualites>();
         services.AddScoped<ObtenirTableauDeBord>();
+        services.AddScoped<EnregistrerMembrePersonnel>();
+        services.AddScoped<ObtenirMembrePersonnel>();
+        services.AddScoped<ModifierMembrePersonnel>();
+        services.AddScoped<ChangerPosteMembrePersonnel>();
+        services.AddScoped<ChangerActivationMembrePersonnel>();
+        services.AddScoped<ListerPersonnel>();
 
         return services;
     }

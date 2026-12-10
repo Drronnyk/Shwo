@@ -1,6 +1,7 @@
 using Shwo.Application.Abstractions;
 using Shwo.Domain.Apprenants;
 using Shwo.Domain.Inscriptions;
+using Shwo.Domain.Personnel;
 using Shwo.Domain.Referentiel;
 using Shwo.Domain.ValueObjects;
 
@@ -115,6 +116,20 @@ public sealed class FauxInscriptionDepot : IInscriptionDepot
 }
 
 /// <summary>Compte les sauvegardes, pour vérifier qu'un échec ne sauvegarde rien.</summary>
+public sealed class FauxMembrePersonnelDepot : IMembrePersonnelDepot
+{
+    public List<MembrePersonnel> Membres { get; } = [];
+
+    public Task<MembrePersonnel?> TrouverAsync(Guid id, CancellationToken ct) =>
+        Task.FromResult(Membres.FirstOrDefault(m => m.Id == id));
+
+    public Task<IReadOnlyList<MembrePersonnel>> ListerParSiteAsync(Guid? siteId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<MembrePersonnel>>(
+            Membres.Where(m => siteId is null || m.SiteId is null || m.SiteId == siteId).ToList());
+
+    public void Ajouter(MembrePersonnel membre) => Membres.Add(membre);
+}
+
 public sealed class FausseUniteDeTravail : IUniteDeTravail
 {
     public int NombreDeSauvegardes { get; private set; }

@@ -1,5 +1,6 @@
 using Shwo.Domain.Apprenants;
 using Shwo.Domain.Inscriptions;
+using Shwo.Domain.Personnel;
 using Shwo.Domain.Referentiel;
 using Shwo.Domain.ValueObjects;
 
@@ -83,6 +84,19 @@ public interface IInscriptionDepot
     Task<IReadOnlyList<Inscription>> ListerParSiteAsync(Guid? siteId, CancellationToken ct);
 
     void Ajouter(Inscription inscription);
+}
+
+public interface IMembrePersonnelDepot
+{
+    Task<MembrePersonnel?> TrouverAsync(Guid id, CancellationToken ct);
+
+    /// <summary>
+    /// Le personnel d'un site et les directeurs, qui travaillent sur tous les sites (tout le personnel si siteId est null),
+    /// actifs ou non, en lecture seule.
+    /// </summary>
+    Task<IReadOnlyList<MembrePersonnel>> ListerParSiteAsync(Guid? siteId, CancellationToken ct);
+
+    void Ajouter(MembrePersonnel membre);
 }
 
 /// <summary>
