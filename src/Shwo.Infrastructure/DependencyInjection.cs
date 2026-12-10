@@ -35,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<ITarifDepot, TarifDepot>();
         services.AddScoped<IApprenantDepot, ApprenantDepot>();
         services.AddScoped<IInscriptionDepot, InscriptionDepot>();
+        services.AddScoped<IMembrePersonnelDepot, MembrePersonnelDepot>();
 
         return services;
     }

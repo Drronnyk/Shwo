@@ -1,0 +1,30 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Shwo.Domain.Personnel;
+using Shwo.Domain.Referentiel;
+
+namespace Shwo.Infrastructure.Persistance.Configurations;
+
+internal sealed class MembrePersonnelConfiguration : IEntityTypeConfiguration<MembrePersonnel>
+{
+    public void Configure(EntityTypeBuilder<MembrePersonnel> builder)
+    {
+        builder.ToTable("membres_personnel");
+        builder.HasKey(m => m.Id);
+        builder.Property(m => m.Id).ValueGeneratedNever();
+        builder.Property(m => m.Nom).HasMaxLength(MembrePersonnel.LongueurMaxNom).IsRequired();
+        builder.Property(m => m.Prenom).HasMaxLength(MembrePersonnel.LongueurMaxNom).IsRequired();
+        builder.Property(m => m.Telephone).IsRequired();
+        builder.Property(m => m.Email).HasMaxLength(MembrePersonnel.LongueurMaxEmail);
+
+        // Les langues tiennent dans une colonne uuid[] : une liste courte, toujours lue avec le membre,
+        // qui ne justifie pas une table de liaison. EF passe par le champ privé, la propriété est en lecture seule.
+        builder.PrimitiveCollection(m => m.LanguesEnseignees)
+            .HasField("_languesEnseignees")
+            .UsePropertyAccessMode(PropertyAccessMode.Field)
+            .IsRequired();
+
+        builder.HasOne<Site>().WithMany().HasForeignKey(m => m.SiteId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(m => new { m.Nom, m.Prenom });
+    }
+}

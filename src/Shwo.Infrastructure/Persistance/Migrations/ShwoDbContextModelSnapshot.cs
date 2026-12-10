@@ -186,8 +186,8 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
                     b.Property<string>("Telephone")
                         .IsRequired()
-                        .HasMaxLength(13)
-                        .HasColumnType("character varying(13)");
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
 
                     b.HasKey("Id");
 
@@ -332,6 +332,57 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.HasIndex("Reference");
 
                     b.ToTable("paiements", (string)null);
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Personnel.MembrePersonnel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Actif")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("ArriveLe")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
+
+                    b.PrimitiveCollection<Guid[]>("LanguesEnseignees")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
+                    b.Property<string>("Nom")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Prenom")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid?>("SiteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Telephone")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiteId");
+
+                    b.HasIndex("Nom", "Prenom");
+
+                    b.ToTable("membres_personnel", (string)null);
                 });
 
             modelBuilder.Entity("Shwo.Domain.Referentiel.Langue", b =>
@@ -583,6 +634,14 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasForeignKey("InscriptionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Personnel.MembrePersonnel", b =>
+                {
+                    b.HasOne("Shwo.Domain.Referentiel.Site", null)
+                        .WithMany()
+                        .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Shwo.Domain.Referentiel.Tarif", b =>

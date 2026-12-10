@@ -1,0 +1,260 @@
+<div class="page page--large">
+  <header class="page__entete">
+    <div>
+      <h1>Personnel</h1>
+      <p>L'équipe du site {{ nomDuSite() }} : secrétaires et enseignants, avec les directeurs qui travaillent sur tous les sites.</p>
+    </div>
+    <div class="liste__actions">
+      <button shwoBouton variante="secondaire" type="button" (click)="actualiser()" [chargement]="liste.isLoading()">
+        <shwo-icone [icone]="icones.actualiser" taille="1.1em" />
+        Actualiser
+      </button>
+      <a shwoBouton routerLink="/personnel/nouveau">
+        <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
+        Ajouter un membre du personnel
+      </a>
+    </div>
+  </header>
+
+  <!-- Les indicateurs : les chiffres du site entier. Un clic filtre la liste. -->
+  <ul class="indicateurs" aria-label="Indicateurs du personnel">
+    @for (i of indicateurs; track i.cle) {
+      <li>
+        <button
+          type="button"
+          class="indicateur indicateur--{{ i.ton }}"
+          [attr.aria-pressed]="i.role !== null || i.statut !== null ? estActif(i) : null"
+          [class.indicateur--actif]="estActif(i)"
+          (click)="filtrerPar(i)"
+        >
+          <span class="indicateur__textes">
+            <span class="indicateur__libelle">{{ i.libelle }}</span>
+            <span class="indicateur__valeur">{{ liste.hasValue() ? liste.value().indicateurs[i.cle] : '–' }}</span>
+            <span class="indicateur__detail">{{ i.detail }}</span>
+          </span>
+          <span class="indicateur__icone"><shwo-icone [icone]="i.icone" /></span>
+        </button>
+      </li>
+    }
+  </ul>
+
+  <section class="feuille liste" id="liste-personnel" aria-labelledby="titre-liste">
+    <h2 id="titre-liste" class="visuellement-cache">Liste du personnel</h2>
+
+    <div class="filtres" role="search">
+      <div class="filtres__recherche">
+        <label for="recherche-personnel" class="visuellement-cache">Rechercher un membre du personnel</label>
+        <shwo-icone [icone]="icones.recherche" taille="1.15em" />
+        <input
+          id="recherche-personnel"
+          type="search"
+          placeholder="Nom, téléphone ou e-mail"
+          autocomplete="off"
+          spellcheck="false"
+          [value]="saisie()"
+          (input)="taper($event)"
+        />
+      </div>
+
+      <label class="filtres__choix">
+        <span class="visuellement-cache">Poste</span>
+        <select (change)="choisir('role', $event)">
+          <option value="" [selected]="!roleDemande()">Tous les postes</option>
+          @for (r of roles; track r) {
+            <option [value]="r" [selected]="roleDemande() === r">{{ libelleRole(r) }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="filtres__choix">
+        <span class="visuellement-cache">Statut</span>
+        <select (change)="choisir('statut', $event)">
+          <option value="" [selected]="!statutDemande()">Actifs et désactivés</option>
+          @for (s of statuts; track s.valeur) {
+            <option [value]="s.valeur" [selected]="statutDemande() === s.valeur">{{ s.libelle }}</option>
+          }
+        </select>
+      </label>
+
+      <button type="button" class="filtres__reinitialiser" [disabled]="!filtresActifs()" (click)="reinitialiser()">
+        <shwo-icone [icone]="icones.reinitialiser" taille="1.05em" />
+        Réinitialiser
+      </button>
+    </div>
+
+    <div aria-live="polite">
+      @if (erreur(); as message) {
+        <p class="etat etat--erreur" role="alert">
+          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+          <span>{{ message }}</span>
+        </p>
+      } @else if (liste.hasValue()) {
+        @let l = liste.value();
+        @if (l.membres.length === 0) {
+          <div class="liste__vide">
+            @if (filtresActifs()) {
+              <p>Personne ne correspond à cette recherche. Vérifiez l'orthographe ou le numéro, ou retirez un filtre.</p>
+              <button shwoBouton variante="secondaire" type="button" (click)="reinitialiser()">Réinitialiser les filtres</button>
+            } @else {
+              <p>Aucun membre du personnel n'est encore enregistré sur le site {{ nomDuSite() }}.</p>
+              <a shwoBouton routerLink="/personnel/nouveau">Enregistrer le premier membre</a>
+            }
+          </div>
+        } @else {
+          <div class="liste__defilement">
+            <table class="tableau liste__tableau" [class.liste__tableau--chargement]="liste.isLoading()">
+              <caption class="visuellement-cache">Personnel, par ordre alphabétique, {{ plage() }}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Membre</th>
+                  <th scope="col">Téléphone</th>
+                  <th scope="col">Poste</th>
+                  <th scope="col">Statut</th>
+                  <th scope="col"><span class="visuellement-cache">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (m of l.membres; track m.id) {
+                  <tr [class.ligne--desactivee]="!m.actif">
+                    <td>
+                      <div class="personne">
+                        <shwo-avatar [nom]="m.nom" [prenom]="m.prenom" taille="2.5rem" />
+                        <div class="personne__textes">
+                          <a class="personne__nom" [routerLink]="['/personnel', m.id]">{{ m.prenom }} {{ m.nom }}</a>
+                          <span class="personne__email">{{ m.email ?? 'Pas d’e-mail' }}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="liste__telephone">
+                      <shwo-icone [icone]="icones.telephone" taille="1em" />
+                      {{ m.telephone | telephone }}
+                    </td>
+                    <td>
+                      <div class="poste">
+                        <span class="poste__role">{{ libelleRole(m.role) }}</span>
+                        <span class="poste__detail">
+                          @if (m.role === 'Directeur') {
+                            Tous les sites
+                          } @else if (m.role === 'Enseignant') {
+                            {{ languesDe(m) }}
+                          } @else {
+                            Guichet
+                          }
+                        </span>
+                      </div>
+                    </td>
+                    <td>
+                      <shwo-pastille [ton]="m.actif ? 'actif' : 'neutre'">{{ m.actif ? 'Actif' : 'Désactivé' }}</shwo-pastille>
+                    </td>
+                    <td class="liste__menu">
+                      <shwo-menu-ligne [libelle]="'Actions pour ' + m.prenom + ' ' + m.nom">
+                        <a role="menuitem" class="menu-ligne__choix" [routerLink]="['/personnel', m.id]">
+                          <shwo-icone [icone]="icones.voir" taille="1.1em" />
+                          Voir la fiche
+                        </a>
+                        @if (m.actif) {
+                          <a role="menuitem" class="menu-ligne__choix" [routerLink]="['/personnel', m.id, 'modifier']">
+                            <shwo-icone [icone]="icones.modifier" taille="1.1em" />
+                            Modifier
+                          </a>
+                          <button type="button" role="menuitem" class="menu-ligne__choix" (click)="changerDePoste(m)">
+                            <shwo-icone [icone]="icones.poste" taille="1.1em" />
+                            Changer le rôle ou le site
+                          </button>
+                          <div class="menu-ligne__separateur" role="separator"></div>
+                          <button type="button" role="menuitem" class="menu-ligne__choix menu-ligne__choix--danger" (click)="demanderDesactivation(m)">
+                            <shwo-icone [icone]="icones.desactiver" taille="1.1em" />
+                            Désactiver
+                          </button>
+                        } @else {
+                          <button type="button" role="menuitem" class="menu-ligne__choix" (click)="reactiver(m)">
+                            <shwo-icone [icone]="icones.reactiver" taille="1.1em" />
+                            Réactiver
+                          </button>
+                        }
+                      </shwo-menu-ligne>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        <footer class="pagination">
+          <p class="pagination__plage">{{ plage() }}</p>
+
+          <label class="pagination__taille" for="taille">
+            Lignes par page
+            <select id="taille" (change)="changerDeTaille($event)">
+              @for (t of tailles; track t) {
+                <option [value]="t" [selected]="t === l.taille">{{ t }}</option>
+              }
+            </select>
+          </label>
+
+          @if (l.nombreDePages > 1) {
+            <nav class="pagination__pages" aria-label="Pages">
+              <button type="button" class="page-bouton" [disabled]="l.page === 1" (click)="allerA(l.page - 1)" aria-label="Page précédente">
+                <shwo-icone [icone]="icones.precedent" taille="1.1em" />
+              </button>
+              @for (p of pages(); track $index) {
+                @if (p === '…') {
+                  <span class="page-bouton page-bouton--saut" aria-hidden="true">…</span>
+                } @else {
+                  <button
+                    type="button"
+                    class="page-bouton"
+                    [class.page-bouton--actif]="p === l.page"
+                    [attr.aria-current]="p === l.page ? 'page' : null"
+                    [attr.aria-label]="'Page ' + p"
+                    (click)="allerA(p)"
+                  >
+                    {{ p }}
+                  </button>
+                }
+              }
+              <button type="button" class="page-bouton" [disabled]="l.page === l.nombreDePages" (click)="allerA(l.page + 1)" aria-label="Page suivante">
+                <shwo-icone [icone]="icones.suivant" taille="1.1em" />
+              </button>
+            </nav>
+          }
+        </footer>
+      } @else {
+        <p class="liste__chargement">Chargement du personnel…</p>
+      }
+    </div>
+  </section>
+
+  <shwo-boite-poste (change)="posteChange($event)" />
+
+  <!-- La confirmation de désactivation : une vraie boîte modale (focus piégé, Échap pour annuler). -->
+  <dialog
+    #confirmation
+    class="confirmation"
+    aria-labelledby="confirmation-titre"
+    aria-describedby="confirmation-texte"
+    (close)="confirmationFermee()"
+  >
+    @if (aDesactiver(); as m) {
+      <h2 id="confirmation-titre" class="confirmation__titre">Désactiver {{ m.prenom }} {{ m.nom }} ?</h2>
+      <p id="confirmation-texte" class="confirmation__texte">
+        À faire quand la personne quitte le centre. Rien n'est effacé : sa fiche reste consultable, et vous pourrez la
+        réactiver à tout moment.
+      </p>
+      @if (erreurDesactivation(); as message) {
+        <p class="etat etat--erreur" role="alert">
+          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+          <span>{{ message }}</span>
+        </p>
+      }
+      <div class="confirmation__actions">
+        <button shwoBouton variante="discret" type="button" autofocus (click)="fermerConfirmation()">Annuler</button>
+        <button shwoBouton variante="danger" type="button" class="confirmation__valider" [chargement]="desactivation()" (click)="desactiver(m)">
+          <shwo-icone [icone]="icones.desactiver" taille="1.1em" />
+          Désactiver
+        </button>
+      </div>
+    }
+  </dialog>
+</div>

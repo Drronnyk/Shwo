@@ -1,26 +1,3 @@
 .formulaire {
   max-width: 44rem;
 }
-
-// « * Champ obligatoire » : discret, en tête du formulaire.
-.formulaire__legende {
-  margin-bottom: var(--e3);
-  font-size: var(--taille-xs);
-  color: var(--texte-doux);
-
-  span {
-    color: var(--rouge);
-    font-weight: 700;
-  }
-}
-
-// L'indicatif du pays, collé devant le numéro.
-.telephone {
-  display: flex;
-  gap: var(--e2);
-
-  input {
-    flex: 1;
-    min-width: 0;
-  }
-}

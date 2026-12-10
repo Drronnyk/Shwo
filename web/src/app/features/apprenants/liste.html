@@ -130,11 +130,11 @@
                 @for (a of l.apprenants; track a.id) {
                   <tr>
                     <td>
-                      <div class="apprenant">
+                      <div class="personne">
                         <shwo-avatar [nom]="a.nom" [prenom]="a.prenom" taille="2.5rem" />
-                        <div class="apprenant__textes">
-                          <a class="apprenant__nom" [routerLink]="['/apprenants', a.id]">{{ a.prenom }} {{ a.nom }}</a>
-                          <span class="apprenant__email">{{ a.email ?? 'Pas d’e-mail' }}</span>
+                        <div class="personne__textes">
+                          <a class="personne__nom" [routerLink]="['/apprenants', a.id]">{{ a.prenom }} {{ a.nom }}</a>
+                          <span class="personne__email">{{ a.email ?? 'Pas d’e-mail' }}</span>
                         </div>
                       </div>
                     </td>
