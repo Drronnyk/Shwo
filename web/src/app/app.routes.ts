@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { exigeConnexion, exigeDeconnexion, exigeRole, exigeVerrouillage } from './core/authentification';
+import { ouvrirFiche } from './core/ouvrir-fiche';
 
 export const routes: Routes = [
   {
@@ -34,16 +35,16 @@ export const routes: Routes = [
         title: 'Nouvel apprenant · Shwo',
         loadComponent: () => import('./features/apprenants/formulaire-apprenant').then((m) => m.FormulaireApprenant),
       },
+      // Les fiches s'ouvrent en panneau par-dessus la liste : ces adresses y mènent.
       {
         path: 'apprenants/:id/modifier',
-        title: 'Modifier la fiche · Shwo',
-        canActivate: [exigeRole('Directeur', 'Secretaire')],
-        loadComponent: () => import('./features/apprenants/formulaire-apprenant').then((m) => m.FormulaireApprenant),
+        canActivate: [ouvrirFiche('apprenant', '/apprenants', { edition: true, roles: ['Directeur', 'Secretaire'] })],
+        children: [],
       },
       {
         path: 'apprenants/:id',
-        title: 'Fiche de l’apprenant · Shwo',
-        loadComponent: () => import('./features/apprenants/fiche-apprenant').then((m) => m.FicheApprenant),
+        canActivate: [ouvrirFiche('apprenant', '/apprenants')],
+        children: [],
       },
       {
         path: 'personnel',
@@ -59,15 +60,13 @@ export const routes: Routes = [
       },
       {
         path: 'personnel/:id/modifier',
-        title: 'Modifier la fiche · Shwo',
-        canActivate: [exigeRole('Directeur')],
-        loadComponent: () => import('./features/personnel/formulaire-membre').then((m) => m.FormulaireMembre),
+        canActivate: [ouvrirFiche('membre', '/personnel', { edition: true, roles: ['Directeur'] })],
+        children: [],
       },
       {
         path: 'personnel/:id',
-        title: 'Fiche du membre · Shwo',
-        canActivate: [exigeRole('Directeur')],
-        loadComponent: () => import('./features/personnel/fiche-membre').then((m) => m.FicheMembre),
+        canActivate: [ouvrirFiche('membre', '/personnel', { roles: ['Directeur'] })],
+        children: [],
       },
       {
         path: 'inscriptions/:id',

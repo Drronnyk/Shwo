@@ -120,7 +120,7 @@
                       <div class="personne">
                         <shwo-avatar [nom]="m.nom" [prenom]="m.prenom" taille="2.5rem" />
                         <div class="personne__textes">
-                          <a class="personne__nom" [routerLink]="['/personnel', m.id]">{{ m.prenom }} {{ m.nom }}</a>
+                          <button type="button" class="personne__nom" (click)="voir(m.id)">{{ m.prenom }} {{ m.nom }}</button>
                           <span class="personne__email">{{ m.email ?? 'Pas d’e-mail' }}</span>
                         </div>
                       </div>
@@ -148,15 +148,15 @@
                     </td>
                     <td class="liste__menu">
                       <shwo-menu-ligne [libelle]="'Actions pour ' + m.prenom + ' ' + m.nom">
-                        <a role="menuitem" class="menu-ligne__choix" [routerLink]="['/personnel', m.id]">
+                        <button type="button" role="menuitem" class="menu-ligne__choix" (click)="voir(m.id)">
                           <shwo-icone [icone]="icones.voir" taille="1.1em" />
                           Voir la fiche
-                        </a>
+                        </button>
                         @if (m.actif) {
-                          <a role="menuitem" class="menu-ligne__choix" [routerLink]="['/personnel', m.id, 'modifier']">
+                          <button type="button" role="menuitem" class="menu-ligne__choix" (click)="voir(m.id, true)">
                             <shwo-icone [icone]="icones.modifier" taille="1.1em" />
                             Modifier
-                          </a>
+                          </button>
                           <button type="button" role="menuitem" class="menu-ligne__choix" (click)="changerDePoste(m)">
                             <shwo-icone [icone]="icones.poste" taille="1.1em" />
                             Changer le rôle ou le site
