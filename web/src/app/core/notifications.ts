@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 
-/** Le temps pendant lequel une notification reste affichée. */
-export const DUREE_NOTIFICATION_MS = 30_000;
+/** Le temps pendant lequel une notification reste affichée. La barre de durée du popup suit cette valeur. */
+export const DUREE_NOTIFICATION_MS = 5_000;
 
 export type TonNotification = 'succes' | 'attention' | 'erreur';
 
@@ -20,7 +20,7 @@ interface Minuterie {
 
 /**
  * Les messages qui suivent une action (« Apprenant enregistré », « Fiche archivée »…), affichés en haut
- * à droite puis effacés au bout de 30 secondes.
+ * à droite puis effacés au bout de DUREE_NOTIFICATION_MS (5 secondes).
  *
  * Ils vivent en mémoire et non dans l'adresse : une actualisation ne les fait pas revenir.
  * Le décompte s'arrête tant que la souris est sur le message, le temps de le lire.
