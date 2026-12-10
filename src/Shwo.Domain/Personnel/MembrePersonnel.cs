@@ -1,4 +1,5 @@
 using Shwo.Domain.Common;
+using Shwo.Domain.Referentiel;
 using Shwo.Domain.ValueObjects;
 
 namespace Shwo.Domain.Personnel;
@@ -16,6 +17,7 @@ public sealed class MembrePersonnel : Entite
     public const int LongueurMaxEmail = 254;
 
     private readonly List<Guid> _languesEnseignees = [];
+    private readonly List<NiveauEnseigne> _niveauxEnseignes = [];
 
     public string Nom { get; private set; }
 
@@ -32,6 +34,12 @@ public sealed class MembrePersonnel : Entite
 
     /// <summary>Pour un enseignant : les langues qu'il enseigne (au moins une). Vide pour les autres postes.</summary>
     public IReadOnlyList<Guid> LanguesEnseignees => _languesEnseignees;
+
+    /// <summary>
+    /// Pour un enseignant : les niveaux qu'il prend, langue par langue. Une langue sans niveau listé
+    /// veut dire « tous les niveaux » : c'est le cas tant que le directeur n'a rien précisé.
+    /// </summary>
+    public IReadOnlyList<NiveauEnseigne> NiveauxEnseignes => _niveauxEnseignes;
 
     /// <summary>Le moment où la fiche a été enregistrée.</summary>
     public DateTimeOffset ArriveLe { get; private set; }
@@ -111,6 +119,33 @@ public sealed class MembrePersonnel : Entite
         RemplacerLangues(langues);
     }
 
+    /// <summary>
+    /// Précise les niveaux que l'enseignant prend dans une de ses langues. Une liste vide : tous les niveaux.
+    /// </summary>
+    public void DefinirNiveaux(Guid langueId, IEnumerable<Niveau> niveaux)
+    {
+        ExigerActif("préciser les niveaux d'");
+        ArgumentNullException.ThrowIfNull(niveaux);
+
+        if (!_languesEnseignees.Contains(langueId))
+        {
+            throw new InvalidOperationException("Ce membre du personnel n'enseigne pas cette langue.");
+        }
+
+        List<Niveau> distincts = niveaux.Distinct().OrderBy(n => n).ToList();
+        if (distincts.Any(n => !Enum.IsDefined(n)))
+        {
+            throw new ArgumentException("Un des niveaux est inconnu.", nameof(niveaux));
+        }
+
+        _niveauxEnseignes.RemoveAll(n => n.LangueId == langueId);
+        _niveauxEnseignes.AddRange(distincts.Select(n => new NiveauEnseigne(langueId, n)));
+    }
+
+    /// <summary>Les niveaux précisés pour cette langue, du plus simple au plus avancé. Vide : tous les niveaux.</summary>
+    public IReadOnlyList<Niveau> NiveauxPour(Guid langueId) =>
+        _niveauxEnseignes.Where(n => n.LangueId == langueId).Select(n => n.Niveau).OrderBy(n => n).ToList();
+
     public void Desactiver()
     {
         ExigerActif("désactiver");
@@ -135,10 +170,12 @@ public sealed class MembrePersonnel : Entite
         }
     }
 
+    /// <summary>Les niveaux d'une langue qu'il n'enseigne plus partent avec elle.</summary>
     private void RemplacerLangues(List<Guid> langues)
     {
         _languesEnseignees.Clear();
         _languesEnseignees.AddRange(langues);
+        _niveauxEnseignes.RemoveAll(n => !langues.Contains(n.LangueId));
     }
 
     /// <summary>Le site et les langues que ce poste exige, ou une ArgumentException.</summary>

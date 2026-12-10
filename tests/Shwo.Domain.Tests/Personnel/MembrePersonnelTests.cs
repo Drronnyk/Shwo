@@ -1,4 +1,5 @@
 using Shwo.Domain.Personnel;
+using Shwo.Domain.Referentiel;
 using Shwo.Domain.ValueObjects;
 
 namespace Shwo.Domain.Tests.Personnel;
@@ -165,5 +166,52 @@ public class MembrePersonnelTests
 
         Assert.Throws<InvalidOperationException>(() => membre.Modifier("Ndongo", "Awa", Numero, null, []));
         Assert.Throws<InvalidOperationException>(() => membre.ChangerDeRole(RolePersonnel.Directeur, null, []));
+    }
+}
+
+public class NiveauxEnseignesTests
+{
+    private static readonly Guid Akwa = Guid.NewGuid();
+    private static readonly Guid Anglais = Guid.NewGuid();
+    private static readonly Guid Allemand = Guid.NewGuid();
+
+    private static MembrePersonnel Enseignant(params Guid[] langues) => MembrePersonnel.Creer(
+        "Fouda", "Paul", Telephone.Creer("677123456"), null, RolePersonnel.Enseignant, Akwa, langues,
+        new DateTimeOffset(2027, 5, 20, 8, 30, 0, TimeSpan.Zero));
+
+    [Fact]
+    public void Sans_precision_un_enseignant_prend_tous_les_niveaux()
+    {
+        Assert.Empty(Enseignant(Anglais).NiveauxPour(Anglais));
+    }
+
+    [Fact]
+    public void Le_directeur_precise_les_niveaux_langue_par_langue()
+    {
+        MembrePersonnel paul = Enseignant(Anglais, Allemand);
+
+        paul.DefinirNiveaux(Anglais, [Niveau.B2, Niveau.B1, Niveau.B1]);
+        paul.DefinirNiveaux(Allemand, [Niveau.A1]);
+        paul.DefinirNiveaux(Anglais, [Niveau.C1, Niveau.B2]);
+
+        Assert.Equal([Niveau.B2, Niveau.C1], paul.NiveauxPour(Anglais));
+        Assert.Equal([Niveau.A1], paul.NiveauxPour(Allemand));
+    }
+
+    [Fact]
+    public void Preciser_les_niveaux_d_une_langue_non_enseignee_est_refuse()
+    {
+        Assert.Throws<InvalidOperationException>(() => Enseignant(Anglais).DefinirNiveaux(Allemand, [Niveau.A1]));
+    }
+
+    [Fact]
+    public void Les_niveaux_d_une_langue_retiree_disparaissent_avec_elle()
+    {
+        MembrePersonnel paul = Enseignant(Anglais, Allemand);
+        paul.DefinirNiveaux(Allemand, [Niveau.A1]);
+
+        paul.Modifier("Fouda", "Paul", paul.Telephone, null, [Anglais]);
+
+        Assert.Empty(paul.NiveauxEnseignes);
     }
 }

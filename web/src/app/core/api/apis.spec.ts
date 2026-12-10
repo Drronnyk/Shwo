@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ApprenantsApi } from './apprenants-api';
 import { ImpayesApi } from './impayes-api';
 import { InscriptionsApi } from './inscriptions-api';
+import { LanguesApi } from './langues-api';
 import { ReferentielApi } from './referentiel-api';
 
 describe('Services de l’API', () => {
@@ -85,6 +86,52 @@ describe('Services de l’API', () => {
     const requete = serveur.expectOne((r) => r.url === '/api/impayes');
     expect(requete.request.params.has('siteId')).toBe(false);
     requete.flush({ date: '2027-03-01', montantTotal: 0, dossiers: [] });
+    await resultat;
+  });
+
+  it('inscrit à une langue et un niveau, sans tarif : le prix vient du site de l’apprenant', async () => {
+    const resultat = TestBed.inject(InscriptionsApi).inscrire('a1', 'en', 'B1', '2027-01-10');
+    const requete = serveur.expectOne('/api/inscriptions');
+    expect(requete.request.body).toEqual({ apprenantId: 'a1', langueId: 'en', niveau: 'B1', dateDebut: '2027-01-10' });
+    requete.flush('i1');
+    expect(await resultat).toBe('i1');
+  });
+
+  it('ouvre une langue sur un site par PUT et la ferme par DELETE', async () => {
+    const api = TestBed.inject(LanguesApi);
+    const ouverte = api.changerOuverture('en', 's1', true);
+    const ouvrir = serveur.expectOne('/api/langues/en/sites/s1');
+    expect(ouvrir.request.method).toBe('PUT');
+    ouvrir.flush({ id: 'en' });
+    await ouverte;
+
+    const fermee = api.changerOuverture('en', 's1', false);
+    const fermer = serveur.expectOne('/api/langues/en/sites/s1');
+    expect(fermer.request.method).toBe('DELETE');
+    fermer.flush({ id: 'en' });
+    await fermee;
+  });
+
+  it('n’envoie le site de l’aperçu que s’il est choisi', async () => {
+    const api = TestBed.inject(LanguesApi);
+    const tous = api.apercu(null);
+    const requete = serveur.expectOne((r) => r.url === '/api/langues/apercu');
+    expect(requete.request.params.has('siteId')).toBe(false);
+    requete.flush([]);
+    await tous;
+
+    const un = api.apercu('s1');
+    serveur.expectOne((r) => r.url === '/api/langues/apercu' && r.params.get('siteId') === 's1').flush([]);
+    await un;
+  });
+
+  it('enregistre la grille des prix d’un coup', async () => {
+    const cases = [{ siteId: 's1', niveau: 'A1' as const, mensualite: 20000 }, { siteId: 's1', niveau: 'A2' as const, mensualite: null }];
+    const resultat = TestBed.inject(LanguesApi).definirGrille('en', cases);
+    const requete = serveur.expectOne('/api/langues/en/tarifs');
+    expect(requete.request.method).toBe('PUT');
+    expect(requete.request.body).toEqual({ cases });
+    requete.flush([]);
     await resultat;
   });
 });

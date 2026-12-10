@@ -20,25 +20,37 @@ public class InscriptionsTests
     // Le 20 mars 2027 à 10 h, heure de Douala.
     private readonly FakeTimeProvider _horloge = new(new DateTimeOffset(2027, 3, 20, 9, 0, 0, TimeSpan.Zero));
 
-    private readonly Apprenant _aicha = Apprenant.Creer(
-        "Mbarga", "Aïcha", Telephone.Creer("677123456"), null, LangueInterface.Francais, Guid.NewGuid());
+    private static readonly Guid Akwa = Guid.NewGuid();
 
-    private readonly Tarif _anglaisB1 = Tarif.Creer(
-        Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m), Montant.Creer(10_000m));
+    private readonly FauxLangueDepot _langues = new();
+    private readonly FauxParametresCentreDepot _parametres = new();
+
+    private readonly Apprenant _aicha = Apprenant.Creer(
+        "Mbarga", "Aïcha", Telephone.Creer("677123456"), null, LangueInterface.Francais, Akwa);
+
+    // L'anglais, ouvert à Akwa, en A1 et B1, en 3 mensualités. Seul B1 a un prix.
+    private readonly Langue _anglais = Langue.Creer("Anglais", "en", nombreEcheances: 3);
+    private readonly Tarif _anglaisB1;
 
     public InscriptionsTests()
     {
+        _anglais.DefinirNiveaux([(Niveau.A1, 12), (Niveau.B1, 12)]);
+        _anglais.ActiverSur(Akwa);
+        _langues.Ajouter(_anglais);
+        _anglaisB1 = Tarif.Creer(_anglais.Id, Akwa, Niveau.B1, Montant.Creer(25_000m));
+        _parametres.Parametres.ModifierFraisInscription(Montant.Creer(10_000m));
         _apprenants.Ajouter(_aicha);
         _tarifs.Tarifs.Add(_anglaisB1);
     }
 
-    private InscrireApprenant Inscrire() => new(_apprenants, _tarifs, _inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous);
+    private InscrireApprenant Inscrire() =>
+        new(_apprenants, _langues, _tarifs, _parametres, _inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous);
 
     private EnregistrerPaiement Payer() => new(_inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous, NullLogger<EnregistrerPaiement>.Instance);
 
     private async Task<Inscription> InscriptionDAicha()
     {
-        Resultat<Guid> resultat = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(_aicha.Id, _anglaisB1.Id, null));
+        Resultat<Guid> resultat = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(_aicha.Id, _anglais.Id, Niveau.B1, null));
         return Assert.Single(_inscriptions.Inscriptions, i => i.Id == resultat.Valeur);
     }
 
@@ -68,21 +80,64 @@ public class InscriptionsTests
         DateOnly le1erAvril = new(2027, 4, 1);
 
         Resultat<Guid> resultat = await Inscrire().ExecuterAsync(
-            new InscrireApprenantCommande(_aicha.Id, _anglaisB1.Id, le1erAvril));
+            new InscrireApprenantCommande(_aicha.Id, _anglais.Id, Niveau.B1, le1erAvril));
 
         Assert.Equal(le1erAvril, _inscriptions.Inscriptions.Single(i => i.Id == resultat.Valeur).DateDebut);
     }
 
     [Fact]
-    public async Task Inscrire_un_apprenant_ou_un_tarif_inconnu_est_refuse()
+    public async Task Inscrire_un_apprenant_ou_a_une_langue_inconnue_est_refuse()
     {
         Resultat<Guid> sansApprenant = await Inscrire().ExecuterAsync(
-            new InscrireApprenantCommande(Guid.NewGuid(), _anglaisB1.Id, null));
-        Resultat<Guid> sansTarif = await Inscrire().ExecuterAsync(
-            new InscrireApprenantCommande(_aicha.Id, Guid.NewGuid(), null));
+            new InscrireApprenantCommande(Guid.NewGuid(), _anglais.Id, Niveau.B1, null));
+        Resultat<Guid> sansLangue = await Inscrire().ExecuterAsync(
+            new InscrireApprenantCommande(_aicha.Id, Guid.NewGuid(), Niveau.B1, null));
 
         Assert.Equal("introuvable", sansApprenant.Erreur!.Code);
-        Assert.Equal("introuvable", sansTarif.Erreur!.Code);
+        Assert.Equal("introuvable", sansLangue.Erreur!.Code);
+        Assert.Empty(_inscriptions.Inscriptions);
+    }
+
+    [Fact]
+    public async Task L_inscription_copie_le_prix_du_site_les_frais_du_centre_et_les_echeances_de_la_langue()
+    {
+        Inscription inscription = await InscriptionDAicha();
+
+        Assert.Equal(Montant.Creer(25_000m), inscription.Mensualite);
+        Assert.Equal(Montant.Creer(10_000m), inscription.FraisInscription);
+        Assert.Equal(3, inscription.NombreEcheances);
+        Assert.Equal(_anglais.Id, inscription.LangueId);
+        Assert.Equal(Niveau.B1, inscription.Niveau);
+    }
+
+    [Fact]
+    public async Task Une_langue_fermee_sur_le_site_de_l_apprenant_est_refusee()
+    {
+        _anglais.DesactiverSur(Akwa);
+
+        Resultat<Guid> resultat = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(_aicha.Id, _anglais.Id, Niveau.B1, null));
+
+        Assert.Equal("saisie-invalide", resultat.Erreur!.Code);
+        Assert.Contains("pas ouverte", resultat.Erreur.Message);
+        Assert.Empty(_inscriptions.Inscriptions);
+    }
+
+    [Fact]
+    public async Task Un_niveau_que_la_langue_ne_propose_pas_est_refuse()
+    {
+        Resultat<Guid> resultat = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(_aicha.Id, _anglais.Id, Niveau.C2, null));
+
+        Assert.Equal("saisie-invalide", resultat.Erreur!.Code);
+        Assert.Contains("C2", resultat.Erreur.Message);
+    }
+
+    [Fact]
+    public async Task Un_niveau_sans_prix_sur_le_site_est_refuse()
+    {
+        Resultat<Guid> resultat = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(_aicha.Id, _anglais.Id, Niveau.A1, null));
+
+        Assert.Equal("saisie-invalide", resultat.Erreur!.Code);
+        Assert.Contains("pas encore de prix", resultat.Erreur.Message);
         Assert.Empty(_inscriptions.Inscriptions);
     }
 

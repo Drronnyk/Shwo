@@ -24,7 +24,7 @@ public class ListerImpayesTests
     private readonly FakeTimeProvider _horloge = new(new DateTimeOffset(2027, 5, 20, 9, 0, 0, TimeSpan.Zero));
 
     // Mensualité 25 000, frais d'inscription 10 000.
-    private readonly Tarif _anglaisB1 = Tarif.Creer(Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m), Montant.Creer(10_000m));
+    private readonly Tarif _anglaisB1 = Tarif.Creer(Guid.NewGuid(), Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m));
 
     private ListerImpayes Lister(Guid? siteImpose = null) => new(_apprenants, _inscriptions, _horloge, new FauxPerimetre(siteImpose));
 
@@ -34,7 +34,7 @@ public class ListerImpayesTests
             nom, "Aïcha", Telephone.Creer($"677 {Random.Shared.Next(100_000, 999_999)}"), null, LangueInterface.Francais, siteId);
         _apprenants.Ajouter(apprenant);
 
-        Inscription inscription = Inscription.Creer(apprenant.Id, siteId, _anglaisB1, debut);
+        Inscription inscription = Inscription.Creer(apprenant.Id, siteId, _anglaisB1, Montant.Creer(10_000m), debut);
         if (paye > 0)
         {
             inscription.EnregistrerPaiement(Montant.Creer(paye), ModePaiement.Especes, null, debut);

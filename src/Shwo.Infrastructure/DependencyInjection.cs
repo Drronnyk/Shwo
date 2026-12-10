@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<ISiteDepot, SiteDepot>();
         services.AddScoped<ILangueDepot, LangueDepot>();
         services.AddScoped<ITarifDepot, TarifDepot>();
+        services.AddScoped<IParametresCentreDepot, ParametresCentreDepot>();
         services.AddScoped<IApprenantDepot, ApprenantDepot>();
         services.AddScoped<IInscriptionDepot, InscriptionDepot>();
         services.AddScoped<IMembrePersonnelDepot, MembrePersonnelDepot>();

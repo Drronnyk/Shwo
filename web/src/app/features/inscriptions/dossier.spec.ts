@@ -19,6 +19,7 @@ const INSCRIPTION: Inscription = {
   dateDebut: '2027-01-10',
   dateFin: null,
   mensualite: 25000,
+  nombreEcheances: 3,
   prochaineDateEcheance: '2027-04-10',
   totalDu: 85000,
   totalPaye: 30000,

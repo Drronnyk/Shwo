@@ -16,9 +16,13 @@ public sealed class EspaceApprenantTests(ApiShwo api) : IClassFixture<ApiShwo>
         int n = Outils.Unique();
 
         Guid siteId = (await directeur.PosterAsync("/api/sites", new { nom = $"Espace {n}", ville = "Douala" }, HttpStatusCode.Created)).EnGuid();
-        Guid langueId = (await directeur.PosterAsync("/api/langues", new { nom = "Anglais", code = Outils.CodeLangue() }, HttpStatusCode.Created)).EnGuid();
-        Guid tarifId = (await directeur.PosterAsync(
-            "/api/tarifs", new { langueId, niveau = "A2", mensualite = 20_000, fraisInscription = 5_000 }, HttpStatusCode.Created)).EnGuid();
+        Guid langueId = (await directeur.PosterAsync(
+            "/api/langues",
+            new { nom = "Anglais", code = Outils.CodeLangue(), niveaux = new[] { new { niveau = "A2", dureeSemaines = 12 } } },
+            HttpStatusCode.Created)).EnGuid();
+        await directeur.ModifierAsync("/api/parametres/frais-inscription", new { fraisInscription = 5_000 }, HttpStatusCode.OK);
+        await directeur.ModifierAsync($"/api/langues/{langueId}/sites/{siteId}", new { }, HttpStatusCode.OK);
+        await directeur.PosterAsync("/api/tarifs", new { langueId, siteId, niveau = "A2", mensualite = 20_000 }, HttpStatusCode.Created);
         string emailSecretaire = $"secretaire-espace{n}@tests.cm";
         await directeur.PosterAsync(
             "/api/utilisateurs", new { email = emailSecretaire, motDePasse = "Secretaire2026", role = "Secretaire", siteId }, HttpStatusCode.Created);
@@ -34,8 +38,8 @@ public sealed class EspaceApprenantTests(ApiShwo api) : IClassFixture<ApiShwo>
             "/api/apprenants",
             new { nom = "Ngo", prenom = "Paul", telephone = "699 55 66 77", langueInterface = "Anglais", siteId },
             HttpStatusCode.Created)).Champ("apprenantId");
-        Guid inscriptionAicha = (await secretaire.PosterAsync("/api/inscriptions", new { apprenantId = aichaId, tarifId }, HttpStatusCode.Created)).EnGuid();
-        Guid inscriptionPaul = (await secretaire.PosterAsync("/api/inscriptions", new { apprenantId = paulId, tarifId }, HttpStatusCode.Created)).EnGuid();
+        Guid inscriptionAicha = (await secretaire.PosterAsync("/api/inscriptions", new { apprenantId = aichaId, langueId, niveau = "A2" }, HttpStatusCode.Created)).EnGuid();
+        Guid inscriptionPaul = (await secretaire.PosterAsync("/api/inscriptions", new { apprenantId = paulId, langueId, niveau = "A2" }, HttpStatusCode.Created)).EnGuid();
         Guid paiementAicha = (await secretaire.PosterAsync(
             $"/api/inscriptions/{inscriptionAicha}/paiements", new { montant = 10_000, mode = "Especes" }, HttpStatusCode.Created)).Champ("paiementId");
         Guid paiementPaul = (await secretaire.PosterAsync(

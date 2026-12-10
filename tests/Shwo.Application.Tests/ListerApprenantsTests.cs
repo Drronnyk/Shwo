@@ -22,8 +22,8 @@ public class ListerApprenantsTests
     // Le 20 mai 2027.
     private readonly FakeTimeProvider _horloge = new(new DateTimeOffset(2027, 5, 20, 9, 0, 0, TimeSpan.Zero));
 
-    private readonly Tarif _anglaisB1 = Tarif.Creer(Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m), Montant.Creer(10_000m));
-    private readonly Tarif _allemandA1 = Tarif.Creer(Guid.NewGuid(), Niveau.A1, Montant.Creer(30_000m), Montant.Creer(10_000m));
+    private readonly Tarif _anglaisB1 = Tarif.Creer(Guid.NewGuid(), Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m));
+    private readonly Tarif _allemandA1 = Tarif.Creer(Guid.NewGuid(), Guid.NewGuid(), Niveau.A1, Montant.Creer(30_000m));
 
     private ListerApprenants Lister(Guid? siteImpose = null) => new(_apprenants, _inscriptions, _horloge, new FauxPerimetre(siteImpose));
 
@@ -36,7 +36,7 @@ public class ListerApprenantsTests
 
     private Inscription Inscrire(Apprenant apprenant, Tarif tarif, DateOnly debut, decimal paye = 0m)
     {
-        Inscription inscription = Inscription.Creer(apprenant.Id, apprenant.SiteId, tarif, debut);
+        Inscription inscription = Inscription.Creer(apprenant.Id, apprenant.SiteId, tarif, Montant.Creer(10_000m), debut);
         if (paye > 0)
         {
             inscription.EnregistrerPaiement(Montant.Creer(paye), ModePaiement.Especes, null, debut);

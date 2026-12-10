@@ -41,13 +41,13 @@ public class PerimetreSiteTests
 
         Langue anglais = Langue.Creer("Anglais", "en");
         _langues.Langues.Add(anglais);
-        _tarif = Tarif.Creer(anglais.Id, Niveau.A1, Montant.Creer(20_000m), Montant.Zero);
+        _tarif = Tarif.Creer(anglais.Id, Guid.NewGuid(), Niveau.A1, Montant.Creer(20_000m));
         _tarifs.Tarifs.Add(_tarif);
 
         _paulABastos = Apprenant.Creer("Eto", "Paul", Telephone.Creer("699001122"), null, LangueInterface.Anglais, _bastos.Id);
         _apprenants.Ajouter(_paulABastos);
 
-        _inscriptionABastos = Inscription.Creer(_paulABastos.Id, _bastos.Id, _tarif, new DateOnly(2027, 3, 1));
+        _inscriptionABastos = Inscription.Creer(_paulABastos.Id, _bastos.Id, _tarif, Montant.Zero, new DateOnly(2027, 3, 1));
         _inscriptions.Ajouter(_inscriptionABastos);
     }
 
@@ -98,8 +98,9 @@ public class PerimetreSiteTests
     [Fact]
     public async Task Une_secretaire_ne_peut_pas_inscrire_un_apprenant_d_un_autre_site()
     {
-        Resultat<Guid> resultat = await new InscrireApprenant(_apprenants, _tarifs, _inscriptions, _uniteDeTravail, _horloge, _akwaSeulement)
-            .ExecuterAsync(new InscrireApprenantCommande(_paulABastos.Id, _tarif.Id, null));
+        Resultat<Guid> resultat = await new InscrireApprenant(
+                _apprenants, _langues, _tarifs, new FauxParametresCentreDepot(), _inscriptions, _uniteDeTravail, _horloge, _akwaSeulement)
+            .ExecuterAsync(new InscrireApprenantCommande(_paulABastos.Id, _tarif.LangueId, Niveau.A1, null));
 
         Assert.Equal("introuvable", resultat.Erreur!.Code);
     }

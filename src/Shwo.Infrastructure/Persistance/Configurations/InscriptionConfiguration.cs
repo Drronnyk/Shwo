@@ -22,6 +22,7 @@ internal sealed class InscriptionConfiguration : IEntityTypeConfiguration<Inscri
 
         // Valeurs calculées par le domaine : jamais stockées.
         builder.Ignore(i => i.ProchaineDateEcheance);
+        builder.Ignore(i => i.MensualitesToutesGenerees);
         builder.Ignore(i => i.TotalDu);
         builder.Ignore(i => i.TotalPaye);
         builder.Ignore(i => i.ResteAPayer);

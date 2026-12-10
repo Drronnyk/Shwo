@@ -8,17 +8,25 @@ namespace Shwo.Api.Tests;
 /// </summary>
 public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
 {
-    /// <summary>Le directeur prépare un site, une langue, un tarif et le compte d'une secrétaire.</summary>
-    private async Task<(Guid SiteId, Guid TarifId, HttpClient Secretaire)> PreparerCentreAsync()
+    /// <summary>
+    /// Le directeur prépare un site, une langue ouverte sur ce site avec son niveau B1 et son prix,
+    /// les frais d'inscription du centre et le compte d'une secrétaire.
+    /// </summary>
+    private async Task<(Guid SiteId, Guid LangueId, Guid TarifId, HttpClient Secretaire)> PreparerCentreAsync()
     {
         HttpClient directeur = await api.DirecteurAsync();
         int n = Outils.Unique();
 
         Guid siteId = (await directeur.PosterAsync("/api/sites", new { nom = $"Akwa {n}", ville = "Douala" }, HttpStatusCode.Created)).EnGuid();
-        Guid langueId = (await directeur.PosterAsync("/api/langues", new { nom = "Anglais", code = Outils.CodeLangue() }, HttpStatusCode.Created)).EnGuid();
+        Guid langueId = (await directeur.PosterAsync(
+            "/api/langues",
+            new { nom = "Anglais", code = Outils.CodeLangue(), niveaux = new[] { new { niveau = "B1", dureeSemaines = 12 } } },
+            HttpStatusCode.Created)).EnGuid();
+        await directeur.ModifierAsync($"/api/langues/{langueId}/sites/{siteId}", new { }, HttpStatusCode.OK);
+        await directeur.ModifierAsync("/api/parametres/frais-inscription", new { fraisInscription = 10_000 }, HttpStatusCode.OK);
         Guid tarifId = (await directeur.PosterAsync(
             "/api/tarifs",
-            new { langueId, niveau = "B1", mensualite = 25_000, fraisInscription = 10_000 },
+            new { langueId, siteId, niveau = "B1", mensualite = 25_000 },
             HttpStatusCode.Created)).EnGuid();
 
         string email = $"secretaire{n}@tests.cm";
@@ -27,13 +35,13 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
             new { email, motDePasse = "Secretaire2026", role = "Secretaire", siteId },
             HttpStatusCode.Created);
 
-        return (siteId, tarifId, await api.ClientConnecteAsync(email, "Secretaire2026"));
+        return (siteId, langueId, tarifId, await api.ClientConnecteAsync(email, "Secretaire2026"));
     }
 
     [Fact]
     public async Task La_liste_des_apprenants_est_paginee_filtree_et_donne_les_indicateurs_du_site()
     {
-        (Guid siteId, Guid tarifId, HttpClient secretaire) = await PreparerCentreAsync();
+        (Guid siteId, Guid langueId, Guid tarifId, HttpClient secretaire) = await PreparerCentreAsync();
 
         Guid inscritId = (await secretaire.PosterAsync(
             "/api/apprenants",
@@ -43,7 +51,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
             "/api/apprenants",
             new { nom = "Bassa", prenom = "Paul", telephone = "677 00 00 02", langueInterface = "Francais", siteId },
             HttpStatusCode.Created);
-        await secretaire.PosterAsync("/api/inscriptions", new { apprenantId = inscritId, tarifId }, HttpStatusCode.Created);
+        await secretaire.PosterAsync("/api/inscriptions", new { apprenantId = inscritId, langueId, niveau = "B1" }, HttpStatusCode.Created);
 
         JsonElement page = await secretaire.LireAsync($"/api/apprenants/liste?siteId={siteId}&taille=25&situation=SansInscription");
 
@@ -59,7 +67,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
     [Fact]
     public async Task Une_secretaire_inscrit_un_apprenant_encaisse_et_remet_un_recu()
     {
-        (Guid siteId, Guid tarifId, HttpClient secretaire) = await PreparerCentreAsync();
+        (Guid siteId, Guid langueId, Guid tarifId, HttpClient secretaire) = await PreparerCentreAsync();
 
         Guid apprenantId = (await secretaire.PosterAsync(
             "/api/apprenants",
@@ -67,7 +75,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
             HttpStatusCode.Created)).Champ("apprenantId");
 
         Guid inscriptionId = (await secretaire.PosterAsync(
-            "/api/inscriptions", new { apprenantId, tarifId }, HttpStatusCode.Created)).EnGuid();
+            "/api/inscriptions", new { apprenantId, langueId, niveau = "B1" }, HttpStatusCode.Created)).EnGuid();
 
         JsonElement paiement = await secretaire.PosterAsync(
             $"/api/inscriptions/{inscriptionId}/paiements",
@@ -97,7 +105,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
     [Fact]
     public async Task Une_secretaire_ne_voit_que_son_site_dans_la_liste_des_sites()
     {
-        (Guid siteId, _, HttpClient secretaire) = await PreparerCentreAsync();
+        (Guid siteId, _, _, HttpClient secretaire) = await PreparerCentreAsync();
         HttpClient directeur = await api.DirecteurAsync();
 
         JsonElement sitesSecretaire = await secretaire.LireAsync("/api/sites");
@@ -112,7 +120,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
     [Fact]
     public async Task Le_directeur_corrige_le_referentiel_sans_toucher_aux_inscriptions_existantes()
     {
-        (Guid siteId, Guid tarifId, HttpClient secretaire) = await PreparerCentreAsync();
+        (Guid siteId, Guid langueId, Guid tarifId, HttpClient secretaire) = await PreparerCentreAsync();
         HttpClient directeur = await api.DirecteurAsync();
         int n = Outils.Unique();
 
@@ -121,37 +129,37 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
             new { nom = "Ngo", prenom = "Paul", telephone = "699 00 11 22", langueInterface = "Francais", siteId },
             HttpStatusCode.Created)).Champ("apprenantId");
         Guid inscriptionId = (await secretaire.PosterAsync(
-            "/api/inscriptions", new { apprenantId, tarifId }, HttpStatusCode.Created)).EnGuid();
+            "/api/inscriptions", new { apprenantId, langueId, niveau = "B1" }, HttpStatusCode.Created)).EnGuid();
 
         JsonElement site = await directeur.ModifierAsync(
             $"/api/sites/{siteId}", new { nom = $"Bonapriso {n}", ville = "Douala" }, HttpStatusCode.OK);
         Assert.Equal($"Bonapriso {n}", site.GetProperty("nom").GetString());
 
         JsonElement tarif = await directeur.ModifierAsync(
-            $"/api/tarifs/{tarifId}", new { mensualite = 30_000, fraisInscription = 5_000 }, HttpStatusCode.OK);
+            $"/api/tarifs/{tarifId}", new { mensualite = 30_000 }, HttpStatusCode.OK);
         Assert.Equal(30_000, tarif.GetProperty("mensualite").GetDecimal());
 
         // L'inscription a copié l'ancien tarif : 25 000 + 10 000 de frais.
         JsonElement fiche = await secretaire.LireAsync($"/api/inscriptions/{inscriptionId}");
         Assert.Equal(35_000, fiche.GetProperty("totalDu").GetDecimal());
 
-        Guid langueId = (await directeur.PosterAsync(
+        Guid autreLangueId = (await directeur.PosterAsync(
             "/api/langues", new { nom = "Alemand", code = Outils.CodeLangue() }, HttpStatusCode.Created)).EnGuid();
         JsonElement langue = await directeur.ModifierAsync(
-            $"/api/langues/{langueId}", new { nom = "Allemand" }, HttpStatusCode.OK);
+            $"/api/langues/{autreLangueId}", new { nom = "Allemand", nombreEcheances = 3 }, HttpStatusCode.OK);
         Assert.Equal("Allemand", langue.GetProperty("nom").GetString());
 
         // Seul le directeur modifie le référentiel.
         await secretaire.ModifierAsync($"/api/sites/{siteId}", new { nom = "Pirate", ville = "Douala" }, HttpStatusCode.Forbidden);
-        await secretaire.ModifierAsync($"/api/tarifs/{tarifId}", new { mensualite = 1_000, fraisInscription = 0 }, HttpStatusCode.Forbidden);
-        await directeur.ModifierAsync($"/api/tarifs/{Guid.NewGuid()}", new { mensualite = 1_000, fraisInscription = 0 }, HttpStatusCode.NotFound);
+        await secretaire.ModifierAsync($"/api/tarifs/{tarifId}", new { mensualite = 1_000 }, HttpStatusCode.Forbidden);
+        await directeur.ModifierAsync($"/api/tarifs/{Guid.NewGuid()}", new { mensualite = 1_000 }, HttpStatusCode.NotFound);
     }
 
     [Fact]
     public async Task La_secretaire_voit_les_impayes_de_son_site_et_l_enseignant_n_y_a_pas_acces()
     {
-        (Guid siteId, Guid tarifId, HttpClient secretaire) = await PreparerCentreAsync();
-        (Guid autreSiteId, _, _) = await PreparerCentreAsync();
+        (Guid siteId, Guid langueId, Guid tarifId, HttpClient secretaire) = await PreparerCentreAsync();
+        (Guid autreSiteId, _, _, _) = await PreparerCentreAsync();
         HttpClient directeur = await api.DirecteurAsync();
 
         Guid apprenantId = (await secretaire.PosterAsync(
@@ -161,7 +169,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
         // Inscrit il y a 20 jours sans rien payer : frais et 1re mensualité en retard, la 2e pas encore due.
         DateOnly debut = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(1)).AddDays(-20);
         Guid inscriptionId = (await secretaire.PosterAsync(
-            "/api/inscriptions", new { apprenantId, tarifId, dateDebut = debut }, HttpStatusCode.Created)).EnGuid();
+            "/api/inscriptions", new { apprenantId, langueId, niveau = "B1", dateDebut = debut }, HttpStatusCode.Created)).EnGuid();
 
         JsonElement liste = await secretaire.LireAsync($"/api/impayes?siteId={autreSiteId}");
         JsonElement dossier = Assert.Single(liste.GetProperty("dossiers").EnumerateArray());
@@ -184,7 +192,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
     [Fact]
     public async Task Une_saisie_invalide_donne_un_400_lisible()
     {
-        (Guid siteId, _, HttpClient secretaire) = await PreparerCentreAsync();
+        (Guid siteId, _, _, HttpClient secretaire) = await PreparerCentreAsync();
 
         JsonElement probleme = await secretaire.PosterAsync(
             "/api/apprenants",
@@ -215,7 +223,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
     [Fact]
     public async Task Chaque_role_n_a_acces_qu_a_ses_routes()
     {
-        (Guid siteId, _, HttpClient secretaire) = await PreparerCentreAsync();
+        (Guid siteId, _, _, HttpClient secretaire) = await PreparerCentreAsync();
         HttpClient directeur = await api.DirecteurAsync();
         string emailProf = $"prof{Outils.Unique()}@tests.cm";
         await directeur.PosterAsync(
@@ -240,8 +248,8 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
     [Fact]
     public async Task Une_secretaire_ne_voit_pas_les_inscriptions_d_un_autre_site()
     {
-        (Guid siteA, Guid tarifId, _) = await PreparerCentreAsync();
-        (_, _, HttpClient secretaireB) = await PreparerCentreAsync();
+        (Guid siteA, Guid langueId, _, _) = await PreparerCentreAsync();
+        (_, _, _, HttpClient secretaireB) = await PreparerCentreAsync();
         HttpClient directeur = await api.DirecteurAsync();
 
         Guid apprenantId = (await directeur.PosterAsync(
@@ -249,7 +257,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
             new { nom = "Manga", prenom = "Joël", telephone = "655443322", langueInterface = "Francais", siteId = siteA },
             HttpStatusCode.Created)).Champ("apprenantId");
         Guid inscriptionId = (await directeur.PosterAsync(
-            "/api/inscriptions", new { apprenantId, tarifId }, HttpStatusCode.Created)).EnGuid();
+            "/api/inscriptions", new { apprenantId, langueId, niveau = "B1" }, HttpStatusCode.Created)).EnGuid();
 
         await secretaireB.LireAsync($"/api/inscriptions/{inscriptionId}", HttpStatusCode.NotFound);
         await secretaireB.PosterAsync(
@@ -265,7 +273,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
     [Fact]
     public async Task Le_directeur_voit_les_recettes_du_mois_par_site_et_la_secretaire_n_y_a_pas_acces()
     {
-        (Guid siteId, Guid tarifId, HttpClient secretaire) = await PreparerCentreAsync();
+        (Guid siteId, Guid langueId, Guid tarifId, HttpClient secretaire) = await PreparerCentreAsync();
         HttpClient directeur = await api.DirecteurAsync();
 
         Guid apprenantId = (await secretaire.PosterAsync(
@@ -273,7 +281,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
             new { nom = "Ekane", prenom = "Joëlle", telephone = "655 44 33 22", langueInterface = "Francais", siteId },
             HttpStatusCode.Created)).Champ("apprenantId");
         Guid inscriptionId = (await secretaire.PosterAsync(
-            "/api/inscriptions", new { apprenantId, tarifId }, HttpStatusCode.Created)).EnGuid();
+            "/api/inscriptions", new { apprenantId, langueId, niveau = "B1" }, HttpStatusCode.Created)).EnGuid();
         await secretaire.PosterAsync(
             $"/api/inscriptions/{inscriptionId}/paiements",
             new { montant = 12_000, mode = "MtnMobileMoney", reference = "MOMO-77" },
@@ -288,5 +296,46 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
 
         await directeur.LireAsync("/api/tableau-de-bord?annee=2026&mois=13", HttpStatusCode.BadRequest);
         await secretaire.LireAsync("/api/tableau-de-bord", HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Le_directeur_parametre_une_langue_et_la_secretaire_la_consulte_sans_la_modifier()
+    {
+        (Guid siteId, Guid langueId, _, HttpClient secretaire) = await PreparerCentreAsync();
+        HttpClient directeur = await api.DirecteurAsync();
+
+        // Un niveau A1 ajouté sans prix : la langue redevient « à compléter » sur le site.
+        await directeur.ModifierAsync(
+            $"/api/langues/{langueId}/niveaux",
+            new { niveaux = new[] { new { niveau = "A1", dureeSemaines = 10 }, new { niveau = "B1", dureeSemaines = 12 } } },
+            HttpStatusCode.OK);
+        JsonElement apercu = (await secretaire.LireAsync($"/api/langues/apercu")).EnumerateArray()
+            .Single(a => a.GetProperty("langueId").GetGuid() == langueId);
+        JsonElement site = apercu.GetProperty("sites").EnumerateArray().Single();
+        Assert.Equal(siteId, site.GetProperty("siteId").GetGuid());
+        Assert.False(site.GetProperty("prete").GetBoolean());
+        Assert.Equal("A1", site.GetProperty("niveauxSansTarif")[0].GetString());
+
+        // La secrétaire ne peut pas inscrire en A1 tant qu'il n'a pas de prix, ni toucher la grille.
+        Guid apprenantId = (await secretaire.PosterAsync(
+            "/api/apprenants",
+            new { nom = "Tchoua", prenom = "Lina", telephone = $"677 {Outils.Unique():000000}", langueInterface = "Francais", siteId },
+            HttpStatusCode.Created)).GetProperty("apprenantId").GetGuid();
+        await secretaire.PosterAsync("/api/inscriptions", new { apprenantId, langueId, niveau = "A1" }, HttpStatusCode.BadRequest);
+        object grille = new { cases = new[] { new { siteId, niveau = "A1", mensualite = 18_000 } } };
+        await secretaire.ModifierAsync($"/api/langues/{langueId}/tarifs", grille, HttpStatusCode.Forbidden);
+
+        // Le directeur remplit la case : l'inscription passe, en 3 mensualités par défaut.
+        await directeur.ModifierAsync($"/api/langues/{langueId}/tarifs", grille, HttpStatusCode.OK);
+        Guid inscriptionId = (await secretaire.PosterAsync(
+            "/api/inscriptions", new { apprenantId, langueId, niveau = "A1" }, HttpStatusCode.Created)).EnGuid();
+        JsonElement dossier = await secretaire.LireAsync($"/api/inscriptions/{inscriptionId}");
+        Assert.Equal(18_000, dossier.GetProperty("mensualite").GetDecimal());
+        Assert.Equal(3, dossier.GetProperty("nombreEcheances").GetInt32());
+
+        JsonElement stats = await secretaire.LireAsync($"/api/langues/{langueId}/statistiques");
+        Assert.Equal(1, stats.GetProperty("total").GetProperty("inscrits").GetInt32());
+        await secretaire.LireAsync($"/api/langues/{langueId}/enseignants");
+        await secretaire.ModifierAsync("/api/parametres/frais-inscription", new { fraisInscription = 0 }, HttpStatusCode.Forbidden);
     }
 }

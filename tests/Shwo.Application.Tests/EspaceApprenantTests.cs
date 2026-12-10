@@ -40,16 +40,16 @@ public class EspaceApprenantTests
         _sites.Ajouter(_akwa);
         _sites.Ajouter(_bastos);
         _langues.Ajouter(_anglais);
-        Tarif anglaisB1 = Tarif.Creer(_anglais.Id, Niveau.B1, Montant.Creer(25_000m), Montant.Creer(10_000m));
+        Tarif anglaisB1 = Tarif.Creer(_anglais.Id, Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m));
 
         _aicha = Apprenant.Creer("Mbarga", "Aïcha", Telephone.Creer("677123456"), "aicha@mail.cm", LangueInterface.Francais, _akwa.Id);
         _paul = Apprenant.Creer("Ngo", "Paul", Telephone.Creer("699001122"), null, LangueInterface.Anglais, _akwa.Id);
         _apprenants.Ajouter(_aicha);
         _apprenants.Ajouter(_paul);
 
-        _inscriptionAicha = Inscription.Creer(_aicha.Id, _akwa.Id, anglaisB1, new DateOnly(2027, 3, 1));
+        _inscriptionAicha = Inscription.Creer(_aicha.Id, _akwa.Id, anglaisB1, Montant.Creer(10_000m), new DateOnly(2027, 3, 1));
         _inscriptionAicha.EnregistrerPaiement(Montant.Creer(20_000m), ModePaiement.Especes, null, new DateOnly(2027, 3, 1));
-        _inscriptionPaul = Inscription.Creer(_paul.Id, _akwa.Id, anglaisB1, new DateOnly(2027, 3, 1));
+        _inscriptionPaul = Inscription.Creer(_paul.Id, _akwa.Id, anglaisB1, Montant.Creer(10_000m), new DateOnly(2027, 3, 1));
         _paiementPaul = _inscriptionPaul.EnregistrerPaiement(Montant.Creer(35_000m), ModePaiement.Especes, null, new DateOnly(2027, 3, 1));
         _inscriptions.Ajouter(_inscriptionAicha);
         _inscriptions.Ajouter(_inscriptionPaul);

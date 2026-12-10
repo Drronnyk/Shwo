@@ -24,8 +24,8 @@ public class SuiviInscriptionTests
 
     public SuiviInscriptionTests()
     {
-        Tarif anglaisB1 = Tarif.Creer(Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m), Montant.Creer(10_000m));
-        _inscription = Inscription.Creer(Guid.NewGuid(), Guid.NewGuid(), anglaisB1, new DateOnly(2027, 3, 20));
+        Tarif anglaisB1 = Tarif.Creer(Guid.NewGuid(), Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m));
+        _inscription = Inscription.Creer(Guid.NewGuid(), Guid.NewGuid(), anglaisB1, Montant.Creer(10_000m), new DateOnly(2027, 3, 20));
         _inscriptions.Ajouter(_inscription);
     }
 

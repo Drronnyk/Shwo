@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { DonneesReferentiel, ReferentielApi } from './api/referentiel-api';
+import { Langue } from './modeles';
 
 /**
  * Sites, langues et tarifs, chargés une seule fois par session puis gardés en mémoire.
@@ -25,6 +26,16 @@ export class Referentiel {
       },
     );
     return this.chargement;
+  }
+
+  /** Relit tout depuis l'API, après une modification du référentiel (langue, niveaux, prix…). */
+  async recharger(): Promise<void> {
+    this.donnees.set(await this.api.charger());
+    this.chargement = Promise.resolve();
+  }
+
+  langue(id: string): Langue | undefined {
+    return this.langues().find((l) => l.id === id);
   }
 
   nomLangue(id: string): string {

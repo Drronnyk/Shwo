@@ -24,8 +24,8 @@ public class LecturesGuichetTests
     private readonly Site _akwa = Site.Creer("Akwa", "Douala");
     private readonly Site _bastos = Site.Creer("Bastos", "Yaoundé");
     private readonly Apprenant _aicha;
-    private readonly Tarif _anglaisB1 = Tarif.Creer(Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m), Montant.Creer(10_000m));
-    private readonly Tarif _espagnolA1 = Tarif.Creer(Guid.NewGuid(), Niveau.A1, Montant.Creer(20_000m), Montant.Zero);
+    private readonly Tarif _anglaisB1 = Tarif.Creer(Guid.NewGuid(), Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m));
+    private readonly Tarif _espagnolA1 = Tarif.Creer(Guid.NewGuid(), Guid.NewGuid(), Niveau.A1, Montant.Creer(20_000m));
 
     public LecturesGuichetTests()
     {
@@ -54,12 +54,12 @@ public class LecturesGuichetTests
     [Fact]
     public async Task Les_inscriptions_d_un_apprenant_sont_resumees_de_la_plus_recente_a_la_plus_ancienne()
     {
-        Inscription ancienne = Inscription.Creer(_aicha.Id, _akwa.Id, _espagnolA1, new DateOnly(2026, 9, 1));
+        Inscription ancienne = Inscription.Creer(_aicha.Id, _akwa.Id, _espagnolA1, Montant.Zero, new DateOnly(2026, 9, 1));
         ancienne.Terminer(new DateOnly(2026, 12, 31));
-        Inscription actuelle = Inscription.Creer(_aicha.Id, _akwa.Id, _anglaisB1, new DateOnly(2027, 1, 10));
+        Inscription actuelle = Inscription.Creer(_aicha.Id, _akwa.Id, _anglaisB1, Montant.Creer(10_000m), new DateOnly(2027, 1, 10));
         _inscriptions.Ajouter(ancienne);
         _inscriptions.Ajouter(actuelle);
-        _inscriptions.Ajouter(Inscription.Creer(Guid.NewGuid(), _akwa.Id, _anglaisB1, new DateOnly(2027, 1, 10)));
+        _inscriptions.Ajouter(Inscription.Creer(Guid.NewGuid(), _akwa.Id, _anglaisB1, Montant.Creer(10_000m), new DateOnly(2027, 1, 10)));
 
         Resultat<IReadOnlyList<InscriptionResumeDto>> resultat =
             await new ListerInscriptionsApprenant(_apprenants, _inscriptions, _horloge, FauxPerimetre.Tous).ExecuterAsync(_aicha.Id);

@@ -32,17 +32,97 @@ export interface Site {
   ville: string;
 }
 
+export interface NiveauLangue {
+  niveau: Niveau;
+  dureeSemaines: number;
+}
+
+/** Une langue du centre : créée une fois, puis ouverte site par site. */
 export interface Langue {
   id: string;
   nom: string;
   code: string;
+  /** Le code pays du drapeau (« gb ») : le fichier drapeaux/gb.svg. */
+  drapeau: string;
+  /** « #rrggbb ». */
+  couleur: string;
+  description: string | null;
+  /** Combien de mensualités paie un apprenant pour un niveau. */
+  nombreEcheances: number;
+  /** Dans l'ordre du CECRL. */
+  niveaux: NiveauLangue[];
+  sitesActifs: string[];
 }
 
+/** La mensualité d'une langue à un niveau, dans un site. */
 export interface Tarif {
   id: string;
   langueId: string;
+  siteId: string;
   niveau: Niveau;
   mensualite: number;
+}
+
+/** Ce que l'on envoie pour créer ou corriger une langue. */
+export interface SaisieLangue {
+  nom: string;
+  code?: string;
+  drapeau: string | null;
+  couleur: string | null;
+  description: string | null;
+  nombreEcheances: number;
+  niveaux?: NiveauLangue[];
+}
+
+/** Une case de la grille niveau × site. Null : la case est vidée. */
+export interface CaseGrille {
+  siteId: string;
+  niveau: Niveau;
+  mensualite: number | null;
+}
+
+/** Où en est une langue sur un site : prête quand elle y est ouverte et que chacun de ses niveaux a un prix. */
+export interface PreparationSite {
+  siteId: string;
+  ouverte: boolean;
+  sansNiveau: boolean;
+  niveauxSansTarif: Niveau[];
+  prete: boolean;
+}
+
+export interface ApercuLangue {
+  langueId: string;
+  /** Les inscriptions en cours (actives ou suspendues). */
+  inscrits: number;
+  /** Tout ce qui a été payé, paiements annulés exclus. */
+  encaisse: number;
+  sites: PreparationSite[];
+}
+
+export interface Chiffres {
+  inscrits: number;
+  encaisse: number;
+}
+
+export interface StatistiquesLangue {
+  langueId: string;
+  total: Chiffres;
+  parNiveau: (Chiffres & { niveau: Niveau })[];
+  parSite: (Chiffres & { siteId: string })[];
+}
+
+export interface EnseignantLangue {
+  membreId: string;
+  nom: string;
+  prenom: string;
+  siteId: string | null;
+  actif: boolean;
+  /** Vide : tous les niveaux de la langue. */
+  niveaux: Niveau[];
+}
+
+export interface ParametresCentre {
+  /** Les mêmes pour toutes les langues, payés une fois au début de chaque inscription. */
   fraisInscription: number;
 }
 
@@ -175,6 +255,8 @@ export interface Inscription {
   dateDebut: string;
   dateFin: string | null;
   mensualite: number;
+  /** Null pour une inscription faite avant ce réglage : les mensualités courent jusqu'à la fin des cours. */
+  nombreEcheances: number | null;
   prochaineDateEcheance: string | null;
   totalDu: number;
   totalPaye: number;

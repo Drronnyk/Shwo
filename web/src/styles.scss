@@ -500,6 +500,34 @@ a {
   }
 }
 
+// Une petite saisie posée dans une ligne (durée, mensualité d'une grille) : l'allure des champs de Shwo, en plus compact.
+.saisie-compacte {
+  min-height: 2.25rem;
+  padding: var(--e1) var(--e2);
+  border: 1.5px solid var(--trait);
+  border-radius: var(--rayon-controle);
+  background: var(--surface);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--texte);
+  transition: border-color var(--duree), box-shadow var(--duree);
+
+  &:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--amethyste) 45%, var(--trait));
+  }
+
+  &:focus {
+    outline: none;
+    border-color: var(--amethyste);
+    box-shadow: var(--focus);
+  }
+
+  &:disabled {
+    background: var(--brume);
+    color: var(--texte-doux);
+  }
+}
+
 @media print {
   // Un reçu s'imprime toujours sur papier blanc, même si l'écran est en thème sombre.
   :root[data-theme='sombre'] {

@@ -35,7 +35,7 @@
       <div class="fiche-apprenant__entete">
         <h2 id="titre-dossiers">Inscriptions</h2>
         @if (peutInscrire() && !formulaireOuvert()) {
-          <button shwoBouton variante="secondaire" type="button" (click)="formulaireOuvert.set(true)">
+          <button shwoBouton variante="secondaire" type="button" (click)="ouvrirFormulaire()">
             <shwo-icone [icone]="icones.cours" taille="1.1em" />
             Inscrire à un cours
           </button>
@@ -51,29 +51,104 @@
               <span>{{ message }}</span>
             </p>
           }
-          <div class="formulaire__ligne">
-            <shwo-champ
-              libelle="Cours"
-              pour="tarif"
-              [erreur]="tentee() && formulaire.controls.tarifId.invalid ? 'Choisissez la langue et le niveau du cours.' : null"
-            >
-              <select id="tarif" formControlName="tarifId" aria-describedby="tarif-message">
-                <option value="" disabled>Choisir une langue et un niveau</option>
-                @for (groupe of tarifsParLangue(); track groupe.langue.id) {
-                  <optgroup [label]="groupe.langue.nom">
-                    @for (tarif of groupe.tarifs; track tarif.id) {
-                      <option [value]="tarif.id">{{ groupe.langue.nom }} {{ libelleTarif(tarif) }}</option>
-                    }
-                  </optgroup>
+          @if (languesProposees().length === 0) {
+            <p class="etat etat--attention">
+              <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+              <span>
+                Aucune langue n'est prête sur le site {{ referentiel.nomSite(a.siteId) }}. Le directeur doit l'ouvrir sur ce site
+                et fixer un prix pour chacun de ses niveaux, dans l'onglet Langues.
+              </span>
+            </p>
+          } @else {
+            <fieldset class="formulaire__choix">
+              <legend>Langue</legend>
+              <div class="formulaire__options">
+                @for (l of languesProposees(); track l.id) {
+                  <label class="option option--langue" [style.--couleur-langue]="l.couleur">
+                    <input
+                      type="radio"
+                      name="langue"
+                      [value]="l.id"
+                      [checked]="langueChoisie() === l.id"
+                      (change)="choisirLangue(l.id)"
+                    />
+                    <img class="drapeau" [src]="'drapeaux/' + l.drapeau + '.svg'" alt="" width="20" height="15" />
+                    {{ l.nom }}
+                  </label>
                 }
-              </select>
-            </shwo-champ>
-            <shwo-champ libelle="Premier jour de cours" pour="debut" aide="La première mensualité est due ce jour-là.">
-              <input id="debut" type="date" formControlName="dateDebut" aria-describedby="debut-message" />
-            </shwo-champ>
-          </div>
+              </div>
+              @if (tentee() && formulaire.controls.langueId.invalid) {
+                <p class="choix__erreur" role="alert">Choisissez la langue du cours.</p>
+              }
+            </fieldset>
+
+            @if (langue(); as l) {
+              <fieldset class="formulaire__choix">
+                <legend>Niveau</legend>
+                <div class="formulaire__options">
+                  @for (n of l.niveaux; track n.niveau) {
+                    <label class="option">
+                      <input
+                        type="radio"
+                        name="niveau"
+                        [value]="n.niveau"
+                        [checked]="niveauChoisi() === n.niveau"
+                        (change)="choisirNiveau(n.niveau)"
+                      />
+                      {{ n.niveau }}
+                      <span class="option__detail">{{ semaines(n.dureeSemaines) }}</span>
+                    </label>
+                  }
+                </div>
+                @if (tentee() && formulaire.controls.niveau.invalid) {
+                  <p class="choix__erreur" role="alert">Choisissez le niveau.</p>
+                }
+              </fieldset>
+            }
+
+            @if (resume(); as r) {
+              <dl class="resume-cours" aria-live="polite">
+                <div>
+                  <dt>Mensualité</dt>
+                  <dd><shwo-montant [valeur]="r.mensualite" /></dd>
+                </div>
+                <div>
+                  <dt>Échéances</dt>
+                  <dd>{{ r.echeances }} mensualité{{ r.echeances > 1 ? 's' : '' }}</dd>
+                </div>
+                <div>
+                  <dt>Frais d'inscription</dt>
+                  <dd>
+                    @if (r.frais === null) {
+                      …
+                    } @else if (r.frais === 0) {
+                      Aucuns
+                    } @else {
+                      <shwo-montant [valeur]="r.frais" />
+                    }
+                  </dd>
+                </div>
+                @if (r.duree) {
+                  <div>
+                    <dt>Durée</dt>
+                    <dd>{{ semaines(r.duree) }}</dd>
+                  </div>
+                }
+                <div class="resume-cours__total">
+                  <dt>Total du niveau</dt>
+                  <dd><shwo-montant [valeur]="r.total" ton="du" /></dd>
+                </div>
+              </dl>
+            }
+
+            <div class="formulaire__ligne">
+              <shwo-champ libelle="Premier jour de cours" pour="debut" aide="Les frais et la première mensualité sont dus ce jour-là.">
+                <input id="debut" type="date" formControlName="dateDebut" aria-describedby="debut-message" />
+              </shwo-champ>
+            </div>
+          }
           <div class="formulaire__actions">
-            <button shwoBouton type="submit" [chargement]="envoi()">Inscrire</button>
+            <button shwoBouton type="submit" [chargement]="envoi()" [desactive]="languesProposees().length === 0">Inscrire</button>
             <button shwoBouton variante="discret" type="button" (click)="formulaireOuvert.set(false)">Annuler</button>
           </div>
         </form>

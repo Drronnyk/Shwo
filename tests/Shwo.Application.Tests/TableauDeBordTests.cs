@@ -20,7 +20,7 @@ public class TableauDeBordTests
     private readonly FakeTimeProvider _horloge = new(new DateTimeOffset(2027, 5, 20, 9, 0, 0, TimeSpan.Zero));
 
     // Mensualité 25 000, frais d'inscription 10 000.
-    private readonly Tarif _anglaisB1 = Tarif.Creer(Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m), Montant.Creer(10_000m));
+    private readonly Tarif _anglaisB1 = Tarif.Creer(Guid.NewGuid(), Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m));
 
     private readonly Site _akwa = Site.Creer("Akwa", "Douala");
     private readonly Site _bastos = Site.Creer("Bastos", "Yaoundé");
@@ -35,7 +35,7 @@ public class TableauDeBordTests
 
     private Inscription Inscrire(Site site, DateOnly debut)
     {
-        Inscription inscription = Inscription.Creer(Guid.NewGuid(), site.Id, _anglaisB1, debut);
+        Inscription inscription = Inscription.Creer(Guid.NewGuid(), site.Id, _anglaisB1, Montant.Creer(10_000m), debut);
         _inscriptions.Ajouter(inscription);
         return inscription;
     }

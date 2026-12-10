@@ -38,8 +38,14 @@ public sealed class Inscription : Entite
     /// <summary>Mensualité copiée depuis le tarif au moment de l'inscription.</summary>
     public Montant Mensualite { get; private set; }
 
-    /// <summary>Frais d'inscription copiés depuis le tarif au moment de l'inscription.</summary>
+    /// <summary>Frais d'inscription copiés depuis les paramètres du centre au moment de l'inscription.</summary>
     public Montant FraisInscription { get; private set; }
+
+    /// <summary>
+    /// Combien de mensualités compte l'inscription, copié depuis la langue au moment de l'inscription.
+    /// Null pour les inscriptions faites avant ce réglage : leurs mensualités continuent jusqu'à la fin des cours.
+    /// </summary>
+    public int? NombreEcheances { get; private set; }
 
     /// <summary>
     /// Date à partir de laquelle on compte les jours anniversaires : la date de début,
@@ -56,6 +62,10 @@ public sealed class Inscription : Entite
 
     public DateOnly ProchaineDateEcheance => DateAncrage.AddMonths(MoisFacturesDepuisAncrage);
 
+    /// <summary>Vrai quand toutes les mensualités prévues sont générées : il n'y a plus de prochaine échéance.</summary>
+    public bool MensualitesToutesGenerees =>
+        NombreEcheances is { } prevues && _echeances.Count(e => e.Type == TypeEcheance.Mensualite) >= prevues;
+
     /// <summary>
     /// Constructeur réservé à EF Core, qui reconstruit l'objet depuis la base
     /// puis remplit ses propriétés. Il est privé : le code métier passe toujours par Creer().
@@ -66,14 +76,15 @@ public sealed class Inscription : Entite
         FraisInscription = null!;
     }
 
-    private Inscription(Guid apprenantId, Guid siteId, Tarif tarif, DateOnly dateDebut)
+    private Inscription(Guid apprenantId, Guid siteId, Tarif tarif, Montant fraisInscription, DateOnly dateDebut, int? nombreEcheances)
     {
         ApprenantId = apprenantId;
         SiteId = siteId;
         LangueId = tarif.LangueId;
         Niveau = tarif.Niveau;
         Mensualite = tarif.Mensualite;
-        FraisInscription = tarif.FraisInscription;
+        FraisInscription = fraisInscription;
+        NombreEcheances = nombreEcheances;
         DateDebut = dateDebut;
         DateAncrage = dateDebut;
         Statut = StatutInscription.Active;
@@ -83,18 +94,31 @@ public sealed class Inscription : Entite
     /// Crée l'inscription avec ses frais d'inscription (s'ils ne sont pas nuls)
     /// et sa première mensualité, toutes deux dues le jour du début.
     /// </summary>
-    public static Inscription Creer(Guid apprenantId, Guid siteId, Tarif tarif, DateOnly dateDebut)
+    /// <param name="nombreEcheances">Le nombre de mensualités du niveau ; null : jusqu'à la fin des cours.</param>
+    public static Inscription Creer(
+        Guid apprenantId,
+        Guid siteId,
+        Tarif tarif,
+        Montant fraisInscription,
+        DateOnly dateDebut,
+        int? nombreEcheances = null)
     {
         Garde.IdObligatoire(apprenantId, "L'apprenant de l'inscription", nameof(apprenantId));
         Garde.IdObligatoire(siteId, "Le site de l'inscription", nameof(siteId));
         ArgumentNullException.ThrowIfNull(tarif);
+        ArgumentNullException.ThrowIfNull(fraisInscription);
+
+        if (nombreEcheances is < 1)
+        {
+            throw new ArgumentException("Une inscription compte au moins une mensualité.", nameof(nombreEcheances));
+        }
 
         if (dateDebut == default)
         {
             throw new ArgumentException("La date de début de l'inscription est obligatoire.", nameof(dateDebut));
         }
 
-        Inscription inscription = new(apprenantId, siteId, tarif, dateDebut);
+        Inscription inscription = new(apprenantId, siteId, tarif, fraisInscription, dateDebut, nombreEcheances);
 
         if (inscription.FraisInscription != Montant.Zero)
         {
@@ -108,7 +132,8 @@ public sealed class Inscription : Entite
 
     /// <summary>
     /// Ajoute toutes les mensualités dont le jour anniversaire est arrivé.
-    /// Appelée chaque jour par la tâche planifiée. Sans effet si l'inscription n'est pas active.
+    /// Appelée chaque jour par la tâche planifiée. Sans effet si l'inscription n'est pas active,
+    /// ni une fois toutes les mensualités prévues générées.
     /// </summary>
     public void GenererEcheancesJusquAu(DateOnly aujourdHui)
     {
@@ -117,7 +142,7 @@ public sealed class Inscription : Entite
             return;
         }
 
-        while (ProchaineDateEcheance <= aujourdHui)
+        while (ProchaineDateEcheance <= aujourdHui && !MensualitesToutesGenerees)
         {
             int numero = _echeances.Count(e => e.Type == TypeEcheance.Mensualite) + 1;
             _echeances.Add(Echeance.Mensualite(numero, ProchaineDateEcheance, Mensualite));

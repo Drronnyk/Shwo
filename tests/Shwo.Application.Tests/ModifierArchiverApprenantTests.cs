@@ -25,7 +25,7 @@ public class ModifierArchiverApprenantTests
     // Le 20 mai 2027.
     private readonly FakeTimeProvider _horloge = new(new DateTimeOffset(2027, 5, 20, 9, 0, 0, TimeSpan.Zero));
 
-    private readonly Tarif _anglaisB1 = Tarif.Creer(Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m), Montant.Creer(10_000m));
+    private readonly Tarif _anglaisB1 = Tarif.Creer(Guid.NewGuid(), Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m));
 
     private readonly Apprenant _aicha;
 
@@ -46,7 +46,7 @@ public class ModifierArchiverApprenantTests
 
     private Inscription Inscrire(DateOnly debut, decimal paye)
     {
-        Inscription inscription = Inscription.Creer(_aicha.Id, Akwa, _anglaisB1, debut);
+        Inscription inscription = Inscription.Creer(_aicha.Id, Akwa, _anglaisB1, Montant.Creer(10_000m), debut);
         inscription.EnregistrerPaiement(Montant.Creer(paye), ModePaiement.Especes, null, debut);
         _inscriptions.Ajouter(inscription);
         return inscription;
