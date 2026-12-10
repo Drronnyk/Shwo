@@ -3,13 +3,14 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
-  ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Eye, GraduationCap, Pencil, Phone, RefreshCw, RotateCcw, Search, Trash2,
+  ChevronLeft, ChevronRight, CircleAlert, Eye, GraduationCap, Pencil, Phone, RefreshCw, RotateCcw, Search, Trash2,
   UserRoundPlus, UserRoundX, UsersRound,
 } from 'lucide';
 import type { IconNode } from 'lucide';
 import { ApprenantsApi } from '../../core/api/apprenants-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { ChampRecherche, LigneApprenant, SituationApprenant } from '../../core/modeles';
+import { Notifications } from '../../core/notifications';
 import { Referentiel } from '../../core/referentiel';
 import { Session } from '../../core/session';
 import { SiteCourant } from '../../core/site-courant';
@@ -84,7 +85,7 @@ export class ListeApprenants implements OnInit {
 
   protected readonly icones = {
     recherche: Search, nouveau: UserRoundPlus, actualiser: RefreshCw, reinitialiser: RotateCcw, telephone: Phone,
-    precedent: ChevronLeft, suivant: ChevronRight, alerte: CircleAlert, ok: CircleCheck,
+    precedent: ChevronLeft, suivant: ChevronRight, alerte: CircleAlert,
     voir: Eye, modifier: Pencil, archiver: Trash2,
   };
   protected readonly tailles = TAILLES;
@@ -117,12 +118,12 @@ export class ListeApprenants implements OnInit {
     () => !!this.q() || this.champDemande() !== 'Tout' || !!this.situationDemandee() || !!this.langue(),
   );
 
-  // L'archivage : l'apprenant en attente de confirmation, l'envoi en cours, un refus du serveur, puis l'annonce.
+  // L'archivage : l'apprenant en attente de confirmation, l'envoi en cours, un refus du serveur.
   private readonly confirmation = viewChild.required<ElementRef<HTMLDialogElement>>('confirmation');
+  private readonly notifications = inject(Notifications);
   protected readonly aArchiver = signal<LigneApprenant | null>(null);
   protected readonly archivage = signal(false);
   protected readonly erreurArchivage = signal<string | null>(null);
-  protected readonly annonce = signal<string | null>(null);
 
   /** Ce que tape l'utilisateur, envoyé dans l'adresse 300 ms après la dernière touche. */
   protected readonly saisie = signal('');
@@ -204,7 +205,6 @@ export class ListeApprenants implements OnInit {
   }
 
   protected demanderArchivage(apprenant: LigneApprenant): void {
-    this.annonce.set(null);
     this.erreurArchivage.set(null);
     this.aArchiver.set(apprenant);
     this.confirmation().nativeElement.showModal();
@@ -215,7 +215,7 @@ export class ListeApprenants implements OnInit {
     this.erreurArchivage.set(null);
     try {
       await this.api.archiver(apprenant.id);
-      this.annonce.set(`${apprenant.prenom} ${apprenant.nom} : fiche archivée.`);
+      this.notifications.afficher(`Fiche de ${apprenant.prenom} ${apprenant.nom} archivée.`);
       this.fermerConfirmation();
       this.liste.reload();
     } catch (e) {

@@ -10,6 +10,7 @@ import { Referentiel } from '../../core/referentiel';
 import { SiteCourant } from '../../core/site-courant';
 import { Bouton } from '../../shared/ui/bouton';
 import { INDICATIF_PAR_DEFAUT, decouperTelephone, numeroValide } from '../../shared/format/indicatifs';
+import { Notifications } from '../../core/notifications';
 import { Champ } from '../../shared/ui/champ';
 import { Icone } from '../../shared/ui/icone';
 import { SelecteurIndicatif } from '../../shared/ui/selecteur-indicatif';
@@ -38,6 +39,7 @@ export class FormulaireApprenant implements OnInit {
 
   private readonly api = inject(ApprenantsApi);
   private readonly router = inject(Router);
+  private readonly notifications = inject(Notifications);
   private readonly siteCourant = inject(SiteCourant);
   protected readonly referentiel = inject(Referentiel);
   protected readonly icones = { retour: ArrowLeft, alerte: CircleAlert };
@@ -158,14 +160,22 @@ export class FormulaireApprenant implements OnInit {
       const id = this.id();
       if (id) {
         await this.api.modifier(id, fiche);
-        await this.router.navigate(['/apprenants', id], { queryParams: { modifie: 1 } });
+        this.notifications.afficher(`Fiche de ${fiche.prenom} ${fiche.nom} mise à jour.`);
+        await this.router.navigate(['/apprenants', id]);
         return;
       }
 
       const resultat = await this.api.enregistrer({ ...fiche, siteId: siteId! });
-      await this.router.navigate(['/apprenants', resultat.apprenantId], {
-        queryParams: { enregistre: 1, ...(resultat.telephoneDejaConnu ? { memeTelephone: 1 } : {}) },
-      });
+      this.notifications.afficher(
+        `Fiche de ${fiche.prenom} ${fiche.nom} enregistrée. Vous pouvez maintenant l’inscrire à un cours.`,
+      );
+      if (resultat.telephoneDejaConnu) {
+        this.notifications.afficher(
+          'Un autre apprenant a déjà ce numéro. C’est normal pour des frères et sœurs ou un parent ; sinon, vérifiez le numéro.',
+          'attention',
+        );
+      }
+      await this.router.navigate(['/apprenants', resultat.apprenantId]);
     } catch (e) {
       const probleme = lireProbleme(e);
       this.erreur.set(probleme.detail ?? probleme.title);

@@ -280,10 +280,6 @@
   text-align: right;
 }
 
-.liste__annonce {
-  margin-bottom: var(--e4);
-}
-
 // La confirmation d'archivage, au centre de l'écran sur un voile.
 .confirmation {
   width: min(28rem, calc(100vw - 2 * var(--e4)));

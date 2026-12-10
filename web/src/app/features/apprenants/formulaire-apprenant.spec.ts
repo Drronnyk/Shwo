@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Apprenant } from '../../core/modeles';
+import { Notifications } from '../../core/notifications';
 import { FormulaireApprenant } from './formulaire-apprenant';
 
 const AICHA: Apprenant = {
@@ -153,9 +154,14 @@ describe('Formulaire d’un apprenant', () => {
     const requete = serveur.expectOne('/api/apprenants');
     expect(requete.request.body.siteId).toBe('s2');
     expect(requete.request.body.telephone).toBe('+237677123456');
-    requete.flush({ apprenantId: 'a9', telephoneDejaConnu: false });
+    requete.flush({ apprenantId: 'a9', telephoneDejaConnu: true });
     await attendre();
-    expect(navigation).toHaveBeenCalledWith(['/apprenants', 'a9'], { queryParams: { enregistre: 1 } });
+    // Le message passe par une notification, pas par l'adresse : une actualisation ne le fait pas revenir.
+    expect(navigation).toHaveBeenCalledWith(['/apprenants', 'a9']);
+    expect(TestBed.inject(Notifications).liste().map((n) => [n.ton, n.message.slice(0, 32)])).toEqual([
+      ['attention', 'Un autre apprenant a déjà ce num'],
+      ['succes', 'Fiche de Paul Ndongo enregistrée'],
+    ]);
   });
 
   it('avec un identifiant, charge la fiche et pré-remplit les champs', async () => {
@@ -192,7 +198,8 @@ describe('Formulaire d’un apprenant', () => {
     requete.flush({ ...AICHA, nom: 'Mbarga Ndzi' });
     await attendre();
 
-    expect(navigation).toHaveBeenCalledWith(['/apprenants', 'a1'], { queryParams: { modifie: 1 } });
+    expect(navigation).toHaveBeenCalledWith(['/apprenants', 'a1']);
+    expect(TestBed.inject(Notifications).liste()[0].message).toBe('Fiche de Aïcha Mbarga Ndzi mise à jour.');
   });
 
   it('sépare un numéro étranger enregistré en indicatif et numéro', async () => {

@@ -94,12 +94,6 @@
     </div>
 
     <div aria-live="polite">
-      @if (annonce(); as message) {
-        <p class="etat etat--succes liste__annonce" role="status">
-          <shwo-icone [icone]="icones.ok" taille="1.15em" />
-          <span>{{ message }}</span>
-        </p>
-      }
       @if (erreur(); as message) {
         <p class="etat etat--erreur" role="alert">
           <shwo-icone [icone]="icones.alerte" taille="1.15em" />
