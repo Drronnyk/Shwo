@@ -1,3 +1,5 @@
+using System.Net.Mail;
+
 namespace Shwo.Domain.Common;
 
 /// <summary>
@@ -18,6 +20,32 @@ internal static class Garde
         if (texte.Length > longueurMax)
         {
             throw new ArgumentException($"{libelle} ne peut pas dépasser {longueurMax} caractères.", nomParametre);
+        }
+
+        return texte;
+    }
+
+    /// <summary>
+    /// Un e-mail facultatif, rendu en minuscules. Beaucoup de personnes n'utilisent que leur téléphone :
+    /// une saisie vide vaut « pas d'e-mail ».
+    /// </summary>
+    public static string? EmailFacultatif(string? email, int longueurMax, string nomParametre)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return null;
+        }
+
+        string texte = email.Trim().ToLowerInvariant();
+
+        bool estValide = texte.Length <= longueurMax
+            && MailAddress.TryCreate(texte, out MailAddress? adresse)
+            && adresse.Address == texte
+            && adresse.Host.Contains('.');
+
+        if (!estValide)
+        {
+            throw new ArgumentException("L'adresse email n'est pas valide.", nomParametre);
         }
 
         return texte;

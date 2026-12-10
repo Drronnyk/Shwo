@@ -1,4 +1,3 @@
-using System.Net.Mail;
 using Shwo.Domain.Common;
 using Shwo.Domain.ValueObjects;
 
@@ -61,7 +60,7 @@ public sealed class Apprenant : Entite
             Garde.TexteObligatoire(nom, "Le nom de l'apprenant", LongueurMaxNom, nameof(nom)),
             Garde.TexteObligatoire(prenom, "Le prénom de l'apprenant", LongueurMaxNom, nameof(prenom)),
             telephone,
-            NormaliserEmail(email),
+            Garde.EmailFacultatif(email, LongueurMaxEmail, nameof(email)),
             langueInterface,
             Garde.IdObligatoire(siteId, "Le site de l'apprenant", nameof(siteId)));
     }
@@ -74,7 +73,7 @@ public sealed class Apprenant : Entite
 
         string nomValide = Garde.TexteObligatoire(nom, "Le nom de l'apprenant", LongueurMaxNom, nameof(nom));
         string prenomValide = Garde.TexteObligatoire(prenom, "Le prénom de l'apprenant", LongueurMaxNom, nameof(prenom));
-        string? emailNormalise = NormaliserEmail(email);
+        string? emailNormalise = Garde.EmailFacultatif(email, LongueurMaxEmail, nameof(email));
         if (!Enum.IsDefined(langueInterface))
         {
             throw new ArgumentException("La langue d'interface est inconnue.", nameof(langueInterface));
@@ -105,7 +104,7 @@ public sealed class Apprenant : Entite
     {
         ArgumentNullException.ThrowIfNull(telephone);
 
-        string? emailNormalise = NormaliserEmail(email);
+        string? emailNormalise = Garde.EmailFacultatif(email, LongueurMaxEmail, nameof(email));
 
         Telephone = telephone;
         Email = emailNormalise;
@@ -114,30 +113,5 @@ public sealed class Apprenant : Entite
     public void ChangerDeSite(Guid siteId)
     {
         SiteId = Garde.IdObligatoire(siteId, "Le site de l'apprenant", nameof(siteId));
-    }
-
-    /// <summary>
-    /// L'email est facultatif : beaucoup d'apprenants n'utilisent que leur téléphone.
-    /// </summary>
-    private static string? NormaliserEmail(string? email)
-    {
-        if (string.IsNullOrWhiteSpace(email))
-        {
-            return null;
-        }
-
-        string texte = email.Trim().ToLowerInvariant();
-
-        bool estValide = texte.Length <= LongueurMaxEmail
-            && MailAddress.TryCreate(texte, out MailAddress? adresse)
-            && adresse.Address == texte
-            && adresse.Host.Contains('.');
-
-        if (!estValide)
-        {
-            throw new ArgumentException("L'adresse email n'est pas valide.", nameof(email));
-        }
-
-        return texte;
     }
 }
