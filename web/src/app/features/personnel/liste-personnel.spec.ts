@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { LOCALE_ID } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { MembrePersonnel, PagePersonnel } from '../../core/modeles';
+import { FicheOuverte } from '../../core/fiche-ouverte';
 import { Notifications } from '../../core/notifications';
 import { ListePersonnel } from './liste-personnel';
 
@@ -127,7 +128,8 @@ describe('Liste du personnel', () => {
     const { ouvrirLeMenu } = await ouvrirAvecLaListe();
     const choix = ouvrirLeMenu(0);
     expect(choix.map((c) => c.textContent!.trim())).toEqual(['Voir la fiche', 'Modifier', 'Changer le rôle ou le site', 'Désactiver']);
-    expect(choix[1].getAttribute('href')).toBe('/personnel/m1/modifier');
+    choix[1].click();
+    expect(TestBed.inject(FicheOuverte).demande()).toEqual({ type: 'membre', id: 'm1', edition: true });
   });
 
   it('ne propose que Voir et Réactiver pour un membre désactivé, et réactive sans confirmation', async () => {
@@ -185,5 +187,18 @@ describe('Liste du personnel', () => {
     serveur.expectOne((r) => r.url === '/api/personnel/liste').flush(PAGE);
     expect(boite.hasAttribute('open')).toBe(false);
     expect(TestBed.inject(Notifications).liste()[0].message).toBe('Esther Ngo Bayiha est maintenant directeur, tous les sites.');
+  });
+
+  it('ouvre la fiche en cliquant sur le nom, et se recharge quand la fiche a été modifiée', async () => {
+    const { ligne, attendre } = await ouvrirAvecLaListe();
+    const fiche = TestBed.inject(FicheOuverte);
+    ligne(0).querySelector<HTMLButtonElement>('.personne__nom')!.click();
+    expect(fiche.demande()).toEqual({ type: 'membre', id: 'm1', edition: false });
+
+    fiche.signalerChangement();
+    await attendre();
+    const requete = serveur.expectOne((r) => r.url === '/api/personnel/liste');
+    expect(requete.request.params.has('version')).toBe(false);
+    requete.flush(PAGE);
   });
 });

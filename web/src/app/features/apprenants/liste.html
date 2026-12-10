@@ -133,7 +133,7 @@
                       <div class="personne">
                         <shwo-avatar [nom]="a.nom" [prenom]="a.prenom" taille="2.5rem" />
                         <div class="personne__textes">
-                          <a class="personne__nom" [routerLink]="['/apprenants', a.id]">{{ a.prenom }} {{ a.nom }}</a>
+                          <button type="button" class="personne__nom" (click)="voir(a.id)">{{ a.prenom }} {{ a.nom }}</button>
                           <span class="personne__email">{{ a.email ?? 'Pas d’e-mail' }}</span>
                         </div>
                       </div>
@@ -154,15 +154,15 @@
                     </td>
                     <td class="liste__menu">
                       <shwo-menu-ligne [libelle]="'Actions pour ' + a.prenom + ' ' + a.nom">
-                        <a role="menuitem" class="menu-ligne__choix" [routerLink]="['/apprenants', a.id]">
+                        <button type="button" role="menuitem" class="menu-ligne__choix" (click)="voir(a.id)">
                           <shwo-icone [icone]="icones.voir" taille="1.1em" />
                           Voir la fiche
-                        </a>
+                        </button>
                         @if (peutEnregistrer()) {
-                          <a role="menuitem" class="menu-ligne__choix" [routerLink]="['/apprenants', a.id, 'modifier']">
+                          <button type="button" role="menuitem" class="menu-ligne__choix" (click)="voir(a.id, true)">
                             <shwo-icone [icone]="icones.modifier" taille="1.1em" />
                             Modifier
-                          </a>
+                          </button>
                         }
                         @if (peutArchiver()) {
                           <div class="menu-ligne__separateur" role="separator"></div>

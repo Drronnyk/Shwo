@@ -24,6 +24,13 @@
   color: var(--texte-doux);
 }
 
+// Sur téléphone, un montant à 7 chiffres ne tient pas en grand à côté de l'icône.
+@media (max-width: 640px) {
+  .indicateur__valeur--montant {
+    font-size: var(--taille-l);
+  }
+}
+
 .filtres {
   justify-content: space-between;
 }

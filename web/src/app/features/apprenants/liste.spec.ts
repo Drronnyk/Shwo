@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { LOCALE_ID } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
 import { PageApprenants, Role } from '../../core/modeles';
+import { FicheOuverte } from '../../core/fiche-ouverte';
 import { Notifications } from '../../core/notifications';
 import { ListeApprenants } from './liste';
 
@@ -147,8 +148,12 @@ describe('Liste des apprenants', () => {
     it('propose Voir et Modifier à la secrétaire, mais pas Archiver', async () => {
       const { choix } = await ouvrirLeMenu('Secretaire');
       expect(choix().map((c) => c.textContent!.trim())).toEqual(['Voir la fiche', 'Modifier']);
-      expect(choix()[0].getAttribute('href')).toBe('/apprenants/a1');
-      expect(choix()[1].getAttribute('href')).toBe('/apprenants/a1/modifier');
+      // La fiche s'ouvre en panneau par-dessus la liste ; « Modifier » l'ouvre en modification.
+      const fiche = TestBed.inject(FicheOuverte);
+      choix()[0].click();
+      expect(fiche.demande()).toEqual({ type: 'apprenant', id: 'a1', edition: false });
+      choix()[1].click();
+      expect(fiche.demande()).toEqual({ type: 'apprenant', id: 'a1', edition: true });
     });
 
     it('ne propose que Voir à l’enseignant', async () => {

@@ -11,7 +11,8 @@
 // ─── Les indicateurs ────────────────────────────────────────────────────────────────────────
 .indicateurs {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  // Quatre de front sur grand écran, deux par ligne ailleurs : jamais trois et un orphelin.
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--e4);
   margin: 0;
   padding: 0;
@@ -68,6 +69,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0; // un texte long se resserre au lieu de pousser l'icône hors de la carte
 }
 
 .indicateur__libelle {
@@ -154,7 +156,7 @@
 }
 
 .filtres__choix {
-  flex: 0 1 10.5rem;
+  flex: 0 1 12.5rem;
 
   select {
     width: 100%;
@@ -192,13 +194,17 @@
 }
 
 .liste__defilement {
+  // Repère de positionnement : un texte caché en position absolue (« Actions » dans l'en-tête) reste
+  // dans le cadre qui défile, au lieu d'en sortir et d'élargir toute la page.
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--trait);
   border-radius: var(--rayon-controle);
 }
 
 .liste__tableau {
-  min-width: 52rem;
+  // Pas de largeur minimale : le tableau se resserre avec l'écran. Le cadre qui défile reste un filet de sécurité.
+  min-width: 36rem;
 
   th {
     padding: var(--e3) var(--e4);
@@ -234,14 +240,27 @@
   min-width: 0;
 }
 
+// Le nom ouvre la fiche en panneau : un bouton, à l'allure d'un lien.
 .personne__nom {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   font-weight: 650;
   color: var(--encre);
+  text-align: left;
   text-decoration: none;
+  cursor: pointer;
 
   &:hover {
     color: var(--amethyste);
     text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-radius: 4px;
+    box-shadow: var(--focus);
   }
 }
 
@@ -387,8 +406,143 @@
   }
 }
 
-@media (max-width: 700px) {
+// ─── Tablette et portable étroit ────────────────────────────────────────────────────────────
+@media (max-width: 1100px) {
+  .indicateurs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// ─── Téléphone ──────────────────────────────────────────────────────────────────────────────
+@media (max-width: 640px) {
+  // Les boutons de l'en-tête se partagent la largeur, sur une ligne.
+  .liste__actions {
+    width: 100%;
+
+    > * {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+  }
+
+  // Les indicateurs, deux par ligne et plus compacts : on voit la liste sans faire défiler longtemps.
+  .indicateurs {
+    gap: var(--e3);
+  }
+
+  .indicateur {
+    padding: var(--e3) var(--e4);
+  }
+
+  .indicateur__valeur {
+    font-size: var(--taille-xl);
+  }
+
+  .indicateur__detail {
+    display: none;
+  }
+
+  .indicateur__icone {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .liste {
+    padding: var(--e3);
+  }
+
+  // La recherche sur toute la largeur, les filtres deux par ligne.
+  .filtres__recherche,
+  .filtres__reinitialiser {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .filtres__choix {
+    flex: 1 1 calc(50% - var(--e3));
+  }
+
+  // Le tableau devient une pile de cartes : une par personne, sans défilement de côté.
+  .liste__defilement {
+    overflow: visible;
+    border: 0;
+  }
+
+  // « .tableau.liste__tableau » : plus précis que les styles globaux des tableaux, déclarés après cette feuille.
+  .tableau.liste__tableau {
+    display: block;
+    min-width: 0;
+
+    caption,
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    tbody {
+      display: flex;
+      flex-direction: column;
+      gap: var(--e2);
+    }
+
+    // La personne et le menu ⋮ sur la première ligne ; téléphone, poste ou formations, et statut dessous.
+    tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--e2) var(--e4);
+      padding: var(--e3) var(--e2) var(--e3) var(--e3);
+      border: 1px solid var(--trait);
+      border-radius: var(--rayon-panneau);
+      background: var(--surface);
+    }
+
+    td {
+      display: block;
+      padding: 0;
+      border: 0;
+    }
+
+    td:first-child {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    td.liste__menu {
+      order: -1; // reste sur la première ligne, à droite de la personne
+      flex: none;
+      width: auto;
+      margin-left: auto;
+    }
+
+    td:first-child {
+      order: -2;
+    }
+
+    td:first-child + td,
+    td:not(:first-child):not(.liste__menu) {
+      font-size: var(--taille-s);
+    }
+
+    // Retour à la ligne après la personne et le menu.
+    tr::after {
+      content: '';
+      order: -1;
+      flex-basis: 100%;
+      height: 0;
+    }
+  }
+
+  .pagination {
+    justify-content: center;
+  }
+
   .pagination__pages {
     margin-left: 0;
   }
 }
+

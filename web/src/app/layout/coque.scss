@@ -31,6 +31,9 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  // Filet de sécurité : rien ne doit faire défiler la page de côté. « clip » coupe sans créer
+  // de zone de défilement, la barre du haut reste donc collée en haut (position: sticky).
+  overflow-x: clip;
 }
 
 .coque__page {

@@ -1,4 +1,5 @@
-<div class="page">
+<div [class.page]="!integre()">
+  @if (!integre()) {
   <header>
     <a class="page__retour" routerLink="/apprenants">
       <shwo-icone [icone]="icones.retour" taille="1em" />
@@ -13,6 +14,7 @@
       <h1>Nouvel apprenant</h1>
     }
   </header>
+  }
 
   @if (introuvable()) {
     <p class="etat etat--erreur" role="alert">
@@ -92,7 +94,11 @@
         <button shwoBouton type="submit" [chargement]="envoi()" [desactive]="formulaire.invalid">
           {{ enModification() ? 'Enregistrer les modifications' : 'Enregistrer l’apprenant' }}
         </button>
-        <a shwoBouton variante="discret" [routerLink]="enModification() ? ['/apprenants', id()] : '/apprenants'">Annuler</a>
+        @if (integre()) {
+          <button shwoBouton variante="discret" type="button" (click)="termine.emit(false)">Annuler</button>
+        } @else {
+          <a shwoBouton variante="discret" [routerLink]="enModification() ? ['/apprenants', id()] : '/apprenants'">Annuler</a>
+        }
       </div>
     </form>
   }

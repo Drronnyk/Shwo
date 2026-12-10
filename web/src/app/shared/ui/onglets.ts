@@ -98,6 +98,7 @@ export class Onglet {
       display: flex;
       gap: var(--e1);
       border-bottom: 1.5px solid var(--trait);
+      position: relative;
       overflow-x: auto;
       scrollbar-width: thin;
     }

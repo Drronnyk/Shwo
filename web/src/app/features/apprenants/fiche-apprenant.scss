@@ -1,5 +1,6 @@
 .fiche-apprenant__titre {
-  margin-bottom: var(--e4);
+  font-size: var(--taille-l);
+  color: var(--encre);
 }
 
 .fiche-apprenant__dossiers {
@@ -10,6 +11,7 @@
 
 .fiche-apprenant__entete {
   display: flex;
+  margin-bottom: var(--e4);
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
@@ -20,7 +22,7 @@
   color: var(--texte-doux);
 }
 
-h3 {
+h4 {
   font-size: var(--taille-l);
   font-weight: 600;
   color: var(--encre);
@@ -146,4 +148,8 @@ h3 {
   font-size: var(--taille-s);
   font-weight: 600;
   color: var(--rouge);
+}
+
+.fiche-apprenant__dossiers .fiche-apprenant__entete {
+  margin-bottom: 0;
 }

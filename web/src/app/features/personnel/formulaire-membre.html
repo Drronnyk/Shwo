@@ -1,4 +1,5 @@
-<div class="page">
+<div [class.page]="!integre()">
+  @if (!integre()) {
   <header>
     <a class="page__retour" routerLink="/personnel">
       <shwo-icone [icone]="icones.retour" taille="1em" />
@@ -13,6 +14,7 @@
       <h1>Nouveau membre du personnel</h1>
     }
   </header>
+  }
 
   @if (introuvable()) {
     <p class="etat etat--erreur" role="alert">
@@ -79,7 +81,7 @@
               } @else {
                 Tous les sites.
               }
-              Le poste et le site se changent depuis la liste, avec « Changer le rôle ou le site ».
+              Le poste et le site se changent dans l’onglet Poste de la fiche.
             </p>
           } @else if (role() === 'Directeur') {
             <p class="formulaire__aide">Un directeur travaille sur tous les sites.</p>
@@ -99,7 +101,11 @@
         <button shwoBouton type="submit" [chargement]="envoi()" [desactive]="formulaire.invalid">
           {{ enModification() ? 'Enregistrer les modifications' : 'Enregistrer le membre' }}
         </button>
-        <a shwoBouton variante="discret" [routerLink]="enModification() ? ['/personnel', id()] : '/personnel'">Annuler</a>
+        @if (integre()) {
+          <button shwoBouton variante="discret" type="button" (click)="termine.emit(false)">Annuler</button>
+        } @else {
+          <a shwoBouton variante="discret" [routerLink]="enModification() ? ['/personnel', id()] : '/personnel'">Annuler</a>
+        }
       </div>
     </form>
   }

@@ -236,12 +236,22 @@ a {
   display: flex;
   flex-direction: column;
   gap: var(--e6);
+  width: 100%;
   max-width: 68rem;
+  // Centrée dans la zone de travail : sur un très grand écran, pas de vide d'un seul côté.
+  margin-inline: auto;
 }
 
 // Une page de liste : plus large, pour un tableau à plusieurs colonnes.
 .page--large {
   max-width: 82rem;
+}
+
+// Très grand écran : les listes profitent de la place, sans devenir illisibles.
+@media (min-width: 1800px) {
+  .page--large {
+    max-width: 100rem;
+  }
 }
 
 .page__entete {
@@ -390,7 +400,21 @@ a {
   }
 
   dd {
+    min-width: 0;
     margin: 0;
+    overflow-wrap: anywhere; // une longue adresse e-mail passe à la ligne au lieu de déborder
+  }
+}
+
+// Sur un téléphone, le libellé passe au-dessus de sa valeur : les deux colonnes n'y tiennent pas.
+@media (max-width: 520px) {
+  .fiche {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+
+    dt:not(:first-child) {
+      margin-top: var(--e3);
+    }
   }
 }
 

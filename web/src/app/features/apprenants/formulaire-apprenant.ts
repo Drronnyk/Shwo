@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -24,7 +24,7 @@ function telephoneValide(groupe: AbstractControl): ValidationErrors | null {
 /**
  * La fiche d'un apprenant, en saisie :
  * - /apprenants/nouveau : on l'enregistre dans le site affiché en haut de la page ;
- * - /apprenants/:id/modifier : on la corrige, depuis le crayon du menu de la liste. Le site ne change pas ici.
+ * - dans le panneau de la fiche (integre) : on la corrige sur place. Le site ne change pas ici.
  */
 @Component({
   selector: 'shwo-formulaire-apprenant',
@@ -34,8 +34,12 @@ function telephoneValide(groupe: AbstractControl): ValidationErrors | null {
   styleUrl: './formulaire-apprenant.scss',
 })
 export class FormulaireApprenant implements OnInit {
-  /** Lu dans l'adresse (/apprenants/:id/modifier). Absent : c'est un nouvel apprenant. */
+  /** L'apprenant à corriger. Absent : c'est un nouvel apprenant. */
   readonly id = input<string>();
+  /** Dans le panneau de la fiche : ni titre de page, ni navigation, on prévient la fiche à la place. */
+  readonly integre = input(false);
+  /** En mode intégré : true après l'enregistrement, false si l'on annule. */
+  readonly termine = output<boolean>();
 
   private readonly api = inject(ApprenantsApi);
   private readonly router = inject(Router);
@@ -161,7 +165,11 @@ export class FormulaireApprenant implements OnInit {
       if (id) {
         await this.api.modifier(id, fiche);
         this.notifications.afficher(`Fiche de ${fiche.prenom} ${fiche.nom} mise à jour.`);
-        await this.router.navigate(['/apprenants', id]);
+        if (this.integre()) {
+          this.termine.emit(true);
+        } else {
+          await this.router.navigate(['/apprenants', id]);
+        }
         return;
       }
 

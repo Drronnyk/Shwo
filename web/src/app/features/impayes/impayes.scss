@@ -14,6 +14,7 @@
 .impayes__defilement {
   // relative : le titre caché du tableau (en position absolue) reste dans la zone qui défile.
   position: relative;
+  position: relative; // garde dans le cadre les textes cachés en position absolue
   overflow-x: auto;
 }
 
