@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Shwo.Application.Abstractions;
 using Shwo.Domain.Apprenants;
 using Shwo.Domain.Inscriptions;
+using Shwo.Domain.Personnel;
 using Shwo.Domain.Referentiel;
 using Shwo.Domain.ValueObjects;
 
@@ -136,4 +137,24 @@ internal sealed class InscriptionDepot(ShwoDbContext db) : IInscriptionDepot
     }
 
     public void Ajouter(Inscription inscription) => db.Inscriptions.Add(inscription);
+}
+
+internal sealed class MembrePersonnelDepot(ShwoDbContext db) : IMembrePersonnelDepot
+{
+    public Task<MembrePersonnel?> TrouverAsync(Guid id, CancellationToken ct) =>
+        db.MembresPersonnel.SingleOrDefaultAsync(m => m.Id == id, ct);
+
+    // Les directeurs n'ont pas de site : ils figurent dans la liste de chaque site.
+    public async Task<IReadOnlyList<MembrePersonnel>> ListerParSiteAsync(Guid? siteId, CancellationToken ct)
+    {
+        IQueryable<MembrePersonnel> requete = db.MembresPersonnel.AsNoTracking();
+        if (siteId is not null)
+        {
+            requete = requete.Where(m => m.SiteId == siteId || m.SiteId == null);
+        }
+
+        return await requete.OrderBy(m => m.Nom).ThenBy(m => m.Prenom).ToListAsync(ct);
+    }
+
+    public void Ajouter(MembrePersonnel membre) => db.MembresPersonnel.Add(membre);
 }

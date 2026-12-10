@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Shwo.Application.Abstractions;
 using Shwo.Domain.Apprenants;
 using Shwo.Domain.Inscriptions;
+using Shwo.Domain.Personnel;
 using Shwo.Domain.Referentiel;
 using Shwo.Infrastructure.Identite;
 
@@ -25,6 +26,8 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options) : Ide
     public DbSet<Apprenant> Apprenants => Set<Apprenant>();
 
     public DbSet<Inscription> Inscriptions => Set<Inscription>();
+
+    public DbSet<MembrePersonnel> MembresPersonnel => Set<MembrePersonnel>();
 
     public Task SauvegarderAsync(CancellationToken ct) => SaveChangesAsync(ct);
 
@@ -62,7 +65,7 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options) : Ide
 
         configurationBuilder.Properties<Domain.ValueObjects.Telephone>()
             .HaveConversion<Conversions.TelephoneConverter>()
-            .HaveMaxLength(13);
+            .HaveMaxLength(16); // « + » et jusqu'à 15 chiffres (E.164), pour les numéros étrangers.
 
         // Les enums sont stockés en texte ("OrangeMoney") : lisible en base, et sans danger si on réordonne l'enum.
         configurationBuilder.Properties<Enum>().HaveConversion<string>().HaveMaxLength(30);
