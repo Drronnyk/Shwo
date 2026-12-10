@@ -29,10 +29,10 @@
       </dl>
     </div>
 
-    <!-- La tenture ndop ne sert qu'en l'absence de photo : posée sur une photo, elle la cacherait. -->
+    <!-- L'emblème ne sert qu'en l'absence de photo : posé sur une photo, il la cacherait. -->
     @if (photos.length === 0) {
-      <div class="etoffe" aria-hidden="true">
-        <shwo-motif-ndop class="etoffe__motif" couleur="#c4b0f2" />
+      <div class="embleme" aria-hidden="true">
+        <shwo-logo class="embleme__icone" [avecNom]="false" taille="9rem" />
       </div>
     }
   </section>

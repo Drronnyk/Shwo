@@ -1,49 +1,147 @@
 # Charte graphique de Shwo
 
-Le front de Shwo est sobre, violet et soigné dans le détail. Tous les jetons (couleurs, tailles, espacements,
-rayons, ombres) vivent dans `web/src/styles.scss` : un composant n'écrit jamais une couleur en dur.
+Shwo est violet, rond et calme. Le logo donne tout le reste : la palette vient de son dégradé, la police de
+ses formes rondes, les arrondis de son carré. Tous les jetons (couleurs, tailles, espacements, rayons,
+ombres) vivent dans `web/src/styles.scss` : un composant n'écrit jamais une couleur en dur.
+
+## Le logo
+
+![Le logo sur fond clair](../web/public/marque/logo-clair.svg)
+
+Deux bulles de dialogue qui se répondent, dans un carré arrondi en dégradé violet. La bulle blanche parle,
+la bulle voilée lui répond : une langue, c'est d'abord une conversation. *Shwo* veut dire « langue » dans
+une langue bantoue.
+
+### Construction
+
+Sur une grille de 120 × 120 :
+
+| Élément | Valeur |
+| --- | --- |
+| Carré | 120 × 120, rayon 28 (23 % du côté, l'arrondi des icônes d'application) |
+| Dégradé | de `#3f1d82` (haut gauche) à `#6439d2` (55 %) puis `#ddd1f9` (bas droit), à 160° |
+| Bulle de devant | 44 × 44 en (24, 32), blanche, queue en bas à gauche |
+| Bulle de derrière | 44 × 44 en (52, 44), blanche à 60 %, queue en bas à droite |
+| Nom | « Shwo », Plus Jakarta Sans 800, interlettrage −3 %, hauteur de capitale = 46 % de l'icône |
+| Espace icône-nom | 30 % du côté de l'icône |
+
+Une bulle est un cercle de 44 dont un coin reste carré : c'est la queue.
+
+### Déclinaisons
+
+Tous les fichiers sont générés par `scripts/marque/generer.py` (une seule source de vérité pour la géométrie
+et la palette) et rangés dans `web/public/` :
+
+| Fichier | Usage |
+| --- | --- |
+| `marque/icone.svg` | L'icône seule, en couleur |
+| `marque/logo-clair.svg` | Icône et nom, nom en nuit `#1c1236`, sur fond clair |
+| `marque/logo-sombre.svg` | Icône et nom, nom en blanc, sur fond sombre |
+| `marque/icone-mono-violet.svg`, `marque/icone-mono-blanc.svg` | Bulles seules, d'une couleur : tampon, gravure, impression une couleur |
+| `favicon.svg`, `favicon.ico` (16, 32, 48) | L'onglet du navigateur |
+| `apple-touch-icon.png` (180) | L'écran d'accueil d'iOS, carré plein (iOS arrondit lui-même) |
+| `icone-192.png`, `icone-512.png`, `icone-maskable-512.png` | Le manifeste `site.webmanifest` (Android, installation) |
+
+Dans l'application, le composant `shwo-logo` dessine le logo en SVG, sans fichier à charger :
+
+```html
+<shwo-logo />                                  <!-- icône, nom, « Centre de langues » -->
+<shwo-logo [sousTitre]="null" />               <!-- icône et nom -->
+<shwo-logo [avecNom]="false" taille="4.5rem" /> <!-- icône seule -->
+```
+
+Le nom prend la couleur du texte autour (`currentColor`) : il passe du clair au sombre sans variante.
+
+### Règles
+
+- Zone de protection : autour du logo, laisser au moins la moitié du côté de l'icône.
+- Taille minimale : 16 px pour l'icône seule, 24 px pour l'icône avec le nom.
+- Ne pas déformer, recolorer, tourner (sauf l'emblème décoratif de l'accueil), ni ajouter d'ombre au logo.
+- Ne pas poser l'icône sur un fond violet moyen (`--violet-400` à `--violet-600`) : elle s'y perd.
+  Sur une photo, toujours un voile de nuit dessous.
 
 ## Couleurs
 
+### La gamme violette
+
+Tirée du dégradé de l'icône, de la plus claire à la plus sombre. Les écrans n'utilisent pas la gamme
+directement, mais les jetons de rôle qui puisent dedans.
+
+| Jeton | Valeur | D'où elle vient |
+| --- | --- | --- |
+| `--violet-50` | `#f7f5fd` | Fond de page clair |
+| `--violet-100` | `#eee8fc` | Fonds doux, survol |
+| `--violet-200` | `#ddd1f9` | Arrivée du dégradé, la bulle lavande |
+| `--violet-300` | `#b8a2f4` | Action en thème sombre |
+| `--violet-400` | `#8b67e2` | |
+| `--violet-500` | `#6439d2` | Cœur du dégradé : l'action principale |
+| `--violet-600` | `#4e27ad` | Survol de l'action |
+| `--violet-700` | `#3f1d82` | Départ du dégradé |
+| `--violet-800` | `#2a1c4d` | Survol dans la barre latérale |
+| `--violet-900` | `#1c1236` | La nuit : barre latérale, panneaux de marque |
+| `--violet-950` | `#110a20` | La nuit en thème sombre |
+
+`--degrade-marque` reprend le dégradé du logo. Il est réservé aux emblèmes, jamais à un bouton ni à un fond
+de page. `--lueur-marque` est la lueur violette des scènes de connexion et d'accueil.
+
+### Les rôles
+
 | Rôle | Jeton | Clair | Sombre |
 | --- | --- | --- | --- |
-| Barre latérale, panneaux de marque | `--nuit` | `#1b1427` | `#110d19` |
-| Accent sur fond de nuit | `--lilas` | `#c4b0f2` | `#c4b0f2` |
-| Fond de page | `--brume` | `#f6f4f9` | `#17121f` |
-| Cartes, feuilles, champs | `--surface` | `#ffffff` | `#201a2b` |
-| Action principale | `--amethyste` | `#6a4fa0` | `#b9a1f0` |
-| Texte sur un bouton principal | `--sur-action` | `#ffffff` | `#1b1427` |
-| Titres | `--encre` | `#221a30` | `#f1ecf9` |
+| Barre latérale, panneaux de marque | `--nuit` | `#1c1236` | `#110a20` |
+| Accent sur fond de nuit | `--lilas` | `#c6b3f7` | `#c6b3f7` |
+| Fond de page | `--brume` | `#f7f5fd` | `#150e26` |
+| Cartes, feuilles, champs | `--surface` | `#ffffff` | `#1e1633` |
+| Action principale | `--amethyste` | `#6439d2` (6,9:1 sur blanc) | `#b8a2f4` (7,5:1) |
+| Texte sur un bouton principal | `--sur-action` | `#ffffff` | `#1c1236` |
+| Titres | `--encre` | `#1f1638` | `#f2eefc` |
+| Texte secondaire | `--texte-doux` | `#615778` (6,2:1 sur la brume) | `#a99dc4` |
 | Montant dû, retard, soldé | `--ocre`, `--rouge`, `--vert` | tons AA | tons éclaircis |
+
+Les couleurs d'état (ocre, rouge, vert) ne changent pas avec la marque : elles disent quelque chose,
+elles ne décorent pas. Tous les textes respectent au moins le contraste AA (4,5:1).
 
 Le thème sombre redéfinit les mêmes noms sous `:root[data-theme='sombre']`. Un écran qui n'utilise que
 les jetons passe en sombre sans une ligne de plus. À l'impression, le thème clair revient toujours.
 
 ## Typographie
 
-- **Plus Jakarta Sans** pour tout le texte de travail (menus, tableaux, formulaires).
-- **Gloock**, un serif à fort contraste, seulement pour les grands moments : la connexion et la
-  bienvenue (classe `.titre-scene`). Les écrans du guichet gardent des titres en Plus Jakarta Sans.
+Une seule famille, **Plus Jakarta Sans**, embarquée dans l'application. Géométrique et ronde, elle a la
+même douceur que les bulles du logo.
 
-## Signature
+| Usage | Graisse | Réglage |
+| --- | --- | --- |
+| Le nom « Shwo », les grands titres de scène (`.titre-scene`) | 800 | interlettrage −3 à −3,5 %, interligne 1,05 |
+| Titres de page (`h1`, `h2`) | 600 à 650 | interlettrage −1 à −2 % |
+| Texte de travail : menus, tableaux, formulaires | 400 à 500 | chiffres tabulaires |
 
-Le motif ndop (losanges et damiers des étoffes des Grassfields) est la signature de Shwo : dans le logo,
-derrière la connexion et en tenture dans la bannière d'accueil. Pas de photo pour l'instant ; si l'on en
-ajoute une, elle remplace le motif dans la scène de connexion, jamais les deux à la fois.
+L'échelle est modulaire, de rapport 1,25, sur une base de 16 px (`--taille-xs` à `--taille-titre`).
+Le jeton `--police-marque` porte la police des titres de marque : s'il faut un jour une police de titre
+distincte, c'est le seul endroit à changer.
+
+## Formes et images
+
+- Rayons : 8 px pour ce qu'on manipule, 14 px pour ce qui contient, 22 px pour les panneaux de marque.
+- Une seule ombre (`--ombre-flottante`), pour ce qui flotte : menus, carte de connexion.
+- Les photos de la connexion et de l'accueil (`docs/photos.md`) passent toujours sous un voile de nuit
+  violet : le texte blanc reste lisible et les photos prennent la couleur de la marque.
+- Sans photo, l'accueil montre l'icône en grand, inclinée, dans sa lueur.
 
 ## Composants de la coque
 
 | Composant | Rôle |
 | --- | --- |
-| `shwo-logo` | Le losange ndop et le nom en serif |
+| `shwo-logo` | L'icône aux deux bulles et le nom |
 | `shwo-avatar` | Le rond aux initiales, tirées de l'e-mail |
 | `shwo-deroulant` | Le panneau sous un bouton : site, relances, compte. Échap et clic extérieur le ferment |
 | `shwo-barre-haute` | Recherche (Ctrl K), site affiché, thème, relances, compte |
 | `layout/navigation.ts` | Le menu, décrit comme une donnée : sections, rôles, écrans « bientôt » |
 
+L'atelier des composants (`/atelier`) ouvre sur une section « La marque » : le logo sur clair et sur nuit,
+l'icône à quatre tailles et la gamme violette.
+
 ## Règles
 
 - Icônes Lucide uniquement, jamais d'emoji.
-- Une seule ombre (`--ombre-flottante`), pour ce qui flotte : menus, carte de connexion.
 - Les libellés en minuscules (casse de phrase), jamais en capitales espacées.
 - Toute cible cliquable fait au moins 44 px de haut.

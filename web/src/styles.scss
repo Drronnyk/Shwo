@@ -1,11 +1,7 @@
-// Deux polices, embarquées dans l'application (pas de Google Fonts) : elles s'affichent même avec une
-// connexion lente ou coupée.
-// - Plus Jakarta Sans, choix de Ronny : tout le texte de travail, géométrique et chaleureuse, chiffres nets.
-// - Gloock, un serif à fort contraste, réservé aux grands moments (connexion, bienvenue) : il donne de
-//   l'élégance là où l'on a de la place, sans alourdir les écrans denses du guichet.
+// Une seule famille, embarquée dans l'application (pas de Google Fonts) : elle s'affiche même avec une
+// connexion lente ou coupée. Plus Jakarta Sans, choix de Ronny, est géométrique et ronde comme les bulles
+// du logo : graisse 800 pour le nom « Shwo » et les grands titres, 400 à 650 pour le travail du guichet.
 @use '@fontsource-variable/plus-jakarta-sans';
-@use '@fontsource/gloock/latin-400.css';
-@use '@fontsource/gloock/latin-ext-400.css';
 @use './styles/listes';
 
 // ─── Jetons de design ───────────────────────────────────────────────────────────────────────
@@ -14,28 +10,47 @@
 :root {
   color-scheme: light;
 
+  // La gamme violette, tirée du dégradé de l'icône (docs/charte-graphique.md). Les jetons de rôle
+  // ci-dessous puisent dedans ; un écran utilise les rôles, pas la gamme.
+  --violet-950: #110a20;
+  --violet-900: #1c1236;
+  --violet-800: #2a1c4d;
+  --violet-700: #3f1d82; // départ du dégradé du logo
+  --violet-600: #4e27ad;
+  --violet-500: #6439d2; // cœur du dégradé du logo
+  --violet-400: #8b67e2;
+  --violet-300: #b8a2f4;
+  --violet-200: #ddd1f9; // arrivée du dégradé, la bulle lavande
+  --violet-100: #eee8fc;
+  --violet-50: #f7f5fd;
+
+  // Le dégradé de la marque, celui de l'icône : réservé aux emblèmes (logo, pastille de connexion).
+  --degrade-marque: linear-gradient(160deg, var(--violet-700) 0%, var(--violet-500) 55%, var(--violet-200) 100%);
+  // La lueur violette des scènes de marque (connexion, bienvenue).
+  --lueur-marque: rgb(100 57 210 / 0.5);
+
   // La nuit : la barre latérale et les panneaux de marque, dans les deux thèmes.
-  --nuit: #1b1427;
-  --nuit-releve: #271e38; // survol dans la barre latérale
+  --nuit: var(--violet-900);
+  --nuit-releve: var(--violet-800); // survol dans la barre latérale
   --nuit-trait: rgb(255 255 255 / 0.08);
-  --nuit-texte: #bcb0d3;
-  --lilas: #c4b0f2; // l'accent sur fond de nuit : doux, jamais criard
+  --nuit-texte: #bdb2d9;
+  --lilas: #c6b3f7; // l'accent sur fond de nuit : doux, jamais criard
 
   // Les surfaces
-  --brume: #f6f4f9; // fond de page
+  --brume: var(--violet-50); // fond de page
   --surface: #ffffff; // cartes, feuilles, champs
   --blanc: #ffffff; // toujours blanc, quel que soit le thème
-  --trait: #e3dcec; // bordures
-  --lavande: #efe9f7; // fonds doux : ligne sélectionnée, survol
+  --trait: #e4dcf3; // bordures
+  --lavande: var(--violet-100); // fonds doux : ligne sélectionnée, survol
 
   // Le texte
-  --encre: #221a30; // titres, texte fort
-  --texte: #2a2236;
-  --texte-doux: #655c79;
+  --encre: #1f1638; // titres, texte fort
+  --texte: #2a2140;
+  --texte-doux: #615778; // 6,2:1 sur la brume
 
   // L'action
-  --amethyste: #6a4fa0; // couleur principale : boutons, liens, onglet actif
-  --amethyste-fonce: #553d86; // survol des actions
+  --amethyste: var(--violet-500); // couleur principale : boutons, liens, onglet actif (6,9:1 sur blanc)
+  --amethyste-fonce: var(--violet-600); // survol des actions
   --sur-action: #ffffff; // le texte posé sur un bouton principal
 
   // Les états
@@ -48,7 +63,8 @@
 
   // Typographie : échelle modulaire de rapport 1,25 (tierce majeure), base 16 px.
   --police: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
-  --police-titre: 'Gloock', Georgia, 'Times New Roman', serif;
+  // Les grands titres et le nom de la marque : même famille, graisse 800, interlettrage serré.
+  --police-marque: var(--police);
   --taille-xs: 0.8rem;
   --taille-s: 0.875rem;
   --taille-m: 1rem;
@@ -67,12 +83,12 @@
   --e7: 3rem;
 
   // Formes : petits rayons pour ce qu'on manipule, plus grands pour ce qui contient,
-  // très grands pour les panneaux de marque.
+  // très grands pour les panneaux de marque (le même arrondi que l'icône, 23 % du côté).
   --rayon-controle: 8px;
   --rayon-panneau: 14px;
   --rayon-scene: 22px;
   // Une seule ombre, pour ce qui flotte au-dessus de la page (menus, carte de connexion).
-  --ombre-flottante: 0 1px 2px rgb(27 20 39 / 0.06), 0 12px 32px -8px rgb(27 20 39 / 0.18);
+  --ombre-flottante: 0 1px 2px rgb(28 18 54 / 0.06), 0 12px 32px -8px rgb(28 18 54 / 0.2);
   --focus: 0 0 0 3px color-mix(in srgb, var(--amethyste) 35%, transparent);
   --duree: 160ms;
 }
@@ -82,22 +98,23 @@
 :root[data-theme='sombre'] {
   color-scheme: dark;
 
-  --nuit: #110d19;
-  --nuit-releve: #1f182c;
+  --nuit: var(--violet-950);
+  --nuit-releve: #1e1536;
   --nuit-trait: rgb(255 255 255 / 0.06);
+  --lueur-marque: rgb(100 57 210 / 0.4);
 
-  --brume: #17121f;
-  --surface: #201a2b;
-  --trait: #362c47;
-  --lavande: #2c2340;
+  --brume: #150e26;
+  --surface: #1e1633;
+  --trait: #352a52;
+  --lavande: #2b2147;
 
-  --encre: #f1ecf9;
-  --texte: #e3dcee;
-  --texte-doux: #a99dbf;
+  --encre: #f2eefc;
+  --texte: #e4ddf2;
+  --texte-doux: #a99dc4;
 
-  --amethyste: #b9a1f0;
-  --amethyste-fonce: #cbb8f6;
-  --sur-action: #1b1427;
+  --amethyste: var(--violet-300); // 7,5:1 sur la surface sombre
+  --amethyste-fonce: #cdbdf8;
+  --sur-action: var(--violet-900);
 
   --ocre: #e5b464;
   --ocre-fond: #3a2b14;
@@ -155,11 +172,12 @@ p {
   max-width: 70ch;
 }
 
-// Le grand titre en serif, réservé aux moments d'accueil : connexion, bienvenue.
+// Le grand titre de marque, réservé aux moments d'accueil : connexion, bienvenue.
+// La graisse 800 et l'interlettrage serré sont ceux du nom « Shwo » dans le logo.
 .titre-scene {
-  font-family: var(--police-titre);
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  font-family: var(--police-marque);
+  font-weight: 800;
+  letter-spacing: -0.035em;
   line-height: 1.05;
 }
 

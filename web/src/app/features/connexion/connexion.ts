@@ -5,19 +5,18 @@ import { lireProbleme } from '../../core/api/problemes';
 import { Session } from '../../core/session';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
-import { MotifNdop } from '../../shared/ui/motif-ndop';
 import { Logo } from '../../shared/ui/logo';
 import { CarrouselFond } from '../../shared/ui/carrousel-fond';
 import { PHOTOS_CONNEXION } from '../../shared/photos-fond';
 import { Icone } from '../../shared/ui/icone';
 import {
-  BellRing, Building2, CircleAlert, CircleHelp, Eye, EyeOff, KeyRound, LockKeyhole, LogIn, Mail, ReceiptText, UserPlus,
+  BellRing, Building2, CircleAlert, CircleHelp, Eye, EyeOff, LockKeyhole, LogIn, Mail, ReceiptText, UserPlus,
 } from 'lucide';
 
 @Component({
   selector: 'shwo-connexion',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Bouton, CarrouselFond, Champ, Logo, MotifNdop, Icone],
+  imports: [ReactiveFormsModule, Bouton, CarrouselFond, Champ, Logo, Icone],
   templateUrl: './connexion.html',
   styleUrl: './connexion.scss',
 })
@@ -26,7 +25,7 @@ export class Connexion {
   readonly retour = input<string>();
 
   protected readonly icones = {
-    alerte: CircleAlert, afficher: Eye, masquer: EyeOff, cle: KeyRound, email: Mail, cadenas: LockKeyhole,
+    alerte: CircleAlert, afficher: Eye, masquer: EyeOff, email: Mail, cadenas: LockKeyhole,
     entrer: LogIn, aide: CircleHelp,
   };
 

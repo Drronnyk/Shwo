@@ -19,21 +19,13 @@
   color: var(--nuit-texte);
 }
 
-// Le motif ndop en grand, qui s'efface vers le texte : l'étoffe derrière le comptoir.
-.scene__motif {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  mask-image: radial-gradient(ellipse 80% 70% at 100% 0%, black 10%, transparent 70%);
-}
-
 // Une lueur violette, comme une lampe posée sur le bureau.
 .scene__lueur {
   position: absolute;
   inset: auto -20% -35% -20%;
   z-index: -1;
   height: 75%;
-  background: radial-gradient(ellipse at 30% 70%, rgb(124 88 196 / 0.55), transparent 65%);
+  background: radial-gradient(ellipse at 30% 70%, var(--lueur-marque), transparent 65%);
 }
 
 .scene__logo {
@@ -143,12 +135,9 @@
   display: grid;
   place-items: center;
   align-self: center;
-  width: 4.5rem;
-  height: 4.5rem;
-  border-radius: 50%;
-  background: linear-gradient(140deg, #8a6fc6, #5a3f92);
+  // L'icône de Shwo, cernée d'un halo lavande qui suit son arrondi (28/120 du côté).
+  border-radius: calc(4.5rem * 28 / 120);
   box-shadow: 0 0 0 6px var(--lavande);
-  color: var(--blanc);
 }
 
 .carte__titre {

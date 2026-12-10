@@ -1,6 +1,5 @@
 <main class="connexion">
   <section class="scene" aria-labelledby="accroche">
-    <shwo-motif-ndop class="scene__motif" couleur="#3b2d57" />
     <div class="scene__lueur" aria-hidden="true"></div>
     <shwo-carrousel-fond [photos]="photos" />
 
@@ -34,7 +33,7 @@
   <section class="acces">
     <form class="carte" [formGroup]="formulaire" (ngSubmit)="seConnecter()" novalidate>
       <div class="carte__embleme" aria-hidden="true">
-        <shwo-icone [icone]="icones.cle" taille="1.6rem" />
+        <shwo-logo [avecNom]="false" taille="4.5rem" />
       </div>
       <h1 class="titre-scene carte__titre">Bienvenue sur Shwo</h1>
       <p class="carte__intro">Connectez-vous avec le compte que le directeur du centre vous a créé.</p>

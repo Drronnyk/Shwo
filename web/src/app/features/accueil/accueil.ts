@@ -9,7 +9,7 @@ import { Session } from '../../core/session';
 import { SiteCourant } from '../../core/site-courant';
 import { prenomDepuisEmail } from '../../shared/format/identite';
 import { Icone } from '../../shared/ui/icone';
-import { MotifNdop } from '../../shared/ui/motif-ndop';
+import { Logo } from '../../shared/ui/logo';
 import { CarrouselFond } from '../../shared/ui/carrousel-fond';
 import { PHOTOS_ACCUEIL } from '../../shared/photos-fond';
 
@@ -60,7 +60,7 @@ const NOMS_DES_ROLES: Record<Role, string> = { Directeur: 'Directeur', Secretair
 @Component({
   selector: 'shwo-accueil',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, DatePipe, CarrouselFond, Icone, MotifNdop],
+  imports: [RouterLink, DatePipe, CarrouselFond, Icone, Logo],
   templateUrl: './accueil.html',
   styleUrl: './accueil.scss',
 })

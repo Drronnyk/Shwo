@@ -12,7 +12,6 @@ import { CarrouselFond } from '../../shared/ui/carrousel-fond';
 import { Champ } from '../../shared/ui/champ';
 import { Icone } from '../../shared/ui/icone';
 import { Logo } from '../../shared/ui/logo';
-import { MotifNdop } from '../../shared/ui/motif-ndop';
 
 /**
  * L'écran de verrouillage : le poste est en pause, le compte reste affiché et seul son mot de passe
@@ -22,7 +21,7 @@ import { MotifNdop } from '../../shared/ui/motif-ndop';
 @Component({
   selector: 'shwo-verrouillage',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Avatar, Bouton, CarrouselFond, Champ, Icone, Logo, MotifNdop],
+  imports: [ReactiveFormsModule, Avatar, Bouton, CarrouselFond, Champ, Icone, Logo],
   templateUrl: './verrouillage.html',
   styleUrls: ['../connexion/connexion.scss', './verrouillage.scss'],
 })

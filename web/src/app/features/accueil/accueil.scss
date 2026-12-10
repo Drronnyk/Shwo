@@ -16,7 +16,7 @@
   overflow: hidden;
   border-radius: var(--rayon-scene);
   background:
-    radial-gradient(ellipse 60% 90% at 0% 100%, rgb(124 88 196 / 0.45), transparent 70%),
+    radial-gradient(ellipse 60% 90% at 0% 100%, var(--lueur-marque), transparent 70%),
     var(--nuit);
   // Un filet clair : en thème sombre, la bannière se détache quand même du fond de page.
   box-shadow: inset 0 0 0 1px var(--nuit-trait);
@@ -88,22 +88,17 @@
   color: var(--nuit-texte);
 }
 
-// L'étoffe : un pan de ndop tendu à droite de la bannière, comme une tenture au mur du centre.
-.etoffe {
-  position: relative;
-  align-self: stretch;
+// L'emblème : l'icône de Shwo en grand, à droite de la bannière, dans sa lueur.
+.embleme {
+  display: grid;
+  place-items: center;
   min-height: 15rem;
-  border-radius: 999px 999px var(--rayon-panneau) var(--rayon-panneau);
-  overflow: hidden;
-  background: linear-gradient(160deg, #4b3678, #2b1f45);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  background: radial-gradient(circle at center, var(--lueur-marque), transparent 65%);
 }
 
-.etoffe__motif {
-  position: absolute;
-  inset: 0;
-  opacity: 0.4;
-  mask-image: linear-gradient(to bottom, black 40%, transparent);
+.embleme__icone {
+  transform: rotate(-6deg);
+  filter: drop-shadow(0 24px 40px rgb(0 0 0 / 0.35));
 }
 
 // ─── Les raccourcis ─────────────────────────────────────────────────────────────────────────

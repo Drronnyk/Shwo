@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
+import { Logo } from '../../shared/ui/logo';
 import { Montant } from '../../shared/ui/montant';
 import { Onglet, Onglets } from '../../shared/ui/onglets';
 import { Pastille } from '../../shared/ui/pastille';
@@ -27,12 +28,14 @@ interface EcheanceExemple {
 @Component({
   selector: 'shwo-atelier',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Bouton, Champ, Icone, Montant, Onglet, Onglets, Pastille, TelephonePipe, DatePipe],
+  imports: [Bouton, Champ, Icone, Logo, Montant, Onglet, Onglets, Pastille, TelephonePipe, DatePipe],
   templateUrl: './atelier.html',
   styleUrl: './atelier.scss',
 })
 export class Atelier {
   protected readonly ongletActif = signal(0);
+  /** Les nuances de la gamme violette, de la plus claire à la plus sombre. */
+  protected readonly gamme = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
   protected readonly icones = { situation: ClipboardList, echeances: CalendarClock, paiements: Receipt, apprenant: UserRound,
     encaisser: Wallet, imprimer: Printer };
 
