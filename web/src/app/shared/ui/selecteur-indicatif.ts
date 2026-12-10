@@ -9,7 +9,7 @@ import { Icone } from './icone';
 let compteur = 0;
 
 /**
- * Le choix de l'indicatif du pays, devant le numéro de téléphone, comme dans la plupart des applications :
+ * Le choix de l'indicatif du pays, avec son drapeau, devant le numéro de téléphone, comme dans la plupart des applications :
  *   <shwo-selecteur-indicatif formControlName="indicatif" />
  * La valeur est l'indicatif sans le + (« 237 »). Le bouton ouvre la liste des pays, avec une recherche par nom,
  * code ISO ou indicatif. Clavier : flèches, Entrée pour choisir, Échap pour fermer (le focus revient au bouton).
@@ -33,7 +33,7 @@ let compteur = 0;
       (click)="basculer()"
       (blur)="toucher()"
     >
-      <span class="indicatif__iso">{{ pays().iso }}</span>
+      <img class="indicatif__drapeau" [src]="drapeau(pays())" alt="" width="20" height="15" />
       <span>+{{ pays().indicatif }}</span>
       <shwo-icone [icone]="iconeOuvrir" taille="1em" />
     </button>
@@ -67,6 +67,7 @@ let compteur = 0;
               (click)="choisir(p)"
               (mousemove)="actif.set(i)"
             >
+              <img class="indicatif__drapeau" [src]="drapeau(p)" alt="" width="20" height="15" loading="lazy" />
               <span class="indicatif__nom">{{ p.nom }}</span>
               <span class="indicatif__code">+{{ p.indicatif }}</span>
             </li>
@@ -96,7 +97,8 @@ let compteur = 0;
     }
     .indicatif__bouton:hover:not([disabled]) { border-color: color-mix(in srgb, var(--amethyste) 45%, var(--trait)); }
     .indicatif__bouton:focus-visible, .indicatif__bouton[aria-expanded='true'] { outline: none; border-color: var(--amethyste); box-shadow: var(--focus); }
-    .indicatif__iso { font-size: var(--taille-s); font-weight: 600; color: var(--texte-doux); }
+    /* Un liseré discret : les drapeaux blancs (Japon, Chypre…) restent visibles sur le fond. */
+    .indicatif__drapeau { flex: none; width: 1.25rem; height: auto; aspect-ratio: 4 / 3; border-radius: 2px; box-shadow: 0 0 0 1px var(--trait); }
     .indicatif__panneau {
       position: absolute;
       top: calc(100% + var(--e1));
@@ -113,7 +115,7 @@ let compteur = 0;
     .indicatif__liste { max-height: 16rem; margin-top: var(--e2); overflow-y: auto; list-style: none; padding: 0; }
     .indicatif__option {
       display: flex;
-      justify-content: space-between;
+      align-items: center;
       gap: var(--e3);
       padding: var(--e2) var(--e3);
       border-radius: var(--rayon-controle);
@@ -122,6 +124,7 @@ let compteur = 0;
     .indicatif__option--actif { background: var(--lavande); }
     .indicatif__option[aria-selected='true'] { font-weight: 600; color: var(--amethyste); }
     .indicatif__option--fin-frequents { margin-bottom: var(--e1); border-bottom: 1px solid var(--trait); border-radius: 0; }
+    .indicatif__nom { flex: 1; }
     .indicatif__code { color: var(--texte-doux); font-variant-numeric: tabular-nums; }
     .indicatif__vide { padding: var(--e3); color: var(--texte-doux); }
   `,
@@ -129,6 +132,11 @@ let compteur = 0;
 export class SelecteurIndicatif implements ControlValueAccessor {
   protected readonly iconeOuvrir = ChevronDown;
   protected readonly idListe = `indicatifs-${++compteur}`;
+
+  /** Le drapeau du pays, copié depuis le paquet flag-icons au build (angular.json) : drapeaux/cm.svg. */
+  protected drapeau(pays: Pays): string {
+    return `drapeaux/${pays.iso.toLowerCase()}.svg`;
+  }
 
   /** Le pays choisi : le +1 est partagé, on garde donc le pays et pas seulement l'indicatif. */
   protected readonly pays = signal<Pays>(paysDeLIndicatif(INDICATIF_PAR_DEFAUT) ?? PAYS[0]);
