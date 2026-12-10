@@ -1,4 +1,4 @@
-import type { Echeance, ModePaiement, StatutInscription } from '../../core/modeles';
+import type { Echeance, ModePaiement, Role, StatutInscription } from '../../core/modeles';
 import type { TonPastille } from '../ui/pastille';
 
 /**
@@ -28,3 +28,8 @@ export const libelleEcheance = (echeance: Pick<Echeance, 'type' | 'numero'>): st
   echeance.type === 'FraisInscription' ? 'Frais d’inscription' : `Mensualité ${echeance.numero}`;
 
 export const nomComplet = (personne: { prenom: string; nom: string }): string => `${personne.prenom} ${personne.nom}`;
+
+const ROLES: Record<Role, string> = { Directeur: 'Directeur', Secretaire: 'Secrétaire', Enseignant: 'Enseignant' };
+
+/** Le poste d'un membre du personnel, avec ses accents. */
+export const libelleRole = (role: Role): string => ROLES[role];

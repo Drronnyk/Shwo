@@ -46,6 +46,30 @@ export const routes: Routes = [
         loadComponent: () => import('./features/apprenants/fiche-apprenant').then((m) => m.FicheApprenant),
       },
       {
+        path: 'personnel',
+        title: 'Personnel · Shwo',
+        canActivate: [exigeRole('Directeur')],
+        loadComponent: () => import('./features/personnel/liste-personnel').then((m) => m.ListePersonnel),
+      },
+      {
+        path: 'personnel/nouveau',
+        title: 'Nouveau membre du personnel · Shwo',
+        canActivate: [exigeRole('Directeur')],
+        loadComponent: () => import('./features/personnel/formulaire-membre').then((m) => m.FormulaireMembre),
+      },
+      {
+        path: 'personnel/:id/modifier',
+        title: 'Modifier la fiche · Shwo',
+        canActivate: [exigeRole('Directeur')],
+        loadComponent: () => import('./features/personnel/formulaire-membre').then((m) => m.FormulaireMembre),
+      },
+      {
+        path: 'personnel/:id',
+        title: 'Fiche du membre · Shwo',
+        canActivate: [exigeRole('Directeur')],
+        loadComponent: () => import('./features/personnel/fiche-membre').then((m) => m.FicheMembre),
+      },
+      {
         path: 'inscriptions/:id',
         title: 'Dossier d’inscription · Shwo',
         loadComponent: () => import('./features/inscriptions/dossier').then((m) => m.DossierInscription),

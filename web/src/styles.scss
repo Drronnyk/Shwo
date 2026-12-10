@@ -6,6 +6,7 @@
 @use '@fontsource-variable/plus-jakarta-sans';
 @use '@fontsource/gloock/latin-400.css';
 @use '@fontsource/gloock/latin-ext-400.css';
+@use './styles/listes';
 
 // ─── Jetons de design ───────────────────────────────────────────────────────────────────────
 // Toutes les couleurs, tailles et espacements de Shwo viennent d'ici. Un composant n'écrit jamais
@@ -414,6 +415,29 @@ a {
 .formulaire__aide {
   font-size: var(--taille-s);
   color: var(--texte-doux);
+}
+
+// « * Champ obligatoire » : discret, en tête du formulaire.
+.formulaire__legende {
+  margin-bottom: var(--e3);
+  font-size: var(--taille-xs);
+  color: var(--texte-doux);
+
+  span {
+    color: var(--rouge);
+    font-weight: 700;
+  }
+}
+
+// L'indicatif du pays, collé devant le numéro.
+.telephone {
+  display: flex;
+  gap: var(--e2);
+
+  input {
+    flex: 1;
+    min-width: 0;
+  }
 }
 
 .formulaire__actions {

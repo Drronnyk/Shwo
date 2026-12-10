@@ -240,3 +240,72 @@ export interface ListeImpayes {
   montantTotal: number;
   dossiers: Impaye[];
 }
+
+// ─── Le personnel ───────────────────────────────────────────────────────────────────────────
+
+export type StatutMembre = 'Actif' | 'Desactive';
+
+/** La fiche d'un membre du personnel. Ce n'est pas son compte de connexion, qui peut ne pas exister. */
+export interface MembrePersonnel {
+  id: string;
+  nom: string;
+  prenom: string;
+  telephone: string;
+  email: string | null;
+  role: Role;
+  /** Null pour un directeur : il travaille sur tous les sites. */
+  siteId: string | null;
+  /** Pour un enseignant seulement. */
+  languesEnseignees: string[];
+  /** L'instant de l'enregistrement de la fiche (ISO 8601). */
+  arriveLe: string;
+  actif: boolean;
+}
+
+/** Ce que l'on demande à GET /api/personnel/liste. */
+export interface FiltresPersonnel {
+  siteId: string;
+  q?: string;
+  role?: Role;
+  statut?: StatutMembre;
+  page: number;
+  taille: number;
+}
+
+/** Les chiffres du site entier, directeurs compris, quels que soient la recherche et les filtres. */
+export interface IndicateursPersonnel {
+  total: number;
+  secretaires: number;
+  enseignants: number;
+  desactives: number;
+}
+
+export interface PagePersonnel {
+  membres: MembrePersonnel[];
+  page: number;
+  taille: number;
+  totalFiltre: number;
+  nombreDePages: number;
+  indicateurs: IndicateursPersonnel;
+}
+
+/** Ce que l'on envoie à PUT /api/personnel/{id} : la fiche corrigée, sans le poste ni le site. */
+export interface ModificationMembre {
+  nom: string;
+  prenom: string;
+  telephone: string;
+  email: string | null;
+  languesEnseignees: string[];
+}
+
+export interface NouveauMembre extends ModificationMembre {
+  role: Role;
+  siteId: string | null;
+}
+
+/** Ce que l'on envoie à PUT /api/personnel/{id}/poste. */
+export interface ChangementPoste {
+  role: Role;
+  siteId: string | null;
+  languesEnseignees: string[];
+}

@@ -1,0 +1,22 @@
+// Le reste de la liste vient de styles/_listes.scss, commun avec la liste des apprenants.
+
+.poste {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.poste__role {
+  font-weight: 600;
+  color: var(--encre);
+}
+
+.poste__detail {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+// Une ligne désactivée s'efface, sans disparaître.
+.ligne--desactivee .personne {
+  opacity: 0.6;
+}

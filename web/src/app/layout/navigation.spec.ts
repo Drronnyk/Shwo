@@ -43,7 +43,7 @@ describe('Navigation', () => {
       .filter((e) => e.lien === null)
       .map((e) => e.libelle);
     expect(bientot).toEqual([
-      'Tableau de bord', 'Inscriptions', 'Encaissements', 'Sites', 'Langues et tarifs', 'Personnel', 'Paramètres',
+      'Tableau de bord', 'Inscriptions', 'Encaissements', 'Sites', 'Langues et tarifs', 'Paramètres',
     ]);
   });
 });

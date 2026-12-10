@@ -1,6 +1,11 @@
-import { libelleEcheance, libelleMode, libelleStatut, nomComplet, tonStatut } from './libelles';
+import { libelleEcheance, libelleMode, libelleRole, libelleStatut, nomComplet, tonStatut } from './libelles';
 
 describe('Libellés', () => {
+  it('nomme les postes du personnel avec leurs accents', () => {
+    expect(libelleRole('Secretaire')).toBe('Secrétaire');
+    expect(libelleRole('Enseignant')).toBe('Enseignant');
+  });
+
   it('nomme les modes de paiement comme au guichet', () => {
     expect(libelleMode('Especes')).toBe('Espèces');
     expect(libelleMode('OrangeMoney')).toBe('Orange Money');

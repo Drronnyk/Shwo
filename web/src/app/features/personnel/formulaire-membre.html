@@ -1,0 +1,106 @@
+<div class="page">
+  <header>
+    <a class="page__retour" routerLink="/personnel">
+      <shwo-icone [icone]="icones.retour" taille="1em" />
+      Personnel
+    </a>
+    @if (enModification()) {
+      <h1>Modifier la fiche</h1>
+      @if (nomActuel()) {
+        <p>{{ nomActuel() }}</p>
+      }
+    } @else {
+      <h1>Nouveau membre du personnel</h1>
+    }
+  </header>
+
+  @if (introuvable()) {
+    <p class="etat etat--erreur" role="alert">
+      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+      <span>Cette fiche est introuvable.</span>
+    </p>
+  } @else if (chargement()) {
+    <p class="etat">Chargement de la fiche…</p>
+  } @else {
+    <form class="feuille formulaire" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+      @if (erreur(); as message) {
+        <p class="etat etat--erreur" role="alert">
+          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+          <span>{{ message }}</span>
+        </p>
+      }
+
+      <p class="formulaire__legende"><span aria-hidden="true">*</span> Champ obligatoire</p>
+
+      <div class="formulaire__ligne">
+        <shwo-champ libelle="Prénom" pour="prenom" [obligatoire]="true" [erreur]="erreurChamp('prenom')">
+          <input id="prenom" formControlName="prenom" autocomplete="off" placeholder="Ex. Esther" aria-required="true" aria-describedby="prenom-message" />
+        </shwo-champ>
+        <shwo-champ libelle="Nom de famille" pour="nom" [obligatoire]="true" [erreur]="erreurChamp('nom')">
+          <input id="nom" formControlName="nom" autocomplete="off" placeholder="Ex. Ngo Bayiha" aria-required="true" aria-describedby="nom-message" />
+        </shwo-champ>
+      </div>
+
+      <div class="formulaire__ligne">
+        <shwo-champ libelle="Téléphone" pour="telephone" [obligatoire]="true" [erreur]="erreurChamp('telephone')">
+          <div class="telephone">
+            <shwo-selecteur-indicatif formControlName="indicatif" />
+            <input
+              id="telephone"
+              type="tel"
+              inputmode="tel"
+              formControlName="telephone"
+              autocomplete="tel-national"
+              [placeholder]="exempleTelephone()"
+              aria-required="true"
+              aria-describedby="telephone-message"
+            />
+          </div>
+        </shwo-champ>
+        <shwo-champ libelle="Adresse e-mail" pour="email" [facultatif]="true" [erreur]="erreurChamp('email')">
+          <input id="email" type="email" inputmode="email" formControlName="email" placeholder="Ex. esther.ngo@gmail.com" aria-describedby="email-message" />
+        </shwo-champ>
+      </div>
+
+      <div class="formulaire__ligne">
+        <shwo-champ libelle="Poste" pour="role" [obligatoire]="!enModification()" [erreur]="erreurChamp('role')">
+          <select id="role" formControlName="role" aria-required="true" aria-describedby="role-message">
+            <option value="" disabled>Choisissez un poste</option>
+            @for (r of roles; track r) {
+              <option [value]="r">{{ libelleRole(r) }}</option>
+            }
+          </select>
+        </shwo-champ>
+        <div class="formulaire__site">
+          @if (enModification()) {
+            <p class="formulaire__aide">
+              @if (siteFiche(); as siteId) {
+                Site : {{ referentiel.nomSite(siteId) }}.
+              } @else {
+                Tous les sites.
+              }
+              Le poste et le site se changent depuis la liste, avec « Changer le rôle ou le site ».
+            </p>
+          } @else if (role() === 'Directeur') {
+            <p class="formulaire__aide">Un directeur travaille sur tous les sites.</p>
+          } @else if (siteCourantId(); as siteId) {
+            <p class="formulaire__aide">
+              Site : {{ referentiel.nomSite(siteId) }}, celui affiché en haut. Pour un autre site, changez-le d’abord en haut de la page.
+            </p>
+          }
+        </div>
+      </div>
+
+      @if (role() === 'Enseignant') {
+        <shwo-choix-langues formControlName="langues" [erreur]="erreurChamp('langues')" />
+      }
+
+      <div class="formulaire__actions">
+        <button shwoBouton type="submit" [chargement]="envoi()" [desactive]="formulaire.invalid">
+          {{ enModification() ? 'Enregistrer les modifications' : 'Enregistrer le membre' }}
+        </button>
+        <a shwoBouton variante="discret" [routerLink]="enModification() ? ['/personnel', id()] : '/personnel'">Annuler</a>
+      </div>
+    </form>
+  }
+</div>

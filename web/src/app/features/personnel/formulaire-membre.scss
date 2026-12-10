@@ -1,0 +1,10 @@
+.formulaire {
+  max-width: 44rem;
+}
+
+// L'aide sur le site, alignée sur le bas du choix du poste.
+.formulaire__site {
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: var(--e2);
+}

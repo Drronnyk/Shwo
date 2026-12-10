@@ -60,7 +60,7 @@ const MENU: SectionMenu[] = [
   {
     titre: 'Administration',
     entrees: [
-      { libelle: 'Personnel', icone: UserCog, lien: null, roles: DIRECTION },
+      { libelle: 'Personnel', icone: UserCog, lien: '/personnel', roles: DIRECTION },
       // Le centre : nom et logo des reçus, délai avant un retard de paiement…
       { libelle: 'Paramètres', icone: Settings, lien: null, roles: DIRECTION },
     ],
