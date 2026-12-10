@@ -339,3 +339,36 @@
     max-width: 7rem;
   }
 }
+
+// ─── Téléphone ──────────────────────────────────────────────────────────────────────────────
+@media (max-width: 420px) {
+  // Une seule ligne : menu à gauche, outils à droite, sans les icônes décoratives.
+  .barre {
+    flex-wrap: nowrap;
+    gap: var(--e2);
+    padding-inline: var(--e3);
+  }
+
+  .barre__site > shwo-icone:first-child,
+  .barre__compte > shwo-icone {
+    display: none;
+  }
+
+  .barre__outils {
+    gap: var(--e1);
+    min-width: 0;
+  }
+
+  .barre__site {
+    padding: 0 var(--e2);
+  }
+
+  .barre__site-nom {
+    max-width: 4.5rem;
+  }
+
+  .barre__compte {
+    margin-left: 0;
+    padding: 0;
+  }
+}

@@ -209,7 +209,7 @@ export interface OngletFiche {
       .panneau__entete { padding: var(--e4); }
       .panneau__initiales { width: 3rem; height: 3rem; font-size: 1.15rem; }
       .panneau__corps { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-      .panneau__onglets { overflow-x: auto; padding: var(--e2); border-right: 0; border-bottom: 1px solid var(--trait); }
+      .panneau__onglets { position: relative; overflow-x: auto; padding: var(--e2); border-right: 0; border-bottom: 1px solid var(--trait); }
       .panneau__onglets ul { flex-direction: row; }
       .panneau__onglet { width: auto; white-space: nowrap; }
       .panneau__contenu { padding: var(--e4); }

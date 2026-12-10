@@ -12,7 +12,9 @@
   white-space: nowrap;
 }
 
-@media (max-width: 700px) {
+// Entre la tablette et le téléphone, le tableau défile dans son cadre : on y gagne une colonne.
+// Sur téléphone (cartes), les formations restent visibles.
+@media (min-width: 641px) and (max-width: 760px) {
   .liste__colonne-formations {
     display: none;
   }
