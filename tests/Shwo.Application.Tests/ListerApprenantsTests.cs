@@ -36,7 +36,7 @@ public class ListerApprenantsTests
 
     private Inscription Inscrire(Apprenant apprenant, Tarif tarif, DateOnly debut, decimal paye = 0m)
     {
-        Inscription inscription = Inscription.Creer(apprenant.Id, apprenant.SiteId, tarif, Montant.Creer(10_000m), debut);
+        Inscription inscription = Inscription.Creer(apprenant.Id, apprenant.SiteId, tarif, Montant.Creer(10_000m), debut, 4);
         if (paye > 0)
         {
             inscription.EnregistrerPaiement(Montant.Creer(paye), ModePaiement.Especes, null, debut);

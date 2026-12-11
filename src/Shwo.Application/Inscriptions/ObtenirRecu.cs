@@ -34,7 +34,6 @@ public sealed class ObtenirRecu(
     IApprenantDepot apprenants,
     ISiteDepot sites,
     ILangueDepot langues,
-    TimeProvider horloge,
     IPerimetreUtilisateur perimetre)
 {
     public async Task<Resultat<RecuDto>> ExecuterAsync(Guid inscriptionId, Guid paiementId, CancellationToken ct = default)
@@ -57,9 +56,6 @@ public sealed class ObtenirRecu(
         Apprenant apprenant = (await apprenants.TrouverAsync(inscription.ApprenantId, ct))!;
         Site site = (await sites.TrouverAsync(inscription.SiteId, ct))!;
         Langue langue = (await langues.TrouverAsync(inscription.LangueId, ct))!;
-
-        // Même logique que la consultation : montants à jour, sans écrire en base.
-        inscription.GenererEcheancesJusquAu(horloge.AujourdHui());
 
         return Resultat<RecuDto>.Succes(new RecuDto(
             FormaterNumero(paiement.NumeroRecu),

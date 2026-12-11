@@ -57,8 +57,6 @@ public sealed class ListerImpayes(
         List<(Inscription Inscription, IReadOnlyList<SituationEcheance> Retards)> enRetard = [];
         foreach (Inscription inscription in duSite)
         {
-            // Au cas où la tâche de nuit n'est pas encore passée : même calcul que la fiche, sans sauvegarde.
-            inscription.GenererEcheancesJusquAu(aujourdHui);
             IReadOnlyList<SituationEcheance> retards = inscription.Impayes(aujourdHui);
             if (retards.Count > 0)
             {

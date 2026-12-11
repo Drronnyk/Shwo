@@ -24,8 +24,9 @@ public class SuiviInscriptionTests
 
     public SuiviInscriptionTests()
     {
-        Tarif anglaisB1 = Tarif.Creer(Guid.NewGuid(), Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m));
-        _inscription = Inscription.Creer(Guid.NewGuid(), Guid.NewGuid(), anglaisB1, Montant.Creer(10_000m), new DateOnly(2027, 3, 20));
+        // Anglais B1 : 75 000 FCFA le niveau, 12 semaines (fin le 12 juin), 10 000 FCFA de frais.
+        Tarif anglaisB1 = Tarif.Creer(Guid.NewGuid(), Guid.NewGuid(), Niveau.B1, Montant.Creer(75_000m));
+        _inscription = Inscription.Creer(Guid.NewGuid(), Guid.NewGuid(), anglaisB1, Montant.Creer(10_000m), new DateOnly(2027, 3, 20), 12);
         _inscriptions.Ajouter(_inscription);
     }
 
@@ -36,26 +37,29 @@ public class SuiviInscriptionTests
     private ChangerStatutInscription ChangerStatut() => new(_inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous);
 
     [Fact]
-    public async Task La_consultation_montre_les_echeances_a_jour_et_la_repartition_des_paiements()
+    public async Task La_consultation_montre_le_prix_les_frais_la_fin_du_niveau_et_la_repartition_des_paiements()
     {
         _inscription.EnregistrerPaiement(Montant.Creer(20_000m), ModePaiement.Especes, null, new DateOnly(2027, 3, 20));
-        _horloge.Advance(TimeSpan.FromDays(31)); // 20 avril : la 2e mensualité est due.
+        _horloge.Advance(TimeSpan.FromDays(31));
 
         Resultat<InscriptionDto> resultat = await Obtenir().ExecuterAsync(_inscription.Id);
 
         InscriptionDto dto = resultat.Valeur!;
-        Assert.Equal(60_000m, dto.TotalDu);
-        Assert.Equal(40_000m, dto.ResteAPayer);
-        Assert.Equal(3, dto.Echeances.Count);
+        Assert.Equal(75_000m, dto.Prix);
+        Assert.Equal(10_000m, dto.FraisInscription);
+        Assert.Equal(new DateOnly(2027, 6, 12), dto.DateFinNiveau);
+        Assert.Equal(85_000m, dto.TotalDu);
+        Assert.Equal(65_000m, dto.ResteAPayer);
+        Assert.Equal(2, dto.Echeances.Count);
         Assert.True(dto.Echeances[0].EstSoldee);                  // frais d'inscription : 10 000
-        Assert.Equal(10_000m, dto.Echeances[1].MontantPaye);      // 1re mensualité payée en partie
-        Assert.Equal(new DateOnly(2027, 5, 20), dto.ProchaineDateEcheance);
+        Assert.Equal(10_000m, dto.Echeances[1].MontantPaye);      // prix du niveau payé en partie
+        Assert.False(dto.Echeances[1].EnRetard);                  // le niveau n'est pas fini
     }
 
     [Fact]
     public async Task La_consultation_signale_les_echeances_en_retard_apres_le_delai_de_grace()
     {
-        _horloge.Advance(TimeSpan.FromDays(8)); // 28 mars : plus de 7 jours après le 20 mars.
+        _horloge.Advance(TimeSpan.FromDays(92)); // 20 juin : plus de 7 jours après la fin du niveau, le 12 juin.
 
         InscriptionDto dto = (await Obtenir().ExecuterAsync(_inscription.Id)).Valeur!;
 
@@ -89,7 +93,7 @@ public class SuiviInscriptionTests
         Resultat<InscriptionDto> resultat = await Annuler().ExecuterAsync(
             new AnnulerPaiementCommande(_inscription.Id, paiement.Id, "Transaction refusée par l'opérateur"));
 
-        Assert.Equal(35_000m, resultat.Valeur!.ResteAPayer);
+        Assert.Equal(85_000m, resultat.Valeur!.ResteAPayer);
         Assert.True(Assert.Single(resultat.Valeur.Paiements).EstAnnule);
         Assert.Equal(1, _uniteDeTravail.NombreDeSauvegardes);
     }
@@ -105,27 +109,26 @@ public class SuiviInscriptionTests
     }
 
     [Fact]
-    public async Task Suspendre_facture_d_abord_les_mois_deja_commences()
+    public async Task Suspendre_ne_change_pas_ce_qui_est_du()
     {
         _horloge.Advance(TimeSpan.FromDays(31)); // 20 avril
 
         Resultat<InscriptionDto> resultat = await ChangerStatut().SuspendreAsync(_inscription.Id);
 
         Assert.Equal(StatutInscription.Suspendue, resultat.Valeur!.Statut);
-        Assert.Equal(60_000m, resultat.Valeur.TotalDu);
+        Assert.Equal(85_000m, resultat.Valeur.TotalDu);
     }
 
     [Fact]
-    public async Task Reprendre_relance_la_facturation_a_la_date_du_jour()
+    public async Task Reprendre_remet_l_inscription_active_sans_rien_facturer_de_plus()
     {
         await ChangerStatut().SuspendreAsync(_inscription.Id);
-        _horloge.Advance(TimeSpan.FromDays(60)); // 19 mai : la suspension a couvert avril.
+        _horloge.Advance(TimeSpan.FromDays(60)); // 19 mai
 
         Resultat<InscriptionDto> resultat = await ChangerStatut().ReprendreAsync(_inscription.Id);
 
         Assert.Equal(StatutInscription.Active, resultat.Valeur!.Statut);
-        Assert.Equal(60_000m, resultat.Valeur.TotalDu); // frais + mars + reprise du 19 mai
-        Assert.Equal(new DateOnly(2027, 6, 19), resultat.Valeur.ProchaineDateEcheance);
+        Assert.Equal(85_000m, resultat.Valeur.TotalDu);
     }
 
     [Fact]
@@ -138,13 +141,13 @@ public class SuiviInscriptionTests
     }
 
     [Fact]
-    public async Task Terminer_a_une_date_passee_ne_facture_pas_les_mois_suivants()
+    public async Task Terminer_avant_la_fin_du_niveau_laisse_le_prix_du_niveau_du()
     {
         _horloge.Advance(TimeSpan.FromDays(61)); // 20 mai
 
         Resultat<InscriptionDto> resultat = await ChangerStatut().TerminerAsync(_inscription.Id, new DateOnly(2027, 4, 10));
 
-        Assert.Equal(35_000m, resultat.Valeur!.TotalDu); // frais + mars seulement
+        Assert.Equal(85_000m, resultat.Valeur!.TotalDu);
     }
 
     [Fact]

@@ -5,7 +5,6 @@ using Microsoft.OpenApi;
 using Scalar.AspNetCore;
 using Serilog;
 using Shwo.Api.Common;
-using Shwo.Api.Taches;
 using Shwo.Application;
 using Shwo.Infrastructure;
 using Shwo.Infrastructure.Identite;
@@ -60,12 +59,6 @@ builder.Services
             },
         };
     });
-
-// Tâche quotidienne : génère les mensualités dues, au démarrage puis chaque nuit à 1 h (heure de Douala).
-if (builder.Configuration.GetValue($"{TacheMensualites.SectionConfiguration}:Active", defaultValue: true))
-{
-    builder.Services.AddHostedService<TacheMensualites>();
-}
 
 // Le périmètre (site) de la personne connectée, lu dans son jeton et transmis aux cas d'usage.
 builder.Services.AddHttpContextAccessor();

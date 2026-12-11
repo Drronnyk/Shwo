@@ -50,12 +50,6 @@ public interface ITarifDepot
     void Retirer(Tarif tarif);
 }
 
-public interface IParametresCentreDepot
-{
-    /// <summary>Les réglages du centre. S'ils n'existent pas encore, ils sont créés (frais à zéro).</summary>
-    Task<ParametresCentre> ObtenirAsync(CancellationToken ct);
-}
-
 public interface IApprenantDepot
 {
     Task<Apprenant?> TrouverAsync(Guid id, CancellationToken ct);
@@ -82,12 +76,6 @@ public interface IApprenantDepot
 public interface IInscriptionDepot
 {
     Task<Inscription?> TrouverAsync(Guid id, CancellationToken ct);
-
-    /// <summary>
-    /// Les inscriptions actives, complètes et suivies : la tâche quotidienne leur ajoute
-    /// des mensualités, puis l'unité de travail les sauvegarde.
-    /// </summary>
-    Task<IReadOnlyList<Inscription>> ListerActivesAsync(CancellationToken ct);
 
     Task<IReadOnlyList<Inscription>> ListerParApprenantAsync(Guid apprenantId, CancellationToken ct);
 

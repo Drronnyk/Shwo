@@ -8,12 +8,12 @@ using Shwo.Domain.Referentiel;
 namespace Shwo.Api.Controllers;
 
 /// <summary>Les nouvelles informations d'une langue. Le code ne change pas.</summary>
-public sealed record ModifierLangueRequete(string Nom, string? Drapeau, string? Couleur, string? Description, int NombreEcheances);
+public sealed record ModifierLangueRequete(string Nom, string? Drapeau, string? Couleur, string? Description, decimal FraisInscription);
 
 /// <summary>Les niveaux proposés et leur durée en semaines. Ils remplacent les anciens.</summary>
 public sealed record DefinirNiveauxRequete(IReadOnlyList<NiveauLangueDto> Niveaux);
 
-/// <summary>Les cases de la grille niveau × site. Une mensualité vide retire le prix de la case.</summary>
+/// <summary>Les cases de la grille niveau × site. Un prix vide retire le prix de la case.</summary>
 public sealed record DefinirGrilleRequete(IReadOnlyList<CaseGrilleTarifs> Cases);
 
 /// <summary>Les niveaux qu'un enseignant prend dans la langue. Vide : tous les niveaux.</summary>
@@ -28,9 +28,9 @@ public sealed record DefinirNiveauxEnseignantRequete(IReadOnlyList<Niveau> Nivea
 [Produces("application/json")]
 public sealed class LanguesController : ControllerBase
 {
-    /// <summary>Ajoute une langue enseignée, pour tout le centre (US-02). Elle n'est encore ouverte sur aucun site.</summary>
+    /// <summary>Ajoute une langue enseignée, pour tout le centre (US-02), ouverte sur les sites donnés.</summary>
     /// <response code="201">La langue est créée.</response>
-    /// <response code="400">Une information est invalide (code, couleur, drapeau, échéances, niveaux).</response>
+    /// <response code="400">Une information est invalide (code, couleur, drapeau, frais, niveaux, site).</response>
     /// <response code="409">Une langue porte déjà ce code.</response>
     [HttpPost]
     [Authorize(Policy = Politiques.Direction)]
@@ -65,7 +65,7 @@ public sealed class LanguesController : ControllerBase
         CancellationToken ct)
     {
         Resultat<LangueDto> resultat = await modifierLangue.ExecuterAsync(
-            new ModifierLangueCommande(id, requete.Nom, requete.Drapeau, requete.Couleur, requete.Description, requete.NombreEcheances), ct);
+            new ModifierLangueCommande(id, requete.Nom, requete.Drapeau, requete.Couleur, requete.Description, requete.FraisInscription), ct);
 
         return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
     }

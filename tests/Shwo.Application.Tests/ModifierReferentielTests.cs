@@ -78,13 +78,13 @@ public class ModifierReferentielTests
         _langues.Ajouter(langue);
 
         Resultat<LangueDto> resultat = await new ModifierLangue(_langues, _uniteDeTravail)
-            .ExecuterAsync(new ModifierLangueCommande(langue.Id, "Anglais (général)", "us", "#0f766e", "Cours du soir", 5));
+            .ExecuterAsync(new ModifierLangueCommande(langue.Id, "Anglais (général)", "us", "#0f766e", "Cours du soir", 20_000m));
 
         Assert.True(resultat.EstSucces);
         Assert.Equal("Anglais (général)", resultat.Valeur!.Nom);
         Assert.Equal("en", resultat.Valeur.Code);
         Assert.Equal("us", resultat.Valeur.Drapeau);
-        Assert.Equal(5, resultat.Valeur.NombreEcheances);
+        Assert.Equal(20_000m, resultat.Valeur.FraisInscription);
         Assert.Equal(1, _uniteDeTravail.NombreDeSauvegardes);
     }
 
@@ -92,7 +92,7 @@ public class ModifierReferentielTests
     public async Task Modifier_une_langue_inconnue_renvoie_introuvable()
     {
         Resultat<LangueDto> resultat = await new ModifierLangue(_langues, _uniteDeTravail)
-            .ExecuterAsync(new ModifierLangueCommande(Guid.NewGuid(), "Anglais", null, null, null, 3));
+            .ExecuterAsync(new ModifierLangueCommande(Guid.NewGuid(), "Anglais", null, null, null, 0m));
 
         Assert.Equal("introuvable", resultat.Erreur!.Code);
     }
@@ -100,7 +100,7 @@ public class ModifierReferentielTests
     // --- Tarifs ---
 
     [Fact]
-    public async Task La_mensualite_d_un_tarif_est_modifiee()
+    public async Task Le_prix_d_un_tarif_est_modifie()
     {
         Tarif tarif = Tarif.Creer(Guid.NewGuid(), Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m));
         _tarifs.Ajouter(tarif);
@@ -109,7 +109,7 @@ public class ModifierReferentielTests
             .ExecuterAsync(new ModifierTarifCommande(tarif.Id, 30_000m));
 
         Assert.True(resultat.EstSucces);
-        Assert.Equal(30_000m, resultat.Valeur!.Mensualite);
+        Assert.Equal(30_000m, resultat.Valeur!.Prix);
         Assert.Equal(Niveau.B1, resultat.Valeur.Niveau);
         Assert.Equal(1, _uniteDeTravail.NombreDeSauvegardes);
     }

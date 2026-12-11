@@ -5,15 +5,15 @@ using Shwo.Domain.ValueObjects;
 
 namespace Shwo.Application.Referentiel;
 
-public sealed record TarifDto(Guid Id, Guid LangueId, Guid SiteId, Niveau Niveau, decimal Mensualite)
+public sealed record TarifDto(Guid Id, Guid LangueId, Guid SiteId, Niveau Niveau, decimal Prix)
 {
-    public static TarifDto Depuis(Tarif tarif) => new(tarif.Id, tarif.LangueId, tarif.SiteId, tarif.Niveau, tarif.Mensualite.Valeur);
+    public static TarifDto Depuis(Tarif tarif) => new(tarif.Id, tarif.LangueId, tarif.SiteId, tarif.Niveau, tarif.Prix.Valeur);
 }
 
-public sealed record CreerTarifCommande(Guid LangueId, Guid SiteId, Niveau Niveau, decimal Mensualite);
+public sealed record CreerTarifCommande(Guid LangueId, Guid SiteId, Niveau Niveau, decimal Prix);
 
 /// <summary>
-/// US-03 : le directeur fixe la mensualité d'une langue à un niveau, dans un site.
+/// US-03 : le directeur fixe le prix d'une langue à un niveau, dans un site.
 /// Un seul tarif par langue, par niveau et par site.
 /// </summary>
 public sealed class CreerTarif(ILangueDepot langues, ISiteDepot sites, ITarifDepot tarifs, IUniteDeTravail uniteDeTravail)
@@ -35,7 +35,7 @@ public sealed class CreerTarif(ILangueDepot langues, ISiteDepot sites, ITarifDep
             return Erreur.Conflit($"Un tarif existe déjà pour cette langue au niveau {commande.Niveau} sur ce site.");
         }
 
-        Tarif tarif = Tarif.Creer(commande.LangueId, commande.SiteId, commande.Niveau, Montant.Creer(commande.Mensualite));
+        Tarif tarif = Tarif.Creer(commande.LangueId, commande.SiteId, commande.Niveau, Montant.Creer(commande.Prix));
 
         tarifs.Ajouter(tarif);
         await uniteDeTravail.SauvegarderAsync(ct);
@@ -44,10 +44,10 @@ public sealed class CreerTarif(ILangueDepot langues, ISiteDepot sites, ITarifDep
     }
 }
 
-public sealed record ModifierTarifCommande(Guid TarifId, decimal Mensualite);
+public sealed record ModifierTarifCommande(Guid TarifId, decimal Prix);
 
 /// <summary>
-/// US-03 : le directeur change la mensualité d'un tarif. La langue, le site et le niveau, eux, ne changent pas.
+/// US-03 : le directeur change le prix d'un tarif. La langue, le site et le niveau, eux, ne changent pas.
 /// Les inscriptions existantes ne sont pas touchées : elles ont copié le prix à leur création.
 /// </summary>
 public sealed class ModifierTarif(ITarifDepot tarifs, IUniteDeTravail uniteDeTravail)
@@ -60,22 +60,22 @@ public sealed class ModifierTarif(ITarifDepot tarifs, IUniteDeTravail uniteDeTra
             return Erreur.Introuvable("Le tarif");
         }
 
-        tarif.ModifierMensualite(Montant.Creer(commande.Mensualite));
+        tarif.ModifierPrix(Montant.Creer(commande.Prix));
         await uniteDeTravail.SauvegarderAsync(ct);
 
         return Resultat<TarifDto>.Succes(TarifDto.Depuis(tarif));
     }
 }
 
-/// <summary>Une case de la grille : la mensualité d'un niveau dans un site. Null : pas de prix, la case est vidée.</summary>
-public sealed record CaseGrilleTarifs(Guid SiteId, Niveau Niveau, decimal? Mensualite);
+/// <summary>Une case de la grille : le prix d'un niveau dans un site. Null : pas de prix, la case est vidée.</summary>
+public sealed record CaseGrilleTarifs(Guid SiteId, Niveau Niveau, decimal? Prix);
 
 public sealed record DefinirGrilleTarifsCommande(Guid LangueId, IReadOnlyList<CaseGrilleTarifs> Cases);
 
 /// <summary>
 /// Le directeur enregistre d'un coup la grille niveau × site d'une langue, comme il la voit à l'écran.
 /// Les cases absentes de la commande ne changent pas ; une case vide retire le prix.
-/// Les inscriptions déjà faites gardent leur mensualité.
+/// Les inscriptions déjà faites gardent leur prix.
 /// </summary>
 public sealed class DefinirGrilleTarifs(
     ILangueDepot langues,
@@ -104,15 +104,15 @@ public sealed class DefinirGrilleTarifs(
         // Tous les montants sont vérifiés avant de toucher la grille : une erreur ne la laisse pas à moitié changée.
         Dictionary<(Guid, Niveau), Montant?> montants = commande.Cases.ToDictionary(
             c => (c.SiteId, c.Niveau),
-            c => c.Mensualite is { } valeur && valeur > 0 ? Montant.Creer(valeur) : null);
+            c => c.Prix is { } valeur && valeur > 0 ? Montant.Creer(valeur) : null);
 
         List<Tarif> grille = (await tarifs.ListerParLangueAsync(commande.LangueId, ct)).ToList();
 
-        foreach (((Guid siteId, Niveau niveau), Montant? mensualite) in montants)
+        foreach (((Guid siteId, Niveau niveau), Montant? prix) in montants)
         {
             Tarif? existant = grille.SingleOrDefault(t => t.SiteId == siteId && t.Niveau == niveau);
 
-            if (mensualite is null)
+            if (prix is null)
             {
                 if (existant is not null)
                 {
@@ -122,13 +122,13 @@ public sealed class DefinirGrilleTarifs(
             }
             else if (existant is null)
             {
-                Tarif nouveau = Tarif.Creer(commande.LangueId, siteId, niveau, mensualite);
+                Tarif nouveau = Tarif.Creer(commande.LangueId, siteId, niveau, prix);
                 tarifs.Ajouter(nouveau);
                 grille.Add(nouveau);
             }
             else
             {
-                existant.ModifierMensualite(mensualite);
+                existant.ModifierPrix(prix);
             }
         }
 

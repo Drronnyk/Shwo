@@ -104,8 +104,6 @@ public sealed class ObtenirTableauDeBord(ISiteDepot sites, IInscriptionDepot ins
         int dossiersEnRetard = 0;
         foreach (Inscription inscription in inscriptions)
         {
-            // Comme pour la liste des impayés : au cas où la tâche de nuit ne serait pas encore passée.
-            inscription.GenererEcheancesJusquAu(aujourdHui);
             IReadOnlyList<SituationEcheance> retards = inscription.Impayes(aujourdHui);
             if (retards.Count > 0)
             {

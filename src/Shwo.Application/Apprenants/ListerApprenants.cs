@@ -133,12 +133,6 @@ public sealed class ListerApprenants(
     private static LigneApprenantDto VersLigne(Apprenant apprenant, IEnumerable<Inscription> sesInscriptions, DateOnly aujourdHui)
     {
         List<Inscription> liste = sesInscriptions.ToList();
-        foreach (Inscription inscription in liste)
-        {
-            // Au cas où la tâche de nuit n'est pas encore passée : même calcul que les impayés, sans sauvegarde.
-            inscription.GenererEcheancesJusquAu(aujourdHui);
-        }
-
         List<FormationEnCoursDto> enCours = liste
             .Where(i => i.Statut != StatutInscription.Terminee)
             .OrderByDescending(i => i.DateDebut)

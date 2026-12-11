@@ -23,7 +23,7 @@ public class ListerImpayesTests
     // Le 20 mai 2027 à 10 h, heure de Douala.
     private readonly FakeTimeProvider _horloge = new(new DateTimeOffset(2027, 5, 20, 9, 0, 0, TimeSpan.Zero));
 
-    // Mensualité 25 000, frais d'inscription 10 000.
+    // Niveau à 25 000 en 4 semaines, frais d'inscription 10 000.
     private readonly Tarif _anglaisB1 = Tarif.Creer(Guid.NewGuid(), Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m));
 
     private ListerImpayes Lister(Guid? siteImpose = null) => new(_apprenants, _inscriptions, _horloge, new FauxPerimetre(siteImpose));
@@ -34,7 +34,7 @@ public class ListerImpayesTests
             nom, "Aïcha", Telephone.Creer($"677 {Random.Shared.Next(100_000, 999_999)}"), null, LangueInterface.Francais, siteId);
         _apprenants.Ajouter(apprenant);
 
-        Inscription inscription = Inscription.Creer(apprenant.Id, siteId, _anglaisB1, Montant.Creer(10_000m), debut);
+        Inscription inscription = Inscription.Creer(apprenant.Id, siteId, _anglaisB1, Montant.Creer(10_000m), debut, 4);
         if (paye > 0)
         {
             inscription.EnregistrerPaiement(Montant.Creer(paye), ModePaiement.Especes, null, debut);
@@ -47,9 +47,9 @@ public class ListerImpayesTests
     [Fact]
     public async Task Un_dossier_en_retard_apparait_avec_le_montant_et_l_anciennete_du_retard()
     {
-        // Début le 20 mars, 30 000 payés : frais soldés, mars payé en partie (reste 5 000),
-        // avril (25 000) en retard ; mai (20 mai) est dans son délai de grâce.
-        Inscription inscription = Inscrire("Mbarga", Akwa, new DateOnly(2027, 3, 20), paye: 30_000m);
+        // Début le 20 mars, niveau fini le 17 avril, 5 000 payés : il reste 5 000 de frais (dus le 20 mars)
+        // et le niveau entier (25 000), tous deux en retard le 20 mai.
+        Inscription inscription = Inscrire("Mbarga", Akwa, new DateOnly(2027, 3, 20), paye: 5_000m);
 
         ListeImpayesDto liste = await Lister().ExecuterAsync(new ListerImpayesRequete(Akwa));
 
@@ -62,8 +62,7 @@ public class ListerImpayesTests
         Assert.Equal(30_000m, ligne.MontantEnRetard);
         Assert.Equal(new DateOnly(2027, 3, 20), ligne.PlusAncienneEcheance);
         Assert.Equal(61, ligne.JoursDeRetard);
-        // Le reste à payer compte aussi mai, dû mais pas encore en retard.
-        Assert.Equal(55_000m, ligne.ResteAPayer);
+        Assert.Equal(30_000m, ligne.ResteAPayer);
         Assert.Equal(30_000m, liste.MontantTotal);
         Assert.Equal(new DateOnly(2027, 5, 20), liste.Date);
     }

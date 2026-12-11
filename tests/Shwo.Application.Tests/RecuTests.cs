@@ -32,13 +32,13 @@ public class RecuTests
         _langues.Langues.Add(anglais);
         _apprenants.Ajouter(aicha);
 
-        _inscription = Inscription.Creer(aicha.Id, akwa.Id, tarif, Montant.Creer(10_000m), new DateOnly(2027, 3, 20));
+        _inscription = Inscription.Creer(aicha.Id, akwa.Id, tarif, Montant.Creer(10_000m), new DateOnly(2027, 3, 20), 4);
         _paiement = _inscription.EnregistrerPaiement(
             Montant.Creer(20_000m), ModePaiement.OrangeMoney, "OM-4521", new DateOnly(2027, 3, 20));
         _inscriptions.Ajouter(_inscription);
     }
 
-    private ObtenirRecu Obtenir() => new(_inscriptions, _apprenants, _sites, _langues, _horloge, FauxPerimetre.Tous);
+    private ObtenirRecu Obtenir() => new(_inscriptions, _apprenants, _sites, _langues, FauxPerimetre.Tous);
 
     [Fact]
     public async Task Le_recu_reprend_l_apprenant_le_site_la_formation_et_le_paiement()

@@ -33,7 +33,6 @@ public sealed class ApiShwo : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("PremierDirecteur:Email", EmailDirecteur);
         builder.UseSetting("PremierDirecteur:MotDePasse", MotDePasseDirecteur);
         // La tâche de nuit écrirait en base pendant les scénarios : on la coupe pour des tests reproductibles.
-        builder.UseSetting("TacheMensualites:Active", "false");
     }
 
     private ShwoDbContext NouveauContexte() =>

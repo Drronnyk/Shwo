@@ -66,13 +66,6 @@ public sealed class FauxTarifDepot : ITarifDepot
     public void Retirer(Tarif tarif) => Tarifs.Remove(tarif);
 }
 
-public sealed class FauxParametresCentreDepot : IParametresCentreDepot
-{
-    public ParametresCentre Parametres { get; } = ParametresCentre.Creer();
-
-    public Task<ParametresCentre> ObtenirAsync(CancellationToken ct) => Task.FromResult(Parametres);
-}
-
 public sealed class FauxApprenantDepot : IApprenantDepot
 {
     public List<Apprenant> Apprenants { get; } = [];
@@ -117,9 +110,6 @@ public sealed class FauxInscriptionDepot : IInscriptionDepot
 
     public Task<Inscription?> TrouverAsync(Guid id, CancellationToken ct) =>
         Task.FromResult(Inscriptions.SingleOrDefault(i => i.Id == id));
-
-    public Task<IReadOnlyList<Inscription>> ListerActivesAsync(CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<Inscription>>(Inscriptions.Where(i => i.Statut == StatutInscription.Active).ToList());
 
     public Task<IReadOnlyList<Inscription>> ListerParApprenantAsync(Guid apprenantId, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<Inscription>>(Inscriptions.Where(i => i.ApprenantId == apprenantId).ToList());

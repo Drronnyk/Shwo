@@ -22,7 +22,7 @@ public sealed record FinRequete(DateOnly? DateFin);
 public sealed class InscriptionsController : ControllerBase
 {
     /// <summary>Inscrit un apprenant à une langue et un niveau (US-06).</summary>
-    /// <response code="201">L'inscription est créée ; les frais et la 1re mensualité sont dus.</response>
+    /// <response code="201">L'inscription est créée ; les frais sont dus le premier jour, le prix du niveau à sa fin.</response>
     /// <response code="404">L'apprenant ou le tarif n'existe pas.</response>
     [HttpPost]
     [Authorize(Policy = Politiques.Secretariat)]

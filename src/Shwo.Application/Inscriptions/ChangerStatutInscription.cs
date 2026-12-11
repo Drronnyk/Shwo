@@ -5,9 +5,7 @@ using Shwo.Domain.Inscriptions;
 namespace Shwo.Application.Inscriptions;
 
 /// <summary>
-/// US-07 : suspendre, reprendre ou terminer une inscription.
-/// Avant chaque changement, on facture les mois déjà commencés : une suspension ne doit pas
-/// effacer une mensualité qui était due avant elle.
+/// US-07 : suspendre, reprendre ou terminer une inscription. Ce qui est dû ne change pas.
 /// </summary>
 public sealed class ChangerStatutInscription(
     IInscriptionDepot inscriptions,
@@ -18,7 +16,6 @@ public sealed class ChangerStatutInscription(
     public Task<Resultat<InscriptionDto>> SuspendreAsync(Guid id, CancellationToken ct = default) =>
         AppliquerAsync(id, (inscription, aujourdHui) =>
         {
-            inscription.GenererEcheancesJusquAu(aujourdHui);
             inscription.Suspendre();
         }, ct);
 
@@ -32,7 +29,6 @@ public sealed class ChangerStatutInscription(
         AppliquerAsync(id, (inscription, aujourdHui) =>
         {
             DateOnly fin = dateFin ?? aujourdHui;
-            inscription.GenererEcheancesJusquAu(fin < aujourdHui ? fin : aujourdHui);
             inscription.Terminer(fin);
         }, ct);
 

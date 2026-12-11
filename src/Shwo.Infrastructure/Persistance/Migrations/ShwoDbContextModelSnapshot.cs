@@ -239,13 +239,13 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<Guid>("ApprenantId")
                         .HasColumnType("uuid");
 
-                    b.Property<DateOnly>("DateAncrage")
-                        .HasColumnType("date");
-
                     b.Property<DateOnly>("DateDebut")
                         .HasColumnType("date");
 
                     b.Property<DateOnly?>("DateFin")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("DateFinNiveau")
                         .HasColumnType("date");
 
                     b.Property<decimal>("FraisInscription")
@@ -255,20 +255,14 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<Guid>("LangueId")
                         .HasColumnType("uuid");
 
-                    b.Property<decimal>("Mensualite")
-                        .HasPrecision(12)
-                        .HasColumnType("numeric(12,0)");
-
-                    b.Property<int>("MoisFacturesDepuisAncrage")
-                        .HasColumnType("integer");
-
                     b.Property<string>("Niveau")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
-                    b.Property<int?>("NombreEcheances")
-                        .HasColumnType("integer");
+                    b.Property<decimal>("Prix")
+                        .HasPrecision(12)
+                        .HasColumnType("numeric(12,0)");
 
                     b.Property<Guid>("SiteId")
                         .HasColumnType("uuid");
@@ -415,13 +409,14 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasColumnType("character(2)")
                         .IsFixedLength();
 
+                    b.Property<decimal>("FraisInscription")
+                        .HasPrecision(12)
+                        .HasColumnType("numeric(12,0)");
+
                     b.Property<string>("Nom")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
-
-                    b.Property<int>("NombreEcheances")
-                        .HasColumnType("integer");
 
                     b.PrimitiveCollection<Guid[]>("SitesActifs")
                         .IsRequired()
@@ -433,20 +428,6 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .IsUnique();
 
                     b.ToTable("langues", (string)null);
-                });
-
-            modelBuilder.Entity("Shwo.Domain.Referentiel.ParametresCentre", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
-
-                    b.Property<decimal>("FraisInscription")
-                        .HasPrecision(12)
-                        .HasColumnType("numeric(12,0)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("parametres_centre", (string)null);
                 });
 
             modelBuilder.Entity("Shwo.Domain.Referentiel.Site", b =>
@@ -477,14 +458,14 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<Guid>("LangueId")
                         .HasColumnType("uuid");
 
-                    b.Property<decimal>("Mensualite")
-                        .HasPrecision(12)
-                        .HasColumnType("numeric(12,0)");
-
                     b.Property<string>("Niveau")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
+
+                    b.Property<decimal>("Prix")
+                        .HasPrecision(12)
+                        .HasColumnType("numeric(12,0)");
 
                     b.Property<Guid>("SiteId")
                         .HasColumnType("uuid");

@@ -11,14 +11,13 @@ public sealed record InscrireApprenantCommande(Guid ApprenantId, Guid LangueId, 
 
 /// <summary>
 /// US-06 : la secrétaire inscrit un apprenant à une langue et un niveau, dans son site.
-/// Le prix vient de la grille du site, les frais d'inscription du centre, le nombre de mensualités de la langue :
+/// Le prix du niveau vient de la grille du site, les frais d'inscription et la durée du niveau de la langue :
 /// tout est copié dans l'inscription, qui ne bouge plus si le référentiel change ensuite.
 /// </summary>
 public sealed class InscrireApprenant(
     IApprenantDepot apprenants,
     ILangueDepot langues,
     ITarifDepot tarifs,
-    IParametresCentreDepot parametres,
     IInscriptionDepot inscriptions,
     IUniteDeTravail uniteDeTravail,
     TimeProvider horloge,
@@ -55,10 +54,10 @@ public sealed class InscrireApprenant(
                 $"{langue.Nom} {commande.Niveau} n'a pas encore de prix sur ce site : le directeur doit le fixer dans l'onglet Langues.");
         }
 
-        ParametresCentre centre = await parametres.ObtenirAsync(ct);
         DateOnly dateDebut = commande.DateDebut ?? horloge.AujourdHui();
+        int dureeSemaines = langue.DureeEnSemaines(commande.Niveau)!.Value;
         Inscription inscription = Inscription.Creer(
-            apprenant.Id, apprenant.SiteId, tarif, centre.FraisInscription, dateDebut, langue.NombreEcheances);
+            apprenant.Id, apprenant.SiteId, tarif, langue.FraisInscription, dateDebut, dureeSemaines);
 
         inscriptions.Ajouter(inscription);
         await uniteDeTravail.SauvegarderAsync(ct);
