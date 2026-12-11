@@ -22,7 +22,7 @@ public enum SituationApprenant
     /// <summary>Au moins une inscription en cours, et aucun retard de paiement.</summary>
     Inscrit,
 
-    /// <summary>Au moins une échéance impayée plus de 7 jours après sa date.</summary>
+    /// <summary>Des frais impayés 7 jours après le début, ou un solde du niveau dû après la fin du niveau.</summary>
     EnRetard,
 
     /// <summary>Aucune inscription en cours (jamais inscrit, ou toutes terminées) et aucun retard.</summary>

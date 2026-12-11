@@ -1,4 +1,4 @@
-import type { Impaye } from '../../core/modeles';
+import type { Impaye, TypeEcheance } from '../../core/modeles';
 import type { TonPastille } from '../../shared/ui/pastille';
 
 /** Les ordres proposés à l'écran : qui relancer d'abord. */
@@ -19,3 +19,22 @@ export const trierImpayes = (dossiers: readonly Impaye[], cle: CleTri): Impaye[]
 export const libelleRetard = (jours: number): string => `${jours} ${jours > 1 ? 'jours' : 'jour'}`;
 
 export const tonRetard = (jours: number): TonPastille => (jours >= SEUIL_ALERTE_EN_JOURS ? 'alerte' : 'attente');
+
+/**
+ * Ce qu'on réclame, en mots : les frais d'inscription (dus dès le début), le solde du niveau
+ * (dû à la fin du niveau), ou les deux. Les mensualités ne viennent que des inscriptions d'avant le prix par niveau.
+ */
+export const motifRetard = (types: readonly TypeEcheance[]): string => {
+  const frais = types.includes('FraisInscription');
+  const mensualites = types.filter((t) => t === 'Mensualite').length;
+  if (mensualites > 0) {
+    const ancien = mensualites > 1 ? `${mensualites} mensualités de l’ancien tarif` : 'mensualité de l’ancien tarif';
+    return frais ? `Frais et ${ancien}` : ancien.charAt(0).toUpperCase() + ancien.slice(1);
+  }
+  if (types.includes('PrixNiveau')) return frais ? 'Frais et solde du niveau' : 'Solde du niveau';
+  return 'Frais d’inscription';
+};
+
+/** L'accord de « dû » : « dues » quand on ne réclame que des mensualités, « dus » sinon (frais, ou frais et mensualités). */
+export const accordDu = (types: readonly TypeEcheance[]): string =>
+  types.length > 0 && types.every((t) => t === 'Mensualite') ? 'dues' : 'dus';

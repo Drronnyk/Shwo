@@ -13,7 +13,7 @@ export const LIBELLES_NIVEAUX: Record<Niveau, string> = {
   C2: 'Maîtrise',
 };
 
-/** La mensualité d'une langue à un niveau sur un site, si elle est fixée. */
+/** Le prix d'un niveau d'une langue sur un site, s'il est fixé. */
 export function tarifDe(tarifs: readonly Tarif[], langueId: string, siteId: string, niveau: Niveau): Tarif | undefined {
   return tarifs.find((t) => t.langueId === langueId && t.siteId === siteId && t.niveau === niveau);
 }

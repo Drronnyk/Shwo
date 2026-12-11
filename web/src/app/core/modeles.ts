@@ -296,7 +296,7 @@ export interface Recu {
   avance: number;
 }
 
-/** Un dossier en retard de paiement : une échéance au moins n'est pas soldée plus de 7 jours après sa date. */
+/** Un dossier en retard : des frais non soldés 7 jours après le début, ou un solde du niveau dû après la fin du niveau. */
 export interface Impaye {
   inscriptionId: string;
   apprenantId: string;
@@ -314,6 +314,10 @@ export interface Impaye {
   joursDeRetard: number;
   /** Tout ce qui reste dû sur le dossier, retards compris. */
   resteAPayer: number;
+  /** Ce qui est en retard, du plus ancien au plus récent : frais, solde du niveau (ou mensualités d’avant). */
+  typesEnRetard: TypeEcheance[];
+  /** Le solde du niveau est en retard dès le lendemain de cette date. */
+  dateFinNiveau: string;
 }
 
 export interface ListeImpayes {

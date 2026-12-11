@@ -151,15 +151,15 @@ public class EcheancesEtPaiementsTests
     // ---------- Retards ----------
 
     [Fact]
-    public void Le_prix_du_niveau_se_paie_librement_jusqu_a_la_fin_du_niveau()
+    public void Le_prix_du_niveau_se_paie_librement_jusqu_a_la_fin_du_niveau_et_le_solde_est_en_retard_des_le_lendemain()
     {
         Inscription inscription = Inscrire(Le20Mars, frais: 0m);
         inscription.EnregistrerPaiement(Fcfa(20_000m), ModePaiement.Especes, null, new DateOnly(2027, 4, 2));
 
+        // Le niveau finit le 12 juin : jusque-là, l'apprenant paie comme il veut.
         Assert.Empty(inscription.Impayes(new DateOnly(2027, 6, 12)));
-        Assert.Empty(inscription.Impayes(new DateOnly(2027, 6, 19)));
 
-        SituationEcheance retard = Assert.Single(inscription.Impayes(new DateOnly(2027, 6, 20)));
+        SituationEcheance retard = Assert.Single(inscription.Impayes(new DateOnly(2027, 6, 13)));
         Assert.Equal(TypeEcheance.PrixNiveau, retard.Echeance.Type);
         Assert.Equal(Fcfa(55_000m), retard.ResteAPayer);
     }

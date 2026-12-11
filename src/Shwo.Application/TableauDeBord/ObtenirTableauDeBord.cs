@@ -13,7 +13,7 @@ public sealed record TableauDeBordRequete(int? Annee, int? Mois);
 /// <summary>La santé financière d'un site.</summary>
 /// <param name="Recettes">Les paiements du mois, hors paiements annulés.</param>
 /// <param name="NombrePaiements">Le nombre de ces paiements.</param>
-/// <param name="Impayes">Ce qui est en retard aujourd'hui (plus de 7 jours après l'échéance), quel que soit le mois demandé.</param>
+/// <param name="Impayes">Ce qui est en retard aujourd'hui (frais après 7 jours, solde du niveau après la fin du niveau), quel que soit le mois demandé.</param>
 /// <param name="DossiersEnRetard">Le nombre d'inscriptions qui ont au moins une échéance en retard aujourd'hui.</param>
 /// <param name="InscriptionsActives">Les inscriptions actives aujourd'hui.</param>
 public sealed record BilanSiteDto(

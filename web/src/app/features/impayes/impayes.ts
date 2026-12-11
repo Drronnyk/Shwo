@@ -12,7 +12,7 @@ import { TelephonePipe } from '../../shared/format/pipes';
 import { Icone } from '../../shared/ui/icone';
 import { Montant } from '../../shared/ui/montant';
 import { Pastille } from '../../shared/ui/pastille';
-import { CleTri, libelleRetard, tonRetard, trierImpayes } from './tri';
+import { accordDu, CleTri, libelleRetard, motifRetard, tonRetard, trierImpayes } from './tri';
 
 const TRIS: { cle: CleTri; libelle: string }[] = [
   { cle: 'retard', libelle: 'Plus ancien retard' },
@@ -21,7 +21,7 @@ const TRIS: { cle: CleTri; libelle: string }[] = [
 ];
 
 /**
- * Qui relancer aujourd'hui : les dossiers dont une échéance reste impayée plus de 7 jours après sa date.
+ * Qui relancer aujourd'hui : des frais impayés 7 jours après le début, ou un solde dû après la fin du niveau.
  * La secrétaire voit son site. Le directeur voit le site choisi en haut de l'écran,
  * ou celui donné dans l'adresse (?site=…),
  * pour qu'un lien vers « les impayés d'Akwa » puisse se partager ou se mettre en favori.
@@ -45,6 +45,8 @@ export class ListeDesImpayes {
   protected readonly icones = { alerte: CircleAlert, ok: CircleCheck, ouvrir: ChevronRight };
   protected readonly tris = TRIS;
   protected readonly libelleRetard = libelleRetard;
+  protected readonly motifRetard = motifRetard;
+  protected readonly accordDu = accordDu;
   protected readonly tonRetard = tonRetard;
   protected readonly libelleStatut = libelleStatut;
   protected readonly tonStatut = tonStatut;

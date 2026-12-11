@@ -16,11 +16,13 @@ const LISTE: ListeImpayes = {
       inscriptionId: 'i1', apprenantId: 'a1', nom: 'Mbarga', prenom: 'Aïcha', telephone: '+237677123456',
       siteId: 's1', langueId: 'l1', niveau: 'B1', statut: 'Active', echeancesEnRetard: 2, montantEnRetard: 25000,
       plusAncienneEcheance: '2027-01-10', joursDeRetard: 50, resteAPayer: 50000,
+      typesEnRetard: ['FraisInscription', 'PrixNiveau'], dateFinNiveau: '2027-02-07',
     },
     {
       inscriptionId: 'i2', apprenantId: 'a2', nom: 'Ngo Bassa', prenom: 'Lydie', telephone: '+237699000111',
       siteId: 's2', langueId: 'l1', niveau: 'A1', statut: 'Terminee', echeancesEnRetard: 1, montantEnRetard: 50000,
       plusAncienneEcheance: '2027-02-10', joursDeRetard: 19, resteAPayer: 50000,
+      typesEnRetard: ['FraisInscription'], dateFinNiveau: '2027-05-05',
     },
   ],
 };
@@ -78,7 +80,10 @@ describe('Liste des impayés', () => {
     expect(element.textContent).toContain('2 dossiers en retard');
     expect(lignes()[0]).toContain('Aïcha Mbarga');
     expect(lignes()[0]).toContain('50 jours');
-    expect(lignes()[0]).toContain('depuis le 10 janv.');
+    expect(lignes()[0]).toContain('Frais et solde du niveau');
+    expect(lignes()[0]).toContain('niveau fini le 7 févr.');
+    expect(lignes()[1]).toContain('Frais d’inscription');
+    expect(lignes()[1]).toContain('dus depuis le 10 févr.');
     expect(element.querySelector('a[href="/inscriptions/i1"]')).not.toBeNull();
     // Une secrétaire n'a qu'un site : ni choix du site, ni colonne Site.
     expect(element.querySelector('#site')).toBeNull();

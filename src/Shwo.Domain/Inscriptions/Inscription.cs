@@ -12,13 +12,10 @@ namespace Shwo.Domain.Inscriptions;
 /// Cycle de vie : Active ⇄ Suspendue, puis Terminee (état final).
 /// Ce qui est dû : les frais d'inscription de la langue, le premier jour, puis le prix du niveau,
 /// à la fin du niveau. Entre les deux, l'apprenant paie ce qu'il veut, quand il veut.
-/// Une somme non réglée 7 jours après son échéance est en retard.
+/// Les frais non réglés 7 jours après le début sont en retard ; le solde du niveau l'est dès le lendemain de la fin du niveau.
 /// </remarks>
 public sealed class Inscription : Entite
 {
-    /// <summary>Nombre de jours après l'échéance avant qu'une somme non réglée soit un impayé.</summary>
-    public const int DelaiDeGraceEnJours = 7;
-
     /// <summary>Deux ans : au-delà, c'est sûrement une faute de frappe (même limite que les niveaux).</summary>
     public const int MaxSemaines = NiveauLangue.MaxSemaines;
 
@@ -212,11 +209,11 @@ public sealed class Inscription : Entite
     }
 
     /// <summary>
-    /// Les échéances non soldées dont le délai de grâce de 7 jours est dépassé.
-    /// Exemple : niveau terminé le 12 juin, en retard à partir du 20 juin s'il n'est pas soldé.
+    /// Les échéances non soldées dont la date limite est dépassée (voir Echeance.DateLimite).
+    /// Exemple : niveau terminé le 12 juin, en retard à partir du 13 juin s'il n'est pas soldé.
     /// </summary>
     public IReadOnlyList<SituationEcheance> Impayes(DateOnly aujourdHui) =>
         Situation()
-            .Where(s => !s.EstSoldee && aujourdHui > s.Echeance.DateEcheance.AddDays(DelaiDeGraceEnJours))
+            .Where(s => !s.EstSoldee && aujourdHui > s.Echeance.DateLimite)
             .ToList();
 }

@@ -57,9 +57,7 @@ export class Atelier {
 
   protected readonly echeances: EcheanceExemple[] = [
     { libelle: "Frais d'inscription", date: '2026-10-01', du: 10_000, paye: 10_000, enRetard: false },
-    { libelle: 'Mensualité 1', date: '2026-10-01', du: 25_000, paye: 25_000, enRetard: false },
-    { libelle: 'Mensualité 2', date: '2026-11-01', du: 25_000, paye: 5_000, enRetard: true },
-    { libelle: 'Mensualité 3', date: '2026-12-01', du: 25_000, paye: 0, enRetard: false },
+    { libelle: 'Prix du niveau', date: '2026-12-24', du: 75_000, paye: 30_000, enRetard: false },
   ];
 
   protected simulerChargement(): void {
