@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  ApercuLangue, CaseGrille, EnseignantLangue, Langue, Niveau, NiveauLangue, ParametresCentre, SaisieLangue,
+  ApercuLangue, CaseGrille, EnseignantLangue, Langue, Niveau, NiveauLangue, SaisieLangue,
   StatistiquesLangue, Tarif,
 } from '../modeles';
 import { URL_API } from './configuration';
@@ -20,8 +20,8 @@ export class LanguesApi {
   }
 
   modifier(id: string, saisie: SaisieLangue): Promise<Langue> {
-    const { nom, drapeau, couleur, description, nombreEcheances } = saisie;
-    return firstValueFrom(this.http.put<Langue>(`${this.url}/${id}`, { nom, drapeau, couleur, description, nombreEcheances }));
+    const { nom, drapeau, couleur, description, fraisInscription } = saisie;
+    return firstValueFrom(this.http.put<Langue>(`${this.url}/${id}`, { nom, drapeau, couleur, description, fraisInscription }));
   }
 
   definirNiveaux(id: string, niveaux: NiveauLangue[]): Promise<Langue> {
@@ -55,13 +55,5 @@ export class LanguesApi {
 
   definirNiveauxEnseignant(id: string, membreId: string, niveaux: Niveau[]): Promise<EnseignantLangue> {
     return firstValueFrom(this.http.put<EnseignantLangue>(`${this.url}/${id}/enseignants/${membreId}`, { niveaux }));
-  }
-
-  parametres(): Promise<ParametresCentre> {
-    return firstValueFrom(this.http.get<ParametresCentre>(`${this.racine}/parametres`));
-  }
-
-  modifierFraisInscription(fraisInscription: number): Promise<ParametresCentre> {
-    return firstValueFrom(this.http.put<ParametresCentre>(`${this.racine}/parametres/frais-inscription`, { fraisInscription }));
   }
 }

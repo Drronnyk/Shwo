@@ -25,7 +25,11 @@ export const libelleStatut = (statut: StatutInscription): string => STATUTS[stat
 export const tonStatut = (statut: StatutInscription): TonPastille => STATUTS[statut].ton;
 
 export const libelleEcheance = (echeance: Pick<Echeance, 'type' | 'numero'>): string =>
-  echeance.type === 'FraisInscription' ? 'Frais d’inscription' : `Mensualité ${echeance.numero}`;
+  echeance.type === 'FraisInscription'
+    ? 'Frais d’inscription'
+    : echeance.type === 'PrixNiveau'
+      ? 'Prix du niveau'
+      : `Mensualité ${echeance.numero}`;
 
 export const nomComplet = (personne: { prenom: string; nom: string }): string => `${personne.prenom} ${personne.nom}`;
 

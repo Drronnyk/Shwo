@@ -12,8 +12,9 @@ describe('Libellés', () => {
     expect(libelleMode('MtnMobileMoney')).toBe('MTN MoMo');
   });
 
-  it('nomme une échéance : les frais, puis les mensualités numérotées', () => {
+  it('nomme une échéance : les frais, le prix du niveau, et les mensualités de l’ancien modèle', () => {
     expect(libelleEcheance({ type: 'FraisInscription', numero: 0 })).toBe('Frais d’inscription');
+    expect(libelleEcheance({ type: 'PrixNiveau', numero: 0 })).toBe('Prix du niveau');
     expect(libelleEcheance({ type: 'Mensualite', numero: 2 })).toBe('Mensualité 2');
   });
 

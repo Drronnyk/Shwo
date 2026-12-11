@@ -118,14 +118,12 @@
               </div>
             }
             <div>
-              <p class="situation__libelle">Mensualité</p>
-              <p class="situation__valeur"><shwo-montant [valeur]="i.mensualite" /></p>
+              <p class="situation__libelle">Prix du niveau</p>
+              <p class="situation__valeur"><shwo-montant [valeur]="i.prix" /></p>
             </div>
             <div>
-              <p class="situation__libelle">Prochaine échéance</p>
-              <p class="situation__valeur">
-                {{ i.prochaineDateEcheance ? (i.prochaineDateEcheance | date: 'd MMMM y') : 'Aucune' }}
-              </p>
+              <p class="situation__libelle">À solder avant le</p>
+              <p class="situation__valeur">{{ i.dateFinNiveau | date: 'd MMMM y' }}</p>
             </div>
           </div>
         </shwo-onglet>

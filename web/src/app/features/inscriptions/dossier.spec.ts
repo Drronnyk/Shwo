@@ -18,16 +18,16 @@ const INSCRIPTION: Inscription = {
   statut: 'Active',
   dateDebut: '2027-01-10',
   dateFin: null,
-  mensualite: 25000,
-  nombreEcheances: 3,
-  prochaineDateEcheance: '2027-04-10',
+  prix: 75000,
+  fraisInscription: 10000,
+  dateFinNiveau: '2027-04-04',
   totalDu: 85000,
   totalPaye: 30000,
   resteAPayer: 55000,
   avance: 0,
   echeances: [
     { type: 'FraisInscription', numero: 0, dateEcheance: '2027-01-10', montantDu: 10000, montantPaye: 10000, resteAPayer: 0, estSoldee: true, enRetard: false },
-    { type: 'Mensualite', numero: 1, dateEcheance: '2027-01-10', montantDu: 25000, montantPaye: 20000, resteAPayer: 5000, estSoldee: false, enRetard: true },
+    { type: 'PrixNiveau', numero: 0, dateEcheance: '2027-04-04', montantDu: 75000, montantPaye: 20000, resteAPayer: 55000, estSoldee: false, enRetard: true },
   ],
   paiements: [
     { id: 'p1', numeroRecu: 'REC-000041', montant: 30000, mode: 'OrangeMoney', reference: 'OM-1', datePaiement: '2027-01-10', estAnnule: false, motifAnnulation: null },
@@ -69,7 +69,7 @@ describe('Dossier d’inscription', () => {
     const { element } = await ouvrir();
     const onglets = Array.from(element.querySelectorAll('[role="tab"]')).map((o) => o.textContent ?? '');
     expect(onglets[0]).toContain('Reste 55\u202f000 FCFA');
-    expect(onglets[1]).toContain('1 en retard depuis le 10 janvier');
+    expect(onglets[1]).toContain('1 en retard depuis le 4 avril');
     expect(onglets[2]).toContain('Dernier : 30\u202f000 FCFA en Orange Money');
     expect(onglets[3]).toContain('6 77 12 34 56');
   });

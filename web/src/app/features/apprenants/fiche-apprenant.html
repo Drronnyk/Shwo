@@ -119,19 +119,13 @@
               @if (resume(); as r) {
                 <dl class="resume-cours" aria-live="polite">
                   <div>
-                    <dt>Mensualité</dt>
-                    <dd><shwo-montant [valeur]="r.mensualite" /></dd>
-                  </div>
-                  <div>
-                    <dt>Échéances</dt>
-                    <dd>{{ r.echeances }} mensualité{{ r.echeances > 1 ? 's' : '' }}</dd>
+                    <dt>Prix du niveau</dt>
+                    <dd><shwo-montant [valeur]="r.prix" /></dd>
                   </div>
                   <div>
                     <dt>Frais d'inscription</dt>
                     <dd>
-                      @if (r.frais === null) {
-                        …
-                      } @else if (r.frais === 0) {
+                      @if (r.frais === 0) {
                         Aucuns
                       } @else {
                         <shwo-montant [valeur]="r.frais" />
@@ -144,15 +138,21 @@
                       <dd>{{ semaines(r.duree) }}</dd>
                     </div>
                   }
+                  @if (r.fin) {
+                    <div>
+                      <dt>À solder avant le</dt>
+                      <dd>{{ r.fin | date: 'd MMMM y' }}</dd>
+                    </div>
+                  }
                   <div class="resume-cours__total">
-                    <dt>Total du niveau</dt>
+                    <dt>Total à payer</dt>
                     <dd><shwo-montant [valeur]="r.total" ton="du" /></dd>
                   </div>
                 </dl>
               }
 
               <div class="formulaire__ligne">
-                <shwo-champ libelle="Premier jour de cours" pour="debut" aide="Les frais et la première mensualité sont dus ce jour-là.">
+                <shwo-champ libelle="Premier jour de cours" pour="debut" aide="Les frais d’inscription sont dus ce jour-là ; le prix du niveau, à sa fin.">
                   <input id="debut" type="date" formControlName="dateDebut" aria-describedby="debut-message" />
                 </shwo-champ>
               </div>
@@ -176,7 +176,7 @@
                       <span class="dossier-ligne__nom">{{ referentiel.nomLangue(d.langueId) }} {{ d.niveau }}</span>
                       <span class="dossier-ligne__dates">
                         Depuis le {{ d.dateDebut | date: 'd MMMM y' }}{{
-                          d.prochaineDateEcheance ? ', prochaine échéance le ' + (d.prochaineDateEcheance | date: 'd MMMM') : ''
+                          d.statut !== 'Terminee' ? ', fin du niveau le ' + (d.dateFinNiveau | date: 'd MMMM') : ''
                         }}
                       </span>
                     </span>

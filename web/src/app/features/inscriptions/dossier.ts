@@ -89,8 +89,7 @@ export class DossierInscription {
     if (i.resteAPayer === 0) {
       return i.avance > 0 ? `À jour, avance de ${formaterFcfa(i.avance)} FCFA` : 'À jour';
     }
-    const prochaine = i.prochaineDateEcheance ? `, prochaine échéance le ${this.date(i.prochaineDateEcheance, 'd MMMM')}` : '';
-    return `Reste ${formaterFcfa(i.resteAPayer)} FCFA${prochaine}`;
+    return `Reste ${formaterFcfa(i.resteAPayer)} FCFA, à solder avant le ${this.date(i.dateFinNiveau, 'd MMMM')}`;
   });
 
   protected readonly detailEcheances = computed(() => {

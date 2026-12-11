@@ -8,7 +8,7 @@ const anglais: Langue = {
   drapeau: 'gb',
   couleur: '#1d4ed8',
   description: null,
-  nombreEcheances: 3,
+  fraisInscription: 10000,
   niveaux: [
     { niveau: 'A1', dureeSemaines: 12 },
     { niveau: 'A2', dureeSemaines: 12 },
@@ -16,7 +16,7 @@ const anglais: Langue = {
   sitesActifs: ['akwa'],
 };
 
-const prix = (niveau: 'A1' | 'A2', siteId = 'akwa'): Tarif => ({ id: niveau + siteId, langueId: 'en', siteId, niveau, mensualite: 20000 });
+const prix = (niveau: 'A1' | 'A2', siteId = 'akwa'): Tarif => ({ id: niveau + siteId, langueId: 'en', siteId, niveau, prix: 75000 });
 
 describe('Préparation d’une langue', () => {
   it('est prête quand elle est ouverte et que chaque niveau a un prix sur le site', () => {

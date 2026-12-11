@@ -11,7 +11,8 @@ export type Niveau = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 export type LangueInterface = 'Francais' | 'Anglais';
 export type StatutInscription = 'Active' | 'Suspendue' | 'Terminee';
 export type ModePaiement = 'Especes' | 'OrangeMoney' | 'MtnMobileMoney';
-export type TypeEcheance = 'FraisInscription' | 'Mensualite';
+/** « Mensualite » : l'ancien modèle, gardé pour les inscriptions faites avant le prix par niveau. */
+export type TypeEcheance = 'FraisInscription' | 'PrixNiveau' | 'Mensualite';
 
 export interface Jeton {
   valeur: string;
@@ -37,7 +38,7 @@ export interface NiveauLangue {
   dureeSemaines: number;
 }
 
-/** Une langue du centre : créée une fois, puis ouverte site par site. */
+/** Une langue du centre : créée une fois sur un site, puis ouverte sur les autres. */
 export interface Langue {
   id: string;
   nom: string;
@@ -47,20 +48,20 @@ export interface Langue {
   /** « #rrggbb ». */
   couleur: string;
   description: string | null;
-  /** Combien de mensualités paie un apprenant pour un niveau. */
-  nombreEcheances: number;
+  /** Payés une seule fois, au début de chaque inscription. */
+  fraisInscription: number;
   /** Dans l'ordre du CECRL. */
   niveaux: NiveauLangue[];
   sitesActifs: string[];
 }
 
-/** La mensualité d'une langue à un niveau, dans un site. */
+/** Le prix du niveau entier d'une langue, dans un site (ex. 120 000 FCFA l'allemand B1). */
 export interface Tarif {
   id: string;
   langueId: string;
   siteId: string;
   niveau: Niveau;
-  mensualite: number;
+  prix: number;
 }
 
 /** Ce que l'on envoie pour créer ou corriger une langue. */
@@ -70,15 +71,17 @@ export interface SaisieLangue {
   drapeau: string | null;
   couleur: string | null;
   description: string | null;
-  nombreEcheances: number;
+  fraisInscription: number;
   niveaux?: NiveauLangue[];
+  /** À la création : les sites où la langue est ouverte d'emblée (celui où l'on travaille). */
+  sites?: string[];
 }
 
 /** Une case de la grille niveau × site. Null : la case est vidée. */
 export interface CaseGrille {
   siteId: string;
   niveau: Niveau;
-  mensualite: number | null;
+  prix: number | null;
 }
 
 /** Où en est une langue sur un site : prête quand elle y est ouverte et que chacun de ses niveaux a un prix. */
@@ -119,11 +122,6 @@ export interface EnseignantLangue {
   actif: boolean;
   /** Vide : tous les niveaux de la langue. */
   niveaux: Niveau[];
-}
-
-export interface ParametresCentre {
-  /** Les mêmes pour toutes les langues, payés une fois au début de chaque inscription. */
-  fraisInscription: number;
 }
 
 export interface Apprenant {
@@ -220,7 +218,8 @@ export interface InscriptionResume {
   dateFin: string | null;
   resteAPayer: number;
   echeancesEnRetard: number;
-  prochaineDateEcheance: string | null;
+  /** Le prix du niveau est dû ce jour-là. */
+  dateFinNiveau: string;
 }
 
 export interface Echeance {
@@ -254,10 +253,11 @@ export interface Inscription {
   statut: StatutInscription;
   dateDebut: string;
   dateFin: string | null;
-  mensualite: number;
-  /** Null pour une inscription faite avant ce réglage : les mensualités courent jusqu'à la fin des cours. */
-  nombreEcheances: number | null;
-  prochaineDateEcheance: string | null;
+  /** Le prix du niveau, copié à l'inscription. */
+  prix: number;
+  fraisInscription: number;
+  /** Le prix du niveau est dû ce jour-là ; d'ici là, l'apprenant paie librement. */
+  dateFinNiveau: string;
   totalDu: number;
   totalPaye: number;
   resteAPayer: number;

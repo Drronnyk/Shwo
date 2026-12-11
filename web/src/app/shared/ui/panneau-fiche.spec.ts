@@ -47,7 +47,7 @@ describe('Panneau d’une fiche', () => {
   it('s’ouvre par-dessus la page avec l’en-tête et les onglets', async () => {
     const { boite } = await monter();
     expect(boite.hasAttribute('open')).toBe(true);
-    expect(boite.querySelector('h2')!.textContent).toBe('Esther Ngo');
+    expect(boite.querySelector('h2')!.textContent!.trim()).toBe('Esther Ngo');
     expect(boite.querySelector('.panneau__initiales')!.textContent).toBe('EN');
     const onglets = Array.from(boite.querySelectorAll<HTMLButtonElement>('.panneau__onglet'));
     expect(onglets.map((o) => o.querySelector('.panneau__libelle')!.textContent)).toEqual([
@@ -76,4 +76,33 @@ describe('Panneau d’une fiche', () => {
     boite.querySelector<HTMLButtonElement>('.panneau__fermer')!.click();
     expect(fixture.componentInstance.fermetures).toBe(2);
   });
+
+  it('montre le drapeau, le badge et les actions d’une fiche de langue à la place des initiales', async () => {
+    const fixture = TestBed.createComponent(HoteLangue);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const boite: HTMLElement = fixture.nativeElement.querySelector('dialog');
+
+    expect(boite.querySelector('.panneau__drapeau')!.getAttribute('src')).toBe('drapeaux/de.svg');
+    expect(boite.querySelector('.panneau__initiales')).toBeNull();
+    expect(boite.querySelector('.panneau__badge')!.textContent).toBe('DE');
+    expect(boite.querySelector('.panneau__actions')!.textContent).toContain('Modifier');
+    expect(boite.querySelector('.panneau__compteur')!.textContent).toBe('4');
+  });
 });
+
+@Component({
+  imports: [PanneauFiche],
+  template: `
+    <shwo-panneau-fiche titre="Allemand" badge="DE" drapeau="de" couleur="#b45309"
+                        [onglets]="onglets" [(onglet)]="onglet">
+      <button panneauAction type="button">Modifier</button>
+      <p>Niveaux</p>
+    </shwo-panneau-fiche>
+  `,
+})
+class HoteLangue {
+  readonly onglets: OngletFiche[] = [{ cle: 'niveaux', libelle: 'Niveaux', icone: IdCard, compteur: 4 }];
+  readonly onglet = signal('niveaux');
+}

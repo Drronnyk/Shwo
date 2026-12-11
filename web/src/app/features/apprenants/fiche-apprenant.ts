@@ -5,7 +5,6 @@ import { Router, RouterLink } from '@angular/router';
 import { CircleAlert, GraduationCap, IdCard, Pencil } from 'lucide';
 import { ApprenantsApi } from '../../core/api/apprenants-api';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
-import { LanguesApi } from '../../core/api/langues-api';
 import { languesPretes, semaines, tarifDe } from '../../core/langues';
 import { lireProbleme } from '../../core/api/problemes';
 import { FicheOuverte } from '../../core/fiche-ouverte';
@@ -85,7 +84,6 @@ export class FicheApprenant {
     return erreur ? lireProbleme(erreur) : null;
   });
 
-  private readonly languesApi = inject(LanguesApi);
   protected readonly semaines = semaines;
 
   /**
@@ -95,12 +93,6 @@ export class FicheApprenant {
   protected readonly languesProposees = computed(() => {
     const siteId = this.apprenant.value()?.siteId;
     return siteId ? languesPretes(this.referentiel.langues(), this.referentiel.tarifs(), siteId) : [];
-  });
-
-  /** Les frais d'inscription du centre, chargés à l'ouverture du formulaire. */
-  protected readonly parametres = resource({
-    params: () => (this.formulaireOuvert() ? true : undefined),
-    loader: () => this.languesApi.parametres(),
   });
 
   protected readonly formulaireOuvert = signal(false);
@@ -113,9 +105,10 @@ export class FicheApprenant {
     dateDebut: [aujourdhuiIso(), Validators.required],
   });
 
-  // Les choix en cours, en signaux : le résumé (prix, durée, échéances) se met à jour à chaque clic.
+  // Les choix en cours, en signaux : le résumé (prix, frais, fin du niveau) se met à jour à chaque clic.
   protected readonly langueChoisie = signal<string>('');
   protected readonly niveauChoisi = signal<Niveau | ''>('');
+  private readonly debutChoisi = signal(aujourdhuiIso());
 
   protected readonly langue = computed(() => this.referentiel.langue(this.langueChoisie()));
 
@@ -129,21 +122,21 @@ export class FicheApprenant {
     }
     const tarif = tarifDe(this.referentiel.tarifs(), langue.id, siteId, niveau);
     const duree = langue.niveaux.find((n) => n.niveau === niveau)?.dureeSemaines ?? null;
-    const frais = this.parametres.value()?.fraisInscription ?? null;
     if (!tarif) {
       return null;
     }
     return {
-      mensualite: tarif.mensualite,
-      echeances: langue.nombreEcheances,
-      total: tarif.mensualite * langue.nombreEcheances + (frais ?? 0),
-      frais,
+      prix: tarif.prix,
+      frais: langue.fraisInscription,
+      total: tarif.prix + langue.fraisInscription,
       duree,
+      fin: duree ? finDuNiveau(this.debutChoisi(), duree) : null,
     };
   });
 
   constructor() {
     void this.referentiel.charger().catch(() => undefined);
+    this.formulaire.controls.dateDebut.valueChanges.subscribe((d) => this.debutChoisi.set(d));
   }
 
   protected ouvrirFormulaire(): void {
@@ -177,7 +170,7 @@ export class FicheApprenant {
     try {
       const { langueId, niveau, dateDebut } = this.formulaire.getRawValue();
       const inscriptionId = await this.inscriptionsApi.inscrire(this.id(), langueId, niveau as Niveau, dateDebut);
-      this.notifications.afficher('Inscription enregistrée. Encaissez maintenant les frais d’inscription ou la première mensualité.');
+      this.notifications.afficher('Inscription enregistrée. Encaissez maintenant les frais d’inscription, et un premier versement si l’apprenant le souhaite.');
       this.fermer();
       await this.router.navigate(['/inscriptions', inscriptionId]);
     } catch (e) {
@@ -200,4 +193,14 @@ export class FicheApprenant {
       this.ficheOuverte.signalerChangement();
     }
   }
+}
+
+/** La date où le niveau se termine (début + durée) : le prix du niveau est dû ce jour-là. Au format « 2027-06-12 ». */
+export function finDuNiveau(debutIso: string, semaines: number): string | null {
+  const [a, m, j] = debutIso.split('-').map(Number);
+  if (!a || !m || !j) {
+    return null;
+  }
+  const fin = new Date(Date.UTC(a, m - 1, j + 7 * semaines));
+  return fin.toISOString().slice(0, 10);
 }
