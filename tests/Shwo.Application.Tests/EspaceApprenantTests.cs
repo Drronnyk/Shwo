@@ -47,9 +47,9 @@ public class EspaceApprenantTests
         _apprenants.Ajouter(_aicha);
         _apprenants.Ajouter(_paul);
 
-        _inscriptionAicha = Inscription.Creer(_aicha.Id, _akwa.Id, anglaisB1, Montant.Creer(10_000m), new DateOnly(2027, 3, 1));
+        _inscriptionAicha = Inscription.Creer(_aicha.Id, _akwa.Id, anglaisB1, Montant.Creer(10_000m), new DateOnly(2027, 3, 1), 4);
         _inscriptionAicha.EnregistrerPaiement(Montant.Creer(20_000m), ModePaiement.Especes, null, new DateOnly(2027, 3, 1));
-        _inscriptionPaul = Inscription.Creer(_paul.Id, _akwa.Id, anglaisB1, Montant.Creer(10_000m), new DateOnly(2027, 3, 1));
+        _inscriptionPaul = Inscription.Creer(_paul.Id, _akwa.Id, anglaisB1, Montant.Creer(10_000m), new DateOnly(2027, 3, 1), 4);
         _paiementPaul = _inscriptionPaul.EnregistrerPaiement(Montant.Creer(35_000m), ModePaiement.Especes, null, new DateOnly(2027, 3, 1));
         _inscriptions.Ajouter(_inscriptionAicha);
         _inscriptions.Ajouter(_inscriptionPaul);
@@ -86,7 +86,7 @@ public class EspaceApprenantTests
         Resultat<IReadOnlyList<InscriptionResumeDto>> liste =
             await new ListerInscriptionsApprenant(_apprenants, _inscriptions, _horloge, Aicha).ExecuterAsync(_paul.Id);
         Resultat<InscriptionDto> dossier = await new ObtenirInscription(_inscriptions, _horloge, Aicha).ExecuterAsync(_inscriptionPaul.Id);
-        Resultat<RecuDto> recu = await new ObtenirRecu(_inscriptions, _apprenants, _sites, _langues, _horloge, Aicha)
+        Resultat<RecuDto> recu = await new ObtenirRecu(_inscriptions, _apprenants, _sites, _langues, Aicha)
             .ExecuterAsync(_inscriptionPaul.Id, _paiementPaul.Id);
 
         // Comme pour un autre site : on répond « introuvable », sans révéler que le dossier existe.
@@ -101,7 +101,7 @@ public class EspaceApprenantTests
     {
         Paiement paiement = Assert.Single(_inscriptionAicha.Paiements);
 
-        Resultat<RecuDto> recu = await new ObtenirRecu(_inscriptions, _apprenants, _sites, _langues, _horloge, Aicha)
+        Resultat<RecuDto> recu = await new ObtenirRecu(_inscriptions, _apprenants, _sites, _langues, Aicha)
             .ExecuterAsync(_inscriptionAicha.Id, paiement.Id);
 
         Assert.Equal("Aïcha Mbarga", recu.Valeur!.Apprenant);

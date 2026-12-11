@@ -46,7 +46,7 @@ public class ModifierArchiverApprenantTests
 
     private Inscription Inscrire(DateOnly debut, decimal paye)
     {
-        Inscription inscription = Inscription.Creer(_aicha.Id, Akwa, _anglaisB1, Montant.Creer(10_000m), debut);
+        Inscription inscription = Inscription.Creer(_aicha.Id, Akwa, _anglaisB1, Montant.Creer(10_000m), debut, 4);
         inscription.EnregistrerPaiement(Montant.Creer(paye), ModePaiement.Especes, null, debut);
         _inscriptions.Ajouter(inscription);
         return inscription;

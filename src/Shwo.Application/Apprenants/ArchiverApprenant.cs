@@ -34,12 +34,6 @@ public sealed class ArchiverApprenant(
 
         IReadOnlyList<Inscription> sesInscriptions = await inscriptions.ListerParApprenantAsync(apprenant.Id, ct);
         DateOnly aujourdHui = horloge.AujourdHui();
-        foreach (Inscription inscription in sesInscriptions)
-        {
-            // Au cas où la tâche de nuit n'est pas encore passée : même calcul que la liste, sans sauvegarde.
-            inscription.GenererEcheancesJusquAu(aujourdHui);
-        }
-
         if (sesInscriptions.Any(i => i.Statut != StatutInscription.Terminee))
         {
             return Erreur.Conflit(

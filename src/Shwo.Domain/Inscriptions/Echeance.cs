@@ -4,14 +4,15 @@ using Shwo.Domain.ValueObjects;
 namespace Shwo.Domain.Inscriptions;
 
 /// <summary>
-/// Une somme due à une date : les frais d'inscription ou une mensualité.
+/// Une somme due à une date : les frais d'inscription ou le prix du niveau
+/// (les mensualités de l'ancien modèle restent lisibles).
 /// Elle appartient à l'agrégat Inscription et n'est créée que par lui.
 /// </summary>
 public sealed class Echeance : Entite
 {
     public TypeEcheance Type { get; private set; }
 
-    /// <summary>Numéro de la mensualité (1, 2, 3…). Vaut 0 pour les frais d'inscription.</summary>
+    /// <summary>Numéro d'une mensualité de l'ancien modèle (1, 2, 3…). Vaut 0 sinon.</summary>
     public int Numero { get; private set; }
 
     public DateOnly DateEcheance { get; private set; }
@@ -29,6 +30,6 @@ public sealed class Echeance : Entite
     internal static Echeance FraisInscription(DateOnly date, Montant montant) =>
         new(TypeEcheance.FraisInscription, 0, date, montant);
 
-    internal static Echeance Mensualite(int numero, DateOnly date, Montant montant) =>
-        new(TypeEcheance.Mensualite, numero, date, montant);
+    internal static Echeance PrixNiveau(DateOnly date, Montant montant) =>
+        new(TypeEcheance.PrixNiveau, 0, date, montant);
 }

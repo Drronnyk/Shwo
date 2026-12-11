@@ -20,7 +20,7 @@ public class PersistanceTests(BaseDeTestPostgres postgres) : IClassFixture<BaseD
     {
         Site site = Site.Creer($"Douala {Guid.NewGuid():N}", "Douala");
         Langue langue = Langue.Creer("Anglais", CodeDeLangueUnique());
-        Tarif tarif = Tarif.Creer(langue.Id, site.Id, Niveau.B1, Montant.Creer(25_000m));
+        Tarif tarif = Tarif.Creer(langue.Id, site.Id, Niveau.B1, Montant.Creer(75_000m));
         Apprenant apprenant = Apprenant.Creer(
             "Mbarga", "Aïcha", Telephone.Creer("677 12 34 56"), "aicha@exemple.cm", LangueInterface.Anglais, site.Id);
 
@@ -57,8 +57,7 @@ public class PersistanceTests(BaseDeTestPostgres postgres) : IClassFixture<BaseD
     public async Task Une_inscription_est_relue_complete_avec_ses_echeances_et_ses_paiements()
     {
         (Site site, _, Tarif tarif, Apprenant apprenant) = await ReferentielAsync();
-        Inscription inscription = Inscription.Creer(apprenant.Id, site.Id, tarif, Montant.Creer(10_000m), Le20Mars);
-        inscription.GenererEcheancesJusquAu(new DateOnly(2027, 4, 20));
+        Inscription inscription = Inscription.Creer(apprenant.Id, site.Id, tarif, Montant.Creer(10_000m), Le20Mars, 12);
         inscription.EnregistrerPaiement(Montant.Creer(20_000m), ModePaiement.OrangeMoney, "OM-123", Le20Mars);
         Paiement annule = inscription.EnregistrerPaiement(Montant.Creer(5_000m), ModePaiement.Especes, null, Le20Mars);
         inscription.AnnulerPaiement(annule.Id, "Billet refusé");
@@ -73,19 +72,20 @@ public class PersistanceTests(BaseDeTestPostgres postgres) : IClassFixture<BaseD
         Inscription? relue = await new InscriptionDepot(lecture).TrouverAsync(inscription.Id, CancellationToken.None);
 
         Assert.NotNull(relue);
-        Assert.Equal(3, relue.Echeances.Count);
+        Assert.Equal(2, relue.Echeances.Count);
         Assert.Equal(2, relue.Paiements.Count);
-        Assert.Equal(Montant.Creer(60_000m), relue.TotalDu);
-        Assert.Equal(Montant.Creer(40_000m), relue.ResteAPayer);
+        Assert.Equal(Montant.Creer(75_000m), relue.Prix);
+        Assert.Equal(Montant.Creer(85_000m), relue.TotalDu);
+        Assert.Equal(Montant.Creer(65_000m), relue.ResteAPayer);
         Assert.Equal("Billet refusé", relue.Paiements.Single(p => p.EstAnnule).MotifAnnulation);
-        Assert.Equal(new DateOnly(2027, 5, 20), relue.ProchaineDateEcheance);
+        Assert.Equal(new DateOnly(2027, 6, 12), relue.DateFinNiveau);
     }
 
     [Fact]
     public async Task Les_modifications_d_une_inscription_relue_sont_sauvegardees()
     {
         (Site site, _, Tarif tarif, Apprenant apprenant) = await ReferentielAsync();
-        Inscription inscription = Inscription.Creer(apprenant.Id, site.Id, tarif, Montant.Creer(10_000m), Le20Mars);
+        Inscription inscription = Inscription.Creer(apprenant.Id, site.Id, tarif, Montant.Creer(10_000m), Le20Mars, 12);
         await using (ShwoDbContext db = postgres.NouveauContexte())
         {
             db.Inscriptions.Add(inscription);
@@ -95,84 +95,36 @@ public class PersistanceTests(BaseDeTestPostgres postgres) : IClassFixture<BaseD
         await using (ShwoDbContext db = postgres.NouveauContexte())
         {
             Inscription relue = (await new InscriptionDepot(db).TrouverAsync(inscription.Id, CancellationToken.None))!;
-            relue.GenererEcheancesJusquAu(new DateOnly(2027, 4, 20));
             relue.EnregistrerPaiement(Montant.Creer(35_000m), ModePaiement.MtnMobileMoney, "MTN-9", Le20Mars);
             await db.SauvegarderAsync(CancellationToken.None);
         }
 
         await using ShwoDbContext lecture = postgres.NouveauContexte();
         Inscription finale = (await new InscriptionDepot(lecture).TrouverAsync(inscription.Id, CancellationToken.None))!;
-        Assert.Equal(3, finale.Echeances.Count);
-        Assert.Equal(Montant.Creer(25_000m), finale.ResteAPayer);
+        Assert.Equal(2, finale.Echeances.Count);
+        Assert.Equal(Montant.Creer(50_000m), finale.ResteAPayer);
     }
 
     [Fact]
-    public async Task Les_mensualites_retirees_a_la_fin_d_une_inscription_sont_supprimees_de_la_base()
+    public async Task Les_frais_d_inscription_d_une_langue_sont_relus()
     {
-        (Site site, _, Tarif tarif, Apprenant apprenant) = await ReferentielAsync();
-        Inscription inscription = Inscription.Creer(apprenant.Id, site.Id, tarif, Montant.Creer(10_000m), Le20Mars);
-        inscription.GenererEcheancesJusquAu(new DateOnly(2027, 6, 20));
+        Langue langue = Langue.Creer("Allemand", CodeDeLangueUnique(), fraisInscription: Montant.Creer(15_000m));
         await using (ShwoDbContext db = postgres.NouveauContexte())
         {
-            db.Inscriptions.Add(inscription);
+            db.Langues.Add(langue);
             await db.SaveChangesAsync();
         }
 
-        await using (ShwoDbContext db = postgres.NouveauContexte())
-        {
-            Inscription relue = (await new InscriptionDepot(db).TrouverAsync(inscription.Id, CancellationToken.None))!;
-            relue.Terminer(new DateOnly(2027, 4, 30));
-            await db.SauvegarderAsync(CancellationToken.None);
-        }
-
         await using ShwoDbContext lecture = postgres.NouveauContexte();
-        Inscription finale = (await new InscriptionDepot(lecture).TrouverAsync(inscription.Id, CancellationToken.None))!;
-        // Frais + mensualités de mars et d'avril ; mai et juin ne sont plus en base.
-        Assert.Equal(3, finale.Echeances.Count);
-        Assert.Equal(StatutInscription.Terminee, finale.Statut);
-    }
-
-    [Fact]
-    public async Task Les_mensualites_generees_sur_les_inscriptions_actives_sont_sauvegardees()
-    {
-        (Site site, _, Tarif tarif, Apprenant apprenant) = await ReferentielAsync();
-        Inscription active = Inscription.Creer(apprenant.Id, site.Id, tarif, Montant.Creer(10_000m), Le20Mars);
-        Inscription suspendue = Inscription.Creer(apprenant.Id, site.Id, tarif, Montant.Creer(10_000m), Le20Mars);
-        suspendue.Suspendre();
-        await using (ShwoDbContext db = postgres.NouveauContexte())
-        {
-            db.Inscriptions.AddRange(active, suspendue);
-            await db.SaveChangesAsync();
-        }
-
-        await using (ShwoDbContext db = postgres.NouveauContexte())
-        {
-            IReadOnlyList<Inscription> actives = await new InscriptionDepot(db).ListerActivesAsync(CancellationToken.None);
-
-            // Les inscriptions des autres tests partagent la base : on ne regarde que les nôtres.
-            Assert.Contains(actives, i => i.Id == active.Id);
-            Assert.DoesNotContain(actives, i => i.Id == suspendue.Id);
-
-            foreach (Inscription inscription in actives)
-            {
-                inscription.GenererEcheancesJusquAu(new DateOnly(2027, 4, 20));
-            }
-
-            await db.SauvegarderAsync(CancellationToken.None);
-        }
-
-        await using ShwoDbContext lecture = postgres.NouveauContexte();
-        Inscription finale = (await new InscriptionDepot(lecture).TrouverAsync(active.Id, CancellationToken.None))!;
-        // Frais + mensualités du 20 mars et du 20 avril.
-        Assert.Equal(3, finale.Echeances.Count);
-        Assert.Equal(new DateOnly(2027, 5, 20), finale.ProchaineDateEcheance);
+        Langue relue = (await new LangueDepot(lecture).TrouverAsync(langue.Id, CancellationToken.None))!;
+        Assert.Equal(Montant.Creer(15_000m), relue.FraisInscription);
     }
 
     [Fact]
     public async Task Chaque_paiement_recoit_un_numero_de_recu_unique_et_croissant()
     {
         (Site site, _, Tarif tarif, Apprenant apprenant) = await ReferentielAsync();
-        Inscription inscription = Inscription.Creer(apprenant.Id, site.Id, tarif, Montant.Creer(10_000m), Le20Mars);
+        Inscription inscription = Inscription.Creer(apprenant.Id, site.Id, tarif, Montant.Creer(10_000m), Le20Mars, 12);
         Paiement premier = inscription.EnregistrerPaiement(Montant.Creer(10_000m), ModePaiement.Especes, null, Le20Mars);
         Assert.Equal(0, premier.NumeroRecu); // pas encore enregistré : pas de numéro
 
@@ -200,11 +152,11 @@ public class PersistanceTests(BaseDeTestPostgres postgres) : IClassFixture<BaseD
     {
         (Site site, _, Tarif tarif, Apprenant apprenant) = await ReferentielAsync();
         (Site autreSite, _, _, Apprenant autreApprenant) = await ReferentielAsync();
-        Inscription active = Inscription.Creer(apprenant.Id, site.Id, tarif, Montant.Creer(10_000m), Le20Mars);
+        Inscription active = Inscription.Creer(apprenant.Id, site.Id, tarif, Montant.Creer(10_000m), Le20Mars, 12);
         active.EnregistrerPaiement(Montant.Creer(5_000m), ModePaiement.Especes, null, Le20Mars);
-        Inscription terminee = Inscription.Creer(apprenant.Id, site.Id, tarif, Montant.Creer(10_000m), Le20Mars);
+        Inscription terminee = Inscription.Creer(apprenant.Id, site.Id, tarif, Montant.Creer(10_000m), Le20Mars, 12);
         terminee.Terminer(Le20Mars);
-        Inscription ailleurs = Inscription.Creer(autreApprenant.Id, autreSite.Id, tarif, Montant.Creer(10_000m), Le20Mars);
+        Inscription ailleurs = Inscription.Creer(autreApprenant.Id, autreSite.Id, tarif, Montant.Creer(10_000m), Le20Mars, 12);
         await using (ShwoDbContext db = postgres.NouveauContexte())
         {
             db.Inscriptions.AddRange(active, terminee, ailleurs);

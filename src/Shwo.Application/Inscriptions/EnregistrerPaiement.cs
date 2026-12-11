@@ -38,9 +38,6 @@ public sealed class EnregistrerPaiement(
 
         DateOnly aujourdHui = horloge.AujourdHui();
 
-        // On met d'abord les échéances à jour, pour que le reste à payer affiché soit exact.
-        inscription.GenererEcheancesJusquAu(aujourdHui);
-
         Paiement paiement = inscription.EnregistrerPaiement(
             Montant.Creer(commande.Montant),
             commande.Mode,

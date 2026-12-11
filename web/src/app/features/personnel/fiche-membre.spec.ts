@@ -67,7 +67,7 @@ describe('Fiche d’un membre du personnel', () => {
 
   it('présente le membre dans le panneau : nom, poste, et ses informations', async () => {
     const { element } = await ouvrir();
-    expect(element.querySelector('.panneau__titre')!.textContent).toBe('Esther Ngo Bayiha');
+    expect(element.querySelector('.panneau__titre')!.textContent!.trim()).toBe('Esther Ngo Bayiha');
     expect(element.querySelector('.panneau__sous-titre')!.textContent).toBe('Enseignant, site Akwa');
     expect(element.querySelector('.panneau__contenu')!.textContent).toContain('20 mai 2027');
   });

@@ -2,6 +2,7 @@ using Shwo.Application.Common;
 using Shwo.Application.Referentiel;
 using Shwo.Application.Tests.Fakes;
 using Shwo.Domain.Referentiel;
+using Shwo.Domain.ValueObjects;
 
 namespace Shwo.Application.Tests;
 
@@ -23,7 +24,7 @@ public class ReferentielTests
     [Fact]
     public async Task Une_langue_est_creee_avec_son_code_normalise()
     {
-        Resultat<Guid> resultat = await new CreerLangue(_langues, _uniteDeTravail)
+        Resultat<Guid> resultat = await new CreerLangue(_langues, _sites, _uniteDeTravail)
             .ExecuterAsync(new CreerLangueCommande("Allemand", "DE"));
 
         Assert.True(resultat.EstSucces);
@@ -31,18 +32,37 @@ public class ReferentielTests
     }
 
     [Fact]
-    public async Task Une_langue_est_creee_avec_ses_informations_et_ses_niveaux_mais_aucun_site()
+    public async Task Une_langue_est_creee_avec_ses_informations_et_ses_niveaux_et_sans_site_si_aucun_n_est_donne()
     {
-        await new CreerLangue(_langues, _uniteDeTravail).ExecuterAsync(new CreerLangueCommande(
-            "Anglais", "en", "us", "#1d4ed8", "Anglais général", 4,
+        await new CreerLangue(_langues, _sites, _uniteDeTravail).ExecuterAsync(new CreerLangueCommande(
+            "Anglais", "en", "us", "#1d4ed8", "Anglais général", 15_000m,
             [new NiveauLangueDto(Niveau.A2, 10), new NiveauLangueDto(Niveau.A1, 12)]));
 
         Langue langue = Assert.Single(_langues.Langues);
         Assert.Equal("us", langue.Drapeau);
         Assert.Equal("#1d4ed8", langue.Couleur);
-        Assert.Equal(4, langue.NombreEcheances);
+        Assert.Equal(Montant.Creer(15_000m), langue.FraisInscription);
         Assert.Equal([Niveau.A1, Niveau.A2], langue.Niveaux.Select(n => n.Niveau));
         Assert.Empty(langue.SitesActifs);
+    }
+
+    [Fact]
+    public async Task Une_langue_est_ouverte_des_sa_creation_sur_le_site_du_directeur()
+    {
+        await new CreerLangue(_langues, _sites, _uniteDeTravail)
+            .ExecuterAsync(new CreerLangueCommande("Allemand", "de", Sites: [_akwa.Id]));
+
+        Assert.Equal([_akwa.Id], Assert.Single(_langues.Langues).SitesActifs);
+    }
+
+    [Fact]
+    public async Task Une_langue_ouverte_sur_un_site_inconnu_est_refusee()
+    {
+        Resultat<Guid> resultat = await new CreerLangue(_langues, _sites, _uniteDeTravail)
+            .ExecuterAsync(new CreerLangueCommande("Allemand", "de", Sites: [Guid.NewGuid()]));
+
+        Assert.Equal("introuvable", resultat.Erreur!.Code);
+        Assert.Empty(_langues.Langues);
     }
 
     [Fact]
@@ -50,7 +70,7 @@ public class ReferentielTests
     {
         _langues.Ajouter(Langue.Creer("Anglais", "en"));
 
-        Resultat<Guid> resultat = await new CreerLangue(_langues, _uniteDeTravail)
+        Resultat<Guid> resultat = await new CreerLangue(_langues, _sites, _uniteDeTravail)
             .ExecuterAsync(new CreerLangueCommande("English", "EN"));
 
         Assert.Equal("conflit", resultat.Erreur!.Code);
@@ -67,7 +87,7 @@ public class ReferentielTests
 
         Assert.True(resultat.EstSucces);
         TarifDto tarif = Assert.Single(await new ListerTarifs(_tarifs).ExecuterAsync());
-        Assert.Equal(25_000m, tarif.Mensualite);
+        Assert.Equal(25_000m, tarif.Prix);
         Assert.Equal(_akwa.Id, tarif.SiteId);
     }
 

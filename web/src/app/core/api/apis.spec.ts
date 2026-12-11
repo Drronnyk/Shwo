@@ -126,7 +126,7 @@ describe('Services de l’API', () => {
   });
 
   it('enregistre la grille des prix d’un coup', async () => {
-    const cases = [{ siteId: 's1', niveau: 'A1' as const, mensualite: 20000 }, { siteId: 's1', niveau: 'A2' as const, mensualite: null }];
+    const cases = [{ siteId: 's1', niveau: 'A1' as const, prix: 75000 }, { siteId: 's1', niveau: 'A2' as const, prix: null }];
     const resultat = TestBed.inject(LanguesApi).definirGrille('en', cases);
     const requete = serveur.expectOne('/api/langues/en/tarifs');
     expect(requete.request.method).toBe('PUT');

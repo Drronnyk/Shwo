@@ -1,3 +1,4 @@
+using Shwo.Domain.ValueObjects;
 using Shwo.Domain.Referentiel;
 
 namespace Shwo.Domain.Tests.Referentiel;
@@ -84,14 +85,14 @@ public class LangueParametrageTests
     private static Langue Anglais() => Langue.Creer("Anglais", "en");
 
     [Fact]
-    public void Une_nouvelle_langue_a_un_drapeau_une_couleur_et_trois_echeances_par_defaut()
+    public void Une_nouvelle_langue_a_un_drapeau_une_couleur_et_pas_de_frais_par_defaut()
     {
         Langue langue = Anglais();
 
         Assert.Equal("gb", langue.Drapeau);
         Assert.Equal(Langue.CouleurParDefaut, langue.Couleur);
         Assert.Null(langue.Description);
-        Assert.Equal(Langue.EcheancesParDefaut, langue.NombreEcheances);
+        Assert.Equal(Montant.Zero, langue.FraisInscription);
         Assert.Empty(langue.Niveaux);
         Assert.Empty(langue.SitesActifs);
     }
@@ -105,12 +106,12 @@ public class LangueParametrageTests
     [Fact]
     public void Une_langue_est_creee_avec_toutes_ses_informations()
     {
-        Langue langue = Langue.Creer("Anglais", "en", "US", "#1D4ED8", "  Anglais général et des affaires ", 4);
+        Langue langue = Langue.Creer("Anglais", "en", "US", "#1D4ED8", "  Anglais général et des affaires ", Montant.Creer(15_000m));
 
         Assert.Equal("us", langue.Drapeau);
         Assert.Equal("#1d4ed8", langue.Couleur);
         Assert.Equal("Anglais général et des affaires", langue.Description);
-        Assert.Equal(4, langue.NombreEcheances);
+        Assert.Equal(Montant.Creer(15_000m), langue.FraisInscription);
     }
 
     [Theory]
@@ -120,7 +121,7 @@ public class LangueParametrageTests
     public void Une_couleur_qui_n_est_pas_hexadecimale_est_refusee(string couleur)
     {
         ArgumentException exception = Assert.Throws<ArgumentException>(
-            () => Langue.Creer("Anglais", "en", null, couleur, null, 3));
+            () => Langue.Creer("Anglais", "en", null, couleur, null));
 
         Assert.Contains("couleur", exception.Message);
     }
@@ -131,24 +132,22 @@ public class LangueParametrageTests
     [InlineData("g1")]
     public void Un_drapeau_qui_n_est_pas_un_code_pays_est_refuse(string drapeau)
     {
-        Assert.Throws<ArgumentException>(() => Langue.Creer("Anglais", "en", drapeau, null, null, 3));
+        Assert.Throws<ArgumentException>(() => Langue.Creer("Anglais", "en", drapeau, null, null));
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(Langue.MaxEcheances + 1)]
-    public void Un_nombre_d_echeances_hors_limites_est_refuse(int echeances)
+    [Fact]
+    public void Des_frais_d_inscription_absents_sont_refuses_a_la_modification()
     {
-        ArgumentException exception = Assert.Throws<ArgumentException>(
-            () => Langue.Creer("Anglais", "en", null, null, null, echeances));
+        Langue langue = Anglais();
 
-        Assert.Contains("échéances", exception.Message);
+        Assert.Throws<ArgumentNullException>(() => langue.Modifier("Anglais", null, null, null, null!));
+        Assert.Equal(Montant.Zero, langue.FraisInscription);
     }
 
     [Fact]
     public void Une_description_vide_vaut_pas_de_description()
     {
-        Assert.Null(Langue.Creer("Anglais", "en", null, null, "   ", 3).Description);
+        Assert.Null(Langue.Creer("Anglais", "en", null, null, "   ").Description);
     }
 
     [Fact]
@@ -156,14 +155,14 @@ public class LangueParametrageTests
     {
         Langue langue = Anglais();
 
-        langue.Modifier("English", "us", "#0f766e", "Cours du soir", 6);
+        langue.Modifier("English", "us", "#0f766e", "Cours du soir", Montant.Creer(20_000m));
 
         Assert.Equal("English", langue.Nom);
         Assert.Equal("en", langue.Code);
         Assert.Equal("us", langue.Drapeau);
         Assert.Equal("#0f766e", langue.Couleur);
         Assert.Equal("Cours du soir", langue.Description);
-        Assert.Equal(6, langue.NombreEcheances);
+        Assert.Equal(Montant.Creer(20_000m), langue.FraisInscription);
     }
 
     [Fact]
@@ -171,7 +170,7 @@ public class LangueParametrageTests
     {
         Langue langue = Anglais();
 
-        Assert.Throws<ArgumentException>(() => langue.Modifier("English", "us", "rouge", null, 3));
+        Assert.Throws<ArgumentException>(() => langue.Modifier("English", "us", "rouge", null, Montant.Zero));
 
         Assert.Equal("Anglais", langue.Nom);
         Assert.Equal("gb", langue.Drapeau);

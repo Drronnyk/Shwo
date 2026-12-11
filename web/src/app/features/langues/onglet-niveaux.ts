@@ -69,7 +69,7 @@ interface LigneNiveau {
   styles: `
     .niveaux { display: flex; flex-direction: column; gap: var(--e2); margin: 0; padding: 0; list-style: none; }
     .niveau {
-      display: flex; justify-content: space-between; align-items: center; gap: var(--e4);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--e2) var(--e4);
       padding: var(--e3) var(--e4); border: 1.5px solid var(--trait); border-radius: var(--rayon-controle);
       background: var(--surface); color: var(--texte-doux);
     }
@@ -86,7 +86,7 @@ interface LigneNiveau {
     }
     .niveau--propose .niveau__code { background: var(--couleur-langue); color: #fff; }
     .niveau__libelle { font-weight: 550; }
-    .niveau__duree { display: flex; align-items: center; gap: var(--e2); font-size: var(--taille-s); }
+    .niveau__duree { display: flex; align-items: center; gap: var(--e2); margin-left: auto; font-size: var(--taille-s); }
     .niveau__duree input { width: 4.5rem; text-align: right; }
     .niveaux__actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--e3); margin-top: var(--e4); }
     .niveaux__actions p { flex: 1 1 16rem; }
@@ -106,7 +106,11 @@ export class OngletNiveaux {
   protected readonly envoi = signal(false);
   protected readonly erreur = signal<string | null>(null);
 
-  private readonly depart = computed(() => this.depuis(this.langue()));
+  // Le référentiel se recharge souvent (création, prix, sites) et rend un nouvel objet Langue :
+  // on ne repart du serveur que si ses niveaux ont vraiment changé, sinon on effacerait la saisie en cours.
+  private readonly depart = computed(() => this.depuis(this.langue()), {
+    equal: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+  });
   protected readonly modifie = computed(() => JSON.stringify(this.lignes()) !== JSON.stringify(this.depart()));
 
   constructor() {

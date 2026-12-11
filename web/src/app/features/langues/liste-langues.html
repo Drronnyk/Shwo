@@ -143,7 +143,7 @@
             <tr>
               <th scope="col">Langue</th>
               <th scope="col">Niveaux</th>
-              <th scope="col">Échéances</th>
+              <th scope="col" class="nombre">Frais d’inscription</th>
               <th scope="col">Sites ouverts</th>
               <th scope="col" class="nombre">Inscrits</th>
               <th scope="col" class="nombre">Encaissé</th>
@@ -161,7 +161,7 @@
                   </span>
                 </td>
                 <td>{{ plage(l.langue) }}</td>
-                <td>{{ l.langue.nombreEcheances }}</td>
+                <td class="nombre"><shwo-montant [valeur]="l.langue.fraisInscription" /></td>
                 <td>{{ l.sitesOuverts }} / {{ nombreSites() }}</td>
                 <td class="nombre">{{ apercu.hasValue() ? l.inscrits : '–' }}</td>
                 <td class="nombre"><shwo-montant [valeur]="l.encaisse" /></td>

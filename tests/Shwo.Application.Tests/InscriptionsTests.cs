@@ -23,28 +23,26 @@ public class InscriptionsTests
     private static readonly Guid Akwa = Guid.NewGuid();
 
     private readonly FauxLangueDepot _langues = new();
-    private readonly FauxParametresCentreDepot _parametres = new();
 
     private readonly Apprenant _aicha = Apprenant.Creer(
         "Mbarga", "Aïcha", Telephone.Creer("677123456"), null, LangueInterface.Francais, Akwa);
 
-    // L'anglais, ouvert à Akwa, en A1 et B1, en 3 mensualités. Seul B1 a un prix.
-    private readonly Langue _anglais = Langue.Creer("Anglais", "en", nombreEcheances: 3);
+    // L'anglais, ouvert à Akwa, en A1 (12 semaines) et B1 (10 semaines), avec 10 000 FCFA de frais. Seul B1 a un prix.
+    private readonly Langue _anglais = Langue.Creer("Anglais", "en", fraisInscription: Montant.Creer(10_000m));
     private readonly Tarif _anglaisB1;
 
     public InscriptionsTests()
     {
-        _anglais.DefinirNiveaux([(Niveau.A1, 12), (Niveau.B1, 12)]);
+        _anglais.DefinirNiveaux([(Niveau.A1, 12), (Niveau.B1, 10)]);
         _anglais.ActiverSur(Akwa);
         _langues.Ajouter(_anglais);
-        _anglaisB1 = Tarif.Creer(_anglais.Id, Akwa, Niveau.B1, Montant.Creer(25_000m));
-        _parametres.Parametres.ModifierFraisInscription(Montant.Creer(10_000m));
+        _anglaisB1 = Tarif.Creer(_anglais.Id, Akwa, Niveau.B1, Montant.Creer(75_000m));
         _apprenants.Ajouter(_aicha);
         _tarifs.Tarifs.Add(_anglaisB1);
     }
 
     private InscrireApprenant Inscrire() =>
-        new(_apprenants, _langues, _tarifs, _parametres, _inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous);
+        new(_apprenants, _langues, _tarifs, _inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous);
 
     private EnregistrerPaiement Payer() => new(_inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous, NullLogger<EnregistrerPaiement>.Instance);
 
@@ -61,7 +59,7 @@ public class InscriptionsTests
 
         Assert.Equal(new DateOnly(2027, 3, 20), inscription.DateDebut);
         Assert.Equal(_aicha.SiteId, inscription.SiteId);
-        Assert.Equal(Montant.Creer(35_000m), inscription.ResteAPayer);
+        Assert.Equal(Montant.Creer(85_000m), inscription.ResteAPayer);
     }
 
     [Fact]
@@ -99,13 +97,13 @@ public class InscriptionsTests
     }
 
     [Fact]
-    public async Task L_inscription_copie_le_prix_du_site_les_frais_du_centre_et_les_echeances_de_la_langue()
+    public async Task L_inscription_copie_le_prix_du_site_et_les_frais_et_la_duree_du_niveau_de_la_langue()
     {
         Inscription inscription = await InscriptionDAicha();
 
-        Assert.Equal(Montant.Creer(25_000m), inscription.Mensualite);
+        Assert.Equal(Montant.Creer(75_000m), inscription.Prix);
         Assert.Equal(Montant.Creer(10_000m), inscription.FraisInscription);
-        Assert.Equal(3, inscription.NombreEcheances);
+        Assert.Equal(new DateOnly(2027, 5, 29), inscription.DateFinNiveau);
         Assert.Equal(_anglais.Id, inscription.LangueId);
         Assert.Equal(Niveau.B1, inscription.Niveau);
     }
@@ -150,21 +148,23 @@ public class InscriptionsTests
             new EnregistrerPaiementCommande(inscription.Id, 20_000m, ModePaiement.OrangeMoney, "OM-4521"));
 
         Assert.True(resultat.EstSucces);
-        Assert.Equal(15_000m, resultat.Valeur!.ResteAPayer);
+        Assert.Equal(65_000m, resultat.Valeur!.ResteAPayer);
         Paiement paiement = Assert.Single(inscription.Paiements);
         Assert.Equal(new DateOnly(2027, 3, 20), paiement.DatePaiement);
     }
 
     [Fact]
-    public async Task Un_paiement_met_d_abord_les_mensualites_a_jour()
+    public async Task Le_prix_du_niveau_se_paie_en_plusieurs_fois_sans_echeancier()
     {
         Inscription inscription = await InscriptionDAicha();
+        await Payer().ExecuterAsync(new EnregistrerPaiementCommande(inscription.Id, 35_000m, ModePaiement.Especes, null));
         _horloge.Advance(TimeSpan.FromDays(31));
 
         Resultat<PaiementEnregistre> resultat = await Payer().ExecuterAsync(
-            new EnregistrerPaiementCommande(inscription.Id, 35_000m, ModePaiement.Especes, null));
+            new EnregistrerPaiementCommande(inscription.Id, 30_000m, ModePaiement.Especes, null));
 
-        Assert.Equal(25_000m, resultat.Valeur!.ResteAPayer);
+        Assert.Equal(20_000m, resultat.Valeur!.ResteAPayer);
+        Assert.Empty(inscription.Impayes(new DateOnly(2027, 4, 20)));
     }
 
     [Fact]

@@ -6,17 +6,17 @@ using Shwo.Application.Referentiel;
 
 namespace Shwo.Api.Controllers;
 
-/// <summary>La nouvelle mensualité d'un tarif, en FCFA.</summary>
-public sealed record ModifierTarifRequete(decimal Mensualite);
+/// <summary>Le nouveau prix du niveau, en FCFA.</summary>
+public sealed record ModifierTarifRequete(decimal Prix);
 
 [ApiController]
 [Route("api/tarifs")]
 [Produces("application/json")]
 public sealed class TarifsController : ControllerBase
 {
-    /// <summary>Fixe la mensualité d'une langue à un niveau, dans un site (US-03).</summary>
+    /// <summary>Fixe le prix d'une langue à un niveau, dans un site (US-03).</summary>
     /// <response code="201">Le tarif est créé.</response>
-    /// <response code="400">La mensualité est invalide (nulle, négative, avec des centimes).</response>
+    /// <response code="400">Le prix est invalide (nulle, négative, avec des centimes).</response>
     /// <response code="404">La langue ou le site n'existe pas.</response>
     /// <response code="409">Un tarif existe déjà pour cette langue à ce niveau sur ce site.</response>
     [HttpPost]
@@ -37,10 +37,10 @@ public sealed class TarifsController : ControllerBase
             : this.VersProbleme(resultat.Erreur!);
     }
 
-    /// <summary>Change la mensualité d'un tarif (US-03).</summary>
+    /// <summary>Change le prix d'un tarif (US-03).</summary>
     /// <remarks>Les inscriptions déjà créées gardent l'ancien tarif : il a été copié à l'inscription.</remarks>
     /// <response code="200">Le tarif modifié.</response>
-    /// <response code="400">La mensualité est invalide (nulle, négative, avec des centimes).</response>
+    /// <response code="400">Le prix est invalide (nulle, négative, avec des centimes).</response>
     /// <response code="404">Le tarif n'existe pas.</response>
     [HttpPut("{id:guid}")]
     [Authorize(Policy = Politiques.Direction)]
@@ -54,7 +54,7 @@ public sealed class TarifsController : ControllerBase
         CancellationToken ct)
     {
         Resultat<TarifDto> resultat = await modifierTarif.ExecuterAsync(
-            new ModifierTarifCommande(id, requete.Mensualite), ct);
+            new ModifierTarifCommande(id, requete.Prix), ct);
 
         return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
     }

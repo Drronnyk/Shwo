@@ -19,7 +19,7 @@ public class TableauDeBordTests
     // Le 20 mai 2027 à 10 h, heure de Douala.
     private readonly FakeTimeProvider _horloge = new(new DateTimeOffset(2027, 5, 20, 9, 0, 0, TimeSpan.Zero));
 
-    // Mensualité 25 000, frais d'inscription 10 000.
+    // Niveau à 25 000 en 4 semaines, frais d'inscription 10 000.
     private readonly Tarif _anglaisB1 = Tarif.Creer(Guid.NewGuid(), Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m));
 
     private readonly Site _akwa = Site.Creer("Akwa", "Douala");
@@ -35,7 +35,7 @@ public class TableauDeBordTests
 
     private Inscription Inscrire(Site site, DateOnly debut)
     {
-        Inscription inscription = Inscription.Creer(Guid.NewGuid(), site.Id, _anglaisB1, Montant.Creer(10_000m), debut);
+        Inscription inscription = Inscription.Creer(Guid.NewGuid(), site.Id, _anglaisB1, Montant.Creer(10_000m), debut, 4);
         _inscriptions.Ajouter(inscription);
         return inscription;
     }
@@ -87,9 +87,9 @@ public class TableauDeBordTests
     [Fact]
     public async Task Les_impayes_sont_ceux_du_jour_avec_les_inscriptions_terminees()
     {
-        // Début le 20 mars, rien payé : frais + mars + avril en retard (60 000), mai dans son délai.
+        // Début le 20 mars, niveau fini le 17 avril, rien payé : frais + niveau en retard (35 000).
         Inscrire(_akwa, new DateOnly(2027, 3, 20));
-        // Terminée fin mars : frais + mars (35 000) restent dus.
+        // Terminée fin mars : frais + niveau (35 000) restent dus.
         Inscription terminee = Inscrire(_akwa, new DateOnly(2027, 3, 1));
         terminee.Terminer(new DateOnly(2027, 3, 31));
         // À jour : 35 000 payés pour un début le 15 mai.
@@ -99,14 +99,14 @@ public class TableauDeBordTests
         TableauDeBordDto tableau = (await CasDUsage().ExecuterAsync(new TableauDeBordRequete(null, null))).Valeur!;
 
         BilanSiteDto akwa = Bilan(tableau, _akwa);
-        Assert.Equal(95_000m, akwa.Impayes);
+        Assert.Equal(70_000m, akwa.Impayes);
         Assert.Equal(2, akwa.DossiersEnRetard);
         Assert.Equal(1, akwa.InscriptionsActives);
         BilanSiteDto bastos = Bilan(tableau, _bastos);
         Assert.Equal(0m, bastos.Impayes);
         Assert.Equal(0, bastos.DossiersEnRetard);
         Assert.Equal(1, bastos.InscriptionsActives);
-        Assert.Equal(95_000m, tableau.Impayes);
+        Assert.Equal(70_000m, tableau.Impayes);
     }
 
     [Fact]

@@ -16,7 +16,6 @@ public class ParametrageLanguesTests
     private readonly FauxTarifDepot _tarifs = new();
     private readonly FauxInscriptionDepot _inscriptions = new();
     private readonly FauxMembrePersonnelDepot _personnel = new();
-    private readonly FauxParametresCentreDepot _parametres = new();
     private readonly FausseUniteDeTravail _uniteDeTravail = new();
 
     private readonly Site _akwa = Site.Creer("Akwa", "Douala");
@@ -30,9 +29,9 @@ public class ParametrageLanguesTests
         _langues.Ajouter(_anglais);
     }
 
-    private Tarif Prix(Guid siteId, Niveau niveau, decimal mensualite)
+    private Tarif Prix(Guid siteId, Niveau niveau, decimal prix)
     {
-        Tarif tarif = Tarif.Creer(_anglais.Id, siteId, niveau, Montant.Creer(mensualite));
+        Tarif tarif = Tarif.Creer(_anglais.Id, siteId, niveau, Montant.Creer(prix));
         _tarifs.Ajouter(tarif);
         return tarif;
     }
@@ -91,10 +90,10 @@ public class ParametrageLanguesTests
 
         Assert.True(resultat.EstSucces);
         Assert.Equal(3, resultat.Valeur!.Count);
-        Assert.Equal(Montant.Creer(21_000m), aModifier.Mensualite);
-        Assert.Equal(Montant.Creer(18_000m), intouche.Mensualite);
+        Assert.Equal(Montant.Creer(21_000m), aModifier.Prix);
+        Assert.Equal(Montant.Creer(18_000m), intouche.Prix);
         Assert.DoesNotContain(_tarifs.Tarifs, t => t.SiteId == _akwa.Id && t.Niveau == Niveau.A2);
-        Assert.Contains(_tarifs.Tarifs, t => t.SiteId == _bastos.Id && t.Niveau == Niveau.B1 && t.Mensualite == Montant.Creer(25_000m));
+        Assert.Contains(_tarifs.Tarifs, t => t.SiteId == _bastos.Id && t.Niveau == Niveau.B1 && t.Prix == Montant.Creer(25_000m));
         Assert.Equal(1, _uniteDeTravail.NombreDeSauvegardes);
     }
 
@@ -109,7 +108,7 @@ public class ParametrageLanguesTests
             new CaseGrilleTarifs(_akwa.Id, Niveau.A2, 1_000.5m),
         ])));
 
-        Assert.Equal(Montant.Creer(20_000m), existant.Mensualite);
+        Assert.Equal(Montant.Creer(20_000m), existant.Prix);
         Assert.Single(_tarifs.Tarifs);
     }
 
@@ -307,16 +306,16 @@ public class ParametrageLanguesTests
         Assert.Equal("introuvable", resultat.Erreur!.Code);
     }
 
-    // --- Frais d'inscription du centre ---
+    // --- Frais d'inscription de la langue ---
 
     [Fact]
-    public async Task Les_frais_d_inscription_du_centre_sont_modifies()
+    public async Task Les_frais_d_inscription_d_une_langue_sont_modifies()
     {
-        ParametresCentreDto resultat = await new ModifierFraisInscription(_parametres, _uniteDeTravail)
-            .ExecuterAsync(new ModifierFraisInscriptionCommande(15_000m));
+        Resultat<LangueDto> resultat = await new ModifierLangue(_langues, _uniteDeTravail)
+            .ExecuterAsync(new ModifierLangueCommande(_anglais.Id, "Anglais", null, null, null, 15_000m));
 
-        Assert.Equal(15_000m, resultat.FraisInscription);
-        Assert.Equal(15_000m, (await new ObtenirParametresCentre(_parametres).ExecuterAsync()).FraisInscription);
+        Assert.Equal(15_000m, resultat.Valeur!.FraisInscription);
+        Assert.Equal(Montant.Creer(15_000m), _anglais.FraisInscription);
         Assert.Equal(1, _uniteDeTravail.NombreDeSauvegardes);
     }
 }

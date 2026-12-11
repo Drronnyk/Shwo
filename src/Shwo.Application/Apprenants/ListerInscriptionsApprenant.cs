@@ -20,7 +20,7 @@ public sealed record InscriptionResumeDto(
     DateOnly? DateFin,
     decimal ResteAPayer,
     int EcheancesEnRetard,
-    DateOnly? ProchaineDateEcheance);
+    DateOnly DateFinNiveau);
 
 /// <summary>
 /// Les inscriptions d'un apprenant, de la plus récente à la plus ancienne.
@@ -45,8 +45,6 @@ public sealed class ListerInscriptionsApprenant(
         IReadOnlyList<InscriptionResumeDto> resumes = trouvees
             .Select(inscription =>
             {
-                // Même calcul que la fiche complète (ObtenirInscription), sans rien sauvegarder.
-                inscription.GenererEcheancesJusquAu(aujourdHui);
                 InscriptionDto fiche = InscriptionDto.Depuis(inscription, aujourdHui);
                 return new InscriptionResumeDto(
                     fiche.Id,
@@ -57,7 +55,7 @@ public sealed class ListerInscriptionsApprenant(
                     fiche.DateFin,
                     fiche.ResteAPayer,
                     fiche.Echeances.Count(e => e.EnRetard),
-                    fiche.ProchaineDateEcheance);
+                    fiche.DateFinNiveau);
             })
             .OrderByDescending(r => r.DateDebut)
             .ToList();

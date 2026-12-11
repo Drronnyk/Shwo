@@ -4,8 +4,8 @@ using Shwo.Domain.ValueObjects;
 namespace Shwo.Domain.Referentiel;
 
 /// <summary>
-/// Le prix d'une langue à un niveau, dans un site : la mensualité. Un même cours peut coûter
-/// plus cher à Bonapriso qu'à Bastos. Les frais d'inscription, eux, sont ceux du centre (ParametresCentre).
+/// Le prix d'une langue à un niveau, dans un site : ce que coûte le niveau entier (ex. 120 000 FCFA l'allemand B1).
+/// Un même cours peut coûter plus cher à Bonapriso qu'à Bastos. Les frais d'inscription, eux, sont ceux de la langue.
 /// </summary>
 public sealed class Tarif : Entite
 {
@@ -15,17 +15,18 @@ public sealed class Tarif : Entite
 
     public Niveau Niveau { get; private set; }
 
-    public Montant Mensualite { get; private set; }
+    /// <summary>Le prix du niveau entier, payé librement jusqu'à la fin du niveau.</summary>
+    public Montant Prix { get; private set; }
 
-    private Tarif(Guid langueId, Guid siteId, Niveau niveau, Montant mensualite)
+    private Tarif(Guid langueId, Guid siteId, Niveau niveau, Montant prix)
     {
         LangueId = langueId;
         SiteId = siteId;
         Niveau = niveau;
-        Mensualite = mensualite;
+        Prix = prix;
     }
 
-    public static Tarif Creer(Guid langueId, Guid siteId, Niveau niveau, Montant mensualite)
+    public static Tarif Creer(Guid langueId, Guid siteId, Niveau niveau, Montant prix)
     {
         Garde.IdObligatoire(langueId, "La langue du tarif", nameof(langueId));
         Garde.IdObligatoire(siteId, "Le site du tarif", nameof(siteId));
@@ -35,28 +36,28 @@ public sealed class Tarif : Entite
             throw new ArgumentException("Le niveau du tarif est inconnu.", nameof(niveau));
         }
 
-        VerifierMensualite(mensualite);
+        VerifierPrix(prix);
 
-        return new Tarif(langueId, siteId, niveau, mensualite);
+        return new Tarif(langueId, siteId, niveau, prix);
     }
 
     /// <summary>
     /// Change le prix pour les futures inscriptions. Les inscriptions existantes
-    /// gardent la mensualité copiée au moment de leur création.
+    /// gardent le prix copié au moment de leur création.
     /// </summary>
-    public void ModifierMensualite(Montant mensualite)
+    public void ModifierPrix(Montant prix)
     {
-        VerifierMensualite(mensualite);
-        Mensualite = mensualite;
+        VerifierPrix(prix);
+        Prix = prix;
     }
 
-    private static void VerifierMensualite(Montant mensualite)
+    private static void VerifierPrix(Montant prix)
     {
-        ArgumentNullException.ThrowIfNull(mensualite);
+        ArgumentNullException.ThrowIfNull(prix);
 
-        if (mensualite == Montant.Zero)
+        if (prix == Montant.Zero)
         {
-            throw new ArgumentException("La mensualité doit être strictement positive.", nameof(mensualite));
+            throw new ArgumentException("Le prix du niveau doit être strictement positif.", nameof(prix));
         }
     }
 }

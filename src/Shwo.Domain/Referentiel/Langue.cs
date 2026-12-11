@@ -1,4 +1,5 @@
 using Shwo.Domain.Common;
+using Shwo.Domain.ValueObjects;
 
 namespace Shwo.Domain.Referentiel;
 
@@ -6,15 +7,14 @@ namespace Shwo.Domain.Referentiel;
 /// Une langue enseignée par le centre, identifiée par son code ISO 639-1 (ex. « en »).
 /// </summary>
 /// <remarks>
-/// La langue est commune à tout le centre : on la crée une fois, avec ses niveaux et leur durée,
-/// puis on l'active site par site. Les prix, eux, dépendent du site : ce sont les tarifs.
+/// La langue est commune à tout le centre : on la crée une fois, avec ses niveaux, leur durée
+/// et ses frais d'inscription, puis on l'active site par site. Le prix de chaque niveau, lui,
+/// dépend du site : ce sont les tarifs.
 /// </remarks>
 public sealed class Langue : Entite
 {
     public const int LongueurMaxNom = 50;
     public const int LongueurMaxDescription = 500;
-    public const int MaxEcheances = 24;
-    public const int EcheancesParDefaut = 3;
 
     /// <summary>Le violet de Shwo (--violet-500), tant que le directeur n'a pas choisi.</summary>
     public const string CouleurParDefaut = "#6439d2";
@@ -58,10 +58,10 @@ public sealed class Langue : Entite
     public string? Description { get; private set; }
 
     /// <summary>
-    /// Combien de mensualités paie un apprenant pour un niveau de cette langue.
-    /// Copié dans l'inscription : le changer ne touche pas les inscriptions déjà faites.
+    /// Les frais d'inscription de la langue, payés une seule fois au début de chaque inscription.
+    /// Copiés dans l'inscription : les changer ne touche pas les inscriptions déjà faites.
     /// </summary>
-    public int NombreEcheances { get; private set; }
+    public Montant FraisInscription { get; private set; }
 
     /// <summary>Les niveaux proposés, dans l'ordre du CECRL (A1 d'abord).</summary>
     public IReadOnlyList<NiveauLangue> Niveaux => _niveaux.OrderBy(n => n.Niveau).ToList();
@@ -69,14 +69,24 @@ public sealed class Langue : Entite
     /// <summary>Les sites où la langue est enseignée.</summary>
     public IReadOnlyList<Guid> SitesActifs => _sitesActifs;
 
-    private Langue(string nom, string code, string drapeau, string couleur, string? description, int nombreEcheances)
+    /// <summary>Constructeur réservé à EF Core.</summary>
+    private Langue()
+    {
+        Nom = null!;
+        Code = null!;
+        Drapeau = null!;
+        Couleur = null!;
+        FraisInscription = null!;
+    }
+
+    private Langue(string nom, string code, string drapeau, string couleur, string? description, Montant fraisInscription)
     {
         Nom = nom;
         Code = code;
         Drapeau = drapeau;
         Couleur = couleur;
         Description = description;
-        NombreEcheances = nombreEcheances;
+        FraisInscription = fraisInscription;
     }
 
     public static Langue Creer(
@@ -85,7 +95,7 @@ public sealed class Langue : Entite
         string? drapeau = null,
         string? couleur = null,
         string? description = null,
-        int nombreEcheances = EcheancesParDefaut)
+        Montant? fraisInscription = null)
     {
         string codeValide = NormaliserCode(code);
 
@@ -95,7 +105,7 @@ public sealed class Langue : Entite
             NormaliserDrapeau(drapeau, codeValide),
             NormaliserCouleur(couleur),
             NormaliserDescription(description),
-            VerifierEcheances(nombreEcheances));
+            fraisInscription ?? Montant.Zero);
     }
 
     /// <summary>
@@ -108,19 +118,19 @@ public sealed class Langue : Entite
     }
 
     /// <summary>Corrige les informations de la langue, sauf le code. Tout est vérifié avant d'être appliqué.</summary>
-    public void Modifier(string nom, string? drapeau, string? couleur, string? description, int nombreEcheances)
+    public void Modifier(string nom, string? drapeau, string? couleur, string? description, Montant fraisInscription)
     {
+        ArgumentNullException.ThrowIfNull(fraisInscription);
         string nomValide = Garde.TexteObligatoire(nom, "Le nom de la langue", LongueurMaxNom, nameof(nom));
         string drapeauValide = NormaliserDrapeau(drapeau, Code);
         string couleurValide = NormaliserCouleur(couleur);
         string? descriptionValide = NormaliserDescription(description);
-        int echeancesValides = VerifierEcheances(nombreEcheances);
 
         Nom = nomValide;
         Drapeau = drapeauValide;
         Couleur = couleurValide;
         Description = descriptionValide;
-        NombreEcheances = echeancesValides;
+        FraisInscription = fraisInscription;
     }
 
     /// <summary>
@@ -227,16 +237,5 @@ public sealed class Langue : Entite
         }
 
         return Garde.TexteObligatoire(description, "La description", LongueurMaxDescription, nameof(description));
-    }
-
-    private static int VerifierEcheances(int nombreEcheances)
-    {
-        if (nombreEcheances < 1 || nombreEcheances > MaxEcheances)
-        {
-            throw new ArgumentException(
-                $"Le nombre d'échéances doit être compris entre 1 et {MaxEcheances}.", nameof(nombreEcheances));
-        }
-
-        return nombreEcheances;
     }
 }

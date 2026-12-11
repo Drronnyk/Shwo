@@ -64,22 +64,6 @@ internal sealed class TarifDepot(ShwoDbContext db) : ITarifDepot
     public void Retirer(Tarif tarif) => db.Tarifs.Remove(tarif);
 }
 
-internal sealed class ParametresCentreDepot(ShwoDbContext db) : IParametresCentreDepot
-{
-    // Une seule ligne. Si la base n'en a pas encore, on la crée : elle sera enregistrée à la prochaine sauvegarde.
-    public async Task<ParametresCentre> ObtenirAsync(CancellationToken ct)
-    {
-        ParametresCentre? parametres = await db.ParametresCentre.FirstOrDefaultAsync(ct);
-        if (parametres is null)
-        {
-            parametres = ParametresCentre.Creer();
-            db.ParametresCentre.Add(parametres);
-        }
-
-        return parametres;
-    }
-}
-
 internal sealed class ApprenantDepot(ShwoDbContext db) : IApprenantDepot
 {
     public Task<Apprenant?> TrouverAsync(Guid id, CancellationToken ct) =>
@@ -139,13 +123,7 @@ internal sealed class InscriptionDepot(ShwoDbContext db) : IInscriptionDepot
     public Task<Inscription?> TrouverAsync(Guid id, CancellationToken ct) =>
         db.Inscriptions.SingleOrDefaultAsync(i => i.Id == id, ct);
 
-    // Sans AsNoTracking, cette fois : les mensualités ajoutées doivent être vues par SaveChanges.
-    // L'index (SiteId, Statut) ne sert pas ici ; le volume d'un centre de langues reste modeste.
-    public async Task<IReadOnlyList<Inscription>> ListerActivesAsync(CancellationToken ct) =>
-        await db.Inscriptions.Where(i => i.Statut == StatutInscription.Active).ToListAsync(ct);
-
-    // Lecture seule : AsNoTracking évite que GenererEcheancesJusquAu, appelé pour l'affichage,
-    // soit pris pour une modification à sauvegarder.
+    // Lecture seule : rien n'est modifié, inutile de suivre les objets.
     public async Task<IReadOnlyList<Inscription>> ListerParApprenantAsync(Guid apprenantId, CancellationToken ct) =>
         await db.Inscriptions.AsNoTracking().Where(i => i.ApprenantId == apprenantId).ToListAsync(ct);
 

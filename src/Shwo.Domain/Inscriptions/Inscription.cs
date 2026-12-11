@@ -6,17 +6,21 @@ namespace Shwo.Domain.Inscriptions;
 
 /// <summary>
 /// Racine de l'agrégat Inscription : un apprenant suit une langue à un niveau, dans un site,
-/// à partir d'une date. Elle contrôle ses échéances (frais et mensualités) et ses paiements.
+/// à partir d'une date. Elle contrôle ses échéances et ses paiements.
 /// </summary>
 /// <remarks>
 /// Cycle de vie : Active ⇄ Suspendue, puis Terminee (état final).
-/// Règles des mensualités (cahier de cadrage) :
-/// échéance au jour anniversaire, mois entier sans prorata, impayé 7 jours après l'échéance.
+/// Ce qui est dû : les frais d'inscription de la langue, le premier jour, puis le prix du niveau,
+/// à la fin du niveau. Entre les deux, l'apprenant paie ce qu'il veut, quand il veut.
+/// Une somme non réglée 7 jours après son échéance est en retard.
 /// </remarks>
 public sealed class Inscription : Entite
 {
     /// <summary>Nombre de jours après l'échéance avant qu'une somme non réglée soit un impayé.</summary>
     public const int DelaiDeGraceEnJours = 7;
+
+    /// <summary>Deux ans : au-delà, c'est sûrement une faute de frappe (même limite que les niveaux).</summary>
+    public const int MaxSemaines = NiveauLangue.MaxSemaines;
 
     private readonly List<Echeance> _echeances = [];
     private readonly List<Paiement> _paiements = [];
@@ -31,40 +35,23 @@ public sealed class Inscription : Entite
 
     public DateOnly DateDebut { get; private set; }
 
+    /// <summary>Quand le niveau se termine : la date de début plus sa durée. Le prix du niveau est dû ce jour-là.</summary>
+    public DateOnly DateFinNiveau { get; private set; }
+
+    /// <summary>Quand les cours se sont réellement arrêtés, une fois l'inscription terminée.</summary>
     public DateOnly? DateFin { get; private set; }
 
     public StatutInscription Statut { get; private set; }
 
-    /// <summary>Mensualité copiée depuis le tarif au moment de l'inscription.</summary>
-    public Montant Mensualite { get; private set; }
+    /// <summary>Le prix du niveau, copié depuis le tarif au moment de l'inscription.</summary>
+    public Montant Prix { get; private set; }
 
-    /// <summary>Frais d'inscription copiés depuis les paramètres du centre au moment de l'inscription.</summary>
+    /// <summary>Les frais d'inscription, copiés depuis la langue au moment de l'inscription.</summary>
     public Montant FraisInscription { get; private set; }
-
-    /// <summary>
-    /// Combien de mensualités compte l'inscription, copié depuis la langue au moment de l'inscription.
-    /// Null pour les inscriptions faites avant ce réglage : leurs mensualités continuent jusqu'à la fin des cours.
-    /// </summary>
-    public int? NombreEcheances { get; private set; }
-
-    /// <summary>
-    /// Date à partir de laquelle on compte les jours anniversaires : la date de début,
-    /// ou la date de reprise après une suspension.
-    /// </summary>
-    public DateOnly DateAncrage { get; private set; }
-
-    /// <summary>Nombre de mensualités déjà générées depuis la date d'ancrage.</summary>
-    public int MoisFacturesDepuisAncrage { get; private set; }
 
     public IReadOnlyList<Echeance> Echeances => _echeances.AsReadOnly();
 
     public IReadOnlyList<Paiement> Paiements => _paiements.AsReadOnly();
-
-    public DateOnly ProchaineDateEcheance => DateAncrage.AddMonths(MoisFacturesDepuisAncrage);
-
-    /// <summary>Vrai quand toutes les mensualités prévues sont générées : il n'y a plus de prochaine échéance.</summary>
-    public bool MensualitesToutesGenerees =>
-        NombreEcheances is { } prevues && _echeances.Count(e => e.Type == TypeEcheance.Mensualite) >= prevues;
 
     /// <summary>
     /// Constructeur réservé à EF Core, qui reconstruit l'objet depuis la base
@@ -72,82 +59,63 @@ public sealed class Inscription : Entite
     /// </summary>
     private Inscription()
     {
-        Mensualite = null!;
+        Prix = null!;
         FraisInscription = null!;
     }
 
-    private Inscription(Guid apprenantId, Guid siteId, Tarif tarif, Montant fraisInscription, DateOnly dateDebut, int? nombreEcheances)
+    private Inscription(Guid apprenantId, Guid siteId, Tarif tarif, Montant fraisInscription, DateOnly dateDebut, DateOnly dateFinNiveau)
     {
         ApprenantId = apprenantId;
         SiteId = siteId;
         LangueId = tarif.LangueId;
         Niveau = tarif.Niveau;
-        Mensualite = tarif.Mensualite;
+        Prix = tarif.Prix;
         FraisInscription = fraisInscription;
-        NombreEcheances = nombreEcheances;
         DateDebut = dateDebut;
-        DateAncrage = dateDebut;
+        DateFinNiveau = dateFinNiveau;
         Statut = StatutInscription.Active;
     }
 
     /// <summary>
-    /// Crée l'inscription avec ses frais d'inscription (s'ils ne sont pas nuls)
-    /// et sa première mensualité, toutes deux dues le jour du début.
+    /// Crée l'inscription : les frais d'inscription (s'ils ne sont pas nuls) sont dus le jour du début,
+    /// le prix du niveau à la fin du niveau.
     /// </summary>
-    /// <param name="nombreEcheances">Le nombre de mensualités du niveau ; null : jusqu'à la fin des cours.</param>
+    /// <param name="dureeSemaines">La durée du niveau, copiée depuis la langue.</param>
     public static Inscription Creer(
         Guid apprenantId,
         Guid siteId,
         Tarif tarif,
         Montant fraisInscription,
         DateOnly dateDebut,
-        int? nombreEcheances = null)
+        int dureeSemaines)
     {
         Garde.IdObligatoire(apprenantId, "L'apprenant de l'inscription", nameof(apprenantId));
         Garde.IdObligatoire(siteId, "Le site de l'inscription", nameof(siteId));
         ArgumentNullException.ThrowIfNull(tarif);
         ArgumentNullException.ThrowIfNull(fraisInscription);
 
-        if (nombreEcheances is < 1)
-        {
-            throw new ArgumentException("Une inscription compte au moins une mensualité.", nameof(nombreEcheances));
-        }
-
         if (dateDebut == default)
         {
             throw new ArgumentException("La date de début de l'inscription est obligatoire.", nameof(dateDebut));
         }
 
-        Inscription inscription = new(apprenantId, siteId, tarif, fraisInscription, dateDebut, nombreEcheances);
+        if (dureeSemaines < 1 || dureeSemaines > MaxSemaines)
+        {
+            throw new ArgumentException(
+                $"La durée du niveau doit être comprise entre 1 et {MaxSemaines} semaines.", nameof(dureeSemaines));
+        }
+
+        DateOnly dateFinNiveau = dateDebut.AddDays(7 * dureeSemaines);
+        Inscription inscription = new(apprenantId, siteId, tarif, fraisInscription, dateDebut, dateFinNiveau);
 
         if (inscription.FraisInscription != Montant.Zero)
         {
             inscription._echeances.Add(Echeance.FraisInscription(dateDebut, inscription.FraisInscription));
         }
 
-        inscription.GenererEcheancesJusquAu(dateDebut);
+        inscription._echeances.Add(Echeance.PrixNiveau(dateFinNiveau, inscription.Prix));
 
         return inscription;
-    }
-
-    /// <summary>
-    /// Ajoute toutes les mensualités dont le jour anniversaire est arrivé.
-    /// Appelée chaque jour par la tâche planifiée. Sans effet si l'inscription n'est pas active,
-    /// ni une fois toutes les mensualités prévues générées.
-    /// </summary>
-    public void GenererEcheancesJusquAu(DateOnly aujourdHui)
-    {
-        if (Statut != StatutInscription.Active)
-        {
-            return;
-        }
-
-        while (ProchaineDateEcheance <= aujourdHui && !MensualitesToutesGenerees)
-        {
-            int numero = _echeances.Count(e => e.Type == TypeEcheance.Mensualite) + 1;
-            _echeances.Add(Echeance.Mensualite(numero, ProchaineDateEcheance, Mensualite));
-            MoisFacturesDepuisAncrage++;
-        }
     }
 
     public void Suspendre()
@@ -160,12 +128,7 @@ public sealed class Inscription : Entite
         Statut = StatutInscription.Suspendue;
     }
 
-    /// <summary>
-    /// Reprend les cours. Si le dernier mois facturé n'est pas encore écoulé, le jour anniversaire
-    /// ne change pas : on ne refacture jamais un mois déjà dû. Sinon, la date de reprise devient
-    /// le nouveau jour anniversaire et une mensualité est due ce jour-là.
-    /// Les mois passés en suspension ne sont pas facturés.
-    /// </summary>
+    /// <summary>Reprend les cours. Ce qui est dû ne change pas.</summary>
     public void Reprendre(DateOnly dateReprise)
     {
         if (Statut != StatutInscription.Suspendue)
@@ -178,21 +141,12 @@ public sealed class Inscription : Entite
             throw new ArgumentException("La date de reprise ne peut pas précéder la date de début.", nameof(dateReprise));
         }
 
-        if (dateReprise >= ProchaineDateEcheance)
-        {
-            DateAncrage = dateReprise;
-            MoisFacturesDepuisAncrage = 0;
-        }
-
         Statut = StatutInscription.Active;
-        GenererEcheancesJusquAu(dateReprise);
     }
 
     /// <summary>
-    /// Termine l'inscription. Aucune nouvelle mensualité n'est générée.
-    /// La date de fin dit quand les cours se sont arrêtés : les mensualités datées après elle
-    /// et sur lesquelles rien n'a été payé sont retirées (l'apprenant a arrêté sans prévenir,
-    /// la fin est saisie plus tard). Les frais d'inscription et tout ce qui a été payé restent.
+    /// Termine l'inscription à la date où les cours se sont arrêtés. Ce qui est dû reste dû :
+    /// le prix du niveau ne se divise pas.
     /// </summary>
     public void Terminer(DateOnly dateFin)
     {
@@ -206,21 +160,12 @@ public sealed class Inscription : Entite
             throw new ArgumentException("La date de fin ne peut pas précéder la date de début.", nameof(dateFin));
         }
 
-        HashSet<Echeance> nonDues = Situation()
-            .Where(s => s.Echeance.Type == TypeEcheance.Mensualite
-                && s.Echeance.DateEcheance > dateFin
-                && s.MontantPaye == Montant.Zero)
-            .Select(s => s.Echeance)
-            .ToHashSet();
-        _echeances.RemoveAll(nonDues.Contains);
-
         DateFin = dateFin;
         Statut = StatutInscription.Terminee;
     }
 
     /// <summary>
-    /// Enregistre une somme reçue. Un paiement partiel est accepté, et un trop-perçu
-    /// devient une avance sur les prochaines mensualités.
+    /// Enregistre une somme reçue. Un paiement partiel est accepté, et un trop-perçu devient une avance.
     /// </summary>
     public Paiement EnregistrerPaiement(Montant montant, ModePaiement mode, string? reference, DateOnly datePaiement)
     {
@@ -268,7 +213,7 @@ public sealed class Inscription : Entite
 
     /// <summary>
     /// Les échéances non soldées dont le délai de grâce de 7 jours est dépassé.
-    /// Exemple : échéance le 20 avril, impayée à partir du 28 avril.
+    /// Exemple : niveau terminé le 12 juin, en retard à partir du 20 juin s'il n'est pas soldé.
     /// </summary>
     public IReadOnlyList<SituationEcheance> Impayes(DateOnly aujourdHui) =>
         Situation()

@@ -9,23 +9,23 @@ public class TarifTests
     private static readonly Guid AkwaId = Guid.NewGuid();
 
     [Fact]
-    public void Un_tarif_est_cree_avec_sa_langue_son_site_son_niveau_et_sa_mensualite()
+    public void Un_tarif_est_cree_avec_sa_langue_son_site_son_niveau_et_le_prix_du_niveau()
     {
         Tarif tarif = Tarif.Creer(AnglaisId, AkwaId, Niveau.B1, Montant.Creer(25_000m));
 
         Assert.Equal(AnglaisId, tarif.LangueId);
         Assert.Equal(AkwaId, tarif.SiteId);
         Assert.Equal(Niveau.B1, tarif.Niveau);
-        Assert.Equal(Montant.Creer(25_000m), tarif.Mensualite);
+        Assert.Equal(Montant.Creer(25_000m), tarif.Prix);
     }
 
     [Fact]
-    public void Une_mensualite_a_zero_est_refusee()
+    public void Un_prix_a_zero_est_refuse()
     {
         ArgumentException exception = Assert.Throws<ArgumentException>(
             () => Tarif.Creer(AnglaisId, AkwaId, Niveau.A1, Montant.Zero));
 
-        Assert.Contains("strictement positive", exception.Message);
+        Assert.Contains("strictement positif", exception.Message);
     }
 
     [Fact]
@@ -50,27 +50,27 @@ public class TarifTests
     }
 
     [Fact]
-    public void Une_mensualite_absente_est_refusee()
+    public void Un_prix_absent_est_refuse()
     {
         Assert.Throws<ArgumentNullException>(() => Tarif.Creer(AnglaisId, AkwaId, Niveau.A1, null!));
     }
 
     [Fact]
-    public void Modifier_la_mensualite_change_le_prix()
+    public void Modifier_le_prix_le_change()
     {
         Tarif tarif = Tarif.Creer(AnglaisId, AkwaId, Niveau.B1, Montant.Creer(25_000m));
 
-        tarif.ModifierMensualite(Montant.Creer(30_000m));
+        tarif.ModifierPrix(Montant.Creer(30_000m));
 
-        Assert.Equal(Montant.Creer(30_000m), tarif.Mensualite);
+        Assert.Equal(Montant.Creer(30_000m), tarif.Prix);
     }
 
     [Fact]
-    public void Modifier_avec_une_mensualite_a_zero_est_refuse_et_garde_l_ancien_prix()
+    public void Modifier_avec_un_prix_a_zero_est_refuse_et_garde_l_ancien_prix()
     {
         Tarif tarif = Tarif.Creer(AnglaisId, AkwaId, Niveau.B1, Montant.Creer(25_000m));
 
-        Assert.Throws<ArgumentException>(() => tarif.ModifierMensualite(Montant.Zero));
-        Assert.Equal(Montant.Creer(25_000m), tarif.Mensualite);
+        Assert.Throws<ArgumentException>(() => tarif.ModifierPrix(Montant.Zero));
+        Assert.Equal(Montant.Creer(25_000m), tarif.Prix);
     }
 }

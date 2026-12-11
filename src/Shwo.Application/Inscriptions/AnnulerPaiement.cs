@@ -33,7 +33,6 @@ public sealed class AnnulerPaiement(
         }
 
         DateOnly aujourdHui = horloge.AujourdHui();
-        inscription.GenererEcheancesJusquAu(aujourdHui);
         inscription.AnnulerPaiement(commande.PaiementId, commande.Motif);
 
         await uniteDeTravail.SauvegarderAsync(ct);

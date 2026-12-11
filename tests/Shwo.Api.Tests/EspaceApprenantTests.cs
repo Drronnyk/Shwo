@@ -18,11 +18,16 @@ public sealed class EspaceApprenantTests(ApiShwo api) : IClassFixture<ApiShwo>
         Guid siteId = (await directeur.PosterAsync("/api/sites", new { nom = $"Espace {n}", ville = "Douala" }, HttpStatusCode.Created)).EnGuid();
         Guid langueId = (await directeur.PosterAsync(
             "/api/langues",
-            new { nom = "Anglais", code = Outils.CodeLangue(), niveaux = new[] { new { niveau = "A2", dureeSemaines = 12 } } },
+            new
+            {
+                nom = "Anglais",
+                code = Outils.CodeLangue(),
+                fraisInscription = 5_000,
+                niveaux = new[] { new { niveau = "A2", dureeSemaines = 12 } },
+            },
             HttpStatusCode.Created)).EnGuid();
-        await directeur.ModifierAsync("/api/parametres/frais-inscription", new { fraisInscription = 5_000 }, HttpStatusCode.OK);
         await directeur.ModifierAsync($"/api/langues/{langueId}/sites/{siteId}", new { }, HttpStatusCode.OK);
-        await directeur.PosterAsync("/api/tarifs", new { langueId, siteId, niveau = "A2", mensualite = 20_000 }, HttpStatusCode.Created);
+        await directeur.PosterAsync("/api/tarifs", new { langueId, siteId, niveau = "A2", prix = 20_000 }, HttpStatusCode.Created);
         string emailSecretaire = $"secretaire-espace{n}@tests.cm";
         await directeur.PosterAsync(
             "/api/utilisateurs", new { email = emailSecretaire, motDePasse = "Secretaire2026", role = "Secretaire", siteId }, HttpStatusCode.Created);

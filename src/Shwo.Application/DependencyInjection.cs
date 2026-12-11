@@ -33,8 +33,6 @@ public static class DependencyInjection
         services.AddScoped<ListerEnseignantsLangue>();
         services.AddScoped<DefinirNiveauxEnseignant>();
         services.AddScoped<DefinirGrilleTarifs>();
-        services.AddScoped<ObtenirParametresCentre>();
-        services.AddScoped<ModifierFraisInscription>();
         services.AddScoped<CreerTarif>();
         services.AddScoped<ListerTarifs>();
         services.AddScoped<ModifierTarif>();
@@ -60,7 +58,6 @@ public static class DependencyInjection
         services.AddScoped<ReinitialiserMotDePasse>();
         services.AddScoped<ChangerMonMotDePasse>();
         services.AddScoped<ChangerStatutInscription>();
-        services.AddScoped<GenererMensualites>();
         services.AddScoped<ObtenirTableauDeBord>();
         services.AddScoped<EnregistrerMembrePersonnel>();
         services.AddScoped<ObtenirMembrePersonnel>();

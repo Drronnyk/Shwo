@@ -83,7 +83,7 @@ function Langue([string] $Nom, [string] $Code, [string] $Drapeau, [string] $Coul
     $existante = $langues | Where-Object code -eq $Code
     if ($existante) { return $existante.id }
     Appeler POST '/langues' @{
-        nom = $Nom; code = $Code; drapeau = $Drapeau; couleur = $Couleur; description = $Description; nombreEcheances = 3
+        nom = $Nom; code = $Code; drapeau = $Drapeau; couleur = $Couleur; description = $Description; fraisInscription = 10000
         niveaux = @(
             @{ niveau = 'A1'; dureeSemaines = 12 },
             @{ niveau = 'A2'; dureeSemaines = 12 },
@@ -95,10 +95,10 @@ $anglais = Langue 'Anglais' 'en' 'gb' '#1d4ed8' 'Anglais général, du débutant
 $allemand = Langue 'Allemand' 'de' 'de' '#b45309' 'Allemand général, avec préparation aux examens du Goethe-Institut.'
 
 # Chaque langue est ouverte sur les trois sites (sans effet si c'est déjà fait), puis sa grille de prix est
-# enregistrée d'un coup : un prix par niveau et par site. Bonapriso est un peu plus cher.
+# enregistrée d'un coup : le prix du niveau entier, par site. Bonapriso est un peu plus cher.
 $grilles = @{
-    $anglais = @{ A1 = 25000; A2 = 25000; B1 = 30000 }
-    $allemand = @{ A1 = 35000; A2 = 35000; B1 = 40000 }
+    $anglais = @{ A1 = 75000; A2 = 75000; B1 = 90000 }
+    $allemand = @{ A1 = 105000; A2 = 105000; B1 = 120000 }
 }
 foreach ($langueId in $grilles.Keys) {
     $cases = @()
@@ -106,15 +106,12 @@ foreach ($langueId in $grilles.Keys) {
         $null = Appeler PUT "/langues/$langueId/sites/$site" @{}
         foreach ($niveau in $grilles[$langueId].Keys) {
             $prix = $grilles[$langueId][$niveau]
-            if ($site -eq $bonapriso) { $prix += 5000 }
-            $cases += @{ siteId = $site; niveau = $niveau; mensualite = $prix }
+            if ($site -eq $bonapriso) { $prix += 15000 }
+            $cases += @{ siteId = $site; niveau = $niveau; prix = $prix }
         }
     }
     $null = Appeler PUT "/langues/$langueId/tarifs" @{ cases = $cases }
 }
-
-# Les frais d'inscription sont ceux du centre : les mêmes pour toutes les langues.
-$null = Appeler PUT '/parametres/frais-inscription' @{ fraisInscription = 10000 }
 
 # Le cours suivi par chaque apprenant : une langue et un niveau. Le prix vient de la grille de son site.
 $anglaisA1 = @{ langueId = $anglais; niveau = 'A1' }

@@ -1,6 +1,7 @@
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
 using Shwo.Domain.Referentiel;
+using Shwo.Domain.ValueObjects;
 
 namespace Shwo.Application.Referentiel;
 
@@ -14,7 +15,7 @@ public sealed record LangueDto(
     string Drapeau,
     string Couleur,
     string? Description,
-    int NombreEcheances,
+    decimal FraisInscription,
     IReadOnlyList<NiveauLangueDto> Niveaux,
     IReadOnlyList<Guid> SitesActifs)
 {
@@ -25,29 +26,32 @@ public sealed record LangueDto(
         langue.Drapeau,
         langue.Couleur,
         langue.Description,
-        langue.NombreEcheances,
+        langue.FraisInscription.Valeur,
         langue.Niveaux.Select(n => new NiveauLangueDto(n.Niveau, n.DureeSemaines)).ToList(),
         langue.SitesActifs.ToList());
 }
 
 /// <param name="Drapeau">Facultatif : par défaut, le pays du code (« en » donne « gb »).</param>
 /// <param name="Couleur">Facultative : par défaut, le violet de Shwo.</param>
-/// <param name="NombreEcheances">Facultatif : 3 par défaut.</param>
+/// <param name="FraisInscription">Facultatifs : aucuns par défaut. Payés une fois, au début de chaque inscription.</param>
 /// <param name="Niveaux">Facultatifs : les niveaux proposés et leur durée. Ils se règlent aussi plus tard.</param>
+/// <param name="Sites">Les sites où la langue est ouverte dès sa création : celui où le directeur travaille.</param>
 public sealed record CreerLangueCommande(
     string Nom,
     string Code,
     string? Drapeau = null,
     string? Couleur = null,
     string? Description = null,
-    int? NombreEcheances = null,
-    IReadOnlyList<NiveauLangueDto>? Niveaux = null);
+    decimal? FraisInscription = null,
+    IReadOnlyList<NiveauLangueDto>? Niveaux = null,
+    IReadOnlyList<Guid>? Sites = null);
 
 /// <summary>
 /// US-02 : le directeur ajoute une langue enseignée, pour tout le centre.
-/// Deux langues ne peuvent pas avoir le même code. Elle n'est ouverte sur aucun site tant qu'il ne l'active pas.
+/// Deux langues ne peuvent pas avoir le même code. Elle est ouverte sur les sites donnés (le site où il travaille),
+/// et il l'ouvre ensuite ailleurs d'un clic.
 /// </summary>
-public sealed class CreerLangue(ILangueDepot langues, IUniteDeTravail uniteDeTravail)
+public sealed class CreerLangue(ILangueDepot langues, ISiteDepot sites, IUniteDeTravail uniteDeTravail)
 {
     public async Task<Resultat<Guid>> ExecuterAsync(CreerLangueCommande commande, CancellationToken ct = default)
     {
@@ -57,11 +61,25 @@ public sealed class CreerLangue(ILangueDepot langues, IUniteDeTravail uniteDeTra
             commande.Drapeau,
             commande.Couleur,
             commande.Description,
-            commande.NombreEcheances ?? Langue.EcheancesParDefaut);
+            Montant.Creer(commande.FraisInscription ?? 0m));
 
         if (commande.Niveaux is { Count: > 0 } niveaux)
         {
             langue.DefinirNiveaux(niveaux.Select(n => (n.Niveau, n.DureeSemaines)));
+        }
+
+        if (commande.Sites is { Count: > 0 } ouvertures)
+        {
+            HashSet<Guid> sitesConnus = (await sites.ListerAsync(ct)).Select(s => s.Id).ToHashSet();
+            if (ouvertures.Any(id => !sitesConnus.Contains(id)))
+            {
+                return Erreur.Introuvable("Le site");
+            }
+
+            foreach (Guid siteId in ouvertures)
+            {
+                langue.ActiverSur(siteId);
+            }
         }
 
         if (await langues.CodeExisteAsync(langue.Code, ct))
@@ -82,11 +100,11 @@ public sealed record ModifierLangueCommande(
     string? Drapeau,
     string? Couleur,
     string? Description,
-    int NombreEcheances);
+    decimal FraisInscription);
 
 /// <summary>
 /// US-02 : le directeur corrige les informations d'une langue. Le code ISO ne change pas.
-/// Le nombre d'échéances vaut pour les prochaines inscriptions seulement.
+/// Les frais d'inscription valent pour les prochaines inscriptions seulement.
 /// </summary>
 public sealed class ModifierLangue(ILangueDepot langues, IUniteDeTravail uniteDeTravail)
 {
@@ -98,7 +116,7 @@ public sealed class ModifierLangue(ILangueDepot langues, IUniteDeTravail uniteDe
             return Erreur.Introuvable("La langue");
         }
 
-        langue.Modifier(commande.Nom, commande.Drapeau, commande.Couleur, commande.Description, commande.NombreEcheances);
+        langue.Modifier(commande.Nom, commande.Drapeau, commande.Couleur, commande.Description, Montant.Creer(commande.FraisInscription));
         await uniteDeTravail.SauvegarderAsync(ct);
 
         return Resultat<LangueDto>.Succes(LangueDto.Depuis(langue));

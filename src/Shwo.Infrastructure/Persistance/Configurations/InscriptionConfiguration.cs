@@ -13,7 +13,7 @@ internal sealed class InscriptionConfiguration : IEntityTypeConfiguration<Inscri
         builder.ToTable("inscriptions");
         builder.HasKey(i => i.Id);
         builder.Property(i => i.Id).ValueGeneratedNever();
-        builder.Property(i => i.Mensualite).IsRequired();
+        builder.Property(i => i.Prix).IsRequired();
         builder.Property(i => i.FraisInscription).IsRequired();
 
         builder.HasOne<Apprenant>().WithMany().HasForeignKey(i => i.ApprenantId).OnDelete(DeleteBehavior.Restrict);
@@ -21,8 +21,6 @@ internal sealed class InscriptionConfiguration : IEntityTypeConfiguration<Inscri
         builder.HasOne<Langue>().WithMany().HasForeignKey(i => i.LangueId).OnDelete(DeleteBehavior.Restrict);
 
         // Valeurs calculées par le domaine : jamais stockées.
-        builder.Ignore(i => i.ProchaineDateEcheance);
-        builder.Ignore(i => i.MensualitesToutesGenerees);
         builder.Ignore(i => i.TotalDu);
         builder.Ignore(i => i.TotalPaye);
         builder.Ignore(i => i.ResteAPayer);

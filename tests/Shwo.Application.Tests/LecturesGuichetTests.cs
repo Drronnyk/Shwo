@@ -54,12 +54,12 @@ public class LecturesGuichetTests
     [Fact]
     public async Task Les_inscriptions_d_un_apprenant_sont_resumees_de_la_plus_recente_a_la_plus_ancienne()
     {
-        Inscription ancienne = Inscription.Creer(_aicha.Id, _akwa.Id, _espagnolA1, Montant.Zero, new DateOnly(2026, 9, 1));
+        Inscription ancienne = Inscription.Creer(_aicha.Id, _akwa.Id, _espagnolA1, Montant.Zero, new DateOnly(2026, 9, 1), 4);
         ancienne.Terminer(new DateOnly(2026, 12, 31));
-        Inscription actuelle = Inscription.Creer(_aicha.Id, _akwa.Id, _anglaisB1, Montant.Creer(10_000m), new DateOnly(2027, 1, 10));
+        Inscription actuelle = Inscription.Creer(_aicha.Id, _akwa.Id, _anglaisB1, Montant.Creer(10_000m), new DateOnly(2027, 1, 10), 4);
         _inscriptions.Ajouter(ancienne);
         _inscriptions.Ajouter(actuelle);
-        _inscriptions.Ajouter(Inscription.Creer(Guid.NewGuid(), _akwa.Id, _anglaisB1, Montant.Creer(10_000m), new DateOnly(2027, 1, 10)));
+        _inscriptions.Ajouter(Inscription.Creer(Guid.NewGuid(), _akwa.Id, _anglaisB1, Montant.Creer(10_000m), new DateOnly(2027, 1, 10), 4));
 
         Resultat<IReadOnlyList<InscriptionResumeDto>> resultat =
             await new ListerInscriptionsApprenant(_apprenants, _inscriptions, _horloge, FauxPerimetre.Tous).ExecuterAsync(_aicha.Id);
@@ -77,7 +77,7 @@ public class LecturesGuichetTests
         Assert.True(premiere.ResteAPayer > 0);
         Assert.Equal(fiche.Echeances.Count(e => e.EnRetard), premiere.EcheancesEnRetard);
         Assert.True(premiere.EcheancesEnRetard > 0);
-        Assert.Equal(fiche.ProchaineDateEcheance, premiere.ProchaineDateEcheance);
+        Assert.Equal(fiche.DateFinNiveau, premiere.DateFinNiveau);
     }
 
     [Fact]

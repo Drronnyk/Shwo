@@ -23,11 +23,6 @@ public sealed class ObtenirInscription(
 
         DateOnly aujourdHui = horloge.AujourdHui();
 
-        // On calcule les mensualités échues pour afficher un montant juste, mais on ne sauvegarde pas :
-        // une lecture ne modifie jamais la base. L'enregistrement est fait par les opérations d'écriture
-        // (paiement, changement de statut) et par la tâche quotidienne (GenererMensualites).
-        inscription.GenererEcheancesJusquAu(aujourdHui);
-
         return Resultat<InscriptionDto>.Succes(InscriptionDto.Depuis(inscription, aujourdHui));
     }
 }
