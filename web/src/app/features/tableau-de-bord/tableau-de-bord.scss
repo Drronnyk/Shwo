@@ -29,7 +29,10 @@
   --serie-6: #0aac23;
 }
 
+// La zone de contenu est un conteneur : la grille des chiffres-clés suit la place réellement disponible
+// (l'écran moins la barre latérale), pas la largeur de l'écran.
 .tableau__contenu {
+  container: contenu / inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--e6);
@@ -49,9 +52,13 @@
   gap: var(--e4);
 }
 
+// Chaque carte est un conteneur : ses chiffres se règlent sur sa largeur, pas sur celle de l'écran.
+// Un grand montant rétrécit pour tenir dans sa carte, au lieu d'en sortir.
 .cle {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
+  min-width: 0;
   gap: var(--e2);
   padding: var(--e5);
   border: 1.5px solid var(--trait);
@@ -69,7 +76,8 @@
 }
 
 .cle__valeur {
-  font-size: var(--taille-xxl);
+  // 12 % de la carte : « 12 535 000 FCFA » tient encore sur une ligne.
+  font-size: clamp(1.25rem, 12cqi, var(--taille-xxl));
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -110,7 +118,8 @@
   align-items: baseline;
   flex-wrap: wrap;
   gap: 0 0.35em;
-  font-size: clamp(2.25rem, 1.6rem + 1.6vw, 3rem);
+  // 16 % de la carte : jusqu'à « 12 500 000 » sur une ligne, et la taille pleine quand la place le permet.
+  font-size: clamp(1.5rem, 16cqi, 3rem);
   font-weight: 750;
   line-height: 1.05;
   letter-spacing: -0.03em;
@@ -253,9 +262,16 @@
 
 // ---------- Écrans plus étroits ----------
 
-@media (max-width: 1100px) {
+// Quatre cartes sur une ligne seulement si chacune garde ~15rem : sinon deux, puis une.
+@container contenu (max-width: 62rem) {
   .cles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container contenu (max-width: 32rem) {
+  .cles {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -266,10 +282,6 @@
 }
 
 @media (max-width: 600px) {
-  .cles {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .cle,
   .carte {
     padding: var(--e4);
