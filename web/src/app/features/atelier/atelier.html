@@ -54,7 +54,7 @@
     </div>
 
     <shwo-onglets titre="Dossier de l'inscription" [(actif)]="ongletActif">
-      <shwo-onglet libelle="Situation" [icone]="icones.situation" detail="Reste 45 000 FCFA, prochaine échéance le 1er janvier">
+      <shwo-onglet libelle="Situation" [icone]="icones.situation" detail="Reste 45 000 FCFA, à solder avant le 24 décembre">
         <div class="situation">
           <div>
             <p class="situation__libelle">Reste à payer</p>
@@ -65,13 +65,13 @@
             <shwo-montant [valeur]="40000" ton="solde" taille="grand" />
           </div>
           <div>
-            <p class="situation__libelle">Prochaine échéance</p>
-            <p class="situation__valeur">1<sup>er</sup> janvier 2027</p>
+            <p class="situation__libelle">À solder avant le</p>
+            <p class="situation__valeur">24 décembre 2026</p>
           </div>
         </div>
       </shwo-onglet>
 
-      <shwo-onglet libelle="Échéances" [icone]="icones.echeances" detail="1 en retard depuis le 9 novembre" [compteur]="4" [alerte]="true">
+      <shwo-onglet libelle="Échéances" [icone]="icones.echeances" detail="Frais réglés, solde du niveau en cours" [compteur]="2">
         <table class="tableau">
           <caption class="visuellement-cache">Échéances de l'inscription</caption>
           <thead>

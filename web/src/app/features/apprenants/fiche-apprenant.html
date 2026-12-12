@@ -182,7 +182,7 @@
                     </span>
                     <span class="dossier-ligne__etat">
                       <shwo-pastille [ton]="d.echeancesEnRetard > 0 ? 'alerte' : tonStatut(d.statut)">
-                        {{ d.echeancesEnRetard > 0 ? (d.echeancesEnRetard > 1 ? d.echeancesEnRetard + ' retards' : '1 retard') : libelleStatut(d.statut) }}
+                        {{ d.echeancesEnRetard > 0 ? 'En retard' : libelleStatut(d.statut) }}
                       </shwo-pastille>
                     </span>
                     <span class="dossier-ligne__reste">

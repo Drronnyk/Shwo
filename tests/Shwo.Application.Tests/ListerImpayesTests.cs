@@ -9,8 +9,8 @@ using Shwo.Domain.ValueObjects;
 namespace Shwo.Application.Tests;
 
 /// <summary>
-/// La liste des impayés d'un site : les dossiers dont une échéance n'est pas soldée
-/// plus de 7 jours après sa date, pour relancer les apprenants.
+/// La liste des impayés d'un site, pour relancer les apprenants : des frais non soldés 7 jours après le début,
+/// ou un solde du niveau encore dû le lendemain de la fin du niveau.
 /// </summary>
 public class ListerImpayesTests
 {
@@ -62,9 +62,28 @@ public class ListerImpayesTests
         Assert.Equal(30_000m, ligne.MontantEnRetard);
         Assert.Equal(new DateOnly(2027, 3, 20), ligne.PlusAncienneEcheance);
         Assert.Equal(61, ligne.JoursDeRetard);
+        Assert.Equal([TypeEcheance.FraisInscription, TypeEcheance.PrixNiveau], ligne.TypesEnRetard);
+        Assert.Equal(new DateOnly(2027, 4, 17), ligne.DateFinNiveau);
         Assert.Equal(30_000m, ligne.ResteAPayer);
         Assert.Equal(30_000m, liste.MontantTotal);
         Assert.Equal(new DateOnly(2027, 5, 20), liste.Date);
+    }
+
+    [Fact]
+    public async Task Le_solde_du_niveau_est_en_retard_des_le_lendemain_de_la_fin_du_niveau()
+    {
+        // Début le 22 avril, frais payés, niveau fini le 20 mai : rien à réclamer le 20 mai, le solde le 21.
+        Inscription inscription = Inscrire("Ngo", Akwa, new DateOnly(2027, 4, 22), paye: 15_000m);
+        Assert.Empty((await Lister().ExecuterAsync(new ListerImpayesRequete(Akwa))).Dossiers);
+
+        _horloge.Advance(TimeSpan.FromDays(1));
+        ImpayeDto ligne = Assert.Single((await Lister().ExecuterAsync(new ListerImpayesRequete(Akwa))).Dossiers);
+
+        Assert.Equal(inscription.Id, ligne.InscriptionId);
+        Assert.Equal([TypeEcheance.PrixNiveau], ligne.TypesEnRetard);
+        Assert.Equal(20_000m, ligne.MontantEnRetard);
+        Assert.Equal(new DateOnly(2027, 5, 20), ligne.PlusAncienneEcheance);
+        Assert.Equal(1, ligne.JoursDeRetard);
     }
 
     [Fact]

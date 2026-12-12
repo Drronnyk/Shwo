@@ -11,11 +11,13 @@ namespace Shwo.Application.Impayes;
 public sealed record ListerImpayesRequete(Guid? SiteId);
 
 /// <summary>Un dossier en retard : de quoi appeler l'apprenant et savoir combien lui réclamer.</summary>
-/// <param name="EcheancesEnRetard">Les échéances non soldées plus de 7 jours après leur date.</param>
+/// <param name="EcheancesEnRetard">Le nombre d'échéances en retard (frais et/ou solde du niveau).</param>
 /// <param name="MontantEnRetard">Ce qui reste à payer sur ces échéances-là.</param>
 /// <param name="PlusAncienneEcheance">La date de la plus ancienne échéance en retard.</param>
 /// <param name="JoursDeRetard">Le nombre de jours écoulés depuis cette date.</param>
 /// <param name="ResteAPayer">Tout ce qui reste dû sur le dossier, retards et échéances encore dans leur délai.</param>
+/// <param name="TypesEnRetard">Ce qui est en retard, de la plus ancienne échéance à la plus récente : de quoi dire à l'apprenant ce qu'on lui réclame.</param>
+/// <param name="DateFinNiveau">La fin du niveau : le solde du niveau est en retard dès le lendemain.</param>
 public sealed record ImpayeDto(
     Guid InscriptionId,
     Guid ApprenantId,
@@ -30,14 +32,16 @@ public sealed record ImpayeDto(
     decimal MontantEnRetard,
     DateOnly PlusAncienneEcheance,
     int JoursDeRetard,
-    decimal ResteAPayer);
+    decimal ResteAPayer,
+    IReadOnlyList<TypeEcheance> TypesEnRetard,
+    DateOnly DateFinNiveau);
 
 /// <summary>La liste du jour, du retard le plus ancien au plus récent, avec le total à recouvrer.</summary>
 public sealed record ListeImpayesDto(DateOnly Date, decimal MontantTotal, IReadOnlyList<ImpayeDto> Dossiers);
 
 /// <summary>
-/// Les impayés d'un site : les dossiers dont au moins une échéance n'est pas soldée
-/// plus de 7 jours après sa date (règle du domaine, Inscription.Impayes).
+/// Les impayés d'un site : des frais non soldés 7 jours après le début, ou un solde du niveau
+/// encore dû le lendemain de la fin du niveau (règle du domaine, Inscription.Impayes).
 /// </summary>
 /// <remarks>
 /// Une secrétaire voit toujours son site, quel que soit le site demandé (comme pour la recherche).
@@ -102,6 +106,8 @@ public sealed class ListerImpayes(
             montant.Valeur,
             plusAncienne,
             aujourdHui.DayNumber - plusAncienne.DayNumber,
-            inscription.ResteAPayer.Valeur);
+            inscription.ResteAPayer.Valeur,
+            retards.Select(r => r.Echeance.Type).ToList(),
+            inscription.DateFinNiveau);
     }
 }

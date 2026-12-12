@@ -19,6 +19,15 @@ public sealed class Echeance : Entite
 
     public Montant MontantDu { get; private set; }
 
+    /// <summary>
+    /// Jours laissés après la date avant qu'une somme non réglée soit un impayé : 7 pour les frais
+    /// (et les mensualités de l'ancien modèle), aucun pour le prix du niveau, déjà payable librement jusqu'à la fin.
+    /// </summary>
+    public int DelaiDeGraceEnJours => Type == TypeEcheance.PrixNiveau ? 0 : 7;
+
+    /// <summary>Le dernier jour où la somme peut être réglée sans être en retard.</summary>
+    public DateOnly DateLimite => DateEcheance.AddDays(DelaiDeGraceEnJours);
+
     private Echeance(TypeEcheance type, int numero, DateOnly dateEcheance, Montant montantDu)
     {
         Type = type;

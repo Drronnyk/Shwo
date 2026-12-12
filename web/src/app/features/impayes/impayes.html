@@ -3,7 +3,7 @@
     <div>
       <h1>Impayés</h1>
       <p>
-        Les dossiers dont une échéance reste impayée plus de 7 jours après sa date, pour {{ perimetre() }}.
+        Les frais d’inscription impayés 7 jours après le début, et les soldes encore dus après la fin du niveau, pour {{ perimetre() }}.
         @if (liste.value(); as l) {
           Situation au {{ l.date | date: 'd MMMM y' }}.
         }
@@ -21,7 +21,7 @@
       @if (l.dossiers.length === 0) {
         <p class="etat etat--succes" role="status">
           <shwo-icone [icone]="icones.ok" taille="1.15em" />
-          <span>Aucun impayé : tous les dossiers sont à jour ou dans leur délai de 7 jours.</span>
+          <span>Aucun impayé : tous les dossiers sont à jour ou encore dans leur délai.</span>
         </p>
       } @else {
         <section class="feuille impayes" aria-labelledby="titre-impayes">
@@ -84,9 +84,12 @@
                     <td>
                       <shwo-pastille [ton]="tonRetard(d.joursDeRetard)">{{ libelleRetard(d.joursDeRetard) }}</shwo-pastille>
                       <span class="impayes__depuis">
-                        depuis le {{ d.plusAncienneEcheance | date: 'd MMM' }}{{
-                          d.echeancesEnRetard > 1 ? ', ' + d.echeancesEnRetard + ' échéances' : ''
-                        }}
+                        {{ motifRetard(d.typesEnRetard) }} ·
+                        @if (d.typesEnRetard.includes('PrixNiveau')) {
+                          niveau fini le {{ d.dateFinNiveau | date: 'd MMM' }}
+                        } @else {
+                          {{ accordDu(d.typesEnRetard) }} depuis le {{ d.plusAncienneEcheance | date: 'd MMM' }}
+                        }
                       </span>
                     </td>
                     <td class="nombre"><shwo-montant [valeur]="d.montantEnRetard" ton="retard" /></td>

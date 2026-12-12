@@ -34,7 +34,7 @@ export class Connexion {
   /** Ce que Shwo fait pour un centre de langues, dit en une ligne chacun. */
   protected readonly atouts = [
     { icone: UserPlus, titre: 'Inscriptions rapides', detail: 'Un apprenant, sa langue, son niveau : inscrit en quelques minutes.' },
-    { icone: ReceiptText, titre: 'Mensualités et reçus', detail: 'Chaque paiement encaissé donne un reçu prêt à remettre.' },
+    { icone: ReceiptText, titre: 'Paiements et reçus', detail: 'Chaque paiement encaissé donne un reçu prêt à remettre.' },
     { icone: BellRing, titre: 'Impayés sous contrôle', detail: 'Les retards de paiement remontent seuls, prêts à être relancés.' },
     { icone: Building2, titre: 'Plusieurs sites, un seul outil', detail: 'Chacun ne voit que son site, le directeur passe de l’un à l’autre.' },
   ];

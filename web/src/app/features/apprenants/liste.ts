@@ -51,7 +51,7 @@ interface Indicateur {
 const INDICATEURS: Indicateur[] = [
   { cle: 'total', libelle: 'Apprenants', detail: 'Enregistrés sur ce site', icone: UsersRound, situation: null, ton: 'neutre' },
   { cle: 'inscrits', libelle: 'Inscrits', detail: 'Au moins une formation en cours', icone: GraduationCap, situation: 'Inscrit', ton: 'vert' },
-  { cle: 'enRetard', libelle: 'En retard', detail: 'Échéance impayée depuis plus de 7 jours', icone: CircleAlert, situation: 'EnRetard', ton: 'rouge' },
+  { cle: 'enRetard', libelle: 'En retard', detail: 'Frais ou solde du niveau en retard', icone: CircleAlert, situation: 'EnRetard', ton: 'rouge' },
   { cle: 'sansInscription', libelle: 'Sans inscription', detail: 'Aucune formation en cours', icone: UserRoundX, situation: 'SansInscription', ton: 'neutre' },
 ];
 

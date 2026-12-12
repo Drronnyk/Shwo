@@ -11,7 +11,7 @@ namespace Shwo.Api.Controllers;
 public sealed class ImpayesController : ControllerBase
 {
     /// <summary>
-    /// Les dossiers en retard de paiement (plus de 7 jours après l'échéance), du plus ancien retard au plus récent.
+    /// Les dossiers en retard de paiement (frais après 7 jours, solde du niveau après la fin du niveau), du plus ancien retard au plus récent.
     /// </summary>
     /// <param name="siteId">Le site voulu. Sans site, le directeur voit tous les sites.
     /// Une secrétaire voit toujours le sien, quel que soit le site demandé.</param>

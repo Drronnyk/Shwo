@@ -38,7 +38,7 @@ const RACCOURCIS: Raccourci[] = [
   },
   {
     titre: 'Relancer les impayés',
-    description: 'Les dossiers dont une échéance attend depuis plus de 7 jours, du plus ancien au plus récent.',
+    description: 'Les frais impayés après 7 jours et les soldes dus après la fin du niveau, du plus ancien au plus récent.',
     icone: HandCoins,
     lien: '/impayes',
     roles: ['Directeur', 'Secretaire'],

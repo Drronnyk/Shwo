@@ -1,5 +1,5 @@
 import { Impaye } from '../../core/modeles';
-import { libelleRetard, tonRetard, trierImpayes } from './tri';
+import { accordDu, libelleRetard, motifRetard, tonRetard, trierImpayes } from './tri';
 
 function dossier(nom: string, joursDeRetard: number, montantEnRetard: number): Impaye {
   return {
@@ -17,6 +17,8 @@ function dossier(nom: string, joursDeRetard: number, montantEnRetard: number): I
     plusAncienneEcheance: '2027-01-10',
     joursDeRetard,
     resteAPayer: montantEnRetard,
+    typesEnRetard: ['PrixNiveau'],
+    dateFinNiveau: '2027-01-10',
   };
 }
 
@@ -51,5 +53,20 @@ describe('Tri des impayés', () => {
   it('passe en alerte à partir d’un mois de retard', () => {
     expect(tonRetard(29)).toBe('attente');
     expect(tonRetard(30)).toBe('alerte');
+  });
+});
+
+describe('Ce qu’on réclame à un apprenant en retard', () => {
+  it('nomme les frais, le solde du niveau, ou les deux', () => {
+    expect(motifRetard(['FraisInscription'])).toBe('Frais d’inscription');
+    expect(motifRetard(['PrixNiveau'])).toBe('Solde du niveau');
+    expect(motifRetard(['FraisInscription', 'PrixNiveau'])).toBe('Frais et solde du niveau');
+  });
+
+  it('lit encore les mensualités des inscriptions faites avant le prix par niveau', () => {
+    expect(motifRetard(['Mensualite'])).toBe('Mensualité de l’ancien tarif');
+    expect(motifRetard(['FraisInscription', 'Mensualite', 'Mensualite'])).toBe('Frais et 2 mensualités de l’ancien tarif');
+    expect(accordDu(['Mensualite', 'Mensualite'])).toBe('dues');
+    expect(accordDu(['FraisInscription', 'Mensualite'])).toBe('dus');
   });
 });

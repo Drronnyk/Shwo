@@ -80,7 +80,7 @@
             @let l = relances.value();
             @if (l.dossiers.length > 0) {
               <p class="relances__texte">
-                {{ l.dossiers.length }} {{ l.dossiers.length > 1 ? 'dossiers ont' : 'dossier a' }} une échéance impayée depuis plus de 7 jours,
+                {{ l.dossiers.length }} {{ l.dossiers.length > 1 ? 'dossiers ont' : 'dossier a' }} des frais ou un solde du niveau en retard,
                 à {{ nomDuSite() }}.
               </p>
               <shwo-montant [valeur]="l.montantTotal" ton="retard" />
