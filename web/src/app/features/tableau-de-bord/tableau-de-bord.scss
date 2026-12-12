@@ -1,0 +1,277 @@
+// Les couleurs des graphiques, validées pour les daltonismes (outil de validation de palette) :
+// espèces = le violet de Shwo, Orange Money = orange, MTN = jaune, chacun reconnu d'instinct.
+:host {
+  display: block;
+  --serie-especes: #6439d2;
+  --serie-orange: #c94a12;
+  --serie-mtn: #e8a800;
+  --serie-autres: #9b93ad;
+  // Les langues, quand leurs couleurs propres se confondent (voir couleurs.ts).
+  --serie-1: #257de0;
+  --serie-2: #f47230;
+  --serie-3: #00b894;
+  --serie-4: #f2a600;
+  --serie-5: #ee7fac;
+  --serie-6: #008a17;
+}
+
+// Le thème sombre a ses propres teintes, validées sur sa surface : pas une simple inversion.
+:host-context([data-theme='sombre']) {
+  --serie-especes: #8b67e2;
+  --serie-orange: #d14a24;
+  --serie-mtn: #bf9800;
+  --serie-autres: #7d7394;
+  --serie-1: #338ced;
+  --serie-2: #e76624;
+  --serie-3: #00a888;
+  --serie-4: #d28e05;
+  --serie-5: #e24d8b;
+  --serie-6: #0aac23;
+}
+
+.tableau__contenu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e6);
+  transition: opacity var(--duree);
+}
+
+// Un rechargement garde le cadre : les chiffres d'avant restent, estompés, sans saut.
+.tableau__contenu--recharge {
+  opacity: 0.55;
+}
+
+// ---------- Chiffres-clés ----------
+
+.cles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--e4);
+}
+
+.cle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  padding: var(--e5);
+  border: 1.5px solid var(--trait);
+  border-radius: var(--rayon-panneau);
+  background: var(--surface);
+}
+
+.cle__libelle {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  font-size: var(--taille-s);
+  font-weight: 600;
+  color: var(--texte-doux);
+}
+
+.cle__valeur {
+  font-size: var(--taille-xxl);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--encre);
+
+  shwo-montant {
+    font-size: inherit;
+  }
+}
+
+.cle__detail {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.cle__lien {
+  margin-top: auto;
+  font-size: var(--taille-s);
+  font-weight: 600;
+  color: var(--amethyste);
+}
+
+// La carte vedette : le seul grand chiffre de la page, sur le dégradé de Shwo.
+.cle--vedette {
+  border-color: transparent;
+  background: var(--degrade-marque);
+  color: #fff;
+  box-shadow: 0 14px 30px -14px var(--lueur-marque);
+
+  .cle__libelle,
+  .cle__detail {
+    color: rgb(255 255 255 / 0.82);
+  }
+}
+
+.cle__vedette {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 0.35em;
+  font-size: clamp(2.25rem, 1.6rem + 1.6vw, 3rem);
+  font-weight: 750;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: #fff;
+}
+
+.cle__devise {
+  font-size: 0.4em;
+  font-weight: 650;
+  letter-spacing: 0;
+  opacity: 0.8;
+}
+
+.tendance {
+  display: inline-block;
+  padding: 1px var(--e2);
+  border-radius: 999px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--lavande);
+  color: var(--encre);
+}
+
+.tendance--hausse {
+  background: var(--vert-fond);
+  color: var(--vert);
+}
+
+.tendance--baisse {
+  background: var(--rouge-fond);
+  color: var(--rouge);
+}
+
+// Sur la carte vedette, les tendances restent lisibles sur le dégradé.
+.cle--vedette .tendance {
+  background: rgb(255 255 255 / 0.18);
+  color: #fff;
+}
+
+// La répartition frais / cours des impayés : une barre fine, sans texte, la légende juste dessous.
+.repartition {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin-top: var(--e1);
+}
+
+.repartition__part {
+  flex-basis: 0;
+  border-radius: 999px;
+}
+
+.repartition__part--frais,
+.legende-mini__cle--frais {
+  background: var(--rouge);
+}
+
+.repartition__part--cours,
+.legende-mini__cle--cours {
+  background: color-mix(in srgb, var(--rouge) 45%, var(--surface));
+}
+
+.legende-mini {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e1) var(--e4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--taille-xs);
+  color: var(--texte-doux);
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--e2);
+  }
+}
+
+.legende-mini__cle {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 3px;
+}
+
+// ---------- Blocs et cartes ----------
+
+.bloc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e4);
+}
+
+.bloc__titre {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  font-size: var(--taille-l);
+  color: var(--encre);
+
+  // Un filet après le titre : la section se lit d'un trait, sans encadré de plus.
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--trait);
+  }
+}
+
+// La même composition partout : le graphique qui raconte à gauche, la répartition à droite.
+.grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: var(--e4);
+}
+
+.carte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e4);
+  min-width: 0;
+  padding: var(--e5);
+  border: 1.5px solid var(--trait);
+  border-radius: var(--rayon-panneau);
+  background: var(--surface);
+}
+
+.carte__entete {
+  h3 {
+    font-size: var(--taille-m);
+    color: var(--encre);
+  }
+
+  p {
+    margin-top: var(--e1);
+    font-size: var(--taille-s);
+    color: var(--texte-doux);
+  }
+}
+
+// ---------- Écrans plus étroits ----------
+
+@media (max-width: 1100px) {
+  .cles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .grille {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .cles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cle,
+  .carte {
+    padding: var(--e4);
+  }
+}

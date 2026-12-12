@@ -6,6 +6,7 @@ import { ImpayesApi } from './impayes-api';
 import { InscriptionsApi } from './inscriptions-api';
 import { LanguesApi } from './langues-api';
 import { ReferentielApi } from './referentiel-api';
+import { TableauDeBordApi } from './tableau-de-bord-api';
 
 describe('Services de l’API', () => {
   let serveur: HttpTestingController;
@@ -79,6 +80,23 @@ describe('Services de l’API', () => {
     expect(requete.request.params.get('siteId')).toBe('s1');
     requete.flush({ date: '2027-03-01', montantTotal: 0, dossiers: [] });
     expect((await resultat).date).toBe('2027-03-01');
+  });
+
+  it('demande le tableau de bord d’un site pour une période, avec ou sans date', async () => {
+    const api = TestBed.inject(TableauDeBordApi);
+    const avecDate = api.obtenir('s1', 'Trimestre', '2026-10-01');
+    const requete = serveur.expectOne((r) => r.url === '/api/tableau-de-bord');
+    expect(requete.request.params.get('siteId')).toBe('s1');
+    expect(requete.request.params.get('periode')).toBe('Trimestre');
+    expect(requete.request.params.get('date')).toBe('2026-10-01');
+    requete.flush({ periode: 'Trimestre' });
+    expect((await avecDate).periode).toBe('Trimestre');
+
+    const sansDate = api.obtenir('s1', 'Mois', null);
+    const seconde = serveur.expectOne((r) => r.url === '/api/tableau-de-bord');
+    expect(seconde.request.params.has('date')).toBe(false);
+    seconde.flush({ periode: 'Mois' });
+    await sansDate;
   });
 
   it('liste les impayés de tous les sites sans paramètre de site', async () => {

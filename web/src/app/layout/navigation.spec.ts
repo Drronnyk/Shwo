@@ -30,9 +30,9 @@ describe('Navigation', () => {
     ]);
   });
 
-  it('donne à la secrétaire l’inscription, les impayés et les langues en lecture, sans le tableau de bord', () => {
+  it('donne à la secrétaire le tableau de bord de son site, l’inscription, les impayés et les langues en lecture', () => {
     expect(libelles('Secretaire')).toEqual([
-      ['Pilotage', ['Accueil']],
+      ['Pilotage', ['Accueil', 'Tableau de bord']],
       ['Guichet', ['Apprenants', 'Impayés']],
       ['Référentiel', ['Langues']],
     ]);
@@ -44,7 +44,7 @@ describe('Navigation', () => {
       .filter((e) => e.lien === null)
       .map((e) => e.libelle);
     expect(bientot).toEqual([
-      'Tableau de bord', 'Inscriptions', 'Encaissements', 'Sites', 'Paramètres',
+      'Inscriptions', 'Encaissements', 'Sites', 'Paramètres',
     ]);
   });
 });

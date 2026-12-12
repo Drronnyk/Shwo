@@ -34,8 +34,8 @@ const MENU: SectionMenu[] = [
     titre: 'Pilotage',
     entrees: [
       { libelle: 'Accueil', icone: House, lien: '/', exact: true, roles: TOUS },
-      // Les chiffres de tous les sites, d'un coup d'œil.
-      { libelle: 'Tableau de bord', icone: LayoutDashboard, lien: null, roles: DIRECTION },
+      // Les chiffres du site, d'un coup d'œil : la secrétaire voit le sien, le directeur celui qu'il choisit.
+      { libelle: 'Tableau de bord', icone: LayoutDashboard, lien: '/tableau-de-bord', roles: SECRETARIAT },
     ],
   },
   {

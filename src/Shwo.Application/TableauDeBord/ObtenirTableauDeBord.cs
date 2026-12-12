@@ -2,129 +2,258 @@ using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Referentiel;
-using Shwo.Domain.ValueObjects;
 
 namespace Shwo.Application.TableauDeBord;
 
-/// <param name="Annee">L'année du mois voulu. Avec Mois, ou les deux absents pour le mois en cours.</param>
-/// <param name="Mois">Le mois voulu, de 1 à 12.</param>
-public sealed record TableauDeBordRequete(int? Annee, int? Mois);
+/// <summary>La durée que regarde le tableau de bord, toujours alignée sur le calendrier.</summary>
+public enum PeriodeTableau
+{
+    Mois,
+    Trimestre,
+    Annee,
+}
 
-/// <summary>La santé financière d'un site.</summary>
-/// <param name="Recettes">Les paiements du mois, hors paiements annulés.</param>
-/// <param name="NombrePaiements">Le nombre de ces paiements.</param>
-/// <param name="Impayes">Ce qui est en retard aujourd'hui (frais après 7 jours, solde du niveau après la fin du niveau), quel que soit le mois demandé.</param>
-/// <param name="DossiersEnRetard">Le nombre d'inscriptions qui ont au moins une échéance en retard aujourd'hui.</param>
-/// <param name="InscriptionsActives">Les inscriptions actives aujourd'hui.</param>
-public sealed record BilanSiteDto(
-    Guid SiteId,
-    string Nom,
-    string Ville,
+/// <param name="SiteId">Le site voulu. Null : tous les sites additionnés (directeur seulement).</param>
+/// <param name="Periode">Le mois, le trimestre ou l'année qui contient Date.</param>
+/// <param name="Date">Un jour de la période voulue. Null : aujourd'hui, à Douala.</param>
+public sealed record TableauDeBordRequete(Guid? SiteId, PeriodeTableau Periode = PeriodeTableau.Mois, DateOnly? Date = null);
+
+/// <summary>L'argent encaissé sur la période, hors paiements annulés.</summary>
+/// <param name="RecettesPeriodePrecedente">La même chose sur la période d'avant, de même durée : pour dire « +12 % ».</param>
+public sealed record FinancesDto(
     decimal Recettes,
+    decimal RecettesPeriodePrecedente,
+    int NombrePaiements,
     decimal Especes,
     decimal OrangeMoney,
-    decimal MtnMobileMoney,
-    int NombrePaiements,
-    decimal Impayes,
-    int DossiersEnRetard,
-    int InscriptionsActives);
+    decimal MtnMobileMoney);
 
-/// <param name="Date">Le jour du calcul des impayés (aujourd'hui, à Douala).</param>
-/// <param name="Recettes">Le total des recettes du mois, tous sites.</param>
-/// <param name="Impayes">Le total des impayés du jour, tous sites.</param>
-public sealed record TableauDeBordDto(
-    int Annee,
-    int Mois,
-    DateOnly Date,
+/// <summary>Ce qui est en retard aujourd'hui, quelle que soit la période : une dette d'avril encore due en juin compte en juin.</summary>
+/// <param name="Frais">La part due au titre des frais d'inscription.</param>
+/// <param name="Cours">La part due au titre des cours : solde du niveau (ou mensualités d'avant le prix par niveau).</param>
+public sealed record ImpayesTableauDto(decimal Montant, int Dossiers, decimal Frais, decimal Cours);
+
+/// <param name="NouvellesInscriptions">Les inscriptions dont le cours commence dans la période.</param>
+/// <param name="Actives">Les inscriptions actives aujourd'hui.</param>
+/// <param name="Suspendues">Les inscriptions suspendues aujourd'hui.</param>
+/// <param name="TermineesSurLaPeriode">Les inscriptions arrêtées pendant la période.</param>
+/// <param name="FinissentBientot">Les inscriptions actives dont le niveau finit dans les 14 jours : à réinscrire au niveau suivant.</param>
+/// <param name="ApprenantsActifs">Les apprenants qui suivent au moins un cours aujourd'hui (une personne inscrite à deux langues compte une fois).</param>
+public sealed record EffectifsDto(
+    int NouvellesInscriptions,
+    int NouvellesPeriodePrecedente,
+    int Actives,
+    int Suspendues,
+    int TermineesSurLaPeriode,
+    int FinissentBientot,
+    int ApprenantsActifs);
+
+/// <summary>Un point des courbes : un mois.</summary>
+public sealed record MoisDto(int Annee, int Mois, decimal Recettes, int NouvellesInscriptions);
+
+/// <summary>Les inscriptions actives d'une langue ; le nom et la couleur viennent du référentiel, côté écran.</summary>
+public sealed record LangueEffectifDto(Guid LangueId, int Actives);
+
+/// <summary>Un site, comparé aux autres sur la même période.</summary>
+public sealed record SiteBilanDto(
+    Guid SiteId,
+    string Nom,
+    int ApprenantsActifs,
+    int InscriptionsActives,
     decimal Recettes,
-    decimal Impayes,
-    IReadOnlyList<BilanSiteDto> Sites);
+    decimal Impayes);
+
+/// <param name="Date">Aujourd'hui, à Douala : le jour du calcul des impayés et des statuts.</param>
+/// <param name="SiteId">Le site regardé ; null si tous les sites sont additionnés.</param>
+/// <param name="Evolution">Les douze mois qui finissent avec la période, du plus ancien au plus récent.</param>
+/// <param name="ParLangue">Les langues suivies, de la plus demandée à la moins demandée.</param>
+/// <param name="ParSite">La comparaison des sites, triés par nom ; null pour une secrétaire, qui ne voit que le sien.</param>
+public sealed record TableauDeBordDto(
+    DateOnly Date,
+    Guid? SiteId,
+    PeriodeTableau Periode,
+    DateOnly Debut,
+    DateOnly Fin,
+    FinancesDto Finances,
+    ImpayesTableauDto Impayes,
+    EffectifsDto Effectifs,
+    IReadOnlyList<MoisDto> Evolution,
+    IReadOnlyList<LangueEffectifDto> ParLangue,
+    IReadOnlyList<SiteBilanDto>? ParSite);
 
 /// <summary>
-/// US-11 : le directeur voit les recettes d'un mois et le total des impayés, site par site.
+/// Le tableau de bord d'un site sur un mois, un trimestre ou une année : recettes et modes de paiement,
+/// impayés du jour, inscriptions, langues suivies, et pour le directeur la comparaison des sites.
 /// </summary>
 /// <remarks>
-/// Les recettes regardent le mois demandé ; les impayés, eux, sont toujours ceux du jour :
-/// une dette d'avril encore due en juin doit apparaître en juin.
-/// Réservé au directeur : il voit tous les sites, il n'y a donc pas de périmètre à appliquer.
+/// Une secrétaire voit toujours son site, quel que soit le site demandé (comme pour les impayés).
+/// Les calculs se font en mémoire, comme pour les impayés : un site compte quelques centaines d'inscriptions.
 /// </remarks>
-public sealed class ObtenirTableauDeBord(ISiteDepot sites, IInscriptionDepot inscriptions, TimeProvider horloge)
+public sealed class ObtenirTableauDeBord(
+    ISiteDepot sites,
+    IInscriptionDepot inscriptions,
+    TimeProvider horloge,
+    IPerimetreUtilisateur perimetre)
 {
     private const int PremiereAnnee = 2000;
+
+    /// <summary>Un niveau qui finit dans ce délai est signalé : c'est le moment de proposer le niveau suivant.</summary>
+    private const int JoursAvantFinDeNiveau = 14;
 
     public async Task<Resultat<TableauDeBordDto>> ExecuterAsync(TableauDeBordRequete requete, CancellationToken ct = default)
     {
         DateOnly aujourdHui = horloge.AujourdHui();
-
-        if (requete.Annee is null != requete.Mois is null)
+        DateOnly date = requete.Date ?? aujourdHui;
+        if (date.Year < PremiereAnnee || date.Year > aujourdHui.Year + 1)
         {
-            return Erreur.Invalide("Indiquez l'année et le mois ensemble, ou aucun des deux pour le mois en cours.");
+            return Erreur.Invalide("La période demandée doit tomber dans une année plausible.");
         }
 
-        int annee = requete.Annee ?? aujourdHui.Year;
-        int mois = requete.Mois ?? aujourdHui.Month;
-        if (mois is < 1 or > 12 || annee < PremiereAnnee || annee > aujourdHui.Year + 1)
-        {
-            return Erreur.Invalide("Le mois doit aller de 1 à 12, pour une année plausible.");
-        }
+        Guid? siteId = perimetre.SiteImpose ?? requete.SiteId;
+        (DateOnly debut, DateOnly fin) = Bornes(requete.Periode, date);
+        int moisDansLaPeriode = ((fin.Year - debut.Year) * 12) + fin.Month - debut.Month + 1;
+        DateOnly debutPrecedent = debut.AddMonths(-moisDansLaPeriode);
+        DateOnly finPrecedente = debut.AddDays(-1);
 
-        DateOnly debutDuMois = new(annee, mois, 1);
-        DateOnly finDuMois = debutDuMois.AddMonths(1).AddDays(-1);
+        IReadOnlyList<Inscription> toutes = await inscriptions.ListerParSiteAsync(null, ct);
+        List<Inscription> duSite = toutes.Where(i => siteId is null || i.SiteId == siteId).ToList();
+        List<Paiement> paiements = duSite.SelectMany(i => i.Paiements).Where(p => !p.EstAnnule).ToList();
 
-        IReadOnlyList<Site> tousLesSites = await sites.ListerAsync(ct);
-        ILookup<Guid, Inscription> parSite = (await inscriptions.ListerParSiteAsync(null, ct)).ToLookup(i => i.SiteId);
+        List<Paiement> dePeriode = Entre(paiements, debut, fin);
+        FinancesDto finances = new(
+            Total(dePeriode),
+            Total(Entre(paiements, debutPrecedent, finPrecedente)),
+            dePeriode.Count,
+            Total(dePeriode.Where(p => p.Mode == ModePaiement.Especes)),
+            Total(dePeriode.Where(p => p.Mode == ModePaiement.OrangeMoney)),
+            Total(dePeriode.Where(p => p.Mode == ModePaiement.MtnMobileMoney)));
 
-        List<BilanSiteDto> bilans = tousLesSites
-            .OrderBy(s => s.Nom)
-            .Select(site => Bilan(site, parSite[site.Id].ToList(), debutDuMois, finDuMois, aujourdHui))
+        List<Inscription> actives = duSite.Where(i => i.Statut == StatutInscription.Active).ToList();
+        EffectifsDto effectifs = new(
+            duSite.Count(i => Dans(i.DateDebut, debut, fin)),
+            duSite.Count(i => Dans(i.DateDebut, debutPrecedent, finPrecedente)),
+            actives.Count,
+            duSite.Count(i => i.Statut == StatutInscription.Suspendue),
+            duSite.Count(i => i.DateFin is { } f && Dans(f, debut, fin)),
+            actives.Count(i => Dans(i.DateFinNiveau, aujourdHui, aujourdHui.AddDays(JoursAvantFinDeNiveau))),
+            actives.Select(i => i.ApprenantId).Distinct().Count());
+
+        List<LangueEffectifDto> parLangue = actives
+            .GroupBy(i => i.LangueId)
+            .Select(g => new LangueEffectifDto(g.Key, g.Count()))
+            .OrderByDescending(l => l.Actives)
             .ToList();
+
+        IReadOnlyList<SiteBilanDto>? parSite = perimetre.SiteImpose is null
+            ? await ComparerLesSites(toutes, debut, fin, aujourdHui, ct)
+            : null;
 
         return Resultat<TableauDeBordDto>.Succes(new TableauDeBordDto(
-            annee,
-            mois,
             aujourdHui,
-            bilans.Sum(b => b.Recettes),
-            bilans.Sum(b => b.Impayes),
-            bilans));
+            siteId,
+            requete.Periode,
+            debut,
+            fin,
+            finances,
+            Impayes(duSite, aujourdHui),
+            effectifs,
+            Evolution(duSite, paiements, fin),
+            parLangue,
+            parSite));
     }
 
-    private static BilanSiteDto Bilan(
-        Site site,
-        IReadOnlyList<Inscription> inscriptions,
-        DateOnly debutDuMois,
-        DateOnly finDuMois,
-        DateOnly aujourdHui)
+    private static (DateOnly Debut, DateOnly Fin) Bornes(PeriodeTableau periode, DateOnly date)
     {
-        List<Paiement> duMois = inscriptions
-            .SelectMany(i => i.Paiements)
-            .Where(p => !p.EstAnnule && p.DatePaiement >= debutDuMois && p.DatePaiement <= finDuMois)
-            .ToList();
+        DateOnly debut = periode switch
+        {
+            PeriodeTableau.Annee => new DateOnly(date.Year, 1, 1),
+            PeriodeTableau.Trimestre => new DateOnly(date.Year, ((date.Month - 1) / 3 * 3) + 1, 1),
+            _ => new DateOnly(date.Year, date.Month, 1),
+        };
+        int mois = periode switch
+        {
+            PeriodeTableau.Annee => 12,
+            PeriodeTableau.Trimestre => 3,
+            _ => 1,
+        };
 
-        decimal impayes = 0m;
-        int dossiersEnRetard = 0;
+        return (debut, debut.AddMonths(mois).AddDays(-1));
+    }
+
+    private static ImpayesTableauDto Impayes(IEnumerable<Inscription> inscriptions, DateOnly aujourdHui)
+    {
+        decimal frais = 0m;
+        decimal cours = 0m;
+        int dossiers = 0;
         foreach (Inscription inscription in inscriptions)
         {
             IReadOnlyList<SituationEcheance> retards = inscription.Impayes(aujourdHui);
-            if (retards.Count > 0)
+            if (retards.Count == 0)
             {
-                dossiersEnRetard++;
-                impayes += retards.Aggregate(Montant.Zero, (total, r) => total + r.ResteAPayer).Valeur;
+                continue;
+            }
+
+            dossiers++;
+            foreach (SituationEcheance retard in retards)
+            {
+                if (retard.Echeance.Type == TypeEcheance.FraisInscription)
+                {
+                    frais += retard.ResteAPayer.Valeur;
+                }
+                else
+                {
+                    cours += retard.ResteAPayer.Valeur;
+                }
             }
         }
 
-        return new BilanSiteDto(
-            site.Id,
-            site.Nom,
-            site.Ville,
-            Total(duMois),
-            Total(duMois.Where(p => p.Mode == ModePaiement.Especes)),
-            Total(duMois.Where(p => p.Mode == ModePaiement.OrangeMoney)),
-            Total(duMois.Where(p => p.Mode == ModePaiement.MtnMobileMoney)),
-            duMois.Count,
-            impayes,
-            dossiersEnRetard,
-            inscriptions.Count(i => i.Statut == StatutInscription.Active));
+        return new ImpayesTableauDto(frais + cours, dossiers, frais, cours);
     }
+
+    private static List<MoisDto> Evolution(IReadOnlyList<Inscription> inscriptions, IReadOnlyList<Paiement> paiements, DateOnly fin)
+    {
+        DateOnly premierMois = new DateOnly(fin.Year, fin.Month, 1).AddMonths(-11);
+
+        return Enumerable.Range(0, 12)
+            .Select(n =>
+            {
+                DateOnly debutDuMois = premierMois.AddMonths(n);
+                DateOnly finDuMois = debutDuMois.AddMonths(1).AddDays(-1);
+                return new MoisDto(
+                    debutDuMois.Year,
+                    debutDuMois.Month,
+                    Total(Entre(paiements, debutDuMois, finDuMois)),
+                    inscriptions.Count(i => Dans(i.DateDebut, debutDuMois, finDuMois)));
+            })
+            .ToList();
+    }
+
+    private async Task<IReadOnlyList<SiteBilanDto>> ComparerLesSites(
+        IReadOnlyList<Inscription> toutes, DateOnly debut, DateOnly fin, DateOnly aujourdHui, CancellationToken ct)
+    {
+        ILookup<Guid, Inscription> parSite = toutes.ToLookup(i => i.SiteId);
+
+        return (await sites.ListerAsync(ct))
+            .OrderBy(s => s.Nom)
+            .Select(site =>
+            {
+                List<Inscription> duSite = parSite[site.Id].ToList();
+                List<Inscription> actives = duSite.Where(i => i.Statut == StatutInscription.Active).ToList();
+                return new SiteBilanDto(
+                    site.Id,
+                    site.Nom,
+                    actives.Select(i => i.ApprenantId).Distinct().Count(),
+                    actives.Count,
+                    Total(Entre(duSite.SelectMany(i => i.Paiements).Where(p => !p.EstAnnule), debut, fin)),
+                    Impayes(duSite, aujourdHui).Montant);
+            })
+            .ToList();
+    }
+
+    private static bool Dans(DateOnly jour, DateOnly debut, DateOnly fin) => jour >= debut && jour <= fin;
+
+    private static List<Paiement> Entre(IEnumerable<Paiement> paiements, DateOnly debut, DateOnly fin) =>
+        paiements.Where(p => Dans(p.DatePaiement, debut, fin)).ToList();
 
     private static decimal Total(IEnumerable<Paiement> paiements) => paiements.Sum(p => p.Montant.Valeur);
 }
