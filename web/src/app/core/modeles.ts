@@ -395,3 +395,47 @@ export interface ChangementPoste {
   siteId: string | null;
   languesEnseignees: string[];
 }
+
+/** La durée que regarde le tableau de bord, alignée sur le calendrier. */
+export type PeriodeTableau = 'Mois' | 'Trimestre' | 'Annee';
+
+export interface TableauDeBord {
+  /** Aujourd'hui, selon le serveur : le jour des impayés et des statuts. */
+  date: string;
+  siteId: string | null;
+  periode: PeriodeTableau;
+  debut: string;
+  fin: string;
+  finances: {
+    recettes: number;
+    recettesPeriodePrecedente: number;
+    nombrePaiements: number;
+    especes: number;
+    orangeMoney: number;
+    mtnMobileMoney: number;
+  };
+  /** Ce qui est en retard aujourd'hui, quelle que soit la période. */
+  impayes: { montant: number; dossiers: number; frais: number; cours: number };
+  effectifs: {
+    nouvellesInscriptions: number;
+    nouvellesPeriodePrecedente: number;
+    actives: number;
+    suspendues: number;
+    termineesSurLaPeriode: number;
+    /** Niveaux qui finissent dans les 14 jours : à réinscrire au niveau suivant. */
+    finissentBientot: number;
+    apprenantsActifs: number;
+  };
+  /** Les douze mois qui finissent avec la période. */
+  evolution: { annee: number; mois: number; recettes: number; nouvellesInscriptions: number }[];
+  parLangue: { langueId: string; actives: number }[];
+  /** La comparaison des sites : null pour une secrétaire. */
+  parSite: {
+    siteId: string;
+    nom: string;
+    apprenantsActifs: number;
+    inscriptionsActives: number;
+    recettes: number;
+    impayes: number;
+  }[] | null;
+}

@@ -1,0 +1,161 @@
+<div class="page page--large tableau">
+  <header class="page__entete">
+    <div>
+      <h1>Tableau de bord</h1>
+      <p>
+        @if (nomSite()) {
+          Site {{ nomSite() }}
+        }
+        @if (libelle()) {
+          · {{ libelle() }}
+        }
+      </p>
+    </div>
+  </header>
+
+  <!-- Les filtres, sur une seule ligne au-dessus de tout ce qu'ils règlent. -->
+  <shwo-filtre-periode [(periode)]="periode" [libelle]="libelle()" [enCours]="estEnCours()"
+                       (naviguer)="naviguer($event)" (aujourdhui)="revenirAujourdhui()" />
+
+  @if (erreur(); as message) {
+    <p class="etat etat--erreur" role="alert">
+      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+      <span>{{ message }}</span>
+    </p>
+  } @else if (donnees(); as d) {
+    <div class="tableau__contenu" [class.tableau__contenu--recharge]="recharge()" [attr.aria-busy]="recharge()">
+
+      <!-- 1. Les chiffres-clés : ce qu'on lit en premier. -->
+      <section class="cles" aria-label="Chiffres-clés">
+        <article class="cle cle--vedette">
+          <p class="cle__libelle"><shwo-icone [icone]="icones.recettes" taille="1.05em" /> Encaissé</p>
+          <p class="cle__vedette">{{ nombre(d.finances.recettes) }}<span class="cle__devise">FCFA</span></p>
+          <p class="cle__detail">
+            @if (variationRecettes(); as v) {
+              <span [class]="'tendance tendance--' + v.sens">{{ v.texte }}</span>
+              par rapport à {{ libellePrecedente() }}
+            } @else {
+              Rien encaissé sur {{ libellePrecedente() }} pour comparer.
+            }
+          </p>
+          <p class="cle__detail">{{ d.finances.nombrePaiements }} {{ d.finances.nombrePaiements > 1 ? 'paiements' : 'paiement' }}</p>
+        </article>
+
+        <article class="cle cle--impayes">
+          <p class="cle__libelle"><shwo-icone [icone]="icones.impayes" taille="1.05em" /> À recouvrer aujourd’hui</p>
+          <p class="cle__valeur"><shwo-montant [valeur]="d.impayes.montant" [ton]="d.impayes.montant > 0 ? 'retard' : 'solde'" /></p>
+          @if (impayes(); as i) {
+            @if (i.montant > 0) {
+              <div class="repartition" role="img"
+                   [attr.aria-label]="'Frais d’inscription ' + fcfa(i.frais) + ', cours ' + fcfa(i.cours)">
+                @if (i.frais > 0) {
+                  <span class="repartition__part repartition__part--frais" [style.flex-grow]="i.frais"></span>
+                }
+                @if (i.cours > 0) {
+                  <span class="repartition__part repartition__part--cours" [style.flex-grow]="i.cours"></span>
+                }
+              </div>
+              <ul class="legende-mini">
+                <li><span class="legende-mini__cle legende-mini__cle--frais"></span>Frais {{ i.partFrais }} %</li>
+                <li><span class="legende-mini__cle legende-mini__cle--cours"></span>Cours {{ i.partCours }} %</li>
+              </ul>
+              <a class="cle__lien" routerLink="/impayes">
+                {{ i.dossiers }} {{ i.dossiers > 1 ? 'dossiers à relancer' : 'dossier à relancer' }}
+              </a>
+            } @else {
+              <p class="cle__detail">Tous les dossiers sont à jour.</p>
+            }
+          }
+        </article>
+
+        <article class="cle">
+          <p class="cle__libelle"><shwo-icone [icone]="icones.apprenants" taille="1.05em" /> Apprenants actifs</p>
+          <p class="cle__valeur">{{ d.effectifs.apprenantsActifs }}</p>
+          <p class="cle__detail">{{ d.effectifs.actives }} {{ d.effectifs.actives > 1 ? 'cours suivis' : 'cours suivi' }} aujourd’hui</p>
+        </article>
+
+        <article class="cle">
+          <p class="cle__libelle"><shwo-icone [icone]="icones.inscriptions" taille="1.05em" /> Nouvelles inscriptions</p>
+          <p class="cle__valeur">{{ d.effectifs.nouvellesInscriptions }}</p>
+          <p class="cle__detail">
+            @if (variationInscriptions(); as v) {
+              <span [class]="'tendance tendance--' + v.sens">{{ v.texte }}</span>
+              par rapport à {{ libellePrecedente() }}
+            } @else {
+              Sur {{ libelle().toLowerCase() }}
+            }
+          </p>
+        </article>
+      </section>
+
+      <!-- 2. L'argent : l'évolution à gauche, la répartition à droite. -->
+      <section class="bloc" aria-labelledby="titre-argent">
+        <h2 class="bloc__titre" id="titre-argent">Argent</h2>
+        <div class="grille">
+          <article class="carte">
+            <header class="carte__entete">
+              <h3>Recettes, mois par mois</h3>
+              <p>Les douze derniers mois, en FCFA. Les mois de la période choisie sont en gras.</p>
+            </header>
+            <shwo-graphique-mensuel [points]="pointsRecettes()" forme="courbe" titre="Recettes (FCFA)" [formater]="fcfa" />
+          </article>
+          <article class="carte">
+            <header class="carte__entete">
+              <h3>Modes de paiement</h3>
+              <p>{{ libelle() }}</p>
+            </header>
+            <shwo-anneau [parts]="modes()" titre="Encaissements par mode de paiement" libelleTotal="encaissés"
+                         [formater]="fcfa" messageVide="Aucun encaissement sur cette période." />
+          </article>
+        </div>
+      </section>
+
+      <!-- 3. Les apprenants : même composition que l'argent, pour que l'œil sache où chercher. -->
+      <section class="bloc" aria-labelledby="titre-apprenants">
+        <h2 class="bloc__titre" id="titre-apprenants">Apprenants</h2>
+        <div class="grille">
+          <article class="carte">
+            <header class="carte__entete">
+              <h3>Nouvelles inscriptions, mois par mois</h3>
+              <p>Les douze derniers mois. La période choisie est en couleur pleine.</p>
+            </header>
+            <shwo-graphique-mensuel [points]="pointsInscriptions()" forme="colonnes" titre="Nouvelles inscriptions"
+                                    [formater]="nombre" />
+          </article>
+          <article class="carte">
+            <header class="carte__entete">
+              <h3>Inscrits par langue</h3>
+              <p>Les cours suivis aujourd’hui.</p>
+            </header>
+            <shwo-anneau [parts]="langues()" titre="Inscriptions actives par langue" libelleTotal="cours suivis"
+                         [formater]="nombre" messageVide="Aucun cours suivi en ce moment." />
+          </article>
+        </div>
+
+        <article class="carte">
+          <header class="carte__entete">
+            <h3>Où en sont les inscriptions</h3>
+            <p>Aujourd’hui, et les arrêts sur {{ libelle().toLowerCase() }}.</p>
+          </header>
+          <shwo-statuts-inscriptions [effectifs]="d.effectifs" />
+        </article>
+      </section>
+
+      <!-- 4. Pour le directeur : les sites côte à côte. -->
+      @if (d.parSite; as liste) {
+        <section class="bloc" aria-labelledby="titre-sites">
+          <h2 class="bloc__titre" id="titre-sites">Sites</h2>
+          <article class="carte">
+            <header class="carte__entete">
+              <h3>Les sites côte à côte</h3>
+              <p>Apprenants actifs aujourd’hui ; encaissé sur {{ libelle().toLowerCase() }}. Le site affiché est mis en avant.</p>
+            </header>
+            <shwo-comparaison-sites [sites]="liste" [siteCourant]="d.siteId" />
+          </article>
+        </section>
+      }
+    </div>
+  } @else {
+    <p class="etat" role="status">Chargement du tableau de bord…</p>
+  }
+</div>
