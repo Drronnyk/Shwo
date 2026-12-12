@@ -9,7 +9,8 @@ using Shwo.Domain.ValueObjects;
 namespace Shwo.Application.Tests;
 
 /// <summary>
-/// US-11 : le directeur voit les recettes du mois et le total des impayés, site par site.
+/// Le tableau de bord d'un site sur une période (mois, trimestre, année) : recettes, modes de paiement,
+/// impayés, inscriptions, langues. Le directeur choisit le site ; la secrétaire voit le sien.
 /// </summary>
 public class TableauDeBordTests
 {
@@ -19,23 +20,31 @@ public class TableauDeBordTests
     // Le 20 mai 2027 à 10 h, heure de Douala.
     private readonly FakeTimeProvider _horloge = new(new DateTimeOffset(2027, 5, 20, 9, 0, 0, TimeSpan.Zero));
 
-    // Niveau à 25 000 en 4 semaines, frais d'inscription 10 000.
-    private readonly Tarif _anglaisB1 = Tarif.Creer(Guid.NewGuid(), Guid.NewGuid(), Niveau.B1, Montant.Creer(25_000m));
+    private static readonly Guid Anglais = Guid.NewGuid();
+    private static readonly Guid Allemand = Guid.NewGuid();
 
     private readonly Site _akwa = Site.Creer("Akwa", "Douala");
     private readonly Site _bastos = Site.Creer("Bastos", "Yaoundé");
 
     public TableauDeBordTests()
     {
-        _sites.Ajouter(_akwa);
         _sites.Ajouter(_bastos);
+        _sites.Ajouter(_akwa);
     }
 
-    private ObtenirTableauDeBord CasDUsage() => new(_sites, _inscriptions, _horloge);
+    private ObtenirTableauDeBord CasDUsage(Guid? siteImpose = null) =>
+        new(_sites, _inscriptions, _horloge, new FauxPerimetre(siteImpose));
 
-    private Inscription Inscrire(Site site, DateOnly debut)
+    private Task<Resultat<TableauDeBordDto>> Obtenir(
+        Guid? siteId, PeriodeTableau periode = PeriodeTableau.Mois, DateOnly? date = null, Guid? siteImpose = null) =>
+        CasDUsage(siteImpose).ExecuterAsync(new TableauDeBordRequete(siteId, periode, date));
+
+    // Niveau à 25 000 en 4 semaines, frais d'inscription 10 000.
+    private Inscription Inscrire(Site site, DateOnly debut, Guid? langueId = null, Guid? apprenantId = null)
     {
-        Inscription inscription = Inscription.Creer(Guid.NewGuid(), site.Id, _anglaisB1, Montant.Creer(10_000m), debut, 4);
+        Tarif tarif = Tarif.Creer(langueId ?? Anglais, site.Id, Niveau.B1, Montant.Creer(25_000m));
+        Inscription inscription = Inscription.Creer(
+            apprenantId ?? Guid.NewGuid(), site.Id, tarif, Montant.Creer(10_000m), debut, 4);
         _inscriptions.Ajouter(inscription);
         return inscription;
     }
@@ -44,103 +53,210 @@ public class TableauDeBordTests
         inscription.EnregistrerPaiement(
             Montant.Creer(montant), mode, mode == ModePaiement.Especes ? null : $"REF-{Guid.NewGuid():N}"[..12], date);
 
-    private static BilanSiteDto Bilan(TableauDeBordDto tableau, Site site) =>
-        tableau.Sites.Single(s => s.SiteId == site.Id);
+    // ---------- Période ----------
 
-    [Fact]
-    public async Task Les_recettes_du_mois_sont_comptees_par_site_et_par_mode()
+    [Theory]
+    [InlineData(PeriodeTableau.Mois, "2027-05-01", "2027-05-31")]
+    [InlineData(PeriodeTableau.Trimestre, "2027-04-01", "2027-06-30")]
+    [InlineData(PeriodeTableau.Annee, "2027-01-01", "2027-12-31")]
+    public async Task La_periode_englobe_le_jour_demande(PeriodeTableau periode, string debut, string fin)
     {
-        Inscription aicha = Inscrire(_akwa, new DateOnly(2027, 4, 2));
-        Payer(aicha, 35_000m, ModePaiement.Especes, new DateOnly(2027, 4, 2));      // avril : hors du mois
-        Payer(aicha, 15_000m, ModePaiement.OrangeMoney, new DateOnly(2027, 5, 2));
-        Payer(aicha, 10_000m, ModePaiement.Especes, new DateOnly(2027, 5, 31));
-        Inscription paul = Inscrire(_bastos, new DateOnly(2027, 5, 1));
-        Payer(paul, 20_000m, ModePaiement.MtnMobileMoney, new DateOnly(2027, 5, 1));
+        TableauDeBordDto tableau = (await Obtenir(_akwa.Id, periode)).Valeur!;
 
-        Resultat<TableauDeBordDto> resultat = await CasDUsage().ExecuterAsync(new TableauDeBordRequete(2027, 5));
-
-        TableauDeBordDto tableau = resultat.Valeur!;
-        BilanSiteDto akwa = Bilan(tableau, _akwa);
-        Assert.Equal(25_000m, akwa.Recettes);
-        Assert.Equal(10_000m, akwa.Especes);
-        Assert.Equal(15_000m, akwa.OrangeMoney);
-        Assert.Equal(0m, akwa.MtnMobileMoney);
-        Assert.Equal(2, akwa.NombrePaiements);
-        Assert.Equal(20_000m, Bilan(tableau, _bastos).Recettes);
-        Assert.Equal(45_000m, tableau.Recettes);
+        Assert.Equal(periode, tableau.Periode);
+        Assert.Equal(DateOnly.Parse(debut), tableau.Debut);
+        Assert.Equal(DateOnly.Parse(fin), tableau.Fin);
+        Assert.Equal(new DateOnly(2027, 5, 20), tableau.Date);
     }
 
     [Fact]
-    public async Task Un_paiement_annule_ne_compte_pas_dans_les_recettes()
-    {
-        Inscription aicha = Inscrire(_akwa, new DateOnly(2027, 5, 2));
-        Paiement errone = Payer(aicha, 50_000m, ModePaiement.Especes, new DateOnly(2027, 5, 2));
-        aicha.AnnulerPaiement(errone.Id, "Montant mal saisi");
-        Payer(aicha, 5_000m, ModePaiement.Especes, new DateOnly(2027, 5, 2));
-
-        TableauDeBordDto tableau = (await CasDUsage().ExecuterAsync(new TableauDeBordRequete(2027, 5))).Valeur!;
-
-        Assert.Equal(5_000m, Bilan(tableau, _akwa).Recettes);
-        Assert.Equal(1, Bilan(tableau, _akwa).NombrePaiements);
-    }
-
-    [Fact]
-    public async Task Les_impayes_sont_ceux_du_jour_avec_les_inscriptions_terminees()
-    {
-        // Début le 20 mars, niveau fini le 17 avril, rien payé : frais + niveau en retard (35 000).
-        Inscrire(_akwa, new DateOnly(2027, 3, 20));
-        // Terminée fin mars : frais + niveau (35 000) restent dus.
-        Inscription terminee = Inscrire(_akwa, new DateOnly(2027, 3, 1));
-        terminee.Terminer(new DateOnly(2027, 3, 31));
-        // À jour : 35 000 payés pour un début le 15 mai.
-        Inscription aJour = Inscrire(_bastos, new DateOnly(2027, 5, 15));
-        Payer(aJour, 35_000m, ModePaiement.Especes, new DateOnly(2027, 5, 15));
-
-        TableauDeBordDto tableau = (await CasDUsage().ExecuterAsync(new TableauDeBordRequete(null, null))).Valeur!;
-
-        BilanSiteDto akwa = Bilan(tableau, _akwa);
-        Assert.Equal(70_000m, akwa.Impayes);
-        Assert.Equal(2, akwa.DossiersEnRetard);
-        Assert.Equal(1, akwa.InscriptionsActives);
-        BilanSiteDto bastos = Bilan(tableau, _bastos);
-        Assert.Equal(0m, bastos.Impayes);
-        Assert.Equal(0, bastos.DossiersEnRetard);
-        Assert.Equal(1, bastos.InscriptionsActives);
-        Assert.Equal(70_000m, tableau.Impayes);
-    }
-
-    [Fact]
-    public async Task Sans_mois_demande_c_est_le_mois_en_cours_a_Douala()
+    public async Task Sans_date_c_est_aujourd_hui_a_Douala()
     {
         // Le 31 mai à 23 h 30 UTC, il est déjà le 1er juin à Douala.
         _horloge.SetUtcNow(new DateTimeOffset(2027, 5, 31, 23, 30, 0, TimeSpan.Zero));
 
-        TableauDeBordDto tableau = (await CasDUsage().ExecuterAsync(new TableauDeBordRequete(null, null))).Valeur!;
+        TableauDeBordDto tableau = (await Obtenir(_akwa.Id)).Valeur!;
 
-        Assert.Equal(2027, tableau.Annee);
-        Assert.Equal(6, tableau.Mois);
-        Assert.Equal(new DateOnly(2027, 6, 1), tableau.Date);
-    }
-
-    [Fact]
-    public async Task Un_site_sans_inscription_apparait_quand_meme_et_les_sites_sont_tries_par_nom()
-    {
-        TableauDeBordDto tableau = (await CasDUsage().ExecuterAsync(new TableauDeBordRequete(2027, 5))).Valeur!;
-
-        Assert.Equal(["Akwa", "Bastos"], tableau.Sites.Select(s => s.Nom));
-        Assert.All(tableau.Sites, s => Assert.Equal(0m, s.Recettes));
+        Assert.Equal(new DateOnly(2027, 6, 1), tableau.Debut);
     }
 
     [Theory]
-    [InlineData(2027, 0)]
-    [InlineData(2027, 13)]
-    [InlineData(null, 5)]
-    [InlineData(2027, null)]
-    [InlineData(1999, 5)]
-    public async Task Un_mois_invalide_ou_incomplet_est_refuse(int? annee, int? mois)
+    [InlineData("1999-12-31")]
+    [InlineData("2029-01-01")]
+    public async Task Une_date_invraisemblable_est_refusee(string date)
     {
-        Resultat<TableauDeBordDto> resultat = await CasDUsage().ExecuterAsync(new TableauDeBordRequete(annee, mois));
+        Resultat<TableauDeBordDto> resultat = await Obtenir(_akwa.Id, date: DateOnly.Parse(date));
 
         Assert.Equal("saisie-invalide", resultat.Erreur!.Code);
+    }
+
+    // ---------- Recettes ----------
+
+    [Fact]
+    public async Task Les_recettes_de_la_periode_sont_comptees_par_mode_pour_le_site_choisi()
+    {
+        Inscription aicha = Inscrire(_akwa, new DateOnly(2027, 4, 2));
+        Payer(aicha, 35_000m, ModePaiement.Especes, new DateOnly(2027, 4, 2));      // avril : mois précédent
+        Payer(aicha, 15_000m, ModePaiement.OrangeMoney, new DateOnly(2027, 5, 2));
+        Paiement errone = Payer(aicha, 50_000m, ModePaiement.Especes, new DateOnly(2027, 5, 3));
+        aicha.AnnulerPaiement(errone.Id, "Montant mal saisi");
+        Payer(aicha, 10_000m, ModePaiement.MtnMobileMoney, new DateOnly(2027, 5, 31));
+        Inscription paul = Inscrire(_bastos, new DateOnly(2027, 5, 1));
+        Payer(paul, 20_000m, ModePaiement.Especes, new DateOnly(2027, 5, 1));       // autre site
+
+        FinancesDto finances = (await Obtenir(_akwa.Id)).Valeur!.Finances;
+
+        Assert.Equal(25_000m, finances.Recettes);
+        Assert.Equal(2, finances.NombrePaiements);
+        Assert.Equal(0m, finances.Especes);
+        Assert.Equal(15_000m, finances.OrangeMoney);
+        Assert.Equal(10_000m, finances.MtnMobileMoney);
+        Assert.Equal(35_000m, finances.RecettesPeriodePrecedente);
+    }
+
+    [Fact]
+    public async Task La_periode_precedente_d_un_trimestre_est_le_trimestre_d_avant()
+    {
+        Inscription aicha = Inscrire(_akwa, new DateOnly(2027, 1, 10));
+        Payer(aicha, 12_000m, ModePaiement.Especes, new DateOnly(2027, 3, 31));
+        Payer(aicha, 8_000m, ModePaiement.Especes, new DateOnly(2027, 4, 1));
+
+        FinancesDto finances = (await Obtenir(_akwa.Id, PeriodeTableau.Trimestre)).Valeur!.Finances;
+
+        Assert.Equal(8_000m, finances.Recettes);
+        Assert.Equal(12_000m, finances.RecettesPeriodePrecedente);
+    }
+
+    [Fact]
+    public async Task L_evolution_montre_les_douze_mois_qui_finissent_avec_la_periode()
+    {
+        Inscription aicha = Inscrire(_akwa, new DateOnly(2026, 6, 15));
+        Payer(aicha, 5_000m, ModePaiement.Especes, new DateOnly(2026, 6, 15));
+        Payer(aicha, 7_000m, ModePaiement.Especes, new DateOnly(2027, 5, 2));
+        Inscrire(_akwa, new DateOnly(2027, 5, 10));
+
+        IReadOnlyList<MoisDto> evolution = (await Obtenir(_akwa.Id)).Valeur!.Evolution;
+
+        Assert.Equal(12, evolution.Count);
+        Assert.Equal((2026, 6), (evolution[0].Annee, evolution[0].Mois));
+        Assert.Equal((2027, 5), (evolution[^1].Annee, evolution[^1].Mois));
+        Assert.Equal(5_000m, evolution[0].Recettes);
+        Assert.Equal(1, evolution[0].NouvellesInscriptions);
+        Assert.Equal(7_000m, evolution[^1].Recettes);
+        Assert.Equal(1, evolution[^1].NouvellesInscriptions);
+        Assert.Equal(12_000m, evolution.Sum(m => m.Recettes));
+    }
+
+    [Fact]
+    public async Task L_evolution_d_une_annee_va_de_janvier_a_decembre()
+    {
+        IReadOnlyList<MoisDto> evolution = (await Obtenir(_akwa.Id, PeriodeTableau.Annee)).Valeur!.Evolution;
+
+        Assert.Equal((2027, 1), (evolution[0].Annee, evolution[0].Mois));
+        Assert.Equal((2027, 12), (evolution[^1].Annee, evolution[^1].Mois));
+    }
+
+    // ---------- Impayés ----------
+
+    [Fact]
+    public async Task Les_impayes_sont_ceux_du_jour_separes_entre_frais_et_cours()
+    {
+        // Début le 20 mars, niveau fini le 17 avril, rien payé : frais (10 000) et niveau (25 000) en retard.
+        Inscrire(_akwa, new DateOnly(2027, 3, 20));
+        // Début le 10 mai, rien payé : les frais seuls sont en retard (niveau pas encore fini).
+        Inscrire(_akwa, new DateOnly(2027, 5, 10));
+        // Un autre site ne compte pas.
+        Inscrire(_bastos, new DateOnly(2027, 3, 20));
+
+        ImpayesTableauDto impayes = (await Obtenir(_akwa.Id)).Valeur!.Impayes;
+
+        Assert.Equal(45_000m, impayes.Montant);
+        Assert.Equal(2, impayes.Dossiers);
+        Assert.Equal(20_000m, impayes.Frais);
+        Assert.Equal(25_000m, impayes.Cours);
+    }
+
+    // ---------- Inscriptions ----------
+
+    [Fact]
+    public async Task Les_inscriptions_comptent_les_nouvelles_de_la_periode_et_les_statuts_du_jour()
+    {
+        Inscrire(_akwa, new DateOnly(2027, 4, 28));                                 // avril : précédente
+        Inscription mai = Inscrire(_akwa, new DateOnly(2027, 5, 2));               // finit le 30 mai : bientôt
+        Inscription suspendue = Inscrire(_akwa, new DateOnly(2027, 5, 15));
+        suspendue.Suspendre();
+        Inscription terminee = Inscrire(_akwa, new DateOnly(2027, 3, 1));
+        terminee.Terminer(new DateOnly(2027, 5, 5));                               // terminée dans le mois
+        Inscription termineeAvant = Inscrire(_akwa, new DateOnly(2027, 1, 4));
+        termineeAvant.Terminer(new DateOnly(2027, 2, 1));                           // hors période
+
+        EffectifsDto effectifs = (await Obtenir(_akwa.Id)).Valeur!.Effectifs;
+
+        Assert.Equal(2, effectifs.NouvellesInscriptions);
+        Assert.Equal(1, effectifs.NouvellesPeriodePrecedente);
+        Assert.Equal(2, effectifs.Actives);
+        Assert.Equal(1, effectifs.Suspendues);
+        Assert.Equal(1, effectifs.TermineesSurLaPeriode);
+        Assert.Equal(2, effectifs.FinissentBientot);   // le 26 et le 30 mai, dans les 14 jours
+        Assert.Equal(mai.DateFinNiveau, new DateOnly(2027, 5, 30));
+    }
+
+    [Fact]
+    public async Task Un_apprenant_inscrit_a_deux_langues_compte_une_fois_parmi_les_apprenants_actifs()
+    {
+        Guid aicha = Guid.NewGuid();
+        Inscrire(_akwa, new DateOnly(2027, 5, 2), Anglais, aicha);
+        Inscrire(_akwa, new DateOnly(2027, 5, 2), Allemand, aicha);
+        Inscrire(_akwa, new DateOnly(2027, 5, 2), Allemand);
+
+        TableauDeBordDto tableau = (await Obtenir(_akwa.Id)).Valeur!;
+
+        Assert.Equal(3, tableau.Effectifs.Actives);
+        Assert.Equal(2, tableau.Effectifs.ApprenantsActifs);
+        Assert.Equal([(Allemand, 2), (Anglais, 1)], tableau.ParLangue.Select(l => (l.LangueId, l.Actives)));
+    }
+
+    // ---------- Sites ----------
+
+    [Fact]
+    public async Task Le_directeur_compare_tous_les_sites_tries_par_nom()
+    {
+        Inscription aicha = Inscrire(_akwa, new DateOnly(2027, 5, 2));
+        Payer(aicha, 15_000m, ModePaiement.Especes, new DateOnly(2027, 5, 2));
+        Inscrire(_bastos, new DateOnly(2027, 5, 3));
+        Inscrire(_bastos, new DateOnly(2027, 5, 4));
+
+        TableauDeBordDto tableau = (await Obtenir(_akwa.Id)).Valeur!;
+
+        Assert.NotNull(tableau.ParSite);
+        Assert.Equal(["Akwa", "Bastos"], tableau.ParSite.Select(s => s.Nom));
+        Assert.Equal([1, 2], tableau.ParSite.Select(s => s.ApprenantsActifs));
+        Assert.Equal([15_000m, 0m], tableau.ParSite.Select(s => s.Recettes));
+    }
+
+    [Fact]
+    public async Task Sans_site_le_directeur_voit_tous_les_sites_additionnes()
+    {
+        Inscrire(_akwa, new DateOnly(2027, 5, 2));
+        Inscrire(_bastos, new DateOnly(2027, 5, 3));
+
+        TableauDeBordDto tableau = (await Obtenir(null)).Valeur!;
+
+        Assert.Null(tableau.SiteId);
+        Assert.Equal(2, tableau.Effectifs.NouvellesInscriptions);
+    }
+
+    [Fact]
+    public async Task Une_secretaire_voit_son_site_meme_si_elle_en_demande_un_autre_et_sans_comparaison()
+    {
+        Inscrire(_akwa, new DateOnly(2027, 5, 2));
+        Inscrire(_bastos, new DateOnly(2027, 5, 3));
+        Inscrire(_bastos, new DateOnly(2027, 5, 4));
+
+        TableauDeBordDto tableau = (await Obtenir(_bastos.Id, siteImpose: _akwa.Id)).Valeur!;
+
+        Assert.Equal(_akwa.Id, tableau.SiteId);
+        Assert.Equal(1, tableau.Effectifs.NouvellesInscriptions);
+        Assert.Null(tableau.ParSite);
     }
 }

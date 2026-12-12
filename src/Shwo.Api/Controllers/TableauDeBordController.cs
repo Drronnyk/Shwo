@@ -12,25 +12,29 @@ namespace Shwo.Api.Controllers;
 public sealed class TableauDeBordController : ControllerBase
 {
     /// <summary>
-    /// Les recettes d'un mois et les impayés du jour, site par site (US-11, directeur seulement).
+    /// Le tableau de bord d'un site sur un mois, un trimestre ou une année : recettes, modes de paiement,
+    /// impayés du jour, inscriptions et langues suivies. Une secrétaire voit toujours son site.
     /// </summary>
-    /// <param name="annee">L'année du mois voulu. Sans année ni mois : le mois en cours.</param>
-    /// <param name="mois">Le mois voulu, de 1 à 12.</param>
+    /// <param name="siteId">Le site voulu. Sans site : tous les sites additionnés (directeur).</param>
+    /// <param name="periode">Mois (par défaut), Trimestre ou Annee.</param>
+    /// <param name="date">Un jour de la période voulue (AAAA-MM-JJ). Sans date : aujourd'hui.</param>
     /// <param name="obtenir">Le cas d'usage, fourni par l'injection de dépendances.</param>
     /// <param name="ct">Annulation de la requête.</param>
-    /// <response code="200">Un bilan par site, trié par nom, et les totaux.</response>
-    /// <response code="400">Mois hors de 1 à 12, ou année sans mois.</response>
+    /// <response code="200">Les chiffres de la période, les douze derniers mois et, pour le directeur, la comparaison des sites.</response>
+    /// <response code="400">Date hors d'une année plausible.</response>
     [HttpGet]
-    [Authorize(Policy = Politiques.Direction)]
+    [Authorize(Policy = Politiques.Secretariat)]
     [ProducesResponseType<TableauDeBordDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<TableauDeBordDto>> Obtenir(
-        [FromQuery] int? annee,
-        [FromQuery] int? mois,
+        [FromQuery] Guid? siteId,
+        [FromQuery] PeriodeTableau? periode,
+        [FromQuery] DateOnly? date,
         [FromServices] ObtenirTableauDeBord obtenir,
         CancellationToken ct)
     {
-        Resultat<TableauDeBordDto> resultat = await obtenir.ExecuterAsync(new TableauDeBordRequete(annee, mois), ct);
+        Resultat<TableauDeBordDto> resultat = await obtenir.ExecuterAsync(
+            new TableauDeBordRequete(siteId, periode ?? PeriodeTableau.Mois, date), ct);
 
         return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
     }

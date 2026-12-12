@@ -292,15 +292,22 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
             new { montant = 12_000, mode = "MtnMobileMoney", reference = "MOMO-77" },
             HttpStatusCode.Created);
 
-        JsonElement tableau = await directeur.LireAsync("/api/tableau-de-bord");
-        JsonElement bilan = tableau.GetProperty("sites").EnumerateArray().Single(s => s.Champ("siteId") == siteId);
+        JsonElement tableau = await directeur.LireAsync($"/api/tableau-de-bord?siteId={siteId}&periode=Trimestre");
+        Assert.Equal("Trimestre", tableau.GetProperty("periode").GetString());
+        JsonElement finances = tableau.GetProperty("finances");
+        Assert.Equal(12_000, finances.GetProperty("recettes").GetDecimal());
+        Assert.Equal(12_000, finances.GetProperty("mtnMobileMoney").GetDecimal());
+        Assert.Equal(1, tableau.GetProperty("effectifs").GetProperty("actives").GetInt32());
+        Assert.Equal(12, tableau.GetProperty("evolution").GetArrayLength());
+        JsonElement bilan = tableau.GetProperty("parSite").EnumerateArray().Single(s => s.Champ("siteId") == siteId);
         Assert.Equal(12_000, bilan.GetProperty("recettes").GetDecimal());
-        Assert.Equal(12_000, bilan.GetProperty("mtnMobileMoney").GetDecimal());
-        Assert.Equal(1, bilan.GetProperty("inscriptionsActives").GetInt32());
-        Assert.True(tableau.GetProperty("recettes").GetDecimal() >= 12_000);
 
-        await directeur.LireAsync("/api/tableau-de-bord?annee=2026&mois=13", HttpStatusCode.BadRequest);
-        await secretaire.LireAsync("/api/tableau-de-bord", HttpStatusCode.Forbidden);
+        // La secrétaire voit le tableau de son site, sans la comparaison des sites.
+        JsonElement sien = await secretaire.LireAsync("/api/tableau-de-bord");
+        Assert.Equal(siteId, sien.Champ("siteId"));
+        Assert.Equal(JsonValueKind.Null, sien.GetProperty("parSite").ValueKind);
+
+        await directeur.LireAsync("/api/tableau-de-bord?date=1999-01-01", HttpStatusCode.BadRequest);
     }
 
     [Fact]
