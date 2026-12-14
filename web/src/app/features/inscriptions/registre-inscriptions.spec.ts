@@ -1,14 +1,18 @@
-import { LOCALE_ID } from '@angular/core';
+import { Component, LOCALE_ID } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { LigneInscription, PageInscriptions } from '../../core/modeles';
 import { RegistreInscriptions } from './registre-inscriptions';
 
 registerLocaleData(localeFr);
+
+/** La page du dossier, réduite à rien : la navigation après le niveau suivant doit trouver sa route. */
+@Component({ template: '' })
+class DossierFactice {}
 
 const ligne = (p: Partial<LigneInscription>): LigneInscription => ({
   inscriptionId: 'i1', apprenantId: 'a1', nom: 'Mbarga', prenom: 'Aïcha', telephone: '+237677123456', langueId: 'l1',
@@ -44,7 +48,7 @@ describe('Registre des inscriptions', () => {
       }),
     );
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: LOCALE_ID, useValue: 'fr' }],
+      providers: [provideRouter([{ path: 'inscriptions/:id', component: DossierFactice }]), provideHttpClient(), provideHttpClientTesting(), { provide: LOCALE_ID, useValue: 'fr' }],
     });
     serveur = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(RegistreInscriptions);
@@ -148,5 +152,8 @@ describe('Registre des inscriptions', () => {
     suivant.flush('i9');
     await attendre();
     serveur.expectOne((r) => r.url === '/api/inscriptions').flush(PAGE);
+    await attendre();
+    // On arrive sur le dossier du nouveau niveau, pour encaisser si besoin.
+    expect(TestBed.inject(Router).url).toBe('/inscriptions/i9');
   });
 });
