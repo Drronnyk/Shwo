@@ -2,7 +2,7 @@
   [titre]="apprenant.value() ? nomComplet(apprenant.value()!) : 'Fiche de l’apprenant'"
   [sousTitre]="apprenant.value() ? 'Apprenant du site ' + referentiel.nomSite(apprenant.value()!.siteId) : ''"
   [initiales]="apprenant.value() ? initialesDuNom(apprenant.value()!.prenom, apprenant.value()!.nom) : ''"
-  [onglets]="onglets"
+  [onglets]="onglets()"
   [(onglet)]="onglet"
   (fermer)="fermer()"
 >
@@ -199,6 +199,9 @@
           }
         }
       </section>
+      }
+      @case ('paiements') {
+        <shwo-onglet-paiements [apprenantId]="id()" />
       }
     }
   } @else {

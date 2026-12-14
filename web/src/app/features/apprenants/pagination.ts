@@ -25,10 +25,10 @@ export function pagesAffichees(page: number, nombreDePages: number): (number | '
   return resultat;
 }
 
-/** « 1 à 15 sur 127 ». */
-export function plageAffichee(page: number, taille: number, total: number): string {
+/** « 1 à 15 sur 127 ». Sans ligne : « Aucun apprenant », ou le texte donné. */
+export function plageAffichee(page: number, taille: number, total: number, vide = 'Aucun apprenant'): string {
   if (total === 0) {
-    return 'Aucun apprenant';
+    return vide;
   }
   const debut = (page - 1) * taille + 1;
   return `${debut} à ${Math.min(page * taille, total)} sur ${total}`;

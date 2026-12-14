@@ -1,0 +1,152 @@
+<shwo-panneau-fiche titre="Faire un encaissement" [sousTitre]="nomSite() ? 'Site ' + nomSite() : ''" initiales="FC"
+                    [onglets]="onglets()" [(onglet)]="onglet" (fermer)="fermer.emit()">
+
+  @if (onglet() === 'apprenant') {
+    <!-- 1. Le cours, puis l'apprenant. -->
+    <fieldset class="formulaire__choix">
+      <legend>Langue</legend>
+      <div class="formulaire__options">
+        @for (l of langues(); track l.id) {
+          <label class="option">
+            <input type="radio" name="assistant-langue" [value]="l.id" [checked]="langueId() === l.id" (change)="choisirLangue(l.id)" />
+            <img class="drapeau" [src]="'drapeaux/' + l.drapeau + '.svg'" alt="" width="20" height="15" />
+            {{ l.nom }}
+          </label>
+        } @empty {
+          <p class="assistant__aide">Aucune langue n’est ouverte sur ce site.</p>
+        }
+      </div>
+    </fieldset>
+
+    @if (langue(); as l) {
+      <fieldset class="formulaire__choix">
+        <legend>Niveau</legend>
+        <div class="formulaire__options">
+          @for (n of l.niveaux; track n.niveau) {
+            <label class="option">
+              <input type="radio" name="assistant-niveau" [value]="n.niveau" [checked]="niveau() === n.niveau" (change)="choisirNiveau(n.niveau)" />
+              {{ n.niveau }}
+            </label>
+          }
+        </div>
+      </fieldset>
+    }
+
+    @if (niveau()) {
+      <section class="assistant__liste" aria-labelledby="titre-a-encaisser" aria-live="polite">
+        <div class="assistant__entete">
+          <h3 id="titre-a-encaisser">Doivent encore payer en {{ cours() }}</h3>
+          @if (aEncaisser.hasValue() && aEncaisser.value().length > 0) {
+            <span class="assistant__compte">{{ aEncaisser.value().length }}</span>
+          }
+        </div>
+
+        @if (aEncaisser.hasValue() && aEncaisser.value().length > 5) {
+          <div class="filtres__recherche assistant__recherche">
+            <label for="filtre-assistant" class="visuellement-cache">Filtrer par nom ou téléphone</label>
+            <shwo-icone [icone]="icones.recherche" taille="1.1em" />
+            <input id="filtre-assistant" type="search" placeholder="Filtrer par nom ou téléphone" autocomplete="off"
+                   [value]="filtre()" (input)="taper($event)" />
+          </div>
+        }
+
+        @if (erreur(); as message) {
+          <p class="etat etat--erreur" role="alert">
+            <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+            <span>{{ message }}</span>
+          </p>
+        } @else if (aEncaisser.hasValue()) {
+          <ul class="assistant__apprenants" role="radiogroup" aria-labelledby="titre-a-encaisser">
+            @for (a of affiches(); track a.inscriptionId) {
+              <li>
+                <button type="button" role="radio" class="apprenant-du" [attr.aria-checked]="choisi()?.inscriptionId === a.inscriptionId"
+                        (click)="choisi.set(a)" (dblclick)="choisi.set(a); passerALEncaissement()">
+                  <shwo-avatar [nom]="a.nom" [prenom]="a.prenom" taille="2.25rem" />
+                  <span class="apprenant-du__textes">
+                    <span class="apprenant-du__nom">{{ a.prenom }} {{ a.nom }}</span>
+                    <span class="apprenant-du__detail">{{ a.telephone | telephone }}</span>
+                  </span>
+                  <span class="apprenant-du__reste">
+                    <shwo-montant [valeur]="a.resteAPayer" [ton]="a.enRetard ? 'retard' : 'du'" />
+                    @if (a.enRetard) {
+                      <shwo-pastille ton="alerte">En retard</shwo-pastille>
+                    } @else {
+                      <span class="apprenant-du__detail">avant le {{ a.dateFinNiveau | date: 'd MMM' }}</span>
+                    }
+                  </span>
+                </button>
+              </li>
+            } @empty {
+              <li class="assistant__aide">
+                {{ filtre() ? 'Personne ne correspond à ce filtre.' : 'Personne ne doit encore payer en ' + cours() + ' : tout est réglé.' }}
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="assistant__aide">Recherche des apprenants…</p>
+        }
+      </section>
+    } @else if (langue()) {
+      <p class="assistant__aide">Choisissez le niveau : la liste ne gardera que les apprenants qui doivent encore payer.</p>
+    } @else {
+      <p class="assistant__aide">Choisissez la langue puis le niveau du cours.</p>
+    }
+  }
+
+  @if (onglet() === 'encaissement' && choisi(); as c) {
+    <!-- 2. Ce que l'apprenant doit, puis le paiement. -->
+    <section class="resume" aria-label="Situation de l’inscription">
+      <div class="resume__apprenant">
+        <shwo-avatar [nom]="c.nom" [prenom]="c.prenom" taille="2.75rem" />
+        <div>
+          <p class="resume__nom">{{ c.prenom }} {{ c.nom }}</p>
+          <p class="resume__detail">{{ cours() }} · {{ c.telephone | telephone }}</p>
+        </div>
+      </div>
+      <dl class="resume__chiffres">
+        <div><dt>Total dû</dt><dd><shwo-montant [valeur]="c.totalDu" /></dd></div>
+        <div><dt>Déjà payé</dt><dd><shwo-montant [valeur]="c.totalPaye" ton="solde" /></dd></div>
+        <div><dt>Reste à payer</dt><dd><shwo-montant [valeur]="c.resteAPayer" [ton]="c.enRetard ? 'retard' : 'du'" /></dd></div>
+        <div><dt>À solder avant le</dt><dd>{{ c.dateFinNiveau | date: 'd MMMM y' }}</dd></div>
+      </dl>
+    </section>
+
+    @if (paiement(); as p) {
+      <div class="etat etat--succes confirmation-encaissement" role="status">
+        <shwo-icone [icone]="icones.ok" taille="1.3em" />
+        <div>
+          <p class="confirmation-encaissement__titre">Encaissé. Reçu {{ p.numeroRecu }}.</p>
+          <p>
+            {{ p.resteAPayer > 0 ? 'Nouveau solde : ' + (p.resteAPayer | fcfa) + ' à payer.' : 'L’inscription est soldée.' }}
+            {{ p.avance > 0 ? 'Avance : ' + (p.avance | fcfa) + '.' : '' }}
+          </p>
+        </div>
+      </div>
+    } @else {
+      <shwo-formulaire-encaissement [inscriptionId]="c.inscriptionId" [resteAPayer]="c.resteAPayer" [titre]="null"
+                                    libelleAnnuler="Changer d’apprenant" (encaisse)="paiementEnregistre($event)"
+                                    (annuler)="onglet.set('apprenant')" />
+    }
+  }
+
+  <!-- Le pied du volet : un seul élément par bloc, pour qu'Angular le projette bien en bas. -->
+  @if (onglet() === 'apprenant') {
+    <div panneauPied class="assistant__pied">
+      @if (choisi(); as c) {
+        <span class="assistant__choix">{{ c.prenom }} {{ c.nom }} · reste {{ c.resteAPayer | fcfa }}</span>
+      }
+      <button shwoBouton type="button" [desactive]="!choisi()" (click)="passerALEncaissement()">
+        Passer à l’encaissement
+      </button>
+    </div>
+  }
+  @if (onglet() === 'encaissement' && paiement(); as p) {
+    <div panneauPied class="assistant__pied">
+      <button shwoBouton variante="discret" type="button" (click)="encaisserUnAutre()">Encaisser pour un autre apprenant</button>
+      <a shwoBouton [routerLink]="['/inscriptions', choisi()!.inscriptionId, 'paiements', p.paiementId, 'recu']">
+        <shwo-icone [icone]="icones.imprimer" taille="1.1em" />
+        Imprimer le reçu
+      </a>
+    </div>
+  }
+</shwo-panneau-fiche>

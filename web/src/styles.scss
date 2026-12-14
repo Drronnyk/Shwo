@@ -578,3 +578,28 @@ a {
     margin: 12mm;
   }
 }
+
+// Le pied facultatif du volet latéral (panneau-fiche) : l'action d'un assistant, toujours visible en bas.
+// Ici plutôt que dans le composant, qui reste ainsi sous son budget de styles.
+.panneau__pied {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--e3);
+  padding: var(--e4) var(--e5);
+  border-top: 1px solid var(--trait);
+  background: var(--surface);
+
+  &:empty {
+    display: none;
+  }
+
+  > * {
+    display: contents;
+  }
+
+  @media (max-width: 600px) {
+    padding: var(--e3) var(--e4);
+  }
+}

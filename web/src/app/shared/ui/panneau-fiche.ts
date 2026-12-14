@@ -15,6 +15,8 @@ export interface OngletFiche {
   alerte?: boolean;
   /** Pas encore construit : affiché grisé, avec « Bientôt ». */
   bientot?: boolean;
+  /** Pas encore accessible (une étape d'avant n'est pas faite) : grisé, sans « Bientôt ». */
+  desactive?: boolean;
 }
 
 /**
@@ -25,7 +27,8 @@ export interface OngletFiche {
  *     <button panneauAction …>Modifier</button>
  *     … le contenu de l'onglet actif …
  *   </shwo-panneau-fiche>
- * En-tête (drapeau ou initiales, nom, description, actions, croix), onglets en bandeau, puis le contenu.
+ * En-tête (drapeau ou initiales, nom, description, actions, croix), onglets en bandeau, puis le contenu,
+ * et un pied facultatif (éléments marqués panneauPied) pour l'action d'un assistant.
  * C'est une boîte modale native : le focus y reste, et la fiche se ferme par la croix, Échap ou un clic à côté.
  */
 @Component({
@@ -69,7 +72,7 @@ export interface OngletFiche {
                   class="panneau__onglet"
                   [class.panneau__onglet--actif]="o.cle === onglet()"
                   [attr.aria-current]="o.cle === onglet() ? 'page' : null"
-                  [disabled]="o.bientot"
+                  [disabled]="o.bientot || o.desactive"
                   (click)="onglet.set(o.cle)"
                 >
                   <shwo-icone [icone]="o.icone" taille="1.1em" />
@@ -93,6 +96,8 @@ export interface OngletFiche {
         <section class="panneau__contenu">
           <ng-content />
         </section>
+        <!-- Un pied fixe, facultatif : l'action qui fait passer à l'étape suivante reste toujours visible. -->
+        <footer class="panneau__pied"><ng-content select="[panneauPied]" /></footer>
       </div>
     </dialog>
   `,

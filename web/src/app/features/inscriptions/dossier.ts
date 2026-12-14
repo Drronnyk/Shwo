@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, LOCALE_ID, computed, inject, input, resource, signal } from '@angular/core';
 import { DatePipe, formatDate } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
   ArrowLeft, CalendarClock, CircleAlert, CircleCheck, ClipboardList, Printer, Receipt, UserRound, Wallet,
@@ -8,24 +7,18 @@ import {
 import { ApprenantsApi } from '../../core/api/apprenants-api';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
 import { lireProbleme } from '../../core/api/problemes';
-import { Echeance, ModePaiement, PaiementEnregistre } from '../../core/modeles';
+import { Echeance, PaiementEnregistre } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
 import { Session } from '../../core/session';
 import { formaterFcfa } from '../../shared/format/fcfa';
 import { libelleEcheance, libelleMode, libelleStatut, nomComplet, tonStatut } from '../../shared/format/libelles';
 import { FcfaPipe, TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
-import { Champ } from '../../shared/ui/champ';
 import { Icone } from '../../shared/ui/icone';
 import { Montant } from '../../shared/ui/montant';
 import { Onglet, Onglets } from '../../shared/ui/onglets';
 import { Pastille } from '../../shared/ui/pastille';
-
-const MODES: { valeur: ModePaiement; libelle: string }[] = [
-  { valeur: 'Especes', libelle: 'Espèces' },
-  { valeur: 'OrangeMoney', libelle: 'Orange Money' },
-  { valeur: 'MtnMobileMoney', libelle: 'MTN MoMo' },
-];
+import { FormulaireEncaissement } from './formulaire-encaissement';
 
 /**
  * Le dossier d'une inscription, au guichet : ce qui est dû, ce qui est payé, et l'encaissement.
@@ -35,7 +28,7 @@ const MODES: { valeur: ModePaiement; libelle: string }[] = [
   selector: 'shwo-dossier-inscription',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ReactiveFormsModule, RouterLink, DatePipe, FcfaPipe, TelephonePipe, Bouton, Champ, Icone, Montant, Onglet, Onglets, Pastille,
+    RouterLink, DatePipe, FcfaPipe, TelephonePipe, Bouton, Icone, Montant, Onglet, Onglets, Pastille, FormulaireEncaissement,
   ],
   templateUrl: './dossier.html',
   styleUrl: './dossier.scss',
@@ -53,7 +46,6 @@ export class DossierInscription {
     retour: ArrowLeft, alerte: CircleAlert, ok: CircleCheck, encaisser: Wallet, imprimer: Printer,
     situation: ClipboardList, echeances: CalendarClock, paiements: Receipt, apprenant: UserRound,
   };
-  protected readonly modes = MODES;
   protected readonly libelleEcheance = libelleEcheance;
   protected readonly libelleMode = libelleMode;
   protected readonly libelleStatut = libelleStatut;
@@ -111,22 +103,10 @@ export class DossierInscription {
 
   // ─── Encaissement ────────────────────────────────────────────────────────────────────────
   protected readonly encaissementOuvert = signal(false);
-  protected readonly envoi = signal(false);
-  protected readonly tentee = signal(false);
-  protected readonly erreurEncaissement = signal<string | null>(null);
   protected readonly dernierPaiement = signal<PaiementEnregistre | null>(null);
-
-  protected readonly formulaire = inject(FormBuilder).nonNullable.group({
-    montant: [null as number | null, [Validators.required, Validators.min(1)]],
-    mode: ['Especes' as ModePaiement],
-    reference: ['', Validators.maxLength(50)],
-  });
-  protected readonly mode = signal<ModePaiement>('Especes');
-  protected readonly mobileMoney = computed(() => this.mode() !== 'Especes');
 
   constructor() {
     void this.referentiel.charger().catch(() => undefined);
-    this.formulaire.controls.mode.valueChanges.subscribe((m) => this.mode.set(m));
   }
 
   protected echeanceTon(e: Echeance): 'actif' | 'alerte' | 'attente' {
@@ -135,53 +115,13 @@ export class DossierInscription {
 
   protected ouvrirEncaissement(): void {
     this.dernierPaiement.set(null);
-    this.erreurEncaissement.set(null);
-    this.tentee.set(false);
-    this.formulaire.reset({ montant: this.inscription.value()?.resteAPayer || null, mode: 'Especes', reference: '' });
     this.encaissementOuvert.set(true);
   }
 
-  protected erreurMontant(): string | null {
-    const champ = this.formulaire.controls.montant;
-    if (!this.tentee() || champ.valid) return null;
-    return champ.hasError('required') ? 'Saisissez le montant reçu.' : 'Le montant doit être supérieur à zéro.';
-  }
-
-  protected erreurReference(): string | null {
-    if (!this.tentee() || !this.mobileMoney()) return null;
-    return this.formulaire.controls.reference.value.trim()
-      ? null
-      : 'Recopiez la référence du SMS de confirmation : elle permet de retrouver la transaction.';
-  }
-
-  protected async encaisser(): Promise<void> {
-    this.tentee.set(true);
-    this.erreurEncaissement.set(null);
-    if (this.formulaire.invalid || this.erreurReference()) return;
-
-    const { montant, mode, reference } = this.formulaire.getRawValue();
-    if (montant === null) return;
-    if (!Number.isInteger(montant)) {
-      this.erreurEncaissement.set('Le FCFA n’a pas de centimes : saisissez un nombre entier.');
-      return;
-    }
-
-    this.envoi.set(true);
-    try {
-      const resultat = await this.inscriptionsApi.encaisser(this.id(), {
-        montant,
-        mode,
-        reference: mode === 'Especes' ? null : reference.trim(),
-      });
-      this.dernierPaiement.set(resultat);
-      this.encaissementOuvert.set(false);
-      this.inscription.reload();
-    } catch (e) {
-      const probleme = lireProbleme(e);
-      this.erreurEncaissement.set(probleme.detail ?? probleme.title);
-    } finally {
-      this.envoi.set(false);
-    }
+  protected paiementEnregistre(resultat: PaiementEnregistre): void {
+    this.dernierPaiement.set(resultat);
+    this.encaissementOuvert.set(false);
+    this.inscription.reload();
   }
 
   private date(iso: string, format: string): string {
