@@ -43,7 +43,9 @@ public sealed record InscriptionDto(
     decimal ResteAPayer,
     decimal Avance,
     IReadOnlyList<EcheanceDto> Echeances,
-    IReadOnlyList<PaiementDto> Paiements)
+    IReadOnlyList<PaiementDto> Paiements,
+    Niveau? NiveauSuivant = null,
+    bool PretePourNiveauSuivant = false)
 {
     /// <param name="aujourdHui">Sert à repérer les échéances en retard (au-delà du délai de grâce).</param>
     public static InscriptionDto Depuis(Inscription inscription, DateOnly aujourdHui)
@@ -81,6 +83,8 @@ public sealed record InscriptionDto(
                 .OrderBy(p => p.DatePaiement)
                 .Select(p => new PaiementDto(
                     p.Id, ObtenirRecu.FormaterNumero(p.NumeroRecu), p.Montant.Valeur, p.Mode, p.Reference, p.DatePaiement, p.EstAnnule, p.MotifAnnulation))
-                .ToList());
+                .ToList(),
+            inscription.Niveau.Suivant(),
+            inscription.EstPretePourLeNiveauSuivant(aujourdHui));
     }
 }

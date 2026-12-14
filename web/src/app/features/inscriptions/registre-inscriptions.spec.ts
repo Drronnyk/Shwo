@@ -1,0 +1,159 @@
+import { Component, LOCALE_ID } from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import localeFr from '@angular/common/locales/fr';
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Router, provideRouter } from '@angular/router';
+import { LigneInscription, PageInscriptions } from '../../core/modeles';
+import { RegistreInscriptions } from './registre-inscriptions';
+
+registerLocaleData(localeFr);
+
+/** La page du dossier, réduite à rien : la navigation après le niveau suivant doit trouver sa route. */
+@Component({ template: '' })
+class DossierFactice {}
+
+const ligne = (p: Partial<LigneInscription>): LigneInscription => ({
+  inscriptionId: 'i1', apprenantId: 'a1', nom: 'Mbarga', prenom: 'Aïcha', telephone: '+237677123456', langueId: 'l1',
+  niveau: 'B1', statut: 'Active', dateDebut: '2027-03-20', dateFinNiveau: '2027-06-12', dateFin: null, totalDu: 85000,
+  totalPaye: 85000, resteAPayer: 0, enRetard: false, niveauSuivant: 'B2', pretePourNiveauSuivant: true, ...p,
+});
+
+const PAGE: PageInscriptions = {
+  lignes: [ligne({}), ligne({ inscriptionId: 'i2', apprenantId: 'a2', nom: 'Eto', prenom: 'Paul', pretePourNiveauSuivant: false, resteAPayer: 25000, totalPaye: 60000, enRetard: true })],
+  page: 1, taille: 15, totalFiltre: 2, nombreDePages: 1,
+  indicateurs: { enCours: 12, suspendues: 1, finissentBientot: 3, pretesPourNiveauSuivant: 1, enRetard: 2 },
+};
+
+describe('Registre des inscriptions', () => {
+  let serveur: HttpTestingController;
+
+  beforeAll(() => {
+    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
+    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+      this.removeAttribute('open');
+      this.dispatchEvent(new Event('close'));
+    };
+  });
+
+  async function ouvrir() {
+    sessionStorage.setItem(
+      'shwo.session',
+      JSON.stringify({
+        jeton: { valeur: 'j', expiration: new Date(Date.now() + 86_400_000).toISOString() },
+        utilisateur: { id: 'u1', email: 'a@shwo.cm', role: 'Secretaire', siteId: 's1' },
+      }),
+    );
+    TestBed.configureTestingModule({
+      providers: [provideRouter([{ path: 'inscriptions/:id', component: DossierFactice }]), provideHttpClient(), provideHttpClientTesting(), { provide: LOCALE_ID, useValue: 'fr' }],
+    });
+    serveur = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(RegistreInscriptions);
+    const attendre = async () => {
+      await new Promise((r) => setTimeout(r));
+      fixture.detectChanges();
+    };
+    await attendre();
+    serveur.expectOne('/api/sites').flush([{ id: 's1', nom: 'Akwa', ville: 'Douala' }]);
+    serveur.expectOne('/api/langues').flush([
+      {
+        id: 'l1', nom: 'Anglais', code: 'en', drapeau: 'gb', couleur: '#1f6feb', description: null, fraisInscription: 10000,
+        niveaux: [{ niveau: 'B1', dureeSemaines: 12 }, { niveau: 'B2', dureeSemaines: 10 }], sitesActifs: ['s1'],
+      },
+    ]);
+    serveur.expectOne('/api/tarifs').flush([
+      { id: 't1', langueId: 'l1', siteId: 's1', niveau: 'B1', prix: 75000 },
+      { id: 't2', langueId: 'l1', siteId: 's1', niveau: 'B2', prix: 90000 },
+    ]);
+    await attendre();
+    serveur.expectOne((r) => r.url === '/api/inscriptions').flush(PAGE);
+    await attendre();
+    const element = fixture.nativeElement as HTMLElement;
+    const texte = () => element.textContent!.replace(/\s+/g, ' ');
+    const bouton = (libelle: string) =>
+      Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent!.includes(libelle))!;
+    /** Ouvre le menu ⋮ de la ligne n (à partir de 0) : ses actions n'existent qu'une fois le menu ouvert. */
+    const menu = async (n: number) => {
+      element.querySelectorAll('tbody tr')[n].querySelector<HTMLButtonElement>('.menu-ligne__bouton')!.click();
+      await attendre();
+    };
+    return { fixture, element, attendre, texte, bouton, menu };
+  }
+
+  afterEach(() => {
+    serveur.verify();
+    sessionStorage.clear();
+  });
+
+  it('montre les indicateurs et chaque cours, avec ce qui est prêt pour la suite', async () => {
+    const { element, texte } = await ouvrir();
+
+    expect(element.querySelector('.indicateurs')!.textContent).toContain('12');
+    expect(texte()).toContain('Prêt pour le B2');
+    expect(texte()).toContain('Anglais B1');
+    const lignes = Array.from(element.querySelectorAll('tbody tr')).map((l) => l.textContent!.replace(/\s+/g, ' '));
+    expect(lignes[0]).toContain('Soldé');
+    expect(lignes[1].replace(/\s/g, '')).toContain('reste25000');
+  });
+
+  it('suspend un cours depuis le menu de la ligne', async () => {
+    const { attendre, bouton, menu } = await ouvrir();
+
+    await menu(0);
+    bouton('Suspendre').click();
+    await attendre();
+    serveur.expectOne('/api/inscriptions/i1/suspension').flush({});
+    await attendre();
+    serveur.expectOne((r) => r.url === '/api/inscriptions').flush(PAGE);
+  });
+
+  it('termine un cours après confirmation, à la date choisie', async () => {
+    const { element, attendre, bouton, texte, menu } = await ouvrir();
+
+    await menu(1);
+    bouton('Terminer').click();
+    await attendre();
+    expect(element.querySelector('dialog[open]')).not.toBeNull();
+    expect(texte()).toContain('encore dus restent à payer');
+    const date = element.querySelector<HTMLInputElement>('dialog input[type="date"]')!;
+    date.value = '2027-06-30';
+    date.dispatchEvent(new Event('change'));
+    await attendre();
+    Array.from(element.querySelectorAll<HTMLButtonElement>('dialog button')).find((b) => b.textContent!.includes('Terminer'))!.click();
+    await attendre();
+
+    const fin = serveur.expectOne('/api/inscriptions/i2/fin');
+    expect(fin.request.body).toEqual({ dateFin: '2027-06-30' });
+    fin.flush({});
+    await attendre();
+    serveur.expectOne((r) => r.url === '/api/inscriptions').flush(PAGE);
+    await attendre();
+    expect(element.querySelector('dialog[open]')).toBeNull();
+    expect(bouton('Nouvelle inscription')).toBeDefined();
+  });
+
+  it('débute le niveau suivant sans redemander les frais d’inscription', async () => {
+    const { attendre, bouton, texte, menu } = await ouvrir();
+
+    await menu(0);
+    bouton('Débuter le niveau suivant (B2)').click();
+    await attendre();
+    expect(texte()).toContain('Anglais B2');
+    expect(texte()).toContain('Déjà payés');
+    expect(texte().replace(/\s/g, '')).toContain('Totalàpayer90000');
+
+    bouton('Débuter le B2').click();
+    await attendre();
+    const suivant = serveur.expectOne('/api/inscriptions/i1/niveau-suivant');
+    expect(suivant.request.body.dateDebut).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    suivant.flush('i9');
+    await attendre();
+    serveur.expectOne((r) => r.url === '/api/inscriptions').flush(PAGE);
+    await attendre();
+    // On arrive sur le dossier du nouveau niveau, pour encaisser si besoin.
+    expect(TestBed.inject(Router).url).toBe('/inscriptions/i9');
+  });
+});

@@ -220,6 +220,11 @@ export interface InscriptionResume {
   echeancesEnRetard: number;
   /** Le prix du niveau est dû ce jour-là. */
   dateFinNiveau: string;
+  totalDu: number;
+  /** Le niveau d'après dans le CECRL ; null après le C2. */
+  niveauSuivant: Niveau | null;
+  /** Niveau fini et soldé : « Débuter le niveau suivant » est proposé. */
+  pretePourNiveauSuivant: boolean;
 }
 
 export interface Echeance {
@@ -264,6 +269,8 @@ export interface Inscription {
   avance: number;
   echeances: Echeance[];
   paiements: Paiement[];
+  niveauSuivant: Niveau | null;
+  pretePourNiveauSuivant: boolean;
 }
 
 export interface NouveauPaiement {
@@ -496,4 +503,55 @@ export interface ApprenantAEncaisser {
   resteAPayer: number;
   dateFinNiveau: string;
   enRetard: boolean;
+}
+
+/** Les vues du registre des inscriptions, une par indicateur (plus les terminées). */
+export type VueInscriptions = 'EnCours' | 'Suspendues' | 'FinissentBientot' | 'PretesPourNiveauSuivant' | 'EnRetard' | 'Terminees';
+
+/** Une ligne du registre : qui suit quel cours, où il en est, et où en est l'argent. */
+export interface LigneInscription {
+  inscriptionId: string;
+  apprenantId: string;
+  nom: string;
+  prenom: string;
+  telephone: string;
+  langueId: string;
+  niveau: Niveau;
+  statut: StatutInscription;
+  dateDebut: string;
+  dateFinNiveau: string;
+  dateFin: string | null;
+  totalDu: number;
+  totalPaye: number;
+  resteAPayer: number;
+  enRetard: boolean;
+  niveauSuivant: Niveau | null;
+  pretePourNiveauSuivant: boolean;
+}
+
+export interface IndicateursInscriptions {
+  enCours: number;
+  suspendues: number;
+  finissentBientot: number;
+  pretesPourNiveauSuivant: number;
+  enRetard: number;
+}
+
+export interface PageInscriptions {
+  lignes: LigneInscription[];
+  page: number;
+  taille: number;
+  totalFiltre: number;
+  nombreDePages: number;
+  indicateurs: IndicateursInscriptions;
+}
+
+export interface FiltresInscriptions {
+  siteId?: string;
+  texte?: string;
+  vue?: VueInscriptions;
+  langueId?: string;
+  niveau?: Niveau;
+  page?: number;
+  taille?: number;
 }

@@ -209,6 +209,16 @@ public sealed class Inscription : Entite
     }
 
     /// <summary>
+    /// Le niveau est fini (sa date de fin est arrivée) et entièrement payé : on peut proposer le niveau suivant.
+    /// Jamais pour une inscription suspendue ou terminée, ni après le C2.
+    /// </summary>
+    public bool EstPretePourLeNiveauSuivant(DateOnly aujourdHui) =>
+        Statut == StatutInscription.Active
+        && Niveau.Suivant() is not null
+        && ResteAPayer == Montant.Zero
+        && aujourdHui >= DateFinNiveau;
+
+    /// <summary>
     /// Les échéances non soldées dont la date limite est dépassée (voir Echeance.DateLimite).
     /// Exemple : niveau terminé le 12 juin, en retard à partir du 13 juin s'il n'est pas soldé.
     /// </summary>

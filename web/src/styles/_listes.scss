@@ -291,6 +291,20 @@
   text-align: right;
 }
 
+// Quand le tableau est plus large que son cadre (tablette, écran moyen), la colonne d'actions reste collée
+// au bord droit : le menu ⋮ est toujours à portée, sans faire défiler le tableau. Le fond masque ce qui passe dessous.
+.liste__tableau td.liste__menu,
+.liste__tableau th:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+}
+
+.liste__tableau td.liste__menu {
+  background: var(--surface);
+  box-shadow: -8px 0 8px -8px rgb(28 18 54 / 0.18);
+}
+
 // La confirmation d'archivage, au centre de l'écran sur un voile.
 .confirmation {
   width: min(28rem, calc(100vw - 2 * var(--e4)));
@@ -415,6 +429,13 @@
 
 // ─── Téléphone ──────────────────────────────────────────────────────────────────────────────
 @media (max-width: 640px) {
+  // En cartes, plus de colonne à garder à portée : le ⋮ reprend sa place, sans fond ni ombre.
+  .liste__tableau td.liste__menu {
+    position: static;
+    background: none;
+    box-shadow: none;
+  }
+
   // Les boutons de l'en-tête se partagent la largeur, sur une ligne.
   .liste__actions {
     width: 100%;

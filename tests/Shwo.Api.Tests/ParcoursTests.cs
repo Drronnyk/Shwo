@@ -122,6 +122,19 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
         Assert.Equal(15_000, dueAicha.GetProperty("resteAPayer").GetDecimal());
 
         await secretaire.LireAsync("/api/encaissements?du=2027-05-31&au=2027-05-01", HttpStatusCode.BadRequest);
+
+        // Le registre des inscriptions la montre en cours, avec ce qui reste dû.
+        JsonElement registre = await secretaire.LireAsync("/api/inscriptions?vue=EnCours&texte=aicha");
+        JsonElement enCours = Assert.Single(registre.GetProperty("lignes").EnumerateArray());
+        Assert.Equal(inscriptionId, enCours.Champ("inscriptionId"));
+        Assert.Equal(15_000, enCours.GetProperty("resteAPayer").GetDecimal());
+        Assert.Equal("B2", enCours.GetProperty("niveauSuivant").GetString());
+        Assert.False(enCours.GetProperty("pretePourNiveauSuivant").GetBoolean());
+        Assert.True(registre.GetProperty("indicateurs").GetProperty("enCours").GetInt32() >= 1);
+
+        // Le niveau n'est ni fini ni soldé : pas de niveau suivant, et le dossier le dit.
+        Assert.False(fiche.GetProperty("pretePourNiveauSuivant").GetBoolean());
+        await secretaire.PosterAsync($"/api/inscriptions/{inscriptionId}/niveau-suivant", new { }, HttpStatusCode.Conflict);
     }
 
     [Fact]

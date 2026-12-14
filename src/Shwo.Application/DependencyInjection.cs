@@ -48,6 +48,8 @@ public static class DependencyInjection
         services.AddScoped<ListerImpayes>();
         services.AddScoped<ListerEncaissements>();
         services.AddScoped<ListerAEncaisser>();
+        services.AddScoped<PasserAuNiveauSuivant>();
+        services.AddScoped<ListerInscriptions>();
         services.AddScoped<InscrireApprenant>();
         services.AddScoped<EnregistrerPaiement>();
         services.AddScoped<ObtenirInscription>();

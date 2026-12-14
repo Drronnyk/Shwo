@@ -1,0 +1,130 @@
+// Même allure que l'assistant d'encaissement : les deux se ressemblent, on passe de l'un à l'autre sans réapprendre.
+:host ::ng-deep .panneau__contenu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e4);
+}
+
+.assistant__recherche {
+  max-width: none;
+}
+
+.assistant__aide {
+  color: var(--texte-doux);
+  font-size: var(--taille-s);
+  list-style: none;
+}
+
+.assistant__liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+}
+
+.assistant__apprenants {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.apprenant-du {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  width: 100%;
+  padding: var(--e3) var(--e4);
+  border: 1.5px solid var(--trait);
+  border-radius: var(--rayon-controle);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--duree), background var(--duree);
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--amethyste) 45%, var(--trait));
+  }
+
+  &[aria-checked='true'] {
+    border-color: var(--amethyste);
+    background: var(--lavande);
+    box-shadow: inset 3px 0 0 var(--amethyste);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+}
+
+.apprenant-du__textes {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.apprenant-du__nom {
+  font-weight: 650;
+  color: var(--encre);
+  overflow-wrap: anywhere;
+}
+
+.apprenant-du__detail {
+  font-size: var(--taille-xs);
+  color: var(--texte-doux);
+}
+
+.apprenant-du__cours {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--e1);
+}
+
+.formation {
+  padding: 2px var(--e2);
+  border-radius: 6px;
+  background: var(--lavande);
+  font-size: var(--taille-xs);
+  font-weight: 600;
+  color: var(--encre);
+  white-space: nowrap;
+}
+
+.assistant__nouveau {
+  align-self: flex-start;
+}
+
+.assistant__pour {
+  color: var(--texte-doux);
+
+  strong {
+    color: var(--encre);
+  }
+}
+
+.assistant__choix {
+  margin-right: auto;
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+@media (max-width: 600px) {
+  .apprenant-du {
+    flex-wrap: wrap;
+  }
+
+  .apprenant-du__cours {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+
+  .assistant__choix {
+    flex-basis: 100%;
+  }
+}

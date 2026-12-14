@@ -4,6 +4,7 @@ using Shwo.Api.Common;
 using Shwo.Application.Common;
 using Shwo.Application.Inscriptions;
 using Shwo.Domain.Inscriptions;
+using Shwo.Domain.Referentiel;
 
 namespace Shwo.Api.Controllers;
 
@@ -15,6 +16,9 @@ public sealed record AnnulationRequete(string Motif);
 
 /// <summary>Corps de la requête de fin d'inscription. Sans date, la fin est aujourd'hui.</summary>
 public sealed record FinRequete(DateOnly? DateFin);
+
+/// <param name="DateDebut">Facultative : par défaut, aujourd'hui.</param>
+public sealed record NiveauSuivantRequete(DateOnly? DateDebut);
 
 [ApiController]
 [Route("api/inscriptions")]
@@ -35,6 +39,60 @@ public sealed class InscriptionsController : ControllerBase
         CancellationToken ct)
     {
         Resultat<Guid> resultat = await inscrire.ExecuterAsync(commande, ct);
+
+        return resultat.EstSucces
+            ? CreatedAtAction(nameof(Obtenir), new { id = resultat.Valeur }, resultat.Valeur)
+            : this.VersProbleme(resultat.Erreur!);
+    }
+
+    /// <summary>
+    /// Le registre des inscriptions d'un site : indicateurs, vues, recherche, filtres langue et niveau, pages.
+    /// Une secrétaire voit toujours son site.
+    /// </summary>
+    /// <param name="siteId">Le site voulu. Sans site, le directeur voit tous les sites.</param>
+    /// <param name="texte">Le nom, le prénom ou un morceau du téléphone de l'apprenant.</param>
+    /// <param name="vue">EnCours, Suspendues, FinissentBientot, PretesPourNiveauSuivant, EnRetard ou Terminees.</param>
+    /// <param name="langueId">Seulement cette langue.</param>
+    /// <param name="niveau">Seulement ce niveau (A1 à C2).</param>
+    /// <param name="lister">Le cas d'usage, fourni par l'injection de dépendances.</param>
+    /// <param name="ct">Annulation de la requête.</param>
+    /// <param name="page">À partir de 1.</param>
+    /// <param name="taille">15, 25 ou 50 lignes par page.</param>
+    [HttpGet]
+    [Authorize(Policy = Politiques.Secretariat)]
+    [ProducesResponseType<PageInscriptionsDto>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<PageInscriptionsDto>> Lister(
+        [FromQuery] Guid? siteId,
+        [FromQuery] string? texte,
+        [FromQuery] VueInscriptions? vue,
+        [FromQuery] Guid? langueId,
+        [FromQuery] Niveau? niveau,
+        [FromServices] ListerInscriptions lister,
+        CancellationToken ct,
+        [FromQuery] int page = 1,
+        [FromQuery] int taille = 15) =>
+        Ok(await lister.ExecuterAsync(new ListerInscriptionsRequete(siteId, texte, vue, langueId, niveau, page, taille), ct));
+
+    /// <summary>
+    /// Débute le niveau suivant d'un niveau fini et soldé : nouvelle inscription au niveau d'après (sans nouveaux frais),
+    /// et l'ancienne se termine à la fin de son niveau.
+    /// </summary>
+    /// <response code="201">La nouvelle inscription est créée.</response>
+    /// <response code="400">La langue ne propose pas le niveau suivant, ou il n'a pas de prix sur ce site.</response>
+    /// <response code="409">Le niveau n'est pas fini, ou pas soldé, ou l'inscription n'est pas en cours.</response>
+    [HttpPost("{id:guid}/niveau-suivant")]
+    [Authorize(Policy = Politiques.Secretariat)]
+    [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<Guid>> NiveauSuivant(
+        Guid id,
+        NiveauSuivantRequete requete,
+        [FromServices] PasserAuNiveauSuivant passer,
+        CancellationToken ct)
+    {
+        Resultat<Guid> resultat = await passer.ExecuterAsync(new PasserAuNiveauSuivantCommande(id, requete.DateDebut), ct);
 
         return resultat.EstSucces
             ? CreatedAtAction(nameof(Obtenir), new { id = resultat.Valeur }, resultat.Valeur)
@@ -107,7 +165,7 @@ public sealed class InscriptionsController : ControllerBase
         CancellationToken ct) =>
         Repondre(await annuler.ExecuterAsync(new AnnulerPaiementCommande(id, paiementId, requete.Motif), ct));
 
-    /// <summary>Suspend une inscription active (US-07). Les mois suivants ne sont plus facturés.</summary>
+    /// <summary>Suspend une inscription active (US-07) : une pause. Ce qui est dû ne change pas.</summary>
     /// <response code="409">L'inscription n'est pas active.</response>
     [HttpPost("{id:guid}/suspension")]
     [Authorize(Policy = Politiques.Secretariat)]

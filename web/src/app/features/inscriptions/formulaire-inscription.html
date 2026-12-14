@@ -1,0 +1,125 @@
+<form class="feuille formulaire" [formGroup]="formulaire" (ngSubmit)="inscrire()" novalidate>
+  @if (titre()) {
+    <h4>{{ titre() }}</h4>
+  }
+  @if (erreur(); as message) {
+    <p class="etat etat--erreur" role="alert">
+      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+      <span>{{ message }}</span>
+    </p>
+  }
+
+  @if (suivant(); as s) {
+    <!-- Le niveau suivant : le cours est déjà décidé, on ne choisit que le premier jour. -->
+    <p class="cours-fixe">
+      @if (langue(); as l) {
+        <img class="drapeau" [src]="'drapeaux/' + l.drapeau + '.svg'" alt="" width="20" height="15" />
+        <strong>{{ l.nom }} {{ s.niveau }}</strong>
+      }
+      <span>Le niveau précédent se termine à la date de sa fin ; les frais d’inscription ne sont pas redemandés.</span>
+    </p>
+    @if (suivantImpossible()) {
+      <p class="etat etat--attention">
+        <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+        <span>
+          {{ langue()?.nom }} {{ s.niveau }} n’est pas proposé ou n’a pas de prix sur ce site : le directeur doit le compléter
+          dans l’onglet Langues.
+        </span>
+      </p>
+    }
+  } @else if (languesProposees().length === 0) {
+    <p class="etat etat--attention">
+      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+      <span>
+        Aucune langue n'est prête sur le site {{ referentiel.nomSite(siteId()) }}. Le directeur doit l'ouvrir sur ce site
+        et fixer un prix pour chacun de ses niveaux, dans l'onglet Langues.
+      </span>
+    </p>
+  } @else {
+    <fieldset class="formulaire__choix">
+      <legend>Langue</legend>
+      <div class="formulaire__options">
+        @for (l of languesProposees(); track l.id) {
+          <label class="option option--langue" [style.--couleur-langue]="l.couleur">
+            <input type="radio" name="langue" [value]="l.id" [checked]="langueChoisie() === l.id" (change)="choisirLangue(l.id)" />
+            <img class="drapeau" [src]="'drapeaux/' + l.drapeau + '.svg'" alt="" width="20" height="15" />
+            {{ l.nom }}
+          </label>
+        }
+      </div>
+      @if (tentee() && formulaire.controls.langueId.invalid) {
+        <p class="choix__erreur" role="alert">Choisissez la langue du cours.</p>
+      }
+    </fieldset>
+
+    @if (langue(); as l) {
+      <fieldset class="formulaire__choix">
+        <legend>Niveau</legend>
+        <div class="formulaire__options">
+          @for (n of l.niveaux; track n.niveau) {
+            <label class="option">
+              <input type="radio" name="niveau" [value]="n.niveau" [checked]="niveauChoisi() === n.niveau" (change)="choisirNiveau(n.niveau)" />
+              {{ n.niveau }}
+              <span class="option__detail">{{ semaines(n.dureeSemaines) }}</span>
+            </label>
+          }
+        </div>
+        @if (tentee() && formulaire.controls.niveau.invalid) {
+          <p class="choix__erreur" role="alert">Choisissez le niveau.</p>
+        }
+      </fieldset>
+    }
+  }
+
+  @if (resume(); as r) {
+    <dl class="resume-cours" aria-live="polite">
+      <div>
+        <dt>Prix du niveau</dt>
+        <dd><shwo-montant [valeur]="r.prix" /></dd>
+      </div>
+      <div>
+        <dt>Frais d'inscription</dt>
+        <dd>
+          @if (r.frais === 0) {
+            {{ suivant() ? 'Déjà payés' : 'Aucuns' }}
+          } @else {
+            <shwo-montant [valeur]="r.frais" />
+          }
+        </dd>
+      </div>
+      @if (r.duree) {
+        <div>
+          <dt>Durée</dt>
+          <dd>{{ semaines(r.duree) }}</dd>
+        </div>
+      }
+      @if (r.fin) {
+        <div>
+          <dt>À solder avant le</dt>
+          <dd>{{ r.fin | date: 'd MMMM y' }}</dd>
+        </div>
+      }
+      <div class="resume-cours__total">
+        <dt>Total à payer</dt>
+        <dd><shwo-montant [valeur]="r.total" ton="du" /></dd>
+      </div>
+    </dl>
+  }
+
+  @if (suivant() || languesProposees().length > 0) {
+    <div class="formulaire__ligne">
+      <shwo-champ libelle="Premier jour de cours" pour="debut"
+                  [aide]="suivant() ? 'Aujourd’hui par défaut. Le prix du niveau est dû à sa fin.' : 'Les frais d’inscription sont dus ce jour-là ; le prix du niveau, à sa fin.'">
+        <input id="debut" type="date" formControlName="dateDebut" aria-describedby="debut-message" />
+      </shwo-champ>
+    </div>
+  }
+
+  <div class="formulaire__actions">
+    <button shwoBouton type="submit" [chargement]="envoi()"
+            [desactive]="suivant() ? suivantImpossible() : languesProposees().length === 0">
+      {{ suivant() ? 'Débuter le ' + suivant()!.niveau : 'Inscrire' }}
+    </button>
+    <button shwoBouton variante="discret" type="button" (click)="annuler.emit()">{{ libelleAnnuler() }}</button>
+  </div>
+</form>

@@ -1,0 +1,89 @@
+using System.Globalization;
+using Shwo.Application.Abstractions;
+using Shwo.Application.Common;
+using Shwo.Domain.Apprenants;
+using Shwo.Domain.Inscriptions;
+using Shwo.Domain.Referentiel;
+using Shwo.Domain.ValueObjects;
+
+namespace Shwo.Application.Inscriptions;
+
+/// <param name="InscriptionId">Le niveau fini et soldé.</param>
+/// <param name="DateDebut">Facultative : par défaut, aujourd'hui.</param>
+public sealed record PasserAuNiveauSuivantCommande(Guid InscriptionId, DateOnly? DateDebut);
+
+/// <summary>
+/// « Débuter le niveau suivant » : quand un niveau est fini et entièrement payé, l'apprenant s'inscrit au niveau
+/// d'après dans la même langue, et l'ancien dossier se termine à la fin de son niveau, le tout d'un seul enregistrement.
+/// </summary>
+/// <remarks>
+/// Les frais d'inscription ne se paient qu'une fois par langue : le niveau suivant ne coûte que son prix.
+/// Le prix, la durée et l'ouverture de la langue sur le site sont vérifiés comme pour une inscription ordinaire.
+/// </remarks>
+public sealed class PasserAuNiveauSuivant(
+    IApprenantDepot apprenants,
+    IInscriptionDepot inscriptions,
+    InscrireApprenant inscrire,
+    IUniteDeTravail uniteDeTravail,
+    TimeProvider horloge,
+    IPerimetreUtilisateur perimetre)
+{
+    private static readonly CultureInfo Francais = CultureInfo.GetCultureInfo("fr-FR");
+
+    public async Task<Resultat<Guid>> ExecuterAsync(PasserAuNiveauSuivantCommande commande, CancellationToken ct = default)
+    {
+        Inscription? actuelle = await inscriptions.TrouverAsync(commande.InscriptionId, ct);
+        if (actuelle is null || !perimetre.Autorise(actuelle.SiteId))
+        {
+            return Erreur.Introuvable("L'inscription");
+        }
+
+        DateOnly aujourdHui = horloge.AujourdHui();
+        if (!actuelle.EstPretePourLeNiveauSuivant(aujourdHui))
+        {
+            return Erreur.Conflit(Raison(actuelle, aujourdHui));
+        }
+
+        Apprenant? apprenant = await apprenants.TrouverAsync(actuelle.ApprenantId, ct);
+        if (apprenant is null)
+        {
+            return Erreur.Introuvable("L'apprenant");
+        }
+
+        Resultat<Inscription> suivante = await inscrire.PreparerAsync(
+            apprenant, actuelle.LangueId, actuelle.Niveau.Suivant()!.Value, commande.DateDebut, Montant.Zero, ct);
+        if (!suivante.EstSucces)
+        {
+            return suivante.Erreur!;
+        }
+
+        actuelle.Terminer(actuelle.DateFinNiveau);
+        inscriptions.Ajouter(suivante.Valeur!);
+        await uniteDeTravail.SauvegarderAsync(ct);
+
+        return Resultat<Guid>.Succes(suivante.Valeur!.Id);
+    }
+
+    /// <summary>Ce qui manque, dit simplement : c'est ce que la secrétaire lira.</summary>
+    private static string Raison(Inscription inscription, DateOnly aujourdHui)
+    {
+        if (inscription.Statut != StatutInscription.Active)
+        {
+            return "Seule une inscription en cours peut passer au niveau suivant.";
+        }
+
+        if (inscription.Niveau.Suivant() is null)
+        {
+            return "Le C2 est le dernier niveau : il n'y a pas de niveau suivant.";
+        }
+
+        if (inscription.ResteAPayer > Montant.Zero)
+        {
+            string reste = inscription.ResteAPayer.Valeur.ToString("N0", Francais).Replace('\u202f', ' ').Replace('\u00a0', ' ');
+            return $"Il reste {reste} FCFA à régler avant de passer au niveau suivant.";
+        }
+
+        return $"Le niveau {inscription.Niveau} se termine le {inscription.DateFinNiveau.ToString("dd/MM/yyyy", Francais)} : "
+            + "le niveau suivant pourra commencer à partir de cette date.";
+    }
+}

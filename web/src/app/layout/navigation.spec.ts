@@ -33,7 +33,7 @@ describe('Navigation', () => {
   it('donne à la secrétaire le tableau de bord de son site, l’inscription, les encaissements, les impayés et les langues en lecture', () => {
     expect(libelles('Secretaire')).toEqual([
       ['Pilotage', ['Accueil', 'Tableau de bord']],
-      ['Guichet', ['Apprenants', 'Encaissements', 'Impayés']],
+      ['Guichet', ['Apprenants', 'Inscriptions', 'Encaissements', 'Impayés']],
       ['Référentiel', ['Langues']],
     ]);
   });
@@ -44,7 +44,7 @@ describe('Navigation', () => {
       .filter((e) => e.lien === null)
       .map((e) => e.libelle);
     expect(bientot).toEqual([
-      'Inscriptions', 'Sites', 'Paramètres',
+      'Sites', 'Paramètres',
     ]);
   });
 });
