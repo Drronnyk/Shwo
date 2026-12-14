@@ -3,6 +3,7 @@ using Shwo.Application.Common;
 using Shwo.Domain.Apprenants;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Referentiel;
+using Shwo.Domain.ValueObjects;
 
 namespace Shwo.Application.Inscriptions;
 
@@ -31,7 +32,27 @@ public sealed class InscrireApprenant(
             return Erreur.Introuvable("L'apprenant");
         }
 
-        Langue? langue = await langues.TrouverAsync(commande.LangueId, ct);
+        Resultat<Inscription> preparee = await PreparerAsync(apprenant, commande.LangueId, commande.Niveau, commande.DateDebut, null, ct);
+        if (!preparee.EstSucces)
+        {
+            return preparee.Erreur!;
+        }
+
+        inscriptions.Ajouter(preparee.Valeur!);
+        await uniteDeTravail.SauvegarderAsync(ct);
+
+        return Resultat<Guid>.Succes(preparee.Valeur!.Id);
+    }
+
+    /// <summary>
+    /// Vérifie la langue, le niveau et le prix, puis construit l'inscription, sans l'enregistrer :
+    /// le passage au niveau suivant s'en sert pour tout sauvegarder d'un coup avec la fin de l'ancien niveau.
+    /// </summary>
+    /// <param name="frais">Null : les frais d'inscription de la langue. Zéro : aucun (le niveau suivant d'une même langue).</param>
+    internal async Task<Resultat<Inscription>> PreparerAsync(
+        Apprenant apprenant, Guid langueId, Niveau niveau, DateOnly? dateDebut, Montant? frais, CancellationToken ct)
+    {
+        Langue? langue = await langues.TrouverAsync(langueId, ct);
         if (langue is null)
         {
             return Erreur.Introuvable("La langue");
@@ -42,26 +63,20 @@ public sealed class InscrireApprenant(
             return Erreur.Invalide($"{langue.Nom} n'est pas ouverte sur le site de l'apprenant.");
         }
 
-        if (!langue.Propose(commande.Niveau))
+        if (!langue.Propose(niveau))
         {
-            return Erreur.Invalide($"{langue.Nom} ne propose pas le niveau {commande.Niveau}.");
+            return Erreur.Invalide($"{langue.Nom} ne propose pas le niveau {niveau}.");
         }
 
-        Tarif? tarif = await tarifs.TrouverAsync(langue.Id, apprenant.SiteId, commande.Niveau, ct);
+        Tarif? tarif = await tarifs.TrouverAsync(langue.Id, apprenant.SiteId, niveau, ct);
         if (tarif is null)
         {
             return Erreur.Invalide(
-                $"{langue.Nom} {commande.Niveau} n'a pas encore de prix sur ce site : le directeur doit le fixer dans l'onglet Langues.");
+                $"{langue.Nom} {niveau} n'a pas encore de prix sur ce site : le directeur doit le fixer dans l'onglet Langues.");
         }
 
-        DateOnly dateDebut = commande.DateDebut ?? horloge.AujourdHui();
-        int dureeSemaines = langue.DureeEnSemaines(commande.Niveau)!.Value;
-        Inscription inscription = Inscription.Creer(
-            apprenant.Id, apprenant.SiteId, tarif, langue.FraisInscription, dateDebut, dureeSemaines);
-
-        inscriptions.Ajouter(inscription);
-        await uniteDeTravail.SauvegarderAsync(ct);
-
-        return Resultat<Guid>.Succes(inscription.Id);
+        int dureeSemaines = langue.DureeEnSemaines(niveau)!.Value;
+        return Resultat<Inscription>.Succes(Inscription.Creer(
+            apprenant.Id, apprenant.SiteId, tarif, frais ?? langue.FraisInscription, dateDebut ?? horloge.AujourdHui(), dureeSemaines));
     }
 }

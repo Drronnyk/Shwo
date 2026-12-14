@@ -12,3 +12,9 @@ public enum Niveau
     C1 = 5,
     C2 = 6,
 }
+
+public static class NiveauExtensions
+{
+    /// <summary>Le niveau qui suit dans le CECRL (A1 → A2 … C1 → C2) ; aucun après le C2.</summary>
+    public static Niveau? Suivant(this Niveau niveau) => niveau == Niveau.C2 ? null : niveau + 1;
+}
