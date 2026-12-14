@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shwo.Application.Apprenants;
+using Shwo.Application.Encaissements;
 using Shwo.Application.Impayes;
 using Shwo.Application.Inscriptions;
 using Shwo.Application.Personnel;
@@ -45,6 +46,8 @@ public static class DependencyInjection
         services.AddScoped<ListerInscriptionsApprenant>();
         services.AddScoped<CreerCompteApprenant>();
         services.AddScoped<ListerImpayes>();
+        services.AddScoped<ListerEncaissements>();
+        services.AddScoped<ListerAEncaisser>();
         services.AddScoped<InscrireApprenant>();
         services.AddScoped<EnregistrerPaiement>();
         services.AddScoped<ObtenirInscription>();

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Shwo.Application.Abstractions;
+using Shwo.Application.Common;
 using Shwo.Domain.Personnel;
 
 namespace Shwo.Application.Personnel;
@@ -40,7 +41,7 @@ public sealed record PagePersonnelDto(
 /// <remarks>Comme pour les apprenants, en mémoire : un centre compte quelques dizaines de personnes.</remarks>
 public sealed class ListerPersonnel(IMembrePersonnelDepot membres)
 {
-    public static readonly IReadOnlyList<int> TaillesPermises = [15, 25, 50];
+    public static readonly IReadOnlyList<int> TaillesPermises = Pagination.TaillesPermises;
 
     private static readonly CultureInfo Francais = CultureInfo.GetCultureInfo("fr-FR");
     private const CompareOptions SansAccentNiCasse = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
@@ -66,7 +67,7 @@ public sealed class ListerPersonnel(IMembrePersonnelDepot membres)
             .Where(m => requete.Statut is null || m.Actif == (requete.Statut == StatutMembre.Actif))
             .ToList();
 
-        int taille = TaillesPermises.Contains(requete.Taille) ? requete.Taille : TaillesPermises[0];
+        int taille = Pagination.Taille(requete.Taille);
         int nombreDePages = (int)Math.Ceiling(filtres.Count / (double)taille);
         int page = Math.Clamp(requete.Page, 1, Math.Max(1, nombreDePages));
 

@@ -105,6 +105,23 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
         JsonElement dossier = Assert.Single(dossiers.EnumerateArray());
         Assert.Equal(inscriptionId, dossier.Champ("id"));
         Assert.Equal(15_000, dossier.GetProperty("resteAPayer").GetDecimal());
+
+        // Le paiement apparaît aussitôt dans l'onglet Encaissements, avec le solde qui restait après lui.
+        JsonElement encaissements = await secretaire.LireAsync("/api/encaissements?texte=aicha&taille=25");
+        JsonElement ligne = Assert.Single(encaissements.GetProperty("lignes").EnumerateArray());
+        Assert.Equal(paiement.Champ("paiementId"), ligne.Champ("paiementId"));
+        Assert.Equal(15_000, ligne.GetProperty("soldeApres").GetDecimal());
+        Assert.Equal("OrangeMoney", ligne.GetProperty("mode").GetString());
+        Assert.Equal(paiement.GetProperty("numeroRecu").GetString(), ligne.GetProperty("numeroRecu").GetString());
+        Assert.Equal(25, encaissements.GetProperty("taille").GetInt32());
+
+        // Et l'assistant la propose encore : il reste 15 000 à payer en anglais B1.
+        JsonElement aEncaisser = await secretaire.LireAsync($"/api/encaissements/a-encaisser?langueId={langueId}&niveau=B1");
+        JsonElement dueAicha = Assert.Single(aEncaisser.EnumerateArray());
+        Assert.Equal(inscriptionId, dueAicha.Champ("inscriptionId"));
+        Assert.Equal(15_000, dueAicha.GetProperty("resteAPayer").GetDecimal());
+
+        await secretaire.LireAsync("/api/encaissements?du=2027-05-31&au=2027-05-01", HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -241,6 +258,9 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
         await secretaire.PosterAsync("/api/langues", new { nom = "Allemand", code = Outils.CodeLangue() }, HttpStatusCode.Forbidden);
         await secretaire.PosterAsync("/api/utilisateurs", new { }, HttpStatusCode.Forbidden);
         await secretaire.LireAsync("/api/tarifs");
+
+        // L'enseignant ne voit pas la caisse.
+        await enseignant.LireAsync("/api/encaissements", HttpStatusCode.Forbidden);
 
         // L'enseignant consulte, mais ne modifie rien.
         await enseignant.LireAsync("/api/apprenants?q=Mbarga");

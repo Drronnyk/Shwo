@@ -1,0 +1,140 @@
+using Shwo.Application.Abstractions;
+using Shwo.Application.Common;
+using Shwo.Application.Inscriptions;
+using Shwo.Domain.Apprenants;
+using Shwo.Domain.Inscriptions;
+using Shwo.Domain.Referentiel;
+
+namespace Shwo.Application.Encaissements;
+
+/// <param name="SiteId">Le site voulu. Null : tous les sites (directeur). Une secrétaire reçoit toujours le sien.</param>
+/// <param name="Texte">Facultatif : le nom, le prénom ou un morceau du téléphone de l'apprenant.</param>
+/// <param name="Du">Facultatif : le premier jour de la période, inclus.</param>
+/// <param name="Au">Facultatif : le dernier jour de la période, inclus.</param>
+/// <param name="ApprenantId">Facultatif : les paiements d'un seul apprenant (l'onglet Paiements de sa fiche).</param>
+/// <param name="Page">À partir de 1. Au-delà de la dernière page, on renvoie la dernière.</param>
+/// <param name="Taille">15, 25 ou 50. Toute autre valeur donne 15.</param>
+public sealed record ListerEncaissementsRequete(
+    Guid? SiteId,
+    string? Texte = null,
+    DateOnly? Du = null,
+    DateOnly? Au = null,
+    Guid? LangueId = null,
+    Niveau? Niveau = null,
+    Guid? ApprenantId = null,
+    int Page = 1,
+    int Taille = 15);
+
+/// <summary>Un encaissement, comme une ligne de caisse : qui a payé, pour quel cours, combien, et ce qui restait dû ensuite.</summary>
+/// <param name="NumeroRecu">Le numéro imprimé sur le reçu, par exemple « REC-000042 ».</param>
+/// <param name="SoldeApres">Ce qui restait à payer sur l'inscription juste après ce paiement (jamais négatif).</param>
+public sealed record LigneEncaissementDto(
+    Guid PaiementId,
+    Guid InscriptionId,
+    Guid ApprenantId,
+    string Nom,
+    string Prenom,
+    string Telephone,
+    Guid SiteId,
+    Guid LangueId,
+    Niveau Niveau,
+    DateOnly DatePaiement,
+    decimal Montant,
+    ModePaiement Mode,
+    string? Reference,
+    string NumeroRecu,
+    decimal SoldeApres);
+
+/// <param name="MontantTotal">La somme de tous les encaissements qui répondent aux filtres, toutes pages confondues.</param>
+public sealed record PageEncaissementsDto(
+    IReadOnlyList<LigneEncaissementDto> Lignes,
+    int Page,
+    int Taille,
+    int TotalFiltre,
+    int NombreDePages,
+    decimal MontantTotal);
+
+/// <summary>
+/// La liste des encaissements d'un site, du plus récent au plus ancien, page par page, avec recherche et filtres.
+/// Les paiements annulés n'y figurent pas et ne comptent pas dans les soldes.
+/// </summary>
+/// <remarks>
+/// Le solde « après ce paiement » se calcule en rejouant les paiements valides de l'inscription dans l'ordre
+/// (date, puis numéro de reçu) : c'est le relevé tel qu'il était au moment du paiement.
+/// Comme la liste des apprenants, le calcul se fait en mémoire : un site compte quelques centaines d'inscriptions.
+/// </remarks>
+public sealed class ListerEncaissements(
+    IApprenantDepot apprenants,
+    IInscriptionDepot inscriptions,
+    IPerimetreUtilisateur perimetre)
+{
+    public async Task<Resultat<PageEncaissementsDto>> ExecuterAsync(ListerEncaissementsRequete requete, CancellationToken ct = default)
+    {
+        if (requete.Du is { } du && requete.Au is { } au && du > au)
+        {
+            return Erreur.Invalide("La date de début de la période doit précéder sa date de fin.");
+        }
+
+        Guid? siteId = perimetre.SiteImpose ?? requete.SiteId;
+        List<Inscription> retenues = (await inscriptions.ListerParSiteAsync(siteId, ct))
+            .Where(i => requete.ApprenantId is null || i.ApprenantId == requete.ApprenantId)
+            .Where(i => requete.LangueId is null || i.LangueId == requete.LangueId)
+            .Where(i => requete.Niveau is null || i.Niveau == requete.Niveau)
+            .ToList();
+
+        Dictionary<Guid, Apprenant> parId = (await apprenants.ListerParIdsAsync(
+                retenues.Select(i => i.ApprenantId).Distinct().ToList(), ct))
+            .ToDictionary(a => a.Id);
+
+        List<LigneEncaissementDto> lignes = retenues
+            .Where(i => parId.ContainsKey(i.ApprenantId))
+            .SelectMany(i => Releve(i, parId[i.ApprenantId]))
+            .Where(l => requete.Du is null || l.DatePaiement >= requete.Du)
+            .Where(l => requete.Au is null || l.DatePaiement <= requete.Au)
+            .Where(l => Recherche.Correspond(l.Nom, l.Prenom, l.Telephone, requete.Texte))
+            .OrderByDescending(l => l.DatePaiement)
+            .ThenByDescending(l => l.NumeroRecu, StringComparer.Ordinal)
+            .ToList();
+
+        int taille = Pagination.Taille(requete.Taille);
+        int nombreDePages = (int)Math.Ceiling(lignes.Count / (double)taille);
+        int page = Math.Clamp(requete.Page, 1, Math.Max(1, nombreDePages));
+
+        return Resultat<PageEncaissementsDto>.Succes(new PageEncaissementsDto(
+            lignes.Skip((page - 1) * taille).Take(taille).ToList(),
+            page,
+            taille,
+            lignes.Count,
+            nombreDePages,
+            lignes.Sum(l => l.Montant)));
+    }
+
+    /// <summary>Les paiements valides d'une inscription, chacun avec le solde qui restait juste après lui.</summary>
+    private static IEnumerable<LigneEncaissementDto> Releve(Inscription inscription, Apprenant apprenant)
+    {
+        decimal reste = inscription.TotalDu.Valeur;
+        foreach (Paiement paiement in inscription.Paiements
+                     .Where(p => !p.EstAnnule)
+                     .OrderBy(p => p.DatePaiement)
+                     .ThenBy(p => p.NumeroRecu))
+        {
+            reste -= paiement.Montant.Valeur;
+            yield return new LigneEncaissementDto(
+                paiement.Id,
+                inscription.Id,
+                apprenant.Id,
+                apprenant.Nom,
+                apprenant.Prenom,
+                apprenant.Telephone.Valeur,
+                inscription.SiteId,
+                inscription.LangueId,
+                inscription.Niveau,
+                paiement.DatePaiement,
+                paiement.Montant.Valeur,
+                paiement.Mode,
+                paiement.Reference,
+                ObtenirRecu.FormaterNumero(paiement.NumeroRecu),
+                Math.Max(0m, reste));
+        }
+    }
+}
