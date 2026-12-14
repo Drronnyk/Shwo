@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSign
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { CircleAlert, GraduationCap, IdCard, Pencil } from 'lucide';
+import { CircleAlert, GraduationCap, IdCard, Pencil, Receipt } from 'lucide';
 import { ApprenantsApi } from '../../core/api/apprenants-api';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
 import { languesPretes, semaines, tarifDe } from '../../core/langues';
@@ -22,6 +22,7 @@ import { Montant } from '../../shared/ui/montant';
 import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { Pastille } from '../../shared/ui/pastille';
 import { FormulaireApprenant } from './formulaire-apprenant';
+import { OngletPaiements } from './onglet-paiements';
 
 /** La date du jour au format de l'API (« 2027-01-10 »), dans le fuseau du navigateur. */
 function aujourdhuiIso(): string {
@@ -34,14 +35,17 @@ const ONGLETS: OngletFiche[] = [
   { cle: 'inscriptions', libelle: 'Inscriptions', icone: GraduationCap },
 ];
 
+/** Les paiements touchent à la caisse : le secrétariat seulement, pas l'enseignant. */
+const ONGLET_PAIEMENTS: OngletFiche = { cle: 'paiements', libelle: 'Paiements', icone: Receipt };
+
 /**
  * La fiche d'un apprenant, en panneau par-dessus la liste : ses informations (modifiables sur place),
- * ses dossiers d'inscription, et l'inscription à un nouveau cours.
+ * ses dossiers d'inscription, l'inscription à un nouveau cours et, pour le secrétariat, ses paiements.
  */
 @Component({
   selector: 'shwo-fiche-apprenant',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, DatePipe, TelephonePipe, Bouton, Champ, FormulaireApprenant, Icone, Montant, PanneauFiche, Pastille],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, TelephonePipe, Bouton, Champ, FormulaireApprenant, Icone, Montant, OngletPaiements, PanneauFiche, Pastille],
   templateUrl: './fiche-apprenant.html',
   styleUrl: './fiche-apprenant.scss',
 })
@@ -51,7 +55,10 @@ export class FicheApprenant {
   readonly edition = input(false);
 
   private readonly ficheOuverte = inject(FicheOuverte);
-  protected readonly onglets = ONGLETS;
+  private readonly session = inject(Session);
+  protected readonly onglets = computed(() =>
+    this.session.aLeRole('Directeur', 'Secretaire') ? [...ONGLETS, ONGLET_PAIEMENTS] : ONGLETS,
+  );
   protected readonly onglet = signal('informations');
   /** Les informations en modification : vrai à l'ouverture si on vient de « Modifier ». */
   protected readonly enEdition = linkedSignal(() => this.edition());
@@ -60,7 +67,6 @@ export class FicheApprenant {
   private readonly apprenantsApi = inject(ApprenantsApi);
   private readonly inscriptionsApi = inject(InscriptionsApi);
   private readonly router = inject(Router);
-  private readonly session = inject(Session);
   private readonly notifications = inject(Notifications);
   protected readonly referentiel = inject(Referentiel);
   protected readonly icones = { alerte: CircleAlert, cours: GraduationCap, modifier: Pencil };

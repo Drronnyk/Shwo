@@ -45,7 +45,7 @@ const MENU: SectionMenu[] = [
       // Tous les dossiers du site : langue, niveau, statut.
       { libelle: 'Inscriptions', icone: ClipboardList, lien: null, roles: DIRECTION },
       // Le journal de caisse : ce qui est entré, par qui, par quel moyen.
-      { libelle: 'Encaissements', icone: Wallet, lien: null, roles: DIRECTION },
+      { libelle: 'Encaissements', icone: Wallet, lien: '/encaissements', roles: SECRETARIAT },
       // Ce qui reste à recevoir : la main tendue vers les pièces.
       { libelle: 'Impayés', icone: HandCoins, lien: '/impayes', roles: SECRETARIAT },
     ],

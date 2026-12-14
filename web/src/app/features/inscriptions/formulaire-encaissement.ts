@@ -1,0 +1,157 @@
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { CircleAlert } from 'lucide';
+import { InscriptionsApi } from '../../core/api/inscriptions-api';
+import { lireProbleme } from '../../core/api/problemes';
+import { ModePaiement, PaiementEnregistre } from '../../core/modeles';
+import { FcfaPipe } from '../../shared/format/pipes';
+import { Bouton } from '../../shared/ui/bouton';
+import { Champ } from '../../shared/ui/champ';
+import { Icone } from '../../shared/ui/icone';
+
+const MODES: { valeur: ModePaiement; libelle: string }[] = [
+  { valeur: 'Especes', libelle: 'Espèces' },
+  { valeur: 'OrangeMoney', libelle: 'Orange Money' },
+  { valeur: 'MtnMobileMoney', libelle: 'MTN MoMo' },
+];
+
+/**
+ * Le formulaire d'encaissement d'une inscription : le mode, le montant reçu et, pour le Mobile Money,
+ * la référence du SMS. Le même partout où l'on encaisse : le dossier d'une inscription et l'assistant
+ * « Faire un encaissement » de l'onglet Encaissements.
+ * Le montant est prérempli avec ce qui reste dû ; un montant plus élevé devient une avance.
+ */
+@Component({
+  selector: 'shwo-formulaire-encaissement',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, Bouton, Champ, Icone, FcfaPipe],
+  template: `
+    <form class="feuille formulaire encaissement" [formGroup]="formulaire" (ngSubmit)="encaisser()" novalidate>
+      @if (titre()) {
+        <h2>{{ titre() }}</h2>
+      }
+      @if (erreur(); as message) {
+        <p class="etat etat--erreur" role="alert">
+          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+          <span>{{ message }}</span>
+        </p>
+      }
+
+      <fieldset class="formulaire__choix">
+        <legend>Mode de paiement</legend>
+        <div class="formulaire__options">
+          @for (m of modes; track m.valeur) {
+            <label class="option">
+              <input type="radio" formControlName="mode" [value]="m.valeur" />
+              {{ m.libelle }}
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <div class="formulaire__ligne">
+        <shwo-champ
+          libelle="Montant reçu, en FCFA"
+          pour="montant"
+          [aide]="resteAPayer() > 0 ? 'Reste à payer : ' + (resteAPayer() | fcfa) + '. Un montant plus élevé devient une avance.' : 'L’inscription est à jour : ce paiement sera une avance.'"
+          [erreur]="erreurMontant()"
+        >
+          <input id="montant" type="number" inputmode="numeric" min="1" step="1" formControlName="montant" aria-describedby="montant-message" />
+        </shwo-champ>
+        @if (mobileMoney()) {
+          <shwo-champ
+            libelle="Référence de la transaction"
+            pour="reference"
+            aide="Elle figure dans le SMS de confirmation, par exemple MP250108.1234.A56789."
+            [erreur]="erreurReference()"
+          >
+            <input id="reference" formControlName="reference" autocomplete="off" spellcheck="false" aria-describedby="reference-message" />
+          </shwo-champ>
+        }
+      </div>
+
+      <div class="formulaire__actions">
+        <button shwoBouton type="submit" [chargement]="envoi()">Encaisser</button>
+        <button shwoBouton variante="discret" type="button" (click)="annuler.emit()">{{ libelleAnnuler() }}</button>
+      </div>
+    </form>
+  `,
+  styles: `
+    .encaissement { border-color: var(--amethyste); }
+    h2 { font-size: var(--taille-l); }
+  `,
+})
+export class FormulaireEncaissement implements OnInit {
+  readonly inscriptionId = input.required<string>();
+  /** Ce qui reste dû : prérempli dans le montant, et rappelé sous le champ. */
+  readonly resteAPayer = input.required<number>();
+  readonly titre = input<string | null>('Encaisser un paiement');
+  readonly libelleAnnuler = input('Annuler');
+  readonly encaisse = output<PaiementEnregistre>();
+  readonly annuler = output<void>();
+
+  private readonly api = inject(InscriptionsApi);
+  protected readonly icones = { alerte: CircleAlert };
+  protected readonly modes = MODES;
+
+  protected readonly envoi = signal(false);
+  protected readonly tentee = signal(false);
+  protected readonly erreur = signal<string | null>(null);
+
+  protected readonly formulaire = inject(FormBuilder).nonNullable.group({
+    montant: [null as number | null, [Validators.required, Validators.min(1)]],
+    mode: ['Especes' as ModePaiement],
+    reference: ['', Validators.maxLength(50)],
+  });
+  private readonly mode = signal<ModePaiement>('Especes');
+  protected readonly mobileMoney = computed(() => this.mode() !== 'Especes');
+
+  constructor() {
+    this.formulaire.controls.mode.valueChanges.subscribe((m) => this.mode.set(m));
+  }
+
+  ngOnInit(): void {
+    this.formulaire.reset({ montant: this.resteAPayer() || null, mode: 'Especes', reference: '' });
+  }
+
+  protected erreurMontant(): string | null {
+    const champ = this.formulaire.controls.montant;
+    if (!this.tentee() || champ.valid) return null;
+    return champ.hasError('required') ? 'Saisissez le montant reçu.' : 'Le montant doit être supérieur à zéro.';
+  }
+
+  protected erreurReference(): string | null {
+    if (!this.tentee() || !this.mobileMoney()) return null;
+    return this.formulaire.controls.reference.value.trim()
+      ? null
+      : 'Recopiez la référence du SMS de confirmation : elle permet de retrouver la transaction.';
+  }
+
+  protected async encaisser(): Promise<void> {
+    this.tentee.set(true);
+    this.erreur.set(null);
+    if (this.formulaire.invalid || this.erreurReference()) return;
+
+    const { montant, mode, reference } = this.formulaire.getRawValue();
+    if (montant === null) return;
+    if (!Number.isInteger(montant)) {
+      this.erreur.set('Le FCFA n’a pas de centimes : saisissez un nombre entier.');
+      return;
+    }
+
+    this.envoi.set(true);
+    try {
+      const resultat = await this.api.encaisser(this.inscriptionId(), {
+        montant,
+        mode,
+        reference: mode === 'Especes' ? null : reference.trim(),
+      });
+      this.encaisse.emit(resultat);
+    } catch (e) {
+      const probleme = lireProbleme(e);
+      this.erreur.set(probleme.detail ?? probleme.title);
+    } finally {
+      this.envoi.set(false);
+    }
+  }
+}

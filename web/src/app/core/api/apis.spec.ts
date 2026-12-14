@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApprenantsApi } from './apprenants-api';
+import { EncaissementsApi } from './encaissements-api';
 import { ImpayesApi } from './impayes-api';
 import { InscriptionsApi } from './inscriptions-api';
 import { LanguesApi } from './langues-api';
@@ -74,6 +75,23 @@ describe('Services de l’API', () => {
     expect(referentiel.sites[0].nom).toBe('Akwa');
     expect(referentiel.langues[0].nom).toBe('Anglais');
   });
+  it('liste les encaissements avec les seuls filtres renseignés', async () => {
+    const resultat = TestBed.inject(EncaissementsApi).lister({ siteId: 's1', texte: '', du: '2027-05-01', niveau: 'B1', page: 2, taille: 25 });
+    const requete = serveur.expectOne((r) => r.url === '/api/encaissements');
+    expect(requete.request.params.keys().sort()).toEqual(['du', 'niveau', 'page', 'siteId', 'taille']);
+    expect(requete.request.params.get('taille')).toBe('25');
+    requete.flush({ lignes: [], page: 2, taille: 25, totalFiltre: 0, nombreDePages: 0, montantTotal: 0 });
+    expect((await resultat).taille).toBe(25);
+  });
+
+  it('demande les apprenants à encaisser pour une langue et un niveau', async () => {
+    const resultat = TestBed.inject(EncaissementsApi).aEncaisser('s1', 'l1', 'A2');
+    const requete = serveur.expectOne((r) => r.url === '/api/encaissements/a-encaisser');
+    expect([requete.request.params.get('siteId'), requete.request.params.get('langueId'), requete.request.params.get('niveau')]).toEqual(['s1', 'l1', 'A2']);
+    requete.flush([]);
+    expect(await resultat).toEqual([]);
+  });
+
   it('liste les impayés d’un site donné', async () => {
     const resultat = TestBed.inject(ImpayesApi).lister('s1');
     const requete = serveur.expectOne((r) => r.url === '/api/impayes');

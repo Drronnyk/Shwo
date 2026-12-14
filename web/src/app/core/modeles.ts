@@ -439,3 +439,61 @@ export interface TableauDeBord {
     impayes: number;
   }[] | null;
 }
+
+/** Un encaissement de l'onglet Encaissements : une ligne de caisse. Les paiements annulés n'y figurent pas. */
+export interface LigneEncaissement {
+  paiementId: string;
+  inscriptionId: string;
+  apprenantId: string;
+  nom: string;
+  prenom: string;
+  telephone: string;
+  siteId: string;
+  langueId: string;
+  niveau: Niveau;
+  datePaiement: string;
+  montant: number;
+  mode: ModePaiement;
+  reference: string | null;
+  /** « REC-000042 ». */
+  numeroRecu: string;
+  /** Ce qui restait à payer sur l'inscription juste après ce paiement. */
+  soldeApres: number;
+}
+
+export interface PageEncaissements {
+  lignes: LigneEncaissement[];
+  page: number;
+  taille: number;
+  totalFiltre: number;
+  nombreDePages: number;
+  /** La somme de tous les encaissements filtrés, toutes pages confondues. */
+  montantTotal: number;
+}
+
+export interface FiltresEncaissements {
+  siteId?: string;
+  texte?: string;
+  du?: string;
+  au?: string;
+  langueId?: string;
+  niveau?: Niveau;
+  apprenantId?: string;
+  page?: number;
+  taille?: number;
+}
+
+/** Un apprenant qui doit encore payer pour une langue et un niveau : la liste de l'assistant d'encaissement. */
+export interface ApprenantAEncaisser {
+  inscriptionId: string;
+  apprenantId: string;
+  nom: string;
+  prenom: string;
+  telephone: string;
+  statut: StatutInscription;
+  totalDu: number;
+  totalPaye: number;
+  resteAPayer: number;
+  dateFinNiveau: string;
+  enRetard: boolean;
+}

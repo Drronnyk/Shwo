@@ -1,4 +1,3 @@
-using System.Globalization;
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
 using Shwo.Domain.Apprenants;
@@ -85,10 +84,7 @@ public sealed class ListerApprenants(
     TimeProvider horloge,
     IPerimetreUtilisateur perimetre)
 {
-    public static readonly IReadOnlyList<int> TaillesPermises = [15, 25, 50];
-
-    private static readonly CompareInfo Comparaison = CultureInfo.GetCultureInfo("fr-FR").CompareInfo;
-    private const CompareOptions SansAccentNiCasse = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
+    public static readonly IReadOnlyList<int> TaillesPermises = Pagination.TaillesPermises;
 
     public async Task<PageApprenantsDto> ExecuterAsync(ListerApprenantsRequete requete, CancellationToken ct = default)
     {
@@ -101,8 +97,8 @@ public sealed class ListerApprenants(
 
         List<LigneApprenantDto> lignes = duSite
             .Select(a => VersLigne(a, inscriptionsParApprenant[a.Id], aujourdHui))
-            .OrderBy(l => l.Nom, StringComparer.Create(CultureInfo.GetCultureInfo("fr-FR"), ignoreCase: true))
-            .ThenBy(l => l.Prenom, StringComparer.Create(CultureInfo.GetCultureInfo("fr-FR"), ignoreCase: true))
+            .OrderBy(l => l.Nom, Recherche.OrdreAlphabetique)
+            .ThenBy(l => l.Prenom, Recherche.OrdreAlphabetique)
             .ToList();
 
         IndicateursApprenantsDto indicateurs = new(
@@ -117,7 +113,7 @@ public sealed class ListerApprenants(
             .Where(l => requete.LangueId is null || l.Formations.Any(f => f.LangueId == requete.LangueId))
             .ToList();
 
-        int taille = TaillesPermises.Contains(requete.Taille) ? requete.Taille : TaillesPermises[0];
+        int taille = Pagination.Taille(requete.Taille);
         int nombreDePages = (int)Math.Ceiling(filtrees.Count / (double)taille);
         int page = Math.Clamp(requete.Page, 1, Math.Max(1, nombreDePages));
 
@@ -165,10 +161,9 @@ public sealed class ListerApprenants(
             return true;
         }
 
-        string chiffres = new(cherche.Where(char.IsAsciiDigit).ToArray());
-        bool parNom = Contient($"{ligne.Prenom} {ligne.Nom}", cherche) || Contient($"{ligne.Nom} {ligne.Prenom}", cherche);
-        bool parTelephone = chiffres.Length >= 2 && ligne.Telephone.Contains(chiffres, StringComparison.Ordinal);
-        bool parEmail = ligne.Email is not null && Contient(ligne.Email, cherche);
+        bool parNom = Recherche.ParNom(ligne.Nom, ligne.Prenom, cherche);
+        bool parTelephone = Recherche.ParTelephone(ligne.Telephone, cherche);
+        bool parEmail = ligne.Email is not null && Recherche.Contient(ligne.Email, cherche);
 
         return champ switch
         {
@@ -178,7 +173,4 @@ public sealed class ListerApprenants(
             _ => parNom || parTelephone || parEmail,
         };
     }
-
-    private static bool Contient(string source, string cherche) =>
-        Comparaison.IndexOf(source, cherche, SansAccentNiCasse) >= 0;
 }

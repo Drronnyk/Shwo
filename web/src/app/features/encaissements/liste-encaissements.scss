@@ -1,0 +1,82 @@
+// La barre sous le titre : l'action principale à gauche, le total des encaissements affichés à droite.
+.encaissements__barre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e3);
+}
+
+.encaissements__total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--e1) var(--e3);
+  margin-left: auto;
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+
+  shwo-montant {
+    font-size: var(--taille-l);
+  }
+}
+
+.encaissements__nombre {
+  padding: 1px var(--e2);
+  border-radius: 999px;
+  background: var(--lavande);
+  font-weight: 600;
+  color: var(--encre);
+}
+
+.filtres__date {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.formation {
+  display: inline-block;
+  padding: 2px var(--e2);
+  border-radius: 6px;
+  background: var(--lavande);
+  font-size: var(--taille-s);
+  font-weight: 600;
+  color: var(--encre);
+  white-space: nowrap;
+}
+
+// La date et, dessous, le numéro du reçu, qui l'ouvre.
+.encaissement__date,
+.encaissement__mode {
+  span {
+    display: block;
+    white-space: nowrap;
+  }
+}
+
+.encaissement__recu,
+.encaissement__reference {
+  font-size: var(--taille-xs);
+  color: var(--texte-doux);
+  font-variant-numeric: tabular-nums;
+}
+
+.encaissement__recu {
+  display: inline-block;
+  color: var(--amethyste);
+  font-weight: 600;
+}
+
+.encaissement__solde {
+  font-weight: 650;
+  color: var(--vert);
+}
+
+@media (max-width: 600px) {
+  .encaissements__total {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+}

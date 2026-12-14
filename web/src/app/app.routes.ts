@@ -85,6 +85,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/tableau-de-bord/tableau-de-bord').then((m) => m.TableauDeBord),
       },
       {
+        path: 'encaissements',
+        title: 'Encaissements · Shwo',
+        canActivate: [exigeRole('Directeur', 'Secretaire')],
+        loadComponent: () => import('./features/encaissements/liste-encaissements').then((m) => m.ListeEncaissements),
+      },
+      {
         path: 'impayes',
         title: 'Impayés · Shwo',
         canActivate: [exigeRole('Directeur', 'Secretaire')],

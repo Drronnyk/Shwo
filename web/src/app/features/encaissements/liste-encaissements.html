@@ -1,0 +1,223 @@
+<div class="page page--large">
+  <header class="page__entete">
+    <div>
+      <h1>Encaissements</h1>
+      <p>Chaque paiement reçu sur le site {{ nomDuSite() }}, du plus récent au plus ancien, avec ce qui restait dû ensuite.</p>
+    </div>
+  </header>
+
+  <!-- L'action principale en haut à gauche ; le total des encaissements affichés en face. -->
+  <div class="encaissements__barre">
+    <button shwoBouton type="button" [desactive]="!siteId()" (click)="assistantOuvert.set(true)">
+      <shwo-icone [icone]="icones.encaisser" taille="1.1em" />
+      Faire un encaissement
+    </button>
+    <button shwoBouton variante="secondaire" type="button" (click)="actualiser()" [chargement]="liste.isLoading()">
+      <shwo-icone [icone]="icones.actualiser" taille="1.1em" />
+      Actualiser
+    </button>
+    @if (liste.hasValue()) {
+      <p class="encaissements__total" aria-live="polite">
+        <span>{{ filtresActifs() ? 'Total filtré' : 'Total encaissé' }}</span>
+        <shwo-montant [valeur]="liste.value().montantTotal" />
+        <span class="encaissements__nombre">
+          {{ liste.value().totalFiltre }} {{ liste.value().totalFiltre > 1 ? 'paiements' : 'paiement' }}
+        </span>
+      </p>
+    }
+  </div>
+
+  <section class="feuille liste" id="liste-encaissements" aria-labelledby="titre-liste">
+    <h2 id="titre-liste" class="visuellement-cache">Liste des encaissements</h2>
+
+    <div class="filtres" role="search">
+      <div class="filtres__recherche">
+        <label for="recherche-encaissements" class="visuellement-cache">Rechercher un apprenant</label>
+        <shwo-icone [icone]="icones.recherche" taille="1.15em" />
+        <input id="recherche-encaissements" type="search" placeholder="Nom ou téléphone de l’apprenant" autocomplete="off"
+               spellcheck="false" [value]="saisie()" (input)="taper($event)" />
+      </div>
+
+      <label class="filtres__choix">
+        <span class="visuellement-cache">Période</span>
+        <select (change)="choisirPeriode($event)">
+          @for (p of periodes; track p.cle) {
+            <option [value]="p.cle" [selected]="periodeDemandee() === p.cle">{{ p.libelle }}</option>
+          }
+        </select>
+      </label>
+
+      @if (periodeDemandee() === 'personnalisee') {
+        <label class="filtres__choix filtres__date">
+          <span>Du</span>
+          <input type="date" [value]="du() ?? ''" (change)="choisirDate('du', $event)" />
+        </label>
+        <label class="filtres__choix filtres__date">
+          <span>au</span>
+          <input type="date" [value]="au() ?? ''" (change)="choisirDate('au', $event)" />
+        </label>
+      }
+
+      <label class="filtres__choix">
+        <span class="visuellement-cache">Langue</span>
+        <select (change)="choisirLangue($event)">
+          <option value="" [selected]="!langue()">Toutes les langues</option>
+          @for (l of referentiel.langues(); track l.id) {
+            <option [value]="l.id" [selected]="langue() === l.id">{{ l.nom }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="filtres__choix">
+        <span class="visuellement-cache">Niveau</span>
+        <select (change)="choisirNiveau($event)">
+          <option value="" [selected]="!niveauDemande()">Tous les niveaux</option>
+          @for (n of niveauxProposes(); track n) {
+            <option [value]="n" [selected]="niveauDemande() === n">{{ n }}</option>
+          }
+        </select>
+      </label>
+
+      <button type="button" class="filtres__reinitialiser" [disabled]="!filtresActifs()" (click)="reinitialiser()">
+        <shwo-icone [icone]="icones.reinitialiser" taille="1.05em" />
+        Réinitialiser
+      </button>
+    </div>
+
+    <div aria-live="polite">
+      @if (dateIncoherente()) {
+        <p class="etat etat--erreur" role="alert">
+          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+          <span>La première date doit précéder la seconde.</span>
+        </p>
+      } @else if (erreur(); as message) {
+        <p class="etat etat--erreur" role="alert">
+          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+          <span>{{ message }}</span>
+        </p>
+      } @else if (liste.hasValue()) {
+        @let l = liste.value();
+        @if (l.lignes.length === 0) {
+          <div class="liste__vide">
+            @if (filtresActifs()) {
+              <p>Aucun encaissement ne correspond à cette recherche. Élargissez la période ou retirez un filtre.</p>
+              <button shwoBouton variante="secondaire" type="button" (click)="reinitialiser()">Réinitialiser les filtres</button>
+            } @else {
+              <p>Aucun paiement n’a encore été encaissé sur le site {{ nomDuSite() }}.</p>
+              <button shwoBouton type="button" (click)="assistantOuvert.set(true)">Faire le premier encaissement</button>
+            }
+          </div>
+        } @else {
+          <div class="liste__defilement">
+            <table class="tableau liste__tableau" [class.liste__tableau--chargement]="liste.isLoading()">
+              <caption class="visuellement-cache">Encaissements, du plus récent au plus ancien, {{ plage() }}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Apprenant</th>
+                  <th scope="col">Cours</th>
+                  <th scope="col">Mode</th>
+                  <th scope="col" class="nombre">Montant</th>
+                  <th scope="col" class="nombre">Solde après</th>
+                  <th scope="col"><span class="visuellement-cache">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (e of l.lignes; track e.paiementId) {
+                  <tr>
+                    <td class="encaissement__date">
+                      <span>{{ e.datePaiement | date: 'd MMM y' }}</span>
+                      <a class="encaissement__recu" [routerLink]="['/inscriptions', e.inscriptionId, 'paiements', e.paiementId, 'recu']">
+                        {{ e.numeroRecu }}
+                      </a>
+                    </td>
+                    <td>
+                      <div class="personne">
+                        <shwo-avatar [nom]="e.nom" [prenom]="e.prenom" taille="2.25rem" />
+                        <div class="personne__textes">
+                          <button type="button" class="personne__nom" (click)="voirApprenant(e.apprenantId)">{{ e.prenom }} {{ e.nom }}</button>
+                          <span class="personne__email">{{ e.telephone | telephone }}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td><span class="formation">{{ nomLangue(e.langueId) }} {{ e.niveau }}</span></td>
+                    <td class="encaissement__mode">
+                      <span>{{ libelleMode(e.mode) }}</span>
+                      @if (e.reference) {
+                        <span class="encaissement__reference">{{ e.reference }}</span>
+                      }
+                    </td>
+                    <td class="nombre"><shwo-montant [valeur]="e.montant" /></td>
+                    <td class="nombre">
+                      @if (e.soldeApres > 0) {
+                        <shwo-montant [valeur]="e.soldeApres" ton="du" />
+                      } @else {
+                        <span class="encaissement__solde">Soldé</span>
+                      }
+                    </td>
+                    <td class="liste__menu">
+                      <shwo-menu-ligne [libelle]="'Actions pour le reçu ' + e.numeroRecu">
+                        <a role="menuitem" class="menu-ligne__choix" [routerLink]="['/inscriptions', e.inscriptionId, 'paiements', e.paiementId, 'recu']">
+                          <shwo-icone [icone]="icones.recu" taille="1.1em" />
+                          Imprimer le reçu
+                        </a>
+                        <a role="menuitem" class="menu-ligne__choix" [routerLink]="['/inscriptions', e.inscriptionId]">
+                          <shwo-icone [icone]="icones.dossier" taille="1.1em" />
+                          Voir le dossier
+                        </a>
+                        <button type="button" role="menuitem" class="menu-ligne__choix" (click)="voirApprenant(e.apprenantId)">
+                          <shwo-icone [icone]="icones.voir" taille="1.1em" />
+                          Voir la fiche de l’apprenant
+                        </button>
+                      </shwo-menu-ligne>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        <footer class="pagination">
+          <p class="pagination__plage">{{ plage() }}</p>
+
+          <label class="pagination__taille" for="taille">
+            Lignes par page
+            <select id="taille" (change)="changerDeTaille($event)">
+              @for (t of tailles; track t) {
+                <option [value]="t" [selected]="t === l.taille">{{ t }}</option>
+              }
+            </select>
+          </label>
+
+          @if (l.nombreDePages > 1) {
+            <nav class="pagination__pages" aria-label="Pages">
+              <button type="button" class="page-bouton" [disabled]="l.page === 1" (click)="allerA(l.page - 1)" aria-label="Page précédente">
+                <shwo-icone [icone]="icones.precedent" taille="1.1em" />
+              </button>
+              @for (p of pages(); track $index) {
+                @if (p === '…') {
+                  <span class="page-bouton page-bouton--saut" aria-hidden="true">…</span>
+                } @else {
+                  <button type="button" class="page-bouton" [class.page-bouton--actif]="p === l.page"
+                          [attr.aria-current]="p === l.page ? 'page' : null" [attr.aria-label]="'Page ' + p" (click)="allerA(p)">
+                    {{ p }}
+                  </button>
+                }
+              }
+              <button type="button" class="page-bouton" [disabled]="l.page === l.nombreDePages" (click)="allerA(l.page + 1)" aria-label="Page suivante">
+                <shwo-icone [icone]="icones.suivant" taille="1.1em" />
+              </button>
+            </nav>
+          }
+        </footer>
+      } @else {
+        <p class="liste__chargement">Chargement des encaissements…</p>
+      }
+    </div>
+  </section>
+
+  @if (assistantOuvert() && siteId(); as site) {
+    <shwo-assistant-encaissement [siteId]="site" [nomSite]="nomDuSite()" (fermer)="assistantOuvert.set(false)" (encaisse)="actualiser()" />
+  }
+</div>

@@ -50,53 +50,8 @@
     }
 
     @if (encaissementOuvert()) {
-      <form class="feuille formulaire encaissement" [formGroup]="formulaire" (ngSubmit)="encaisser()" novalidate>
-        <h2>Encaisser un paiement</h2>
-        @if (erreurEncaissement(); as message) {
-          <p class="etat etat--erreur" role="alert">
-            <shwo-icone [icone]="icones.alerte" taille="1.15em" />
-            <span>{{ message }}</span>
-          </p>
-        }
-
-        <fieldset class="formulaire__choix">
-          <legend>Mode de paiement</legend>
-          <div class="formulaire__options">
-            @for (m of modes; track m.valeur) {
-              <label class="option">
-                <input type="radio" formControlName="mode" [value]="m.valeur" />
-                {{ m.libelle }}
-              </label>
-            }
-          </div>
-        </fieldset>
-
-        <div class="formulaire__ligne">
-          <shwo-champ
-            libelle="Montant reçu, en FCFA"
-            pour="montant"
-            [aide]="i.resteAPayer > 0 ? 'Reste à payer : ' + (i.resteAPayer | fcfa) + '. Un montant plus élevé devient une avance.' : 'L’inscription est à jour : ce paiement sera une avance.'"
-            [erreur]="erreurMontant()"
-          >
-            <input id="montant" type="number" inputmode="numeric" min="1" step="1" formControlName="montant" aria-describedby="montant-message" />
-          </shwo-champ>
-          @if (mobileMoney()) {
-            <shwo-champ
-              libelle="Référence de la transaction"
-              pour="reference"
-              aide="Elle figure dans le SMS de confirmation, par exemple MP250108.1234.A56789."
-              [erreur]="erreurReference()"
-            >
-              <input id="reference" formControlName="reference" autocomplete="off" spellcheck="false" aria-describedby="reference-message" />
-            </shwo-champ>
-          }
-        </div>
-
-        <div class="formulaire__actions">
-          <button shwoBouton type="submit" [chargement]="envoi()">Encaisser</button>
-          <button shwoBouton variante="discret" type="button" (click)="encaissementOuvert.set(false)">Annuler</button>
-        </div>
-      </form>
+      <shwo-formulaire-encaissement [inscriptionId]="i.id" [resteAPayer]="i.resteAPayer"
+                                    (encaisse)="paiementEnregistre($event)" (annuler)="encaissementOuvert.set(false)" />
     }
 
     <div class="dossier">
