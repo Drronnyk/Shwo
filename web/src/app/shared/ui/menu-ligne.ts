@@ -5,13 +5,17 @@ import {
 import { EllipsisVertical } from 'lucide';
 import { Icone } from './icone';
 
-/** Hauteur réservée sous le bouton : en dessous, le menu s'ouvre vers le haut. */
+/** Première estimation, avant de mesurer le menu : sous cette hauteur libre, il s'ouvre vers le haut. */
 const PLACE_MINIMALE = 200;
+/** L'espace gardé entre le menu et le bord de la fenêtre. */
+const MARGE = 8;
 
 interface Position {
   haut: number | null;
   bas: number | null;
   droite: number;
+  /** La hauteur disponible du côté choisi : au-delà, le menu défile au lieu de sortir de la fenêtre. */
+  maxHauteur: number | null;
 }
 
 /**
@@ -22,7 +26,7 @@ interface Position {
  *   </shwo-menu-ligne>
  *
  * Le menu est en position fixe, calculée à l'ouverture : un tableau qui défile (overflow) ne le coupe pas,
- * et il s'ouvre vers le haut près du bas de l'écran. Il se ferme après un choix, au clic ailleurs,
+ * et il s'ouvre du côté où sa vraie hauteur tient (mesurée une fois affiché) ; si aucun côté ne suffit, il défile. Il se ferme après un choix, au clic ailleurs,
  * sur Échap (le focus revient au bouton), sur Tab et au défilement (il ne suivrait plus sa ligne).
  * Flèches haut et bas, Début et Fin passent d'un choix à l'autre.
  */
@@ -57,6 +61,7 @@ interface Position {
         [style.top.px]="p.haut"
         [style.bottom.px]="p.bas"
         [style.right.px]="p.droite"
+        [style.max-height.px]="p.maxHauteur"
         (keydown)="clavier($event)"
         (click)="choixFait($event)"
       >
@@ -89,6 +94,7 @@ interface Position {
       border-radius: var(--rayon-panneau);
       background: var(--surface);
       box-shadow: var(--ombre-flottante);
+      overflow-y: auto;
       animation: menu-ligne-apparition 120ms ease-out;
     }
     .menu-ligne__choix {
@@ -122,7 +128,7 @@ export class MenuLigne {
 
   protected readonly iconeMenu = EllipsisVertical;
   protected readonly ouvert = signal(false);
-  protected readonly position = signal<Position>({ haut: 0, bas: null, droite: 0 });
+  protected readonly position = signal<Position>({ haut: 0, bas: null, droite: 0, maxHauteur: null });
 
   private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injecteur = inject(Injector);
@@ -130,7 +136,12 @@ export class MenuLigne {
 
   constructor() {
     // Le défilement ne remonte pas jusqu'au document : on l'écoute en phase de capture, partout.
-    const auDefilement = (): void => this.fermer();
+    // Un défilement dans le menu lui-même (s'il est trop long pour la fenêtre) ne le ferme pas.
+    const auDefilement = (evenement: Event): void => {
+      if (!this.panneau()?.contains(evenement.target as Node)) {
+        this.fermer();
+      }
+    };
     this.document.addEventListener('scroll', auDefilement, { capture: true, passive: true });
     inject(DestroyRef).onDestroy(() => this.document.removeEventListener('scroll', auDefilement, { capture: true }));
   }
@@ -148,9 +159,40 @@ export class MenuLigne {
       haut: versLeHaut ? null : bouton.bottom + 4,
       bas: versLeHaut ? fenetre.innerHeight - bouton.top + 4 : null,
       droite: fenetre.innerWidth - bouton.right,
+      maxHauteur: null,
     });
     this.ouvert.set(true);
-    afterNextRender(() => this.choix()[0]?.focus(), { injector: this.injecteur });
+    afterNextRender(() => {
+      this.placer();
+      // Sans défilement : faire défiler la page pour montrer le choix fermerait le menu aussitôt.
+      this.choix()[0]?.focus({ preventScroll: true });
+    }, { injector: this.injecteur });
+  }
+
+  /**
+   * Une fois le menu affiché, on connaît sa vraie hauteur : on l'ouvre du côté où il tient
+   * (ou du côté le plus grand), et on le borne à la place disponible pour qu'aucun choix ne sorte de la fenêtre.
+   */
+  private placer(): void {
+    const panneau = this.panneau();
+    if (!panneau) {
+      return;
+    }
+    const bouton = this.bouton().getBoundingClientRect();
+    const fenetre = this.document.defaultView!;
+    const placeEnBas = fenetre.innerHeight - bouton.bottom - 4 - MARGE;
+    const placeEnHaut = bouton.top - 4 - MARGE;
+    const versLeHaut = panneau.scrollHeight > placeEnBas && placeEnHaut > placeEnBas;
+    this.position.set({
+      haut: versLeHaut ? null : bouton.bottom + 4,
+      bas: versLeHaut ? fenetre.innerHeight - bouton.top + 4 : null,
+      droite: fenetre.innerWidth - bouton.right,
+      maxHauteur: Math.max(0, versLeHaut ? placeEnHaut : placeEnBas),
+    });
+  }
+
+  private panneau(): HTMLElement | null {
+    return this.hote.nativeElement.querySelector<HTMLElement>('.menu-ligne__panneau');
   }
 
   fermer(rendreLeFocus = false): void {

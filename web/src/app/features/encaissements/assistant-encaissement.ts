@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, resource, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, resource, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CircleAlert, CircleCheck, Printer, Search, UsersRound, Wallet } from 'lucide';
@@ -29,8 +29,10 @@ import { FormulaireEncaissement } from '../inscriptions/formulaire-encaissement'
   templateUrl: './assistant-encaissement.html',
   styleUrl: './assistant-encaissement.scss',
 })
-export class AssistantEncaissement {
+export class AssistantEncaissement implements OnInit {
   readonly siteId = input.required<string>();
+  /** Facultatif : l'apprenant et son cours déjà choisis (« Encaisser » depuis le registre) ; on ouvre sur l'onglet 2. */
+  readonly preselection = input<{ apprenant: ApprenantAEncaisser; langueId: string; niveau: Niveau } | null>(null);
   readonly nomSite = input('');
   readonly fermer = output<void>();
   /** Un paiement vient d'être enregistré : la liste derrière doit se recharger. */
@@ -81,6 +83,16 @@ export class AssistantEncaissement {
     const l = this.langue();
     return l && this.niveau() ? `${l.nom} ${this.niveau()}` : '';
   });
+
+  ngOnInit(): void {
+    const p = this.preselection();
+    if (p) {
+      this.langueId.set(p.langueId);
+      this.niveau.set(p.niveau);
+      this.choisi.set(p.apprenant);
+      this.onglet.set('encaissement');
+    }
+  }
 
   protected choisirLangue(id: string): void {
     this.langueId.set(id);

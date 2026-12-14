@@ -1,10 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Inscription, Niveau, NouveauPaiement, PaiementEnregistre, Recu } from '../modeles';
+import { FiltresInscriptions, Inscription, Niveau, NouveauPaiement, PageInscriptions, PaiementEnregistre, Recu } from '../modeles';
 import { URL_API } from './configuration';
 
-/** Les appels de /api/inscriptions : le dossier, les paiements et les reçus. */
+/** Les appels de /api/inscriptions : le registre, le dossier, les paiements, les reçus et le cycle de vie. */
 @Injectable({ providedIn: 'root' })
 export class InscriptionsApi {
   private readonly http = inject(HttpClient);
@@ -16,6 +16,36 @@ export class InscriptionsApi {
    */
   inscrire(apprenantId: string, langueId: string, niveau: Niveau, dateDebut: string | null): Promise<string> {
     return firstValueFrom(this.http.post<string>(this.url, { apprenantId, langueId, niveau, dateDebut }));
+  }
+
+  /** Le registre du site ; seuls les filtres renseignés partent dans l'adresse. */
+  lister(filtres: FiltresInscriptions): Promise<PageInscriptions> {
+    const params: Record<string, string> = {};
+    for (const [cle, valeur] of Object.entries(filtres)) {
+      if (valeur !== undefined && valeur !== null && valeur !== '') {
+        params[cle] = String(valeur);
+      }
+    }
+    return firstValueFrom(this.http.get<PageInscriptions>(this.url, { params }));
+  }
+
+  /** Débute le niveau suivant d'un niveau fini et soldé ; renvoie l'identifiant de la nouvelle inscription. */
+  niveauSuivant(id: string, dateDebut: string | null): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.url}/${id}/niveau-suivant`, { dateDebut }));
+  }
+
+  /** Une pause : ce qui est dû ne change pas. */
+  suspendre(id: string): Promise<Inscription> {
+    return firstValueFrom(this.http.post<Inscription>(`${this.url}/${id}/suspension`, {}));
+  }
+
+  reprendre(id: string): Promise<Inscription> {
+    return firstValueFrom(this.http.post<Inscription>(`${this.url}/${id}/reprise`, {}));
+  }
+
+  /** L'arrêt définitif, à la date donnée (aujourd'hui si absente). Les sommes dues restent à payer. */
+  terminer(id: string, dateFin: string | null): Promise<Inscription> {
+    return firstValueFrom(this.http.post<Inscription>(`${this.url}/${id}/fin`, { dateFin }));
   }
 
   obtenir(id: string): Promise<Inscription> {

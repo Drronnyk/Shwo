@@ -32,6 +32,8 @@ const INSCRIPTION: Inscription = {
   paiements: [
     { id: 'p1', numeroRecu: 'REC-000041', montant: 30000, mode: 'OrangeMoney', reference: 'OM-1', datePaiement: '2027-01-10', estAnnule: false, motifAnnulation: null },
   ],
+  niveauSuivant: 'B2',
+  pretePourNiveauSuivant: false,
 };
 
 registerLocaleData(localeFr);

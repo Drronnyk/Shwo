@@ -1,0 +1,103 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, resource, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { CircleCheck, CreditCard, GraduationCap, Printer, Search, UserRoundPlus, UsersRound } from 'lucide';
+import { ApprenantsApi } from '../../core/api/apprenants-api';
+import { InscriptionsApi } from '../../core/api/inscriptions-api';
+import { LigneApprenant, PaiementEnregistre } from '../../core/modeles';
+import { Referentiel } from '../../core/referentiel';
+import { FcfaPipe, TelephonePipe } from '../../shared/format/pipes';
+import { Avatar } from '../../shared/ui/avatar';
+import { Bouton } from '../../shared/ui/bouton';
+import { Icone } from '../../shared/ui/icone';
+import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
+import { FormulaireEncaissement } from './formulaire-encaissement';
+import { FormulaireInscription } from './formulaire-inscription';
+
+const DELAI_DE_FRAPPE = 250;
+
+/**
+ * « Nouvelle inscription », dans le volet de droite, en trois onglets :
+ * 1. Apprenant : on le cherche par nom ou téléphone dans le site (ou on va l'enregistrer s'il est nouveau).
+ * 2. Cours : le formulaire d'inscription habituel, avec ce que coûtera le cours.
+ * 3. Paiement : facultatif, le premier encaissement, puis le reçu.
+ */
+@Component({
+  selector: 'shwo-assistant-inscription',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, FcfaPipe, TelephonePipe, Avatar, Bouton, Icone, PanneauFiche, FormulaireInscription, FormulaireEncaissement],
+  templateUrl: './assistant-inscription.html',
+  styleUrl: './assistant-inscription.scss',
+})
+export class AssistantInscription {
+  readonly siteId = input.required<string>();
+  readonly nomSite = input('');
+  readonly fermer = output<void>();
+  /** Une inscription (ou un paiement) vient d'être enregistrée : le registre derrière doit se recharger. */
+  readonly change = output<void>();
+
+  private readonly apprenantsApi = inject(ApprenantsApi);
+  private readonly inscriptionsApi = inject(InscriptionsApi);
+  protected readonly referentiel = inject(Referentiel);
+  protected readonly icones = { recherche: Search, nouveau: UserRoundPlus, ok: CircleCheck, imprimer: Printer };
+
+  protected readonly onglet = signal('apprenant');
+  protected readonly saisie = signal('');
+  private readonly texte = signal('');
+  private minuterie: ReturnType<typeof setTimeout> | undefined;
+  protected readonly choisi = signal<LigneApprenant | null>(null);
+  protected readonly inscriptionId = signal<string | null>(null);
+  protected readonly paiement = signal<PaiementEnregistre | null>(null);
+
+  protected readonly onglets = computed<OngletFiche[]>(() => [
+    { cle: 'apprenant', libelle: '1. Apprenant', icone: UsersRound, desactive: !!this.inscriptionId() },
+    { cle: 'cours', libelle: '2. Cours', icone: GraduationCap, desactive: !this.choisi() || !!this.inscriptionId() },
+    { cle: 'paiement', libelle: '3. Paiement', icone: CreditCard, desactive: !this.inscriptionId() },
+  ]);
+
+  /** Les apprenants du site qui répondent à la recherche ; les 15 premiers par ordre alphabétique. */
+  protected readonly apprenants = resource({
+    params: () => ({ siteId: this.siteId(), q: this.texte().trim() || undefined, page: 1, taille: 15 }),
+    loader: ({ params }) => this.apprenantsApi.lister(params),
+  });
+
+  /** L'inscription créée : ce qui reste à payer préremplit le premier paiement. */
+  protected readonly inscription = resource({
+    params: () => this.inscriptionId() ?? undefined,
+    loader: ({ params }) => this.inscriptionsApi.obtenir(params),
+  });
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.minuterie));
+  }
+
+  protected taper(evenement: Event): void {
+    this.saisie.set((evenement.target as HTMLInputElement).value);
+    clearTimeout(this.minuterie);
+    this.minuterie = setTimeout(() => this.texte.set(this.saisie()), DELAI_DE_FRAPPE);
+  }
+
+  protected passerAuCours(): void {
+    if (this.choisi()) {
+      this.onglet.set('cours');
+    }
+  }
+
+  protected inscrite(id: string): void {
+    this.inscriptionId.set(id);
+    this.onglet.set('paiement');
+    this.change.emit();
+  }
+
+  protected paiementEnregistre(resultat: PaiementEnregistre): void {
+    this.paiement.set(resultat);
+    this.change.emit();
+  }
+
+  /** Recommencer pour un autre apprenant, sans fermer le volet. */
+  protected recommencer(): void {
+    this.choisi.set(null);
+    this.inscriptionId.set(null);
+    this.paiement.set(null);
+    this.onglet.set('apprenant');
+  }
+}

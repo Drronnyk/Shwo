@@ -53,115 +53,9 @@
         </div>
 
         @if (formulaireOuvert()) {
-          <form class="feuille formulaire" [formGroup]="formulaire" (ngSubmit)="inscrire()" novalidate>
-            <h4>Nouvelle inscription</h4>
-            @if (erreurInscription(); as message) {
-              <p class="etat etat--erreur" role="alert">
-                <shwo-icone [icone]="icones.alerte" taille="1.15em" />
-                <span>{{ message }}</span>
-              </p>
-            }
-            @if (languesProposees().length === 0) {
-              <p class="etat etat--attention">
-                <shwo-icone [icone]="icones.alerte" taille="1.15em" />
-                <span>
-                  Aucune langue n'est prête sur le site {{ referentiel.nomSite(a.siteId) }}. Le directeur doit l'ouvrir sur ce site
-                  et fixer un prix pour chacun de ses niveaux, dans l'onglet Langues.
-                </span>
-              </p>
-            } @else {
-              <fieldset class="formulaire__choix">
-                <legend>Langue</legend>
-                <div class="formulaire__options">
-                  @for (l of languesProposees(); track l.id) {
-                    <label class="option option--langue" [style.--couleur-langue]="l.couleur">
-                      <input
-                        type="radio"
-                        name="langue"
-                        [value]="l.id"
-                        [checked]="langueChoisie() === l.id"
-                        (change)="choisirLangue(l.id)"
-                      />
-                      <img class="drapeau" [src]="'drapeaux/' + l.drapeau + '.svg'" alt="" width="20" height="15" />
-                      {{ l.nom }}
-                    </label>
-                  }
-                </div>
-                @if (tentee() && formulaire.controls.langueId.invalid) {
-                  <p class="choix__erreur" role="alert">Choisissez la langue du cours.</p>
-                }
-              </fieldset>
-
-              @if (langue(); as l) {
-                <fieldset class="formulaire__choix">
-                  <legend>Niveau</legend>
-                  <div class="formulaire__options">
-                    @for (n of l.niveaux; track n.niveau) {
-                      <label class="option">
-                        <input
-                          type="radio"
-                          name="niveau"
-                          [value]="n.niveau"
-                          [checked]="niveauChoisi() === n.niveau"
-                          (change)="choisirNiveau(n.niveau)"
-                        />
-                        {{ n.niveau }}
-                        <span class="option__detail">{{ semaines(n.dureeSemaines) }}</span>
-                      </label>
-                    }
-                  </div>
-                  @if (tentee() && formulaire.controls.niveau.invalid) {
-                    <p class="choix__erreur" role="alert">Choisissez le niveau.</p>
-                  }
-                </fieldset>
-              }
-
-              @if (resume(); as r) {
-                <dl class="resume-cours" aria-live="polite">
-                  <div>
-                    <dt>Prix du niveau</dt>
-                    <dd><shwo-montant [valeur]="r.prix" /></dd>
-                  </div>
-                  <div>
-                    <dt>Frais d'inscription</dt>
-                    <dd>
-                      @if (r.frais === 0) {
-                        Aucuns
-                      } @else {
-                        <shwo-montant [valeur]="r.frais" />
-                      }
-                    </dd>
-                  </div>
-                  @if (r.duree) {
-                    <div>
-                      <dt>Durée</dt>
-                      <dd>{{ semaines(r.duree) }}</dd>
-                    </div>
-                  }
-                  @if (r.fin) {
-                    <div>
-                      <dt>À solder avant le</dt>
-                      <dd>{{ r.fin | date: 'd MMMM y' }}</dd>
-                    </div>
-                  }
-                  <div class="resume-cours__total">
-                    <dt>Total à payer</dt>
-                    <dd><shwo-montant [valeur]="r.total" ton="du" /></dd>
-                  </div>
-                </dl>
-              }
-
-              <div class="formulaire__ligne">
-                <shwo-champ libelle="Premier jour de cours" pour="debut" aide="Les frais d’inscription sont dus ce jour-là ; le prix du niveau, à sa fin.">
-                  <input id="debut" type="date" formControlName="dateDebut" aria-describedby="debut-message" />
-                </shwo-champ>
-              </div>
-            }
-            <div class="formulaire__actions">
-              <button shwoBouton type="submit" [chargement]="envoi()" [desactive]="languesProposees().length === 0">Inscrire</button>
-              <button shwoBouton variante="discret" type="button" (click)="formulaireOuvert.set(false)">Annuler</button>
-            </div>
-          </form>
+          <shwo-formulaire-inscription [apprenantId]="a.id" [siteId]="a.siteId" [suivant]="suivant()"
+                                       [titre]="suivant() ? 'Débuter le niveau suivant' : 'Nouvelle inscription'"
+                                       (inscrite)="inscriptionFaite($event)" (annuler)="formulaireOuvert.set(false)" />
         }
 
         @if (dossiers.value(); as liste) {
@@ -193,6 +87,23 @@
                       }
                     </span>
                   </a>
+                  @if (peutInscrire() && d.pretePourNiveauSuivant && !formulaireOuvert()) {
+                    <div class="dossier-suite dossier-suite--prete">
+                      <span>Niveau fini et soldé : {{ referentiel.nomLangue(d.langueId) }} {{ d.niveauSuivant }} peut commencer.</span>
+                      <button shwoBouton type="button" (click)="debuterNiveauSuivant(d)">
+                        <shwo-icone [icone]="icones.suivant" taille="1.1em" />
+                        Débuter le niveau suivant ({{ d.niveauSuivant }})
+                      </button>
+                    </div>
+                  } @else if (attenteNiveauSuivant(d); as attente) {
+                    <p class="dossier-suite">
+                      @if (attente === 'reste') {
+                        Reste {{ d.resteAPayer | fcfa }} à régler avant de passer au {{ d.niveauSuivant }}.
+                      } @else {
+                        Le {{ d.niveauSuivant }} pourra débuter à partir du {{ d.dateFinNiveau | date: 'd MMMM y' }}.
+                      }
+                    </p>
+                  }
                 </li>
               }
             </ul>

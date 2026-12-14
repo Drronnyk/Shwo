@@ -1,0 +1,108 @@
+<shwo-panneau-fiche titre="Nouvelle inscription" [sousTitre]="nomSite() ? 'Site ' + nomSite() : ''" initiales="NI"
+                    [onglets]="onglets()" [(onglet)]="onglet" (fermer)="fermer.emit()">
+
+  @if (onglet() === 'apprenant') {
+    <div class="filtres__recherche assistant__recherche">
+      <label for="recherche-inscription" class="visuellement-cache">Chercher l’apprenant</label>
+      <shwo-icone [icone]="icones.recherche" taille="1.1em" />
+      <input id="recherche-inscription" type="search" placeholder="Nom ou téléphone de l’apprenant" autocomplete="off"
+             [value]="saisie()" (input)="taper($event)" />
+    </div>
+
+    <section class="assistant__liste" aria-live="polite" aria-label="Apprenants du site">
+      @if (apprenants.hasValue()) {
+        <ul class="assistant__apprenants" role="radiogroup" aria-label="Apprenant à inscrire">
+          @for (a of apprenants.value().apprenants; track a.id) {
+            <li>
+              <button type="button" role="radio" class="apprenant-du" [attr.aria-checked]="choisi()?.id === a.id"
+                      (click)="choisi.set(a)" (dblclick)="choisi.set(a); passerAuCours()">
+                <shwo-avatar [nom]="a.nom" [prenom]="a.prenom" taille="2.25rem" />
+                <span class="apprenant-du__textes">
+                  <span class="apprenant-du__nom">{{ a.prenom }} {{ a.nom }}</span>
+                  <span class="apprenant-du__detail">{{ a.telephone | telephone }}</span>
+                </span>
+                <span class="apprenant-du__cours">
+                  @for (f of a.formations; track f.inscriptionId) {
+                    <span class="formation">{{ referentiel.nomLangue(f.langueId) }} {{ f.niveau }}</span>
+                  } @empty {
+                    <span class="apprenant-du__detail">Aucun cours en cours</span>
+                  }
+                </span>
+              </button>
+            </li>
+          } @empty {
+            <li class="assistant__aide">
+              {{ saisie() ? 'Aucun apprenant ne correspond. S’il est nouveau, enregistrez-le d’abord.' : 'Aucun apprenant sur ce site.' }}
+            </li>
+          }
+        </ul>
+        @if (apprenants.value().totalFiltre > apprenants.value().apprenants.length) {
+          <p class="assistant__aide">
+            {{ apprenants.value().totalFiltre }} apprenants : précisez le nom ou le téléphone pour réduire la liste.
+          </p>
+        }
+      } @else {
+        <p class="assistant__aide">Recherche des apprenants…</p>
+      }
+    </section>
+
+    <a shwoBouton variante="secondaire" routerLink="/apprenants/nouveau" class="assistant__nouveau" (click)="fermer.emit()">
+      <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
+      Enregistrer un nouvel apprenant
+    </a>
+  }
+
+  @if (onglet() === 'cours' && choisi(); as a) {
+    <p class="assistant__pour">Inscription de <strong>{{ a.prenom }} {{ a.nom }}</strong></p>
+    <shwo-formulaire-inscription [apprenantId]="a.id" [siteId]="a.siteId" [titre]="null" libelleAnnuler="Changer d’apprenant"
+                                 (inscrite)="inscrite($event)" (annuler)="onglet.set('apprenant')" />
+  }
+
+  @if (onglet() === 'paiement') {
+    @if (paiement(); as p) {
+      <div class="etat etat--succes" role="status">
+        <shwo-icone [icone]="icones.ok" taille="1.3em" />
+        <div>
+          <p><strong>Inscription faite et paiement encaissé. Reçu {{ p.numeroRecu }}.</strong></p>
+          <p>{{ p.resteAPayer > 0 ? 'Reste à payer : ' + (p.resteAPayer | fcfa) + '.' : 'L’inscription est soldée.' }}</p>
+        </div>
+      </div>
+    } @else if (inscription.hasValue()) {
+      <div class="etat etat--succes" role="status">
+        <shwo-icone [icone]="icones.ok" taille="1.3em" />
+        <p>
+          <strong>Inscription enregistrée.</strong> Encaissez maintenant les frais d’inscription et un premier versement,
+          ou plus tard depuis l’onglet Encaissements.
+        </p>
+      </div>
+      <shwo-formulaire-encaissement [inscriptionId]="inscription.value().id" [resteAPayer]="inscription.value().resteAPayer"
+                                    titre="Premier paiement" libelleAnnuler="Plus tard" (encaisse)="paiementEnregistre($event)"
+                                    (annuler)="fermer.emit()" />
+    } @else {
+      <p class="assistant__aide">Chargement de l’inscription…</p>
+    }
+  }
+
+  <!-- Le pied du volet : un seul élément par bloc, pour qu'Angular le projette bien en bas. -->
+  @if (onglet() === 'apprenant') {
+    <div panneauPied>
+      @if (choisi(); as c) {
+        <span class="assistant__choix">{{ c.prenom }} {{ c.nom }}</span>
+      }
+      <button shwoBouton type="button" [desactive]="!choisi()" (click)="passerAuCours()">Choisir le cours</button>
+    </div>
+  }
+  @if (onglet() === 'paiement' && inscriptionId(); as id) {
+    <div panneauPied>
+      <button shwoBouton variante="discret" type="button" (click)="recommencer()">Inscrire un autre apprenant</button>
+      @if (paiement(); as p) {
+        <a shwoBouton [routerLink]="['/inscriptions', id, 'paiements', p.paiementId, 'recu']">
+          <shwo-icone [icone]="icones.imprimer" taille="1.1em" />
+          Imprimer le reçu
+        </a>
+      } @else {
+        <a shwoBouton variante="secondaire" [routerLink]="['/inscriptions', id]">Voir le dossier</a>
+      }
+    </div>
+  }
+</shwo-panneau-fiche>
