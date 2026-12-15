@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Shwo.Application.Abstractions;
 using Shwo.Domain.Apprenants;
+using Shwo.Domain.Centres;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Personnel;
 using Shwo.Domain.Referentiel;
@@ -17,6 +18,9 @@ namespace Shwo.Infrastructure.Persistance;
 /// </summary>
 public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options) : IdentityDbContext<Utilisateur, IdentityRole<Guid>, Guid>(options), IUniteDeTravail
 {
+    /// <summary>Les centres de langues clients de Shwo (les tenants).</summary>
+    public DbSet<Centre> Centres => Set<Centre>();
+
     public DbSet<Site> Sites => Set<Site>();
 
     public DbSet<Langue> Langues => Set<Langue>();
