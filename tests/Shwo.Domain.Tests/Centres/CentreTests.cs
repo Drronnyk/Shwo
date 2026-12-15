@@ -1,0 +1,132 @@
+using Shwo.Domain.Centres;
+using Shwo.Domain.ValueObjects;
+
+namespace Shwo.Domain.Tests.Centres;
+
+public class CentreTests
+{
+    private static readonly DateTimeOffset Ouverture = new(2026, 12, 15, 9, 0, 0, TimeSpan.Zero);
+
+    private static Centre BingDeutsch() => Centre.Creer("BingDeutsch", Ouverture);
+
+    [Fact]
+    public void Un_centre_est_cree_actif_avec_son_nom_et_sa_date_d_ouverture()
+    {
+        Centre centre = Centre.Creer("  BingDeutsch  ", Ouverture);
+
+        Assert.Equal("BingDeutsch", centre.Nom);
+        Assert.Equal(Ouverture, centre.CreeLe);
+        Assert.True(centre.Actif);
+    }
+
+    [Fact]
+    public void Un_nouveau_centre_n_a_encore_aucune_coordonnee()
+    {
+        Centre centre = BingDeutsch();
+
+        Assert.Null(centre.Adresse);
+        Assert.Null(centre.Telephone);
+        Assert.Null(centre.Email);
+        Assert.Null(centre.MentionsRecu);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Un_centre_sans_nom_est_refuse(string? nom)
+    {
+        ArgumentException exception = Assert.Throws<ArgumentException>(() => Centre.Creer(nom!, Ouverture));
+
+        Assert.Contains("nom du centre", exception.Message);
+    }
+
+    [Fact]
+    public void Un_nom_de_centre_trop_long_est_refuse()
+    {
+        string nom = new('a', Centre.LongueurMaxNom + 1);
+
+        ArgumentException exception = Assert.Throws<ArgumentException>(() => Centre.Creer(nom, Ouverture));
+
+        Assert.Contains($"{Centre.LongueurMaxNom} caractères", exception.Message);
+    }
+
+    [Fact]
+    public void Modifier_les_informations_remplace_le_nom_et_les_coordonnees_des_recus()
+    {
+        Centre centre = BingDeutsch();
+        Telephone telephone = Telephone.Creer("677123456");
+
+        centre.ModifierInformations(
+            " BingDeutsch Douala ", " Rue Joss, Akwa ", telephone, " Contact@BingDeutsch.CM ", " Les frais ne sont pas remboursés. ");
+
+        Assert.Equal("BingDeutsch Douala", centre.Nom);
+        Assert.Equal("Rue Joss, Akwa", centre.Adresse);
+        Assert.Equal(telephone, centre.Telephone);
+        Assert.Equal("contact@bingdeutsch.cm", centre.Email);
+        Assert.Equal("Les frais ne sont pas remboursés.", centre.MentionsRecu);
+    }
+
+    [Fact]
+    public void Des_coordonnees_vides_effacent_les_anciennes()
+    {
+        Centre centre = BingDeutsch();
+        centre.ModifierInformations("BingDeutsch", "Rue Joss", Telephone.Creer("677123456"), "contact@bingdeutsch.cm", "Merci");
+
+        centre.ModifierInformations("BingDeutsch", "  ", null, "", null);
+
+        Assert.Null(centre.Adresse);
+        Assert.Null(centre.Telephone);
+        Assert.Null(centre.Email);
+        Assert.Null(centre.MentionsRecu);
+    }
+
+    [Fact]
+    public void Une_modification_invalide_ne_change_rien()
+    {
+        Centre centre = BingDeutsch();
+        centre.ModifierInformations("BingDeutsch", "Rue Joss", null, "contact@bingdeutsch.cm", null);
+
+        Assert.Throws<ArgumentException>(() =>
+            centre.ModifierInformations("Nouveau nom", "Autre rue", null, "pas-un-email", null));
+
+        Assert.Equal("BingDeutsch", centre.Nom);
+        Assert.Equal("Rue Joss", centre.Adresse);
+        Assert.Equal("contact@bingdeutsch.cm", centre.Email);
+    }
+
+    [Fact]
+    public void Des_mentions_de_recu_trop_longues_sont_refusees()
+    {
+        Centre centre = BingDeutsch();
+        string mentions = new('a', Centre.LongueurMaxMentionsRecu + 1);
+
+        ArgumentException exception = Assert.Throws<ArgumentException>(() =>
+            centre.ModifierInformations("BingDeutsch", null, null, null, mentions));
+
+        Assert.Contains("mentions", exception.Message);
+    }
+
+    [Fact]
+    public void Suspendre_un_centre_le_rend_inactif_et_le_reactiver_le_rouvre()
+    {
+        Centre centre = BingDeutsch();
+
+        centre.Suspendre();
+        Assert.False(centre.Actif);
+
+        centre.Reactiver();
+        Assert.True(centre.Actif);
+    }
+
+    [Fact]
+    public void Suspendre_deux_fois_reste_sans_effet()
+    {
+        Centre centre = BingDeutsch();
+
+        centre.Suspendre();
+        centre.Suspendre();
+
+        Assert.False(centre.Actif);
+    }
+}

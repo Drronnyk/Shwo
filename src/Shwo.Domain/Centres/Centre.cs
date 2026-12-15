@@ -1,0 +1,83 @@
+using Shwo.Domain.Common;
+using Shwo.Domain.ValueObjects;
+
+namespace Shwo.Domain.Centres;
+
+/// <summary>
+/// Un centre de langues client de Shwo (le « tenant ») : il possède un ou plusieurs sites,
+/// ses langues, ses apprenants, son personnel et sa caisse, sans jamais voir ceux d'un autre centre.
+/// </summary>
+/// <remarks>
+/// Ses coordonnées et ses mentions s'impriment sur les reçus à la place de « Shwo ».
+/// Un centre n'est jamais supprimé : on le suspend, et ses données restent intactes.
+/// </remarks>
+public sealed class Centre : Entite
+{
+    public const int LongueurMaxNom = 100;
+    public const int LongueurMaxAdresse = 200;
+    public const int LongueurMaxEmail = 254;
+    public const int LongueurMaxMentionsRecu = 500;
+
+    public string Nom { get; private set; }
+
+    public string? Adresse { get; private set; }
+
+    public Telephone? Telephone { get; private set; }
+
+    public string? Email { get; private set; }
+
+    /// <summary>Le petit texte en bas des reçus (conditions de remboursement, numéro de contribuable…).</summary>
+    public string? MentionsRecu { get; private set; }
+
+    public DateTimeOffset CreeLe { get; private set; }
+
+    /// <summary>Faux quand le centre est suspendu : plus personne ne peut s'y connecter.</summary>
+    public bool Actif { get; private set; }
+
+    private Centre(string nom, DateTimeOffset creeLe)
+    {
+        Nom = nom;
+        CreeLe = creeLe;
+        Actif = true;
+    }
+
+    public static Centre Creer(string nom, DateTimeOffset creeLe)
+    {
+        return new Centre(ValiderNom(nom), creeLe);
+    }
+
+    /// <summary>
+    /// Remplace le nom et les coordonnées imprimées sur les reçus. Un champ vide efface l'ancienne valeur.
+    /// Tout est vérifié avant d'être appliqué : une erreur ne laisse pas le centre à moitié modifié.
+    /// </summary>
+    public void ModifierInformations(string nom, string? adresse, Telephone? telephone, string? email, string? mentionsRecu)
+    {
+        string nomValide = ValiderNom(nom);
+        string? adresseValide = TexteFacultatif(adresse, "L'adresse du centre", LongueurMaxAdresse, nameof(adresse));
+        string? emailValide = Garde.EmailFacultatif(email, LongueurMaxEmail, nameof(email));
+        string? mentionsValides = TexteFacultatif(mentionsRecu, "Les mentions du reçu", LongueurMaxMentionsRecu, nameof(mentionsRecu));
+
+        Nom = nomValide;
+        Adresse = adresseValide;
+        Telephone = telephone;
+        Email = emailValide;
+        MentionsRecu = mentionsValides;
+    }
+
+    /// <summary>Ferme l'accès au centre, par exemple faute de paiement de l'abonnement. Sans effet s'il l'est déjà.</summary>
+    public void Suspendre()
+    {
+        Actif = false;
+    }
+
+    public void Reactiver()
+    {
+        Actif = true;
+    }
+
+    private static string ValiderNom(string? nom) =>
+        Garde.TexteObligatoire(nom, "Le nom du centre", LongueurMaxNom, nameof(nom));
+
+    private static string? TexteFacultatif(string? valeur, string libelle, int longueurMax, string nomParametre) =>
+        string.IsNullOrWhiteSpace(valeur) ? null : Garde.TexteObligatoire(valeur, libelle, longueurMax, nomParametre);
+}
