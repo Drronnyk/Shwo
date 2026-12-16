@@ -62,11 +62,9 @@ internal sealed class PaiementConfiguration : IEntityTypeConfiguration<Paiement>
         builder.Property(p => p.MotifAnnulation).HasMaxLength(Paiement.LongueurMaxMotif);
         builder.HasIndex(p => p.Reference);
 
-        // Le numéro vient d'une séquence PostgreSQL : unique et croissant, même avec plusieurs
-        // encaissements simultanés. EF Core omet la colonne à l'insertion, puis relit la valeur.
-        builder.Property(p => p.NumeroRecu)
-            .HasDefaultValueSql($"nextval('{ShwoDbContext.SequenceNumerosRecus}')")
-            .ValueGeneratedOnAdd();
-        builder.HasIndex(p => p.NumeroRecu).IsUnique();
+        // Le numéro est attribué par ShwoDbContext à l'enregistrement, centre par centre (1, 2, 3…),
+        // dans la même transaction que le paiement : pas de trou, pas de doublon, même à deux guichets.
+        builder.Property(p => p.NumeroRecu).IsRequired();
+        builder.HasIndex(ShwoDbContext.ColonneCentre, nameof(Paiement.NumeroRecu)).IsUnique();
     }
 }

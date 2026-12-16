@@ -22,8 +22,6 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.HasSequence("numeros_recus");
-
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", b =>
                 {
                     b.Property<Guid>("Id")
@@ -224,9 +222,17 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<DateTimeOffset>("CreeLe")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<long>("DernierNumeroRecu")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L);
+
                     b.Property<string>("Email")
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)");
+
+                    b.Property<DateTimeOffset?>("LogoModifieLe")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("MentionsRecu")
                         .HasMaxLength(500)
@@ -370,9 +376,7 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasColumnType("character varying(250)");
 
                     b.Property<long>("NumeroRecu")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
-                        .HasDefaultValueSql("nextval('numeros_recus')");
+                        .HasColumnType("bigint");
 
                     b.Property<string>("Reference")
                         .HasMaxLength(50)
@@ -384,10 +388,10 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
                     b.HasIndex("InscriptionId");
 
-                    b.HasIndex("NumeroRecu")
-                        .IsUnique();
-
                     b.HasIndex("Reference");
+
+                    b.HasIndex("CentreId", "NumeroRecu")
+                        .IsUnique();
 
                     b.ToTable("paiements", (string)null);
                 });
@@ -716,6 +720,33 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasForeignKey("SiteId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Centres.Centre", b =>
+                {
+                    b.OwnsOne("Shwo.Domain.Centres.Logo", "Logo", b1 =>
+                        {
+                            b1.Property<Guid>("CentreId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<byte[]>("Contenu")
+                                .IsRequired()
+                                .HasColumnType("bytea");
+
+                            b1.Property<string>("TypeMime")
+                                .IsRequired()
+                                .HasMaxLength(30)
+                                .HasColumnType("character varying(30)");
+
+                            b1.HasKey("CentreId");
+
+                            b1.ToTable("centres_logos", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("CentreId");
+                        });
+
+                    b.Navigation("Logo");
                 });
 
             modelBuilder.Entity("Shwo.Domain.Inscriptions.Echeance", b =>

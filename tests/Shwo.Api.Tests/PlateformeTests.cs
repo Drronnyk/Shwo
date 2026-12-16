@@ -127,4 +127,18 @@ public sealed class PlateformeTests(ApiShwo api) : IClassFixture<ApiShwo>
         // Le message ne dit pas où l'adresse sert : un centre n'apprend rien d'un autre.
         Assert.Equal("Cette adresse e-mail est déjà utilisée.", refus.GetProperty("detail").GetString());
     }
+
+    [Fact]
+    public async Task Moi_dit_au_front_qui_administre_la_plateforme()
+    {
+        HttpClient administrateur = await api.DirecteurAsync();
+        HttpClient autre = await api.DirecteurDUnAutreCentreAsync();
+
+        System.Text.Json.JsonElement moiAdmin = await administrateur.LireAsync("/api/auth/moi");
+        System.Text.Json.JsonElement moiAutre = await autre.LireAsync("/api/auth/moi");
+
+        Assert.True(moiAdmin.GetProperty("estAdministrateurPlateforme").GetBoolean());
+        Assert.False(moiAutre.GetProperty("estAdministrateurPlateforme").GetBoolean());
+        Assert.NotEqual(Guid.Empty, moiAutre.Champ("centreId"));
+    }
 }

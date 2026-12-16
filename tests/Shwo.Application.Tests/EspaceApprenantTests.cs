@@ -86,7 +86,7 @@ public class EspaceApprenantTests
         Resultat<IReadOnlyList<InscriptionResumeDto>> liste =
             await new ListerInscriptionsApprenant(_apprenants, _inscriptions, _horloge, Aicha).ExecuterAsync(_paul.Id);
         Resultat<InscriptionDto> dossier = await new ObtenirInscription(_inscriptions, _horloge, Aicha).ExecuterAsync(_inscriptionPaul.Id);
-        Resultat<RecuDto> recu = await new ObtenirRecu(_inscriptions, _apprenants, _sites, _langues, Aicha)
+        Resultat<RecuDto> recu = await new ObtenirRecu(_inscriptions, _apprenants, _sites, _langues, Aicha, new FauxCentreDepot(), new FauxCentreCourant(null))
             .ExecuterAsync(_inscriptionPaul.Id, _paiementPaul.Id);
 
         // Comme pour un autre site : on répond « introuvable », sans révéler que le dossier existe.
@@ -101,7 +101,7 @@ public class EspaceApprenantTests
     {
         Paiement paiement = Assert.Single(_inscriptionAicha.Paiements);
 
-        Resultat<RecuDto> recu = await new ObtenirRecu(_inscriptions, _apprenants, _sites, _langues, Aicha)
+        Resultat<RecuDto> recu = await new ObtenirRecu(_inscriptions, _apprenants, _sites, _langues, Aicha, new FauxCentreDepot(), new FauxCentreCourant(null))
             .ExecuterAsync(_inscriptionAicha.Id, paiement.Id);
 
         Assert.Equal("Aïcha Mbarga", recu.Valeur!.Apprenant);

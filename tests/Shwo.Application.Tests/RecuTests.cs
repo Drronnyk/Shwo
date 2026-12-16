@@ -38,7 +38,31 @@ public class RecuTests
         _inscriptions.Ajouter(_inscription);
     }
 
-    private ObtenirRecu Obtenir() => new(_inscriptions, _apprenants, _sites, _langues, FauxPerimetre.Tous);
+    private readonly FauxCentreDepot _centres = new();
+    private readonly Shwo.Domain.Centres.Centre _centre = Shwo.Domain.Centres.Centre.Creer("BingDeutsch", DateTimeOffset.UnixEpoch);
+
+    private ObtenirRecu Obtenir()
+    {
+        if (!_centres.Centres.Contains(_centre))
+        {
+            _centres.Centres.Add(_centre);
+        }
+
+        return new(_inscriptions, _apprenants, _sites, _langues, FauxPerimetre.Tous, _centres, new FauxCentreCourant(_centre.Id));
+    }
+
+    [Fact]
+    public async Task Le_recu_porte_en_tete_le_nom_et_les_mentions_du_centre()
+    {
+        _centre.ModifierInformations("BingDeutsch", "Rue Joss, Akwa", null, "contact@bingdeutsch.cm", "Frais non remboursables.");
+
+        RecuDto recu = (await Obtenir().ExecuterAsync(_inscription.Id, _paiement.Id)).Valeur!;
+
+        Assert.Equal("BingDeutsch", recu.Centre!.Nom);
+        Assert.Equal("Rue Joss, Akwa", recu.Centre.Adresse);
+        Assert.Equal("Frais non remboursables.", recu.Centre.MentionsRecu);
+        Assert.False(recu.Centre.ALogo);
+    }
 
     [Fact]
     public async Task Le_recu_reprend_l_apprenant_le_site_la_formation_et_le_paiement()

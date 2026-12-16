@@ -17,5 +17,18 @@ internal sealed class CentreConfiguration : IEntityTypeConfiguration<Centre>
         builder.Property(c => c.MentionsRecu).HasMaxLength(Centre.LongueurMaxMentionsRecu);
         builder.Property(c => c.CreeLe).IsRequired();
         builder.Property(c => c.Actif).IsRequired();
+
+        // Le logo vit dans sa propre table : la liste des centres et la vérification des jetons n'en lisent pas les octets.
+        builder.OwnsOne(c => c.Logo, logo =>
+        {
+            logo.ToTable("centres_logos");
+            logo.WithOwner().HasForeignKey("CentreId");
+            logo.Property(l => l.Contenu).HasColumnType("bytea").IsRequired();
+            logo.Property(l => l.TypeMime).HasMaxLength(30).IsRequired();
+        });
+
+        // Le dernier numéro de reçu attribué dans ce centre : chaque centre numérote ses reçus à partir de 1.
+        // Une colonne technique, que seul ShwoDbContext incrémente : le domaine ne la voit pas.
+        builder.Property<long>(ShwoDbContext.ColonneDernierNumeroRecu).HasDefaultValue(0L).IsRequired();
     }
 }

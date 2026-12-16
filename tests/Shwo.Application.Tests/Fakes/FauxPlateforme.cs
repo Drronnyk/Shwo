@@ -56,3 +56,11 @@ public sealed class FauxCentreCourant(Guid? centreId) : ICentreCourant
 {
     public Guid? CentreId { get; } = centreId;
 }
+
+public sealed class FauxCentreDepot : ICentreDepot
+{
+    public List<Centre> Centres { get; } = [];
+
+    public Task<Centre?> TrouverAsync(Guid id, CancellationToken ct) =>
+        Task.FromResult(Centres.SingleOrDefault(c => c.Id == id));
+}

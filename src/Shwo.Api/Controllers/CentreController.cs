@@ -1,0 +1,90 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Shwo.Api.Common;
+using Shwo.Application.Centres;
+using Shwo.Application.Common;
+
+namespace Shwo.Api.Controllers;
+
+/// <summary>
+/// L'onglet Paramètres : le centre de la personne connectée (lu dans son jeton). Tout le personnel le lit,
+/// pour l'en-tête des reçus ; seul le directeur le modifie.
+/// </summary>
+[ApiController]
+[Route("api/centre")]
+[Produces("application/json")]
+public sealed class CentreController : ControllerBase
+{
+    /// <summary>Le nom, les coordonnées et les mentions du centre, et s'il a un logo.</summary>
+    [HttpGet]
+    [Authorize(Policy = Politiques.Lecture)]
+    [ProducesResponseType<CentreDto>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<CentreDto>> Obtenir([FromServices] ObtenirCentre obtenir, CancellationToken ct) =>
+        Repondre(await obtenir.ExecuterAsync(ct));
+
+    /// <summary>Modifie le nom, les coordonnées et les mentions des reçus. Un champ vide efface l'ancienne valeur.</summary>
+    /// <response code="400">Nom vide, téléphone ou e-mail invalide, texte trop long : rien n'est changé.</response>
+    [HttpPut]
+    [Authorize(Policy = Politiques.Direction)]
+    [ProducesResponseType<CentreDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<CentreDto>> Modifier(
+        ModifierCentreCommande commande, [FromServices] ModifierCentre modifier, CancellationToken ct) =>
+        Repondre(await modifier.ExecuterAsync(commande, ct));
+
+    /// <summary>L'image du logo, avec son type (PNG, JPEG ou WebP).</summary>
+    /// <response code="404">Le centre n'a pas de logo : les reçus portent celui de Shwo.</response>
+    [HttpGet("logo")]
+    [Authorize(Policy = Politiques.Lecture)]
+    [Produces("image/png", "image/jpeg", "image/webp", "application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> Logo([FromServices] ObtenirLogoCentre obtenir, CancellationToken ct)
+    {
+        Resultat<LogoDto> resultat = await obtenir.ExecuterAsync(ct);
+        if (!resultat.EstSucces)
+        {
+            return this.VersProbleme(resultat.Erreur!);
+        }
+
+        // Une image privée au centre : le navigateur peut la garder, jamais un cache partagé.
+        Response.Headers.CacheControl = "private, max-age=300";
+        return File(resultat.Valeur!.Contenu, resultat.Valeur.TypeMime);
+    }
+
+    /// <summary>Importe le logo du centre (champ de formulaire « fichier ») : PNG, JPEG ou WebP, 1 Mo au plus.</summary>
+    /// <response code="400">Pas de fichier, fichier vide, trop lourd, ou qui n'est pas une image acceptée.</response>
+    [HttpPut("logo")]
+    [Authorize(Policy = Politiques.Direction)]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(2 * 1024 * 1024)]
+    [ProducesResponseType<CentreDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<CentreDto>> ImporterLogo(
+        IFormFile? fichier, [FromServices] DefinirLogoCentre definir, CancellationToken ct)
+    {
+        if (fichier is null)
+        {
+            return this.VersProbleme(Erreur.Invalide("Choisissez une image pour le logo."));
+        }
+
+        if (fichier.Length > Domain.Centres.Logo.TailleMaxOctets)
+        {
+            return this.VersProbleme(Erreur.Invalide("Le logo ne peut pas dépasser 1 Mo."));
+        }
+
+        using MemoryStream contenu = new();
+        await fichier.CopyToAsync(contenu, ct);
+        return Repondre(await definir.ExecuterAsync(contenu.ToArray(), ct));
+    }
+
+    /// <summary>Retire le logo : les reçus reprennent celui de Shwo.</summary>
+    [HttpDelete("logo")]
+    [Authorize(Policy = Politiques.Direction)]
+    [ProducesResponseType<CentreDto>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<CentreDto>> RetirerLogo([FromServices] RetirerLogoCentre retirer, CancellationToken ct) =>
+        Repondre(await retirer.ExecuterAsync(ct));
+
+    private ActionResult<CentreDto> Repondre(Resultat<CentreDto> resultat) =>
+        resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
+}

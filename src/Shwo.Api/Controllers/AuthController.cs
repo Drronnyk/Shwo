@@ -4,6 +4,7 @@ using Shwo.Api.Common;
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
 using Shwo.Application.Securite;
+using Shwo.Infrastructure.Identite;
 
 namespace Shwo.Api.Controllers;
 
@@ -52,7 +53,7 @@ public sealed class AuthController : ControllerBase
         return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
     }
 
-    /// <summary>Qui suis-je ? Utile au front pour afficher le nom, le rôle et le site.</summary>
+    /// <summary>Qui suis-je ? Utile au front pour afficher le nom, le rôle, le site, et l'onglet Centres pour l'administrateur.</summary>
     [HttpGet("moi")]
     [ProducesResponseType<UtilisateurConnecte>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -60,12 +61,16 @@ public sealed class AuthController : ControllerBase
     {
         string? site = User.FindFirst("site_id")?.Value;
         string? apprenant = User.FindFirst("apprenant_id")?.Value;
+        string? centre = User.FindFirst(GenerateurJeton.RevendicationCentre)?.Value;
 
+        // Le front s'en sert pour afficher, ou non, l'onglet Centres de l'administrateur de la plateforme.
         return new UtilisateurConnecte(
             Guid.Parse(User.FindFirst("sub")!.Value),
             User.FindFirst("email")!.Value,
             User.FindFirst("role")!.Value,
             site is null ? null : Guid.Parse(site),
-            apprenant is null ? null : Guid.Parse(apprenant));
+            apprenant is null ? null : Guid.Parse(apprenant),
+            centre is null ? null : Guid.Parse(centre),
+            User.HasClaim(GenerateurJeton.RevendicationAdministrateurPlateforme, "true"));
     }
 }

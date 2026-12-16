@@ -1,0 +1,89 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json;
+
+namespace Shwo.Api.Tests;
+
+/// <summary>L'onglet Paramètres de bout en bout : le directeur règle son centre et son logo, la secrétaire les lit.</summary>
+public sealed class ParametresCentreTests(ApiShwo api) : IClassFixture<ApiShwo>
+{
+    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
+
+    private static MultipartFormDataContent Formulaire(byte[] octets, string nom, string type)
+    {
+        ByteArrayContent fichier = new(octets);
+        fichier.Headers.ContentType = new MediaTypeHeaderValue(type);
+        return new MultipartFormDataContent { { fichier, "fichier", nom } };
+    }
+
+    private async Task<HttpClient> SecretaireAsync(HttpClient directeur)
+    {
+        int n = Outils.Unique();
+        Guid siteId = (await directeur.PosterAsync("/api/sites", new { nom = $"Site param {n}", ville = "Douala" }, HttpStatusCode.Created)).EnGuid();
+        string email = $"secretaire-param{n}@tests.cm";
+        await directeur.PosterAsync(
+            "/api/utilisateurs", new { email, motDePasse = "Secretaire2026", role = "Secretaire", siteId }, HttpStatusCode.Created);
+        return await api.ClientConnecteAsync(email, "Secretaire2026");
+    }
+
+    [Fact]
+    public async Task Le_directeur_modifie_son_centre_et_la_secretaire_le_lit_sans_pouvoir_le_changer()
+    {
+        HttpClient directeur = await api.DirecteurDUnAutreCentreAsync();
+        HttpClient secretaire = await SecretaireAsync(directeur);
+
+        JsonElement modifie = await directeur.ModifierAsync(
+            "/api/centre",
+            new { nom = "Goethe Douala", adresse = "Rue Joss", telephone = "677 12 34 56", email = "contact@goethe.cm", mentionsRecu = "Merci." },
+            HttpStatusCode.OK);
+        Assert.Equal("+237677123456", modifie.GetProperty("telephone").GetString());
+
+        JsonElement lu = await secretaire.LireAsync("/api/centre");
+        Assert.Equal("Goethe Douala", lu.GetProperty("nom").GetString());
+        Assert.Equal("Merci.", lu.GetProperty("mentionsRecu").GetString());
+
+        await secretaire.ModifierAsync("/api/centre", new { nom = "Piraté" }, HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Le_logo_s_importe_se_lit_et_se_retire()
+    {
+        HttpClient directeur = await api.DirecteurDUnAutreCentreAsync();
+        await directeur.LireAsync("/api/centre/logo", HttpStatusCode.NotFound);
+
+        HttpResponseMessage import = await directeur.PutAsync("/api/centre/logo", Formulaire(Png, "logo.png", "image/png"));
+        Assert.Equal(HttpStatusCode.OK, import.StatusCode);
+
+        HttpResponseMessage image = await directeur.GetAsync("/api/centre/logo");
+        Assert.Equal("image/png", image.Content.Headers.ContentType!.MediaType);
+        Assert.Equal(Png, await image.Content.ReadAsByteArrayAsync());
+
+        JsonElement centre = await directeur.LireAsync("/api/centre");
+        Assert.True(centre.GetProperty("aLogo").GetBoolean());
+
+        HttpResponseMessage retrait = await directeur.DeleteAsync("/api/centre/logo");
+        Assert.Equal(HttpStatusCode.OK, retrait.StatusCode);
+        await directeur.LireAsync("/api/centre/logo", HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Un_fichier_qui_n_est_pas_une_image_est_refuse_meme_nomme_png()
+    {
+        HttpClient directeur = await api.DirecteurDUnAutreCentreAsync();
+
+        HttpResponseMessage import = await directeur.PutAsync(
+            "/api/centre/logo", Formulaire([.. "%PDF-1.7"u8], "logo.png", "image/png"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, import.StatusCode);
+    }
+
+    [Fact]
+    public async Task Le_logo_d_un_centre_n_est_jamais_servi_a_un_autre()
+    {
+        HttpClient directeurA = await api.DirecteurDUnAutreCentreAsync();
+        HttpClient directeurB = await api.DirecteurDUnAutreCentreAsync();
+        await directeurA.PutAsync("/api/centre/logo", Formulaire(Png, "logo.png", "image/png"));
+
+        await directeurB.LireAsync("/api/centre/logo", HttpStatusCode.NotFound);
+    }
+}
