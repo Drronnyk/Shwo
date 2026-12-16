@@ -66,3 +66,7 @@ export const exigeRole =
   (...roles: Role[]): CanActivateFn =>
   () =>
     inject(Session).aLeRole(...roles) ? true : inject(Router).createUrlTree(['/']);
+
+/** L'espace de l'administrateur de la plateforme. L'API refuse de toute façon (403) à qui ne l'est pas. */
+export const exigeAdministrateurPlateforme: CanActivateFn = () =>
+  inject(Session).utilisateur()?.estAdministrateurPlateforme === true ? true : inject(Router).createUrlTree(['/']);

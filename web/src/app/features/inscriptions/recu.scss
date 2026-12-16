@@ -123,3 +123,37 @@
     border: 0;
   }
 }
+
+// L'en-tête du centre : son logo (ou celui de Shwo), puis son nom et ses coordonnées.
+.recu__centre {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e3);
+  min-width: 0;
+}
+
+.recu__logo {
+  max-width: 6rem;
+  max-height: 4rem;
+  object-fit: contain;
+}
+
+.recu__coordonnees {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+  overflow-wrap: anywhere;
+}
+
+.recu__nom-centre {
+  font-size: var(--taille-l);
+  font-weight: 650;
+  color: var(--encre);
+}
+
+// Les mentions du centre (conditions, numéro de contribuable) : petites, mais lisibles à l'impression.
+.recu__mentions {
+  margin-top: var(--e2);
+  font-size: var(--taille-xs);
+  color: var(--texte-doux);
+  white-space: pre-line;
+}

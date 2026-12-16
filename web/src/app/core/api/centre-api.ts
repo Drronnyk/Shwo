@@ -1,0 +1,61 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { CentrePlateforme, ModificationCentre, NouveauCentre, ParametresCentre } from '../modeles';
+import { URL_API } from './configuration';
+
+/** Les appels de /api/centre : le centre de la personne connectée (onglet Paramètres, en-tête des reçus). */
+@Injectable({ providedIn: 'root' })
+export class CentreApi {
+  private readonly http = inject(HttpClient);
+  private readonly url = `${inject(URL_API)}/centre`;
+
+  obtenir(): Promise<ParametresCentre> {
+    return firstValueFrom(this.http.get<ParametresCentre>(this.url));
+  }
+
+  modifier(modification: ModificationCentre): Promise<ParametresCentre> {
+    return firstValueFrom(this.http.put<ParametresCentre>(this.url, modification));
+  }
+
+  /**
+   * L'image du logo. Elle est lue par HttpClient, et non par un simple <img src>, parce qu'elle exige le jeton :
+   * le logo d'un centre n'est servi qu'à son personnel.
+   */
+  logo(): Promise<Blob> {
+    return firstValueFrom(this.http.get(`${this.url}/logo`, { responseType: 'blob' }));
+  }
+
+  importerLogo(fichier: File): Promise<ParametresCentre> {
+    const formulaire = new FormData();
+    formulaire.append('fichier', fichier, fichier.name);
+    return firstValueFrom(this.http.put<ParametresCentre>(`${this.url}/logo`, formulaire));
+  }
+
+  retirerLogo(): Promise<ParametresCentre> {
+    return firstValueFrom(this.http.delete<ParametresCentre>(`${this.url}/logo`));
+  }
+}
+
+/** Les appels de /api/plateforme : les centres clients, pour l'administrateur de la plateforme seulement. */
+@Injectable({ providedIn: 'root' })
+export class PlateformeApi {
+  private readonly http = inject(HttpClient);
+  private readonly url = `${inject(URL_API)}/plateforme/centres`;
+
+  lister(): Promise<CentrePlateforme[]> {
+    return firstValueFrom(this.http.get<CentrePlateforme[]>(this.url));
+  }
+
+  creer(centre: NouveauCentre): Promise<{ centreId: string; directeurId: string }> {
+    return firstValueFrom(this.http.post<{ centreId: string; directeurId: string }>(this.url, centre));
+  }
+
+  suspendre(id: string): Promise<CentrePlateforme> {
+    return firstValueFrom(this.http.post<CentrePlateforme>(`${this.url}/${id}/suspension`, {}));
+  }
+
+  reactiver(id: string): Promise<CentrePlateforme> {
+    return firstValueFrom(this.http.post<CentrePlateforme>(`${this.url}/${id}/reactivation`, {}));
+  }
+}

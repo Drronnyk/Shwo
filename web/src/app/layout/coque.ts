@@ -34,8 +34,8 @@ export class Coque {
   private readonly session = inject(Session);
 
   protected readonly sections = computed(() => {
-    const role = this.session.utilisateur()?.role;
-    return role ? navigationPour(role) : [];
+    const utilisateur = this.session.utilisateur();
+    return utilisateur ? navigationPour(utilisateur.role, utilisateur.estAdministrateurPlateforme === true) : [];
   });
 
   private readonly requeteEtroite = matchMedia(ECRAN_ETROIT);

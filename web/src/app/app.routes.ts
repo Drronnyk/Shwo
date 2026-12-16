@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
-import { exigeConnexion, exigeDeconnexion, exigeRole, exigeVerrouillage } from './core/authentification';
+import {
+  exigeAdministrateurPlateforme, exigeConnexion, exigeDeconnexion, exigeRole, exigeVerrouillage,
+} from './core/authentification';
 import { ouvrirFiche } from './core/ouvrir-fiche';
 
 export const routes: Routes = [
@@ -45,6 +47,18 @@ export const routes: Routes = [
         path: 'apprenants/:id',
         canActivate: [ouvrirFiche('apprenant', '/apprenants')],
         children: [],
+      },
+      {
+        path: 'parametres',
+        title: 'Paramètres · Shwo',
+        canActivate: [exigeRole('Directeur')],
+        loadComponent: () => import('./features/parametres/parametres').then((m) => m.Parametres),
+      },
+      {
+        path: 'plateforme/centres',
+        title: 'Centres · Shwo',
+        canActivate: [exigeAdministrateurPlateforme],
+        loadComponent: () => import('./features/plateforme/centres').then((m) => m.CentresPlateforme),
       },
       {
         path: 'personnel',

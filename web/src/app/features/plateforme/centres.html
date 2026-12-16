@@ -1,0 +1,130 @@
+<div class="page">
+  <header class="page__entete">
+    <div>
+      <h1>Centres</h1>
+      <p>Les centres de langues qui utilisent Shwo. Vous voyez leur taille et leur état, jamais leurs données.</p>
+    </div>
+    @if (!formulaireOuvert()) {
+      <button shwoBouton type="button" (click)="ouvrirFormulaire()">
+        <shwo-icone [icone]="icones.ajouter" taille="1.1em" />
+        Ouvrir un centre
+      </button>
+    }
+  </header>
+
+  @if (formulaireOuvert()) {
+    <form class="feuille formulaire centres__formulaire" [formGroup]="formulaire" (ngSubmit)="creer()" novalidate aria-labelledby="titre-nouveau">
+      <h2 id="titre-nouveau">Nouveau centre</h2>
+      <p class="formulaire__aide">
+        Le centre part de zéro. Son premier directeur se connecte avec l’e-mail et le mot de passe provisoire saisis ici, puis
+        configure ses langues, ses tarifs et son personnel.
+      </p>
+      @if (erreur(); as message) {
+        <p class="etat etat--erreur" role="alert">
+          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+          <span>{{ message }}</span>
+        </p>
+      }
+
+      <shwo-champ libelle="Nom du centre" pour="nomCentre" [obligatoire]="true" [erreur]="erreurChamp('nomCentre')">
+        <input id="nomCentre" formControlName="nomCentre" autocomplete="off" placeholder="Ex. Lingua Yaoundé" aria-required="true" aria-describedby="nomCentre-message" />
+      </shwo-champ>
+
+      <div class="formulaire__ligne">
+        <shwo-champ libelle="E-mail du directeur" pour="emailDirecteur" [obligatoire]="true" [erreur]="erreurChamp('emailDirecteur')">
+          <input id="emailDirecteur" type="email" inputmode="email" formControlName="emailDirecteur" autocomplete="off" aria-required="true" aria-describedby="emailDirecteur-message" />
+        </shwo-champ>
+        <shwo-champ
+          libelle="Mot de passe provisoire"
+          pour="motDePasseDirecteur"
+          [obligatoire]="true"
+          [aide]="longueurMin + ' caractères au moins.'"
+          [erreur]="erreurChamp('motDePasseDirecteur')"
+        >
+          <input id="motDePasseDirecteur" type="text" formControlName="motDePasseDirecteur" autocomplete="new-password" spellcheck="false" aria-required="true" aria-describedby="motDePasseDirecteur-message" />
+        </shwo-champ>
+      </div>
+
+      <div class="formulaire__actions">
+        <button shwoBouton variante="secondaire" type="button" (click)="fermerFormulaire()">Annuler</button>
+        <button shwoBouton type="submit" [chargement]="envoi()">Ouvrir le centre</button>
+      </div>
+    </form>
+  }
+
+  <div aria-live="polite">
+    @if (chargement()) {
+      <p class="etat" role="status">Chargement des centres…</p>
+    } @else if (echecChargement(); as message) {
+      <p class="etat etat--erreur" role="alert">
+        <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+        <span>{{ message }}</span>
+      </p>
+    } @else {
+      <section class="feuille" aria-labelledby="titre-centres">
+        <h2 id="titre-centres" class="centres__titre">
+          {{ centres().length }} {{ centres().length > 1 ? 'centres' : 'centre' }}, dont {{ actifs() }} {{ actifs() > 1 ? 'actifs' : 'actif' }}
+        </h2>
+        @if (erreurEtat(); as message) {
+          <p class="etat etat--erreur" role="alert">
+            <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+            <span>{{ message }}</span>
+          </p>
+        }
+        <div class="centres__defilement">
+          <table class="tableau">
+            <caption class="visuellement-cache">Centres clients, du plus ancien au plus récent</caption>
+            <thead>
+              <tr>
+                <th scope="col">Centre</th>
+                <th scope="col">Ouvert le</th>
+                <th scope="col" class="nombre">Sites</th>
+                <th scope="col" class="nombre">Apprenants</th>
+                <th scope="col">État</th>
+                <th scope="col"><span class="visuellement-cache">Action</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of centres(); track c.id) {
+                <tr>
+                  <td>
+                    <span class="centres__nom">{{ c.nom }}</span>
+                    @if (c.id === monCentre()) {
+                      <span class="centres__vous">Votre centre</span>
+                    }
+                  </td>
+                  <td>{{ c.creeLe | date: 'd MMMM y' }}</td>
+                  <td class="nombre">{{ c.nombreSites }}</td>
+                  <td class="nombre">{{ c.nombreApprenants }}</td>
+                  <td>
+                    <shwo-pastille [ton]="c.actif ? 'actif' : 'alerte'">{{ c.actif ? 'Actif' : 'Suspendu' }}</shwo-pastille>
+                  </td>
+                  <td class="centres__action">
+                    @if (c.id !== monCentre()) {
+                      <button
+                        shwoBouton
+                        [variante]="c.actif ? 'danger' : 'secondaire'"
+                        type="button"
+                        [chargement]="enCours() === c.id"
+                        [desactive]="enCours() !== null && enCours() !== c.id"
+                        [attr.aria-label]="(c.actif ? 'Suspendre ' : 'Réactiver ') + c.nom"
+                        (click)="changerEtat(c)"
+                      >
+                        <shwo-icone [icone]="c.actif ? icones.suspendre : icones.reactiver" taille="1.1em" />
+                        {{ c.actif ? 'Suspendre' : 'Réactiver' }}
+                      </button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6">Aucun centre pour l’instant.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  </div>
+</div>
