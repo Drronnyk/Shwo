@@ -2,17 +2,27 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
+using Shwo.Domain.Centres;
+using Shwo.Infrastructure.Persistance;
 
 namespace Shwo.Infrastructure.Identite;
 
 /// <remarks>
 /// La révocation des jetons repose sur le SecurityStamp d'Identity : une valeur aléatoire, renouvelée
 /// à chaque changement de droits. Le jeton la contient ; l'API la compare à chaque requête.
+/// Les comptes ne sont pas filtrés par centre dans la base : la connexion doit retrouver un e-mail
+/// quel que soit son centre. La liste et la fiche d'un compte, elles, s'arrêtent au centre courant.
 /// </remarks>
 internal sealed class ServiceIdentite(
     UserManager<Utilisateur> utilisateurs,
-    RoleManager<IdentityRole<Guid>> roles) : IServiceIdentite
+    RoleManager<IdentityRole<Guid>> roles,
+    ShwoDbContext db,
+    TimeProvider horloge,
+    ICentreCourant? centreCourant = null) : IServiceIdentite
 {
+    /// <summary>Le nom du centre créé avec le premier directeur, s'il n'est pas donné dans la configuration.</summary>
+    public const string NomCentreParDefaut = "Mon centre de langues";
+
     public async Task<IdentiteVerifiee?> VerifierAsync(string email, string motDePasse, CancellationToken ct)
     {
         Utilisateur? utilisateur = await utilisateurs.FindByEmailAsync(email);
@@ -36,21 +46,28 @@ internal sealed class ServiceIdentite(
         await utilisateurs.FindByEmailAsync(email) is not null;
 
     public Task<Resultat<Guid>> CreerAsync(string email, string motDePasse, string role, Guid? siteId, CancellationToken ct) =>
-        CreerAvecRoleAsync(email, motDePasse, role, siteId, apprenantId: null);
+        CreerAvecRoleAsync(email, motDePasse, role, siteId, apprenantId: null, CentreObligatoire());
 
     public Task<Resultat<Guid>> CreerCompteApprenantAsync(string email, string motDePasse, Guid apprenantId, Guid siteId, CancellationToken ct) =>
-        CreerAvecRoleAsync(email, motDePasse, Application.Securite.Roles.Apprenant, siteId, apprenantId);
+        CreerAvecRoleAsync(email, motDePasse, Application.Securite.Roles.Apprenant, siteId, apprenantId, CentreObligatoire());
+
+    /// <summary>Un nouveau compte rejoint le centre de la personne qui le crée.</summary>
+    private Guid CentreObligatoire() =>
+        centreCourant?.CentreId
+        ?? throw new InvalidOperationException("Impossible de créer un compte : aucun centre de langues n'est connu pour cette requête.");
 
     public async Task<bool> CompteApprenantExisteAsync(Guid apprenantId, CancellationToken ct) =>
         await utilisateurs.Users.AnyAsync(u => u.ApprenantId == apprenantId, ct);
 
-    private async Task<Resultat<Guid>> CreerAvecRoleAsync(string email, string motDePasse, string role, Guid? siteId, Guid? apprenantId)
+    private async Task<Resultat<Guid>> CreerAvecRoleAsync(
+        string email, string motDePasse, string role, Guid? siteId, Guid? apprenantId, Guid centreId)
     {
         await CreerRoleSiBesoinAsync(role);
 
         Utilisateur utilisateur = new()
         {
             Id = Guid.CreateVersion7(), UserName = email, Email = email, SiteId = siteId, ApprenantId = apprenantId,
+            CentreId = centreId,
         };
 
         IdentityResult creation = await utilisateurs.CreateAsync(utilisateur, motDePasse ?? string.Empty);
@@ -67,7 +84,7 @@ internal sealed class ServiceIdentite(
     {
         // Une requête pour les comptes, puis une par compte pour son rôle : le personnel d'un centre
         // compte quelques dizaines de personnes, la simplicité l'emporte sur une jointure à la main.
-        List<Utilisateur> lignes = await utilisateurs.Users.AsNoTracking().OrderBy(u => u.Email).ToListAsync(ct);
+        List<Utilisateur> lignes = await ComptesDuCentre().AsNoTracking().OrderBy(u => u.Email).ToListAsync(ct);
 
         List<CompteDto> comptes = [];
         foreach (Utilisateur utilisateur in lignes)
@@ -80,9 +97,16 @@ internal sealed class ServiceIdentite(
 
     public async Task<CompteDto?> TrouverAsync(Guid id, CancellationToken ct)
     {
-        Utilisateur? utilisateur = await utilisateurs.FindByIdAsync(id.ToString());
+        // Un compte d'un autre centre est traité comme inexistant : les modifications passent toutes par ici.
+        Utilisateur? utilisateur = await ComptesDuCentre().SingleOrDefaultAsync(u => u.Id == id, ct);
         return utilisateur is null ? null : await VersDtoAsync(utilisateur);
     }
+
+    /// <summary>Les comptes du centre courant, ou tous quand aucun centre n'est connu.</summary>
+    private IQueryable<Utilisateur> ComptesDuCentre() =>
+        centreCourant?.CentreId is Guid centreId
+            ? utilisateurs.Users.Where(u => u.CentreId == centreId)
+            : utilisateurs.Users;
 
     public async Task DefinirActifAsync(Guid id, bool actif, CancellationToken ct)
     {
@@ -167,16 +191,22 @@ internal sealed class ServiceIdentite(
 
     /// <summary>
     /// Au tout premier démarrage, la base n'a aucun compte : personne ne pourrait se connecter.
-    /// On crée alors le directeur décrit dans la configuration (jamais dans Git).
+    /// On crée alors le premier centre et son directeur, décrits dans la configuration (jamais dans Git).
     /// </summary>
-    public async Task<bool> CreerPremierDirecteurSiBesoinAsync(string? email, string? motDePasse, CancellationToken ct)
+    public async Task<bool> CreerPremierDirecteurSiBesoinAsync(
+        string? email, string? motDePasse, CancellationToken ct, string? nomCentre = null)
     {
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrEmpty(motDePasse) || await utilisateurs.Users.AnyAsync(ct))
         {
             return false;
         }
 
-        Resultat<Guid> resultat = await CreerAsync(email.Trim(), motDePasse, Application.Securite.Roles.Directeur, null, ct);
+        Centre centre = Centre.Creer(string.IsNullOrWhiteSpace(nomCentre) ? NomCentreParDefaut : nomCentre, horloge.GetUtcNow());
+        db.Centres.Add(centre);
+        await db.SaveChangesAsync(ct);
+
+        Resultat<Guid> resultat = await CreerAvecRoleAsync(
+            email.Trim(), motDePasse, Application.Securite.Roles.Directeur, siteId: null, apprenantId: null, centre.Id);
         return resultat.EstSucces
             ? true
             : throw new InvalidOperationException($"Impossible de créer le premier directeur : {resultat.Erreur!.Message}");
@@ -199,7 +229,8 @@ internal sealed class ServiceIdentite(
         string role = (await utilisateurs.GetRolesAsync(utilisateur)).Single();
         string tampon = await utilisateurs.GetSecurityStampAsync(utilisateur);
         return new IdentiteVerifiee(
-            new UtilisateurConnecte(utilisateur.Id, utilisateur.Email!, role, utilisateur.SiteId, utilisateur.ApprenantId), tampon);
+            new UtilisateurConnecte(utilisateur.Id, utilisateur.Email!, role, utilisateur.SiteId, utilisateur.ApprenantId, utilisateur.CentreId),
+            tampon);
     }
 
     private async Task<CompteDto> VersDtoAsync(Utilisateur utilisateur)

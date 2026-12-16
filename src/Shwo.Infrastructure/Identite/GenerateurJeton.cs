@@ -15,6 +15,9 @@ public sealed class GenerateurJeton(IOptions<OptionsJwt> options, TimeProvider h
 {
     public const string RevendicationSite = "site_id";
 
+    /// <summary>Le centre de langues du compte : toutes ses requêtes s'y limitent.</summary>
+    public const string RevendicationCentre = "centre_id";
+
     /// <summary>Le tampon de sécurité du compte au moment de la connexion (voir <see cref="IdentiteVerifiee"/>).</summary>
     public const string RevendicationTampon = "tampon";
 
@@ -35,6 +38,11 @@ public sealed class GenerateurJeton(IOptions<OptionsJwt> options, TimeProvider h
             new("role", utilisateur.Role),
             new(RevendicationTampon, identite.Tampon),
         ];
+        if (utilisateur.CentreId is Guid centreId)
+        {
+            revendications.Add(new Claim(RevendicationCentre, centreId.ToString()));
+        }
+
         if (utilisateur.SiteId is Guid siteId)
         {
             revendications.Add(new Claim(RevendicationSite, siteId.ToString()));

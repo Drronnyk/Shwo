@@ -11,8 +11,11 @@ Toutes les commandes se lancent à la racine du dépôt, sauf mention contraire.
    dotnet user-secrets set "Jwt:Cle" "une-longue-phrase-secrete-de-plus-de-32-caracteres" --project src/Shwo.Api
    dotnet user-secrets set "PremierDirecteur:Email" "directeur@shwo.cm" --project src/Shwo.Api
    dotnet user-secrets set "PremierDirecteur:MotDePasse" "Directeur2026" --project src/Shwo.Api
+   dotnet user-secrets set "PremierDirecteur:Centre" "BingDeutsch" --project src/Shwo.Api
    ```
-   Le directeur est créé au premier démarrage de l'API, seulement si la base n'a encore aucun compte.
+   Le premier centre de langues et son directeur sont créés au premier démarrage de l'API, seulement si la base
+   n'a encore aucun compte. Sans « PremierDirecteur:Centre », le centre s'appelle « Mon centre de langues ».
+   Une base remplie avant l'arrivée des centres voit toutes ses données rattachées au centre « BingDeutsch ».
 3. **Les dépendances du front** : `cd web; npm install; cd ..`
 
 ## Après chaque fusion

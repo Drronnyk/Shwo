@@ -46,7 +46,9 @@ builder.Services
         {
             OnTokenValidated = async contexte =>
             {
+                // Un jeton d'avant les centres n'a pas de « centre_id » : il est refusé, il faut se reconnecter.
                 bool valide = Guid.TryParse(contexte.Principal?.FindFirst("sub")?.Value, out Guid id)
+                    && Guid.TryParse(contexte.Principal!.FindFirst(GenerateurJeton.RevendicationCentre)?.Value, out _)
                     && contexte.Principal!.FindFirst(GenerateurJeton.RevendicationTampon)?.Value is string tampon
                     && await contexte.HttpContext.RequestServices
                         .GetRequiredService<Shwo.Application.Abstractions.IServiceIdentite>()
@@ -63,6 +65,9 @@ builder.Services
 // Le périmètre (site) de la personne connectée, lu dans son jeton et transmis aux cas d'usage.
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<Shwo.Application.Abstractions.IPerimetreUtilisateur, PerimetreHttp>();
+
+// Le centre de langues de la personne connectée, lu dans son jeton : la base ne montre que ses données.
+builder.Services.AddScoped<Shwo.Application.Abstractions.ICentreCourant, CentreHttp>();
 
 // Autorisation : qui a le droit de faire quoi (voir Common/Politiques.cs).
 builder.Services.AddAuthorizationBuilder().AjouterPolitiquesShwo();

@@ -29,7 +29,8 @@ internal sealed class LangueConfiguration : IEntityTypeConfiguration<Langue>
         builder.Property(l => l.Couleur).HasMaxLength(7).IsFixedLength().IsRequired();
         builder.Property(l => l.Description).HasMaxLength(Langue.LongueurMaxDescription);
         builder.Property(l => l.FraisInscription).IsRequired();
-        builder.HasIndex(l => l.Code).IsUnique();
+        // Un code par centre : deux centres peuvent enseigner l'anglais (« en »), pas un centre deux fois.
+        builder.HasIndex(ShwoDbContext.ColonneCentre, nameof(Langue.Code)).IsUnique();
 
         // Les sites ouverts tiennent dans une colonne uuid[], comme les langues d'un enseignant.
         builder.PrimitiveCollection(l => l.SitesActifs)
