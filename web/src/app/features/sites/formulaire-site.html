@@ -1,0 +1,88 @@
+<form class="formulaire formulaire-site" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+  @if (erreur(); as message) {
+    <p class="etat etat--erreur" role="alert">
+      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+      <span>{{ message }}</span>
+    </p>
+  }
+
+  <div class="formulaire__ligne">
+    <shwo-champ libelle="Nom du site" pour="site-nom" [obligatoire]="true" [erreur]="erreurChamp('nom')">
+      <input id="site-nom" formControlName="nom" placeholder="Ex. Akwa" aria-required="true" aria-describedby="site-nom-message" />
+    </shwo-champ>
+    <shwo-champ libelle="Ville" pour="site-ville" [obligatoire]="true" [erreur]="erreurChamp('ville')">
+      <input id="site-ville" formControlName="ville" autocomplete="address-level2" placeholder="Ex. Douala" aria-required="true" aria-describedby="site-ville-message" />
+    </shwo-champ>
+  </div>
+
+  <shwo-champ libelle="Adresse" pour="site-adresse" [facultatif]="true" [erreur]="erreurChamp('adresse')">
+    <input id="site-adresse" formControlName="adresse" autocomplete="street-address" placeholder="Ex. Rue Joss, face à la pharmacie" aria-describedby="site-adresse-message" />
+  </shwo-champ>
+
+  <div class="formulaire__ligne">
+    <shwo-champ libelle="Téléphone" pour="site-telephone" [facultatif]="true" [erreur]="erreurChamp('telephone')">
+      <div class="telephone">
+        <shwo-selecteur-indicatif formControlName="indicatif" />
+        <input id="site-telephone" type="tel" inputmode="tel" formControlName="telephone" placeholder="2 33 42 00 00" aria-describedby="site-telephone-message" />
+      </div>
+    </shwo-champ>
+
+    @if (modification()) {
+      <shwo-champ libelle="Responsable du site" pour="site-responsable" [facultatif]="true"
+                  aide="Une personne du personnel de ce site, ou un directeur.">
+        <select id="site-responsable" formControlName="responsableId" aria-describedby="site-responsable-message">
+          <option value="">Personne</option>
+          @for (m of personnel(); track m.id) {
+            <option [value]="m.id">{{ m.prenom }} {{ m.nom }}{{ m.role === 'Directeur' ? ' (directeur)' : m.role === 'Secretaire' ? ' (secrétaire)' : ' (enseignant)' }}</option>
+          }
+        </select>
+      </shwo-champ>
+    }
+  </div>
+
+  <fieldset class="horaires" formArrayName="horaires">
+    <legend>Horaires d’ouverture</legend>
+    <p class="horaires__aide">Cochez les jours d’ouverture, puis leurs heures. Un jour non coché est un jour de fermeture.</p>
+
+    <ul class="horaires__jours">
+      @for (j of jours; track j.cle; let i = $index) {
+        <li class="jour" [formGroupName]="i" [class.jour--ouvert]="horaires.at(i).value.ouvert">
+          <label class="jour__nom">
+            <input type="checkbox" formControlName="ouvert" />
+            <span>{{ j.nom }}</span>
+          </label>
+          @if (horaires.at(i).value.ouvert) {
+            <span class="jour__heures">
+              <label>
+                <span class="visuellement-cache">Ouverture le {{ j.nom }}</span>
+                <input class="saisie-compacte" type="time" formControlName="ouverture" />
+              </label>
+              <span aria-hidden="true">à</span>
+              <label>
+                <span class="visuellement-cache">Fermeture le {{ j.nom }}</span>
+                <input class="saisie-compacte" type="time" formControlName="fermeture" />
+              </label>
+            </span>
+          } @else {
+            <span class="jour__ferme">Fermé</span>
+          }
+          @if (erreurJour(i); as message) {
+            <p class="jour__erreur" role="alert">{{ message }}</p>
+          }
+        </li>
+      }
+    </ul>
+
+    @if (joursCoches() > 1) {
+      <button type="button" class="horaires__recopier" (click)="recopierHeures()">
+        <shwo-icone [icone]="icones.copier" taille="1em" />
+        Mêmes heures pour tous les jours cochés
+      </button>
+    }
+  </fieldset>
+
+  <div class="formulaire__actions">
+    <button shwoBouton type="submit" [chargement]="envoi()">{{ modification() ? 'Enregistrer' : 'Créer le site' }}</button>
+    <button shwoBouton variante="discret" type="button" (click)="annuler.emit()">{{ libelleAnnuler() }}</button>
+  </div>
+</form>

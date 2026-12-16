@@ -1,0 +1,92 @@
+<div class="page page--large">
+  <header class="page__entete">
+    <div>
+      <h1>Sites</h1>
+      <p>
+        Les lieux du centre : leurs coordonnées, horaires, effectifs, personnel et langues.
+        {{ referentiel.sites().length }} {{ referentiel.sites().length > 1 ? 'sites' : 'site' }}, dont {{ ouverts() }} {{ ouverts() > 1 ? 'ouverts' : 'ouvert' }}.
+      </p>
+    </div>
+  </header>
+
+  <div class="sites__barre">
+    <button shwoBouton type="button" (click)="creation.set(true)">
+      <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
+      Nouveau site
+    </button>
+    <button shwoBouton variante="secondaire" type="button" (click)="actualiser()" [chargement]="apercu.isLoading()">
+      <shwo-icone [icone]="icones.actualiser" taille="1.1em" />
+      Actualiser
+    </button>
+  </div>
+
+  @if (erreur(); as message) {
+    <p class="etat etat--erreur" role="alert">
+      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+      <span>{{ message }}</span>
+    </p>
+  }
+
+  <ul class="cartes" aria-label="Sites du centre">
+    @for (c of cartes(); track c.site.id) {
+      <li>
+        <button type="button" class="carte" [class.carte--fermee]="c.site.actif === false" (click)="ouvert.set(c.site.id)">
+          <span class="carte__entete">
+            <span class="carte__titres">
+              <span class="carte__nom">{{ c.site.nom }}</span>
+              <span class="carte__ville">{{ c.site.ville }}</span>
+            </span>
+            <shwo-pastille [ton]="c.site.actif === false ? 'attente' : 'actif'">{{ c.site.actif === false ? 'Fermé' : 'Ouvert' }}</shwo-pastille>
+          </span>
+
+          <span class="carte__coordonnees">
+            @if (c.site.adresse) {
+              <span><shwo-icone [icone]="icones.adresse" taille="1em" />{{ c.site.adresse }}</span>
+            }
+            @if (c.site.telephone) {
+              <span><shwo-icone [icone]="icones.telephone" taille="1em" />{{ c.site.telephone | telephone }}</span>
+            }
+            <span class="carte__horaires">{{ c.horaires }}</span>
+          </span>
+
+          <span class="carte__chiffres">
+            <span><strong>{{ c.apercu?.apprenantsActifs ?? '–' }}</strong> apprenants actifs</span>
+            <span><strong>{{ c.apercu?.inscriptionsEnCours ?? '–' }}</strong> cours en cours</span>
+          </span>
+
+          <span class="carte__personnel">
+            {{ c.apercu?.secretaires ?? 0 }} {{ (c.apercu?.secretaires ?? 0) > 1 ? 'secrétaires' : 'secrétaire' }} ·
+            {{ c.apercu?.enseignants ?? 0 }} {{ (c.apercu?.enseignants ?? 0) > 1 ? 'enseignants' : 'enseignant' }}
+            @if (c.apercu?.responsable; as r) {
+              · responsable : {{ r }}
+            }
+          </span>
+
+          <span class="carte__langues">
+            @for (l of c.languesPretes; track l.id) {
+              <img [src]="'drapeaux/' + l.drapeau + '.svg'" [alt]="l.nom" [title]="l.nom" width="22" height="16" />
+            } @empty {
+              <span class="carte__aucune">Aucune langue proposée</span>
+            }
+            @if (c.aCompleter > 0) {
+              <span class="carte__completer">{{ c.aCompleter }} à compléter</span>
+            }
+          </span>
+        </button>
+      </li>
+    } @empty {
+      <li class="sites__vide">Aucun site pour le moment : créez le premier.</li>
+    }
+  </ul>
+
+  @if (siteOuvert(); as c) {
+    <shwo-fiche-site [site]="c.site" [apercu]="c.apercu" (fermer)="ouvert.set(null)" (change)="apercu.reload()" />
+  }
+
+  @if (creation()) {
+    <shwo-panneau-fiche titre="Nouveau site" sousTitre="Il est ouvert dès sa création." initiales="+"
+                        [onglets]="ongletsCreation" [(onglet)]="ongletCreation" (fermer)="creation.set(false)">
+      <shwo-formulaire-site (enregistre)="siteCree()" (annuler)="creation.set(false)" />
+    </shwo-panneau-fiche>
+  }
+</div>

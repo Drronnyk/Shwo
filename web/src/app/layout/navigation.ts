@@ -55,7 +55,7 @@ const MENU: SectionMenu[] = [
   {
     titre: 'Référentiel',
     entrees: [
-      { libelle: 'Sites', icone: Building2, lien: null, roles: DIRECTION },
+      { libelle: 'Sites', icone: Building2, lien: '/sites', roles: DIRECTION },
       // Les langues, leurs niveaux et leurs prix. La secrétaire les consulte pour son site.
       { libelle: 'Langues', icone: Languages, lien: '/langues', roles: SECRETARIAT },
     ],

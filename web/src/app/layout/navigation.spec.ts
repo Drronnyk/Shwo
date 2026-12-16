@@ -38,12 +38,12 @@ describe('Navigation', () => {
     ]);
   });
 
-  it('marque les écrans pas encore construits, sans lien', () => {
+  it('n’a plus d’écran pas encore construit : chaque onglet mène quelque part', () => {
     const bientot = navigationPour('Directeur')
       .flatMap((s) => s.entrees)
       .filter((e) => e.lien === null)
       .map((e) => e.libelle);
-    expect(bientot).toEqual(['Sites']);
+    expect(bientot).toEqual([]);
   });
 
   it('n’affiche la section Plateforme qu’à l’administrateur de la plateforme', () => {

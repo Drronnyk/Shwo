@@ -1,0 +1,191 @@
+import { LOCALE_ID } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { ListeSites } from './liste-sites';
+
+const AKWA = {
+  id: 's1', nom: 'Akwa', ville: 'Douala', adresse: 'Rue Joss', telephone: '+237233420000', responsableId: null, actif: true,
+  horaires: [
+    { jour: 'Monday', ouverture: '08:00:00', fermeture: '18:00:00' },
+    { jour: 'Tuesday', ouverture: '08:00:00', fermeture: '18:00:00' },
+  ],
+};
+const BASTOS = { id: 's2', nom: 'Bastos', ville: 'Yaoundé', adresse: null, telephone: null, responsableId: null, actif: false, horaires: [] };
+const ANGLAIS = {
+  id: 'l1', nom: 'Anglais', code: 'en', drapeau: 'gb', couleur: '#1f6feb', description: null, fraisInscription: 10000,
+  niveaux: [{ niveau: 'A1', dureeSemaines: 12 }], sitesActifs: ['s1'],
+};
+
+describe('Onglet Sites', () => {
+  let serveur: HttpTestingController;
+
+  beforeAll(() => {
+    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
+    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+      this.removeAttribute('open');
+      this.dispatchEvent(new Event('close'));
+    };
+  });
+
+  async function ouvrir() {
+    sessionStorage.setItem(
+      'shwo.session',
+      JSON.stringify({
+        jeton: { valeur: 'j', expiration: new Date(Date.now() + 86_400_000).toISOString() },
+        utilisateur: { id: 'u1', email: 'a@shwo.cm', role: 'Directeur', siteId: null },
+      }),
+    );
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: LOCALE_ID, useValue: 'fr' }],
+    });
+    serveur = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(ListeSites);
+    const attendre = async () => {
+      await new Promise((r) => setTimeout(r));
+      fixture.detectChanges();
+    };
+    await attendre();
+    serveur.expectOne('/api/sites').flush([AKWA, BASTOS]);
+    serveur.expectOne('/api/langues').flush([ANGLAIS]);
+    serveur.expectOne('/api/tarifs').flush([{ id: 't1', langueId: 'l1', siteId: 's1', niveau: 'A1', prix: 75000 }]);
+    serveur.expectOne('/api/sites/apercu').flush([
+      { siteId: 's1', apprenantsActifs: 42, inscriptionsEnCours: 45, secretaires: 2, enseignants: 5, responsable: 'Esther Ngo' },
+      { siteId: 's2', apprenantsActifs: 0, inscriptionsEnCours: 0, secretaires: 0, enseignants: 0, responsable: null },
+    ]);
+    await attendre();
+    const element = fixture.nativeElement as HTMLElement;
+    const texte = (el: Element = element) => el.textContent!.replace(/\s+/g, ' ');
+    const bouton = (libelle: string) =>
+      Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent!.includes(libelle))!;
+    return { element, attendre, texte, bouton };
+  }
+
+  afterEach(() => {
+    serveur.verify();
+    sessionStorage.clear();
+  });
+
+  it('montre chaque site avec son état, ses horaires, ses effectifs, son personnel et ses langues', async () => {
+    const { element, texte } = await ouvrir();
+
+    const [akwa, bastos] = Array.from(element.querySelectorAll('.carte'));
+    expect(texte(akwa)).toContain('Ouvert');
+    expect(texte(akwa)).toContain('lun.–mar. 8 h – 18 h');
+    expect(texte(akwa)).toContain('42 apprenants actifs');
+    expect(texte(akwa)).toContain('2 secrétaires · 5 enseignants · responsable : Esther Ngo');
+    expect(akwa.querySelector('img[alt="Anglais"]')).not.toBeNull();
+    expect(texte(bastos)).toContain('Fermé');
+    expect(texte(bastos)).toContain('Horaires non renseignés');
+    expect(texte()).toContain('2 sites, dont 1 ouvert');
+  });
+
+  it('crée un site avec ses horaires cochés, et refuse une fermeture avant l’ouverture', async () => {
+    const { element, attendre, bouton } = await ouvrir();
+
+    bouton('Nouveau site').click();
+    await attendre();
+    const saisir = (selecteur: string, valeur: string) => {
+      const champ = element.querySelector<HTMLInputElement>(selecteur)!;
+      champ.value = valeur;
+      champ.dispatchEvent(new Event('input'));
+    };
+    saisir('#site-nom', 'Bonapriso');
+    saisir('#site-ville', 'Douala');
+    const lundi = element.querySelectorAll<HTMLInputElement>('.jour input[type="checkbox"]')[0];
+    lundi.click();
+    await attendre();
+    const heures = element.querySelectorAll<HTMLInputElement>('.jour input[type="time"]');
+    heures[0].value = '18:00';
+    heures[0].dispatchEvent(new Event('input'));
+    heures[1].value = '08:00';
+    heures[1].dispatchEvent(new Event('input'));
+    await attendre();
+
+    element.querySelector<HTMLFormElement>('form.formulaire-site')!.dispatchEvent(new Event('submit'));
+    await attendre();
+    expect(element.textContent).toContain('La fermeture doit suivre l’ouverture.');
+    serveur.expectNone('/api/sites');
+
+    heures[0].value = '08:00';
+    heures[0].dispatchEvent(new Event('input'));
+    heures[1].value = '18:00';
+    heures[1].dispatchEvent(new Event('input'));
+    element.querySelector<HTMLFormElement>('form.formulaire-site')!.dispatchEvent(new Event('submit'));
+    await attendre();
+
+    const creation = serveur.expectOne((r) => r.method === 'POST' && r.url === '/api/sites');
+    expect(creation.request.body).toEqual({
+      nom: 'Bonapriso', ville: 'Douala', adresse: null, telephone: null, responsableId: null,
+      horaires: [{ jour: 'Monday', ouverture: '08:00:00', fermeture: '18:00:00' }],
+    });
+    creation.flush('s3');
+    await attendre();
+    // Le référentiel est relu, puis l'aperçu.
+    serveur.expectOne('/api/sites').flush([AKWA, BASTOS]);
+    serveur.expectOne('/api/langues').flush([ANGLAIS]);
+    serveur.expectOne('/api/tarifs').flush([]);
+    await attendre();
+    serveur.expectOne('/api/sites/apercu').flush([]);
+  });
+
+  const PERSONNEL_VIDE = {
+    membres: [], page: 1, taille: 50, totalFiltre: 0, nombreDePages: 0,
+    indicateurs: { total: 0, secretaires: 0, enseignants: 0, directeurs: 0, actifs: 0, desactives: 0 },
+  };
+
+  it('ferme un site seulement après confirmation', async () => {
+    const { element, attendre, bouton, texte } = await ouvrir();
+
+    (element.querySelector('.carte') as HTMLButtonElement).click();
+    await attendre();
+    serveur.expectOne((r) => r.url === '/api/personnel/liste').flush(PERSONNEL_VIDE);
+    await attendre();
+    expect(texte()).toContain('Rue Joss');
+
+    bouton('Fermer le site').click();
+    await attendre();
+    expect(texte()).toContain('Fermer Akwa ?');
+    serveur.expectNone('/api/sites/s1/fermeture');
+
+    bouton('Oui, fermer le site').click();
+    await attendre();
+    serveur.expectOne('/api/sites/s1/fermeture').flush({ ...AKWA, actif: false });
+    await attendre();
+    serveur.expectOne('/api/sites').flush([{ ...AKWA, actif: false }, BASTOS]);
+    serveur.expectOne('/api/langues').flush([ANGLAIS]);
+    serveur.expectOne('/api/tarifs').flush([]);
+    await attendre();
+    serveur.expectOne('/api/sites/apercu').flush([]);
+    await attendre();
+  });
+
+  it('ferme une langue sur le site avec son interrupteur', async () => {
+    const { element, attendre, bouton } = await ouvrir();
+
+    (element.querySelector('.carte') as HTMLButtonElement).click();
+    await attendre();
+    serveur.expectOne((r) => r.url === '/api/personnel/liste').flush(PERSONNEL_VIDE);
+    await attendre();
+    bouton('Langues').click();
+    await attendre();
+
+    const interrupteur = element.querySelector<HTMLInputElement>('.interrupteur input')!;
+    expect(interrupteur.checked).toBe(true);
+    interrupteur.click();
+    await attendre();
+
+    const fermeture = serveur.expectOne('/api/langues/l1/sites/s1');
+    expect(fermeture.request.method).toBe('DELETE');
+    fermeture.flush({ ...ANGLAIS, sitesActifs: [] });
+    await attendre();
+    serveur.expectOne('/api/sites').flush([AKWA, BASTOS]);
+    serveur.expectOne('/api/langues').flush([{ ...ANGLAIS, sitesActifs: [] }]);
+    serveur.expectOne('/api/tarifs').flush([]);
+    await attendre();
+    serveur.expectOne('/api/sites/apercu').flush([]);
+  });
+});

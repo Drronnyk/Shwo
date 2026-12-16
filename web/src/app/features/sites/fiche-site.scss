@@ -1,0 +1,196 @@
+:host ::ng-deep .panneau__contenu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e5);
+}
+
+h3 {
+  font-size: var(--taille-m);
+  color: var(--encre);
+}
+
+.aide {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+  list-style: none;
+}
+
+.infos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--e4);
+  margin: 0;
+
+  dt {
+    font-size: var(--taille-xs);
+    font-weight: 600;
+    color: var(--texte-doux);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+    color: var(--encre);
+    overflow-wrap: anywhere;
+  }
+}
+
+.bloc-horaires {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+}
+
+// La semaine en sept lignes : les jours fermés s'effacent un peu.
+.semaine {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: var(--e1) var(--e4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    padding: var(--e2) var(--e3);
+    border-radius: var(--rayon-controle);
+    background: var(--lavande);
+    font-size: var(--taille-s);
+    font-weight: 600;
+    color: var(--encre);
+  }
+}
+
+.semaine__jour {
+  text-transform: capitalize;
+}
+
+.semaine .semaine__ferme {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--trait);
+  font-weight: 500;
+  color: var(--texte-doux);
+}
+
+.etat-site {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  padding: var(--e4);
+  border-radius: var(--rayon-panneau);
+  background: var(--vert-fond);
+
+  p {
+    font-size: var(--taille-s);
+    color: var(--texte);
+  }
+}
+
+.etat-site--ferme {
+  background: var(--ocre-fond);
+}
+
+.etat-site__alerte {
+  font-weight: 600;
+}
+
+.etat-site__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e3);
+  margin-top: var(--e1);
+}
+
+.lignes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ligne {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  width: 100%;
+  padding: var(--e3) var(--e4);
+  border: 1.5px solid var(--trait);
+  border-radius: var(--rayon-controle);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.ligne--bouton {
+  cursor: pointer;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--amethyste) 45%, var(--trait));
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+}
+
+.drapeau {
+  flex: none;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--trait);
+}
+
+.ligne__textes {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ligne__nom {
+  font-weight: 650;
+  color: var(--encre);
+}
+
+.ligne__detail {
+  font-size: var(--taille-xs);
+  color: var(--texte-doux);
+}
+
+.ligne__detail--manque {
+  color: var(--ocre);
+}
+
+.ligne__detail--prete {
+  color: var(--vert);
+}
+
+.chiffres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--e3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--e4);
+    border-radius: var(--rayon-controle);
+    background: var(--lavande);
+    font-size: var(--taille-s);
+    color: var(--texte-doux);
+  }
+}
+
+.chiffres__valeur {
+  font-size: var(--taille-xl);
+  font-weight: 700;
+  color: var(--encre);
+}

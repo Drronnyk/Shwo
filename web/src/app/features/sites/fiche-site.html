@@ -1,0 +1,131 @@
+<shwo-panneau-fiche [titre]="site().nom" [sousTitre]="site().ville + (site().actif === false ? ' · site fermé' : '')"
+                    [initiales]="site().nom.slice(0, 2).toUpperCase()" [badge]="site().actif === false ? 'Fermé' : null"
+                    [onglets]="onglets()" [(onglet)]="onglet" (fermer)="fermer.emit()">
+  @if (!enEdition()) {
+    <button panneauAction shwoBouton variante="secondaire" type="button" (click)="modifier()">
+      <shwo-icone [icone]="icones.modifier" taille="1.1em" />
+      Modifier
+    </button>
+  }
+
+  @if (erreur(); as message) {
+    <p class="etat etat--erreur" role="alert">
+      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+      <span>{{ message }}</span>
+    </p>
+  }
+
+  @switch (onglet()) {
+    @case ('informations') {
+      @if (enEdition()) {
+        <shwo-formulaire-site [site]="site()" [personnel]="responsablesPossibles()" (enregistre)="modifie()" (annuler)="enEdition.set(false)" />
+      } @else {
+        <dl class="infos">
+          <div>
+            <dt>Adresse</dt>
+            <dd>{{ site().adresse || 'Non renseignée' }}</dd>
+          </div>
+          <div>
+            <dt>Téléphone</dt>
+            <dd>{{ site().telephone ? (site().telephone! | telephone) : 'Non renseigné' }}</dd>
+          </div>
+          <div>
+            <dt>Responsable</dt>
+            <dd>{{ responsable() ? responsable()!.prenom + ' ' + responsable()!.nom : 'Personne de désigné' }}</dd>
+          </div>
+        </dl>
+
+        <section class="bloc-horaires" aria-labelledby="titre-horaires">
+          <h3 id="titre-horaires">Horaires d’ouverture</h3>
+          <ul class="semaine">
+            @for (j of horaires(); track j.jour.cle) {
+              <li [class.semaine__ferme]="!j.horaire">
+                <span class="semaine__jour">{{ j.jour.nom }}</span>
+                <span>{{ j.horaire ? enHeure(j.horaire.ouverture) + ' – ' + enHeure(j.horaire.fermeture) : 'Fermé' }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+
+        <!-- Fermer un site : une décision, donc confirmée ; rouvrir est immédiat. -->
+        <section class="etat-site" [class.etat-site--ferme]="site().actif === false" aria-labelledby="titre-etat">
+          <h3 id="titre-etat">{{ site().actif === false ? 'Site fermé' : 'Site ouvert' }}</h3>
+          <p>
+            {{ site().actif === false
+              ? 'Il n’accepte plus de nouveaux apprenants, inscriptions, comptes ni membres du personnel. Ses dossiers et paiements restent consultables.'
+              : 'Il accepte les nouvelles inscriptions et les nouveaux comptes.' }}
+          </p>
+          @if (confirmerFermeture()) {
+            <p class="etat-site__alerte" role="alert">
+              Fermer {{ site().nom }} ? Plus personne ne pourra s’y inscrire. Les cours en cours continuent, et vous pourrez le rouvrir.
+            </p>
+          }
+          <div class="etat-site__actions">
+            <button shwoBouton [variante]="site().actif === false ? 'principal' : 'danger'" type="button"
+                    [chargement]="envoi() === 'etat'" (click)="changerEtat()">
+              <shwo-icone [icone]="icones.etat" taille="1.1em" />
+              {{ site().actif === false ? 'Rouvrir le site' : confirmerFermeture() ? 'Oui, fermer le site' : 'Fermer le site' }}
+            </button>
+            @if (confirmerFermeture()) {
+              <button shwoBouton variante="discret" type="button" (click)="confirmerFermeture.set(false)">Annuler</button>
+            }
+          </div>
+        </section>
+      }
+    }
+
+    @case ('langues') {
+      <p class="aide">Une langue ouverte ici est proposée à l’inscription dès que chacun de ses niveaux a un prix sur ce site.</p>
+      <ul class="lignes">
+        @for (l of langues(); track l.langue.id) {
+          <li class="ligne" [style.--couleur-langue]="l.langue.couleur">
+            <img class="drapeau" [src]="'drapeaux/' + l.langue.drapeau + '.svg'" alt="" width="24" height="18" />
+            <span class="ligne__textes">
+              <span class="ligne__nom">{{ l.langue.nom }}</span>
+              <span class="ligne__detail" [class.ligne__detail--prete]="l.prete" [class.ligne__detail--manque]="!l.prete">{{ l.prete ? 'Proposée à l’inscription' : l.manque }}</span>
+            </span>
+            <label class="interrupteur">
+              <span class="visuellement-cache">Proposer {{ l.langue.nom }} sur le site {{ site().nom }}</span>
+              <input type="checkbox" role="switch" [checked]="l.ouverte" [disabled]="envoi() !== null"
+                     (change)="basculerLangue(l.langue, $any($event.target).checked, $event)" />
+              <span class="interrupteur__piste" aria-hidden="true"></span>
+            </label>
+          </li>
+        } @empty {
+          <li class="aide">Aucune langue n’est encore créée : ajoutez-en dans l’onglet Langues.</li>
+        }
+      </ul>
+    }
+
+    @case ('personnel') {
+      @if (personnel.hasValue()) {
+        <ul class="lignes">
+          @for (m of personnelDuSite(); track m.id) {
+            <li>
+              <button type="button" class="ligne ligne--bouton" (click)="voirMembre(m.id)">
+                <span class="ligne__textes">
+                  <span class="ligne__nom">{{ m.prenom }} {{ m.nom }}{{ m.id === site().responsableId ? ' · responsable' : '' }}</span>
+                  <span class="ligne__detail">{{ m.telephone | telephone }}</span>
+                </span>
+                <shwo-pastille [ton]="m.role === 'Secretaire' ? 'actif' : 'neutre'">{{ libelleRole(m.role) }}</shwo-pastille>
+              </button>
+            </li>
+          } @empty {
+            <li class="aide">Personne n’est encore rattaché à ce site. Ajoutez du personnel dans l’onglet Personnel.</li>
+          }
+        </ul>
+      } @else {
+        <p class="aide">Chargement du personnel…</p>
+      }
+    }
+
+    @case ('chiffres') {
+      <ul class="chiffres">
+        <li><span class="chiffres__valeur">{{ apercu()?.apprenantsActifs ?? 0 }}</span><span>apprenants actifs</span></li>
+        <li><span class="chiffres__valeur">{{ apercu()?.inscriptionsEnCours ?? 0 }}</span><span>cours en cours</span></li>
+        <li><span class="chiffres__valeur">{{ apercu()?.secretaires ?? 0 }}</span><span>secrétaires</span></li>
+        <li><span class="chiffres__valeur">{{ apercu()?.enseignants ?? 0 }}</span><span>enseignants</span></li>
+      </ul>
+    }
+  }
+</shwo-panneau-fiche>
