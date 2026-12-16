@@ -63,6 +63,8 @@ public static class DependencyInjection
         services.AddScoped<ObtenirRecu>();
         services.AddScoped<SeConnecter>();
         services.AddScoped<CreerUtilisateur>();
+        services.AddScoped<ChangerEtatSite>();
+        services.AddScoped<ApercuSites>();
         services.AddScoped<ListerCentres>();
         services.AddScoped<CreerCentre>();
         services.AddScoped<ChangerEtatCentre>();

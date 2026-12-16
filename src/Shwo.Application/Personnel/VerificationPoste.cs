@@ -18,7 +18,10 @@ internal static class VerificationPoste
             return null;
         }
 
-        return await sites.TrouverAsync(siteId.Value, ct) is null ? Erreur.Introuvable("Le site") : null;
+        Domain.Referentiel.Site? site = await sites.TrouverAsync(siteId.Value, ct);
+        return site is null
+            ? Erreur.Introuvable("Le site")
+            : Sites.SiteFerme.Refus(site, "nouveaux membres du personnel");
     }
 
     public static async Task<Erreur?> LangueInconnueAsync(

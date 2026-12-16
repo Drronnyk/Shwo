@@ -110,7 +110,7 @@ public class EspaceApprenantTests
     // --- Création du compte par la secrétaire ---
 
     private CreerCompteApprenant CreerCompte(Guid? siteSecretaire) =>
-        new(_apprenants, _identite, new FauxPerimetre(siteSecretaire), new FausseUniciteEmail(_identite), new FauxCentreCourant(Guid.NewGuid()));
+        new(_apprenants, _identite, new FauxPerimetre(siteSecretaire), new FausseUniciteEmail(_identite), new FauxCentreCourant(Guid.NewGuid()), new FauxSiteDepot());
 
     [Fact]
     public async Task La_secretaire_cree_le_compte_avec_l_email_de_l_apprenant_par_defaut()

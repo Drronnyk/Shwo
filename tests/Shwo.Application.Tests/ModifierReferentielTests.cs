@@ -23,7 +23,7 @@ public class ModifierReferentielTests
         Site site = Site.Creer("Douala Akwa", "Douala");
         _sites.Ajouter(site);
 
-        Resultat<SiteDto> resultat = await new ModifierSite(_sites, _uniteDeTravail)
+        Resultat<SiteDto> resultat = await new ModifierSite(_sites, new FauxMembrePersonnelDepot(), _uniteDeTravail)
             .ExecuterAsync(new ModifierSiteCommande(site.Id, "Douala Bonapriso", "Douala"));
 
         Assert.True(resultat.EstSucces);
@@ -38,7 +38,7 @@ public class ModifierReferentielTests
         Site site = Site.Creer("Douala akwa", "Douala");
         _sites.Ajouter(site);
 
-        Resultat<SiteDto> resultat = await new ModifierSite(_sites, _uniteDeTravail)
+        Resultat<SiteDto> resultat = await new ModifierSite(_sites, new FauxMembrePersonnelDepot(), _uniteDeTravail)
             .ExecuterAsync(new ModifierSiteCommande(site.Id, "Douala Akwa", "Douala"));
 
         Assert.True(resultat.EstSucces);
@@ -52,7 +52,7 @@ public class ModifierReferentielTests
         _sites.Ajouter(akwa);
         _sites.Ajouter(Site.Creer("Yaoundé Bastos", "Yaoundé"));
 
-        Resultat<SiteDto> resultat = await new ModifierSite(_sites, _uniteDeTravail)
+        Resultat<SiteDto> resultat = await new ModifierSite(_sites, new FauxMembrePersonnelDepot(), _uniteDeTravail)
             .ExecuterAsync(new ModifierSiteCommande(akwa.Id, " yaoundé bastos ", "Yaoundé"));
 
         Assert.Equal("conflit", resultat.Erreur!.Code);
@@ -63,7 +63,7 @@ public class ModifierReferentielTests
     [Fact]
     public async Task Modifier_un_site_inconnu_renvoie_introuvable()
     {
-        Resultat<SiteDto> resultat = await new ModifierSite(_sites, _uniteDeTravail)
+        Resultat<SiteDto> resultat = await new ModifierSite(_sites, new FauxMembrePersonnelDepot(), _uniteDeTravail)
             .ExecuterAsync(new ModifierSiteCommande(Guid.NewGuid(), "Douala Akwa", "Douala"));
 
         Assert.Equal("introuvable", resultat.Erreur!.Code);

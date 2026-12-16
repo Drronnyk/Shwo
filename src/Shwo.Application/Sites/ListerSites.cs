@@ -3,14 +3,36 @@ using Shwo.Domain.Referentiel;
 
 namespace Shwo.Application.Sites;
 
-public sealed record SiteDto(Guid Id, string Nom, string Ville)
+/// <summary>Un jour d'ouverture : « Monday, 08:00, 18:00 ».</summary>
+public sealed record HoraireDto(DayOfWeek Jour, TimeOnly Ouverture, TimeOnly Fermeture);
+
+/// <param name="Telephone">Au format international (« +237233420000 »), ou null.</param>
+/// <param name="Actif">Faux quand le site est fermé : plus de nouvelles inscriptions ni de nouveaux comptes.</param>
+/// <param name="Horaires">Les jours d'ouverture, du lundi au dimanche. Un jour absent est fermé.</param>
+public sealed record SiteDto(
+    Guid Id,
+    string Nom,
+    string Ville,
+    string? Adresse = null,
+    string? Telephone = null,
+    Guid? ResponsableId = null,
+    bool Actif = true,
+    IReadOnlyList<HoraireDto>? Horaires = null)
 {
-    public static SiteDto Depuis(Site site) => new(site.Id, site.Nom, site.Ville);
+    public static SiteDto Depuis(Site site) => new(
+        site.Id,
+        site.Nom,
+        site.Ville,
+        site.Adresse,
+        site.Telephone?.Valeur,
+        site.ResponsableId,
+        site.Actif,
+        site.Horaires.Select(h => new HoraireDto(h.Jour, h.Ouverture, h.Fermeture)).ToList());
 }
 
 /// <summary>
-/// La liste des sites, pour les choix à l'écran (enregistrer un apprenant, filtrer une recherche).
-/// Une secrétaire ou un enseignant ne voit que son propre site.
+/// La liste des sites, pour les choix à l'écran (enregistrer un apprenant, filtrer une recherche) et l'onglet Sites.
+/// Une secrétaire ou un enseignant ne voit que son propre site. Les sites fermés y figurent : leurs données restent consultables.
 /// </summary>
 public sealed class ListerSites(ISiteDepot sites, IPerimetreUtilisateur perimetre)
 {
@@ -20,4 +42,11 @@ public sealed class ListerSites(ISiteDepot sites, IPerimetreUtilisateur perimetr
 
         return tous.Where(s => perimetre.Autorise(s.Id)).Select(SiteDto.Depuis).ToList();
     }
+}
+
+/// <summary>Les horaires reçus de l'écran, vérifiés par le domaine (fermeture après ouverture).</summary>
+internal static class Horaires
+{
+    public static IReadOnlyList<HoraireOuverture> Depuis(IReadOnlyList<HoraireDto>? horaires) =>
+        (horaires ?? []).Select(h => HoraireOuverture.Creer(h.Jour, h.Ouverture, h.Fermeture)).ToList();
 }

@@ -42,7 +42,7 @@ public class InscriptionsTests
     }
 
     private InscrireApprenant Inscrire() =>
-        new(_apprenants, _langues, _tarifs, _inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous);
+        new(_apprenants, _langues, _tarifs, _inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous, new FauxSiteDepot());
 
     private EnregistrerPaiement Payer() => new(_inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous, NullLogger<EnregistrerPaiement>.Instance);
 

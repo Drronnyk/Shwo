@@ -17,7 +17,8 @@ public sealed class CreerCompteApprenant(
     IServiceIdentite identite,
     IPerimetreUtilisateur perimetre,
     IUniciteEmail unicite,
-    ICentreCourant centreCourant)
+    ICentreCourant centreCourant,
+    ISiteDepot sites)
 {
     public async Task<Resultat<Guid>> ExecuterAsync(CreerCompteApprenantCommande commande, CancellationToken ct = default)
     {
@@ -25,6 +26,12 @@ public sealed class CreerCompteApprenant(
         if (apprenant is null || !perimetre.Autorise(apprenant.SiteId))
         {
             return Erreur.Introuvable("L'apprenant");
+        }
+
+        if (await sites.TrouverAsync(apprenant.SiteId, ct) is Domain.Referentiel.Site site
+            && Sites.SiteFerme.Refus(site, "nouveaux comptes") is Erreur ferme)
+        {
+            return ferme;
         }
 
         if (await identite.CompteApprenantExisteAsync(apprenant.Id, ct))

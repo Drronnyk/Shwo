@@ -6,8 +6,16 @@ using Shwo.Application.Sites;
 
 namespace Shwo.Api.Controllers;
 
-/// <summary>Le nouveau nom et la nouvelle ville d'un site.</summary>
-public sealed record ModifierSiteRequete(string Nom, string Ville);
+/// <summary>
+/// Toutes les informations d'un site. Ce qui n'est pas envoyé est effacé (adresse, téléphone, responsable, horaires).
+/// </summary>
+public sealed record ModifierSiteRequete(
+    string Nom,
+    string Ville,
+    string? Adresse = null,
+    string? Telephone = null,
+    Guid? ResponsableId = null,
+    IReadOnlyList<HoraireDto>? Horaires = null);
 
 [ApiController]
 [Route("api/sites")]
@@ -39,9 +47,40 @@ public sealed class SitesController : ControllerBase
             : this.VersProbleme(resultat.Erreur!);
     }
 
-    /// <summary>Corrige le nom ou la ville d'un site (US-01).</summary>
+    /// <summary>
+    /// Chaque site d'un coup d'œil : apprenants actifs, cours en cours, secrétaires et enseignants, responsable.
+    /// </summary>
+    [HttpGet("apercu")]
+    [Authorize(Policy = Politiques.Direction)]
+    [ProducesResponseType<IReadOnlyList<ApercuSiteDto>>(StatusCodes.Status200OK)]
+    public async Task<IReadOnlyList<ApercuSiteDto>> Apercu([FromServices] ApercuSites apercu, CancellationToken ct) =>
+        await apercu.ExecuterAsync(ct);
+
+    /// <summary>
+    /// Ferme un site : plus de nouveaux apprenants, inscriptions, comptes ni membres du personnel. Ses données restent.
+    /// </summary>
+    /// <response code="404">Le site n'existe pas.</response>
+    /// <response code="409">C'est le dernier site ouvert du centre.</response>
+    [HttpPost("{id:guid}/fermeture")]
+    [Authorize(Policy = Politiques.Direction)]
+    [ProducesResponseType<SiteDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<SiteDto>> Fermer(Guid id, [FromServices] ChangerEtatSite etat, CancellationToken ct) =>
+        Repondre(await etat.FermerAsync(id, ct));
+
+    /// <summary>Rouvre un site fermé : il accepte de nouveau inscriptions et comptes.</summary>
+    /// <response code="404">Le site n'existe pas.</response>
+    [HttpPost("{id:guid}/reouverture")]
+    [Authorize(Policy = Politiques.Direction)]
+    [ProducesResponseType<SiteDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<SiteDto>> Rouvrir(Guid id, [FromServices] ChangerEtatSite etat, CancellationToken ct) =>
+        Repondre(await etat.RouvrirAsync(id, ct));
+
+    /// <summary>Corrige les informations d'un site : nom, ville, adresse, téléphone, responsable, horaires (US-01).</summary>
     /// <response code="200">Le site modifié.</response>
-    /// <response code="400">Le nom ou la ville est vide ou trop long.</response>
+    /// <response code="400">Un champ vide ou trop long, un téléphone ou des horaires invalides, un responsable d'un autre site.</response>
     /// <response code="404">Le site n'existe pas.</response>
     /// <response code="409">Un autre site porte déjà ce nom.</response>
     [HttpPut("{id:guid}")]
@@ -57,8 +96,13 @@ public sealed class SitesController : ControllerBase
         CancellationToken ct)
     {
         Resultat<SiteDto> resultat = await modifierSite.ExecuterAsync(
-            new ModifierSiteCommande(id, requete.Nom, requete.Ville), ct);
+            new ModifierSiteCommande(
+                id, requete.Nom, requete.Ville, requete.Adresse, requete.Telephone, requete.ResponsableId, requete.Horaires),
+            ct);
 
-        return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
+        return Repondre(resultat);
     }
+
+    private ActionResult<SiteDto> Repondre(Resultat<SiteDto> resultat) =>
+        resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
 }
