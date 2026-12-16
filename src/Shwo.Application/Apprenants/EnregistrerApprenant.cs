@@ -28,7 +28,8 @@ public sealed class EnregistrerApprenant(
     IApprenantDepot apprenants,
     ISiteDepot sites,
     IUniteDeTravail uniteDeTravail,
-    IPerimetreUtilisateur perimetre)
+    IPerimetreUtilisateur perimetre,
+    IUniciteEmail unicite)
 {
     public async Task<Resultat<ApprenantEnregistre>> ExecuterAsync(
         EnregistrerApprenantCommande commande,
@@ -44,6 +45,12 @@ public sealed class EnregistrerApprenant(
         if (site is null)
         {
             return Erreur.Introuvable("Le site");
+        }
+
+        // Une adresse e-mail ne sert qu'une fois sur toute la plateforme, tous centres confondus.
+        if (await ControleEmail.PourApprenantAsync(unicite, commande.Email, apprenantId: null, ct) is Erreur dejaUtilisee)
+        {
+            return dejaUtilisee;
         }
 
         Telephone telephone = Domain.ValueObjects.Telephone.Creer(commande.Telephone);

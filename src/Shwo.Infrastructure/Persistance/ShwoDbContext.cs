@@ -61,6 +61,29 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
 
     public Task SauvegarderAsync(CancellationToken ct) => SaveChangesAsync(ct);
 
+    /// <summary>
+    /// Une transaction PostgreSQL autour d'un travail qui enregistre en plusieurs fois : les comptes d'Identity
+    /// (UserManager) passent par ce même DbContext, ils sont donc dans la transaction. Un échec défait tout.
+    /// </summary>
+    public async Task<Application.Common.Resultat<T>> EnTransactionAsync<T>(
+        Func<Task<Application.Common.Resultat<T>>> travail, CancellationToken ct)
+    {
+        await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction = await Database.BeginTransactionAsync(ct);
+        Application.Common.Resultat<T> resultat = await travail();
+        if (resultat.EstSucces)
+        {
+            await transaction.CommitAsync(ct);
+        }
+        else
+        {
+            await transaction.RollbackAsync(ct);
+            // Les entités ajoutées restent suivies par le DbContext : on les oublie, la base ne les a pas gardées.
+            ChangeTracker.Clear();
+        }
+
+        return resultat;
+    }
+
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         EtiqueterLesNouvellesLignes();

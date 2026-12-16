@@ -1,0 +1,130 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace Shwo.Api.Tests;
+
+/// <summary>
+/// J18 : l'administrateur de la plateforme (le premier directeur, drapeau dans son jeton) ouvre et suspend des centres,
+/// sans voir leurs données ; une adresse e-mail ne sert qu'une fois sur toute la plateforme.
+/// </summary>
+public sealed class PlateformeTests(ApiShwo api) : IClassFixture<ApiShwo>
+{
+    private const string MotDePasse = "Directrice2026";
+
+    /// <summary>L'administrateur ouvre un centre ; renvoie son Id et l'adresse de son directeur.</summary>
+    private async Task<(Guid CentreId, string Email)> OuvrirUnCentreAsync(HttpClient administrateur)
+    {
+        string email = $"directrice-{Outils.Unique()}-{Guid.NewGuid():N}@goethe.cm";
+        JsonElement cree = await administrateur.PosterAsync(
+            "/api/plateforme/centres",
+            new { nomCentre = $"Goethe {Outils.Unique()}", emailDirecteur = email, motDePasseDirecteur = MotDePasse },
+            HttpStatusCode.Created);
+        return (cree.Champ("centreId"), email);
+    }
+
+    private async Task<HttpStatusCode> ConnexionAsync(string email, string motDePasse)
+    {
+        HttpResponseMessage reponse = await api.CreateClient().PostAsJsonAsync("/api/auth/connexion", new { email, motDePasse });
+        return reponse.StatusCode;
+    }
+
+    [Fact]
+    public async Task Un_directeur_sans_le_drapeau_d_administrateur_recoit_403()
+    {
+        HttpClient directeur = await api.DirecteurDUnAutreCentreAsync();
+
+        await directeur.LireAsync("/api/plateforme/centres", HttpStatusCode.Forbidden);
+        await directeur.PosterAsync(
+            "/api/plateforme/centres",
+            new { nomCentre = "Pirate", emailDirecteur = "pirate@tests.cm", motDePasseDirecteur = MotDePasse },
+            HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task L_administrateur_cree_un_centre_et_son_directeur_qui_ne_voit_rien_du_centre_de_l_administrateur()
+    {
+        HttpClient administrateur = await api.DirecteurAsync();
+        int n = Outils.Unique();
+        Guid siteAdmin = (await administrateur.PosterAsync(
+            "/api/sites", new { nom = $"Akwa {n}", ville = "Douala" }, HttpStatusCode.Created)).EnGuid();
+        await administrateur.PosterAsync(
+            "/api/apprenants",
+            new { nom = "Mbarga", prenom = "Aïcha", telephone = "677 12 34 56", langueInterface = "Francais", siteId = siteAdmin },
+            HttpStatusCode.Created);
+
+        (Guid centreId, string email) = await OuvrirUnCentreAsync(administrateur);
+
+        JsonElement centres = await administrateur.LireAsync("/api/plateforme/centres");
+        JsonElement nouveau = centres.EnumerateArray().Single(c => c.Champ("id") == centreId);
+        Assert.True(nouveau.GetProperty("actif").GetBoolean());
+        Assert.Equal(0, nouveau.GetProperty("nombreSites").GetInt32());
+        Assert.True(centres[0].GetProperty("nombreApprenants").GetInt32() >= 1);
+
+        // Le nouveau directeur se connecte dans son centre, vide : rien de celui de l'administrateur.
+        HttpClient directrice = await api.ClientConnecteAsync(email, MotDePasse);
+        Assert.Equal(0, (await directrice.LireAsync("/api/sites")).GetArrayLength());
+        Assert.Equal(0, (await directrice.LireAsync("/api/apprenants?q=Mbarga")).GetArrayLength());
+        Assert.DoesNotContain(
+            (await directrice.LireAsync("/api/utilisateurs")).EnumerateArray(),
+            c => c.GetProperty("email").GetString() == ApiShwo.EmailDirecteur);
+
+        // Il n'administre pas la plateforme.
+        await directrice.LireAsync("/api/plateforme/centres", HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Un_centre_suspendu_refuse_la_connexion_et_l_ancien_jeton_puis_la_reactivation_rend_l_acces()
+    {
+        HttpClient administrateur = await api.DirecteurAsync();
+        (Guid centreId, string email) = await OuvrirUnCentreAsync(administrateur);
+        HttpClient directrice = await api.ClientConnecteAsync(email, MotDePasse);
+        await directrice.LireAsync("/api/sites");
+
+        JsonElement suspendu = await administrateur.PosterAsync(
+            $"/api/plateforme/centres/{centreId}/suspension", new { }, HttpStatusCode.OK);
+        Assert.False(suspendu.GetProperty("actif").GetBoolean());
+
+        await directrice.LireAsync("/api/sites", HttpStatusCode.Unauthorized);
+        Assert.Equal(HttpStatusCode.Unauthorized, await ConnexionAsync(email, MotDePasse));
+
+        await administrateur.PosterAsync($"/api/plateforme/centres/{centreId}/reactivation", new { }, HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, await ConnexionAsync(email, MotDePasse));
+    }
+
+    [Fact]
+    public async Task L_administrateur_ne_peut_pas_suspendre_son_propre_centre()
+    {
+        HttpClient administrateur = await api.DirecteurAsync();
+
+        // Le centre créé au démarrage avec l'administrateur : le plus ancien.
+        Guid sonCentre = (await administrateur.LireAsync("/api/plateforme/centres"))[0].Champ("id");
+
+        await administrateur.PosterAsync($"/api/plateforme/centres/{sonCentre}/suspension", new { }, HttpStatusCode.Conflict);
+        Assert.Equal(HttpStatusCode.OK, await ConnexionAsync(ApiShwo.EmailDirecteur, ApiShwo.MotDePasseDirecteur));
+    }
+
+    [Fact]
+    public async Task Un_apprenant_ne_peut_pas_prendre_l_adresse_d_un_apprenant_d_un_autre_centre()
+    {
+        string email = $"partagee-{Guid.NewGuid():N}@tests.cm";
+        HttpClient autreDirecteur = await api.DirecteurDUnAutreCentreAsync();
+        Guid siteAutre = (await autreDirecteur.PosterAsync(
+            "/api/sites", new { nom = "Bastos", ville = "Yaoundé" }, HttpStatusCode.Created)).EnGuid();
+        await autreDirecteur.PosterAsync(
+            "/api/apprenants",
+            new { nom = "Eto", prenom = "Paul", telephone = "699 00 11 22", email, langueInterface = "Francais", siteId = siteAutre },
+            HttpStatusCode.Created);
+
+        HttpClient administrateur = await api.DirecteurAsync();
+        Guid site = (await administrateur.PosterAsync(
+            "/api/sites", new { nom = $"Deido {Outils.Unique()}", ville = "Douala" }, HttpStatusCode.Created)).EnGuid();
+        JsonElement refus = await administrateur.PosterAsync(
+            "/api/apprenants",
+            new { nom = "Ngo", prenom = "Lydie", telephone = "677 00 99 88", email = email.ToUpperInvariant(), langueInterface = "Francais", siteId = site },
+            HttpStatusCode.Conflict);
+
+        // Le message ne dit pas où l'adresse sert : un centre n'apprend rien d'un autre.
+        Assert.Equal("Cette adresse e-mail est déjà utilisée.", refus.GetProperty("detail").GetString());
+    }
+}

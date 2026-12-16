@@ -5,7 +5,12 @@ namespace Shwo.Application.Abstractions;
 /// <summary>Qui est connecté : ce qu'on met dans le jeton et ce que les cas d'usage consultent.</summary>
 /// <param name="ApprenantId">Pour un compte apprenant : l'apprenant dont c'est l'espace. Null pour le personnel.</param>
 /// <param name="CentreId">Le centre de langues du compte : il ne voit que les données de ce centre.</param>
-public sealed record UtilisateurConnecte(Guid Id, string Email, string Role, Guid? SiteId, Guid? ApprenantId = null, Guid? CentreId = null);
+/// <param name="EstAdministrateurPlateforme">
+/// Vrai pour qui administre la plateforme (créer, suspendre des centres). Ce n'est pas un rôle : le compte garde
+/// le sien (Directeur de son centre), et ce drapeau s'y ajoute.
+/// </param>
+public sealed record UtilisateurConnecte(
+    Guid Id, string Email, string Role, Guid? SiteId, Guid? ApprenantId = null, Guid? CentreId = null, bool EstAdministrateurPlateforme = false);
 
 /// <summary>
 /// Un compte dont le mot de passe vient d'être vérifié, avec son tampon de sécurité.
@@ -28,10 +33,14 @@ public interface IServiceIdentite
     /// </summary>
     Task<IdentiteVerifiee?> VerifierAsync(string email, string motDePasse, CancellationToken ct);
 
-    Task<bool> EmailExisteAsync(string email, CancellationToken ct);
-
     /// <summary>Échoue avec « saisie-invalide » si le mot de passe ne respecte pas les règles.</summary>
     Task<Resultat<Guid>> CreerAsync(string email, string motDePasse, string role, Guid? siteId, CancellationToken ct);
+
+    /// <summary>
+    /// Crée le premier directeur d'un centre qui vient d'être ouvert par l'administrateur de la plateforme :
+    /// le compte rejoint ce centre-là, pas celui de la personne connectée. Sans le drapeau d'administrateur.
+    /// </summary>
+    Task<Resultat<Guid>> CreerDirecteurDeCentreAsync(string email, string motDePasse, Guid centreId, CancellationToken ct);
 
     /// <summary>Crée le compte d'un apprenant (rôle Apprenant), rattaché à son site.</summary>
     Task<Resultat<Guid>> CreerCompteApprenantAsync(string email, string motDePasse, Guid apprenantId, Guid siteId, CancellationToken ct);
@@ -62,7 +71,9 @@ public interface IServiceIdentite
     Task<Resultat<IdentiteVerifiee>> ChangerMotDePasseAsync(
         Guid id, string ancienMotDePasse, string nouveauMotDePasse, CancellationToken ct);
 
-    /// <summary>Vrai si le compte existe, est actif et que le tampon du jeton est encore le bon.</summary>
+    /// <summary>
+    /// Vrai si le compte existe, est actif, que le tampon du jeton est encore le bon et que son centre n'est pas suspendu.
+    /// </summary>
     Task<bool> JetonEncoreValideAsync(Guid id, string tampon, CancellationToken ct);
 }
 

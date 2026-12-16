@@ -16,6 +16,8 @@ internal sealed class MembrePersonnelConfiguration : IEntityTypeConfiguration<Me
         builder.Property(m => m.Prenom).HasMaxLength(MembrePersonnel.LongueurMaxNom).IsRequired();
         builder.Property(m => m.Telephone).IsRequired();
         builder.Property(m => m.Email).HasMaxLength(MembrePersonnel.LongueurMaxEmail);
+        // Une adresse ne sert qu'une fois sur la plateforme ; plusieurs membres sans adresse restent possibles.
+        builder.HasIndex(m => m.Email).IsUnique().HasFilter("\"Email\" IS NOT NULL");
 
         // Les langues tiennent dans une colonne uuid[] : une liste courte, toujours lue avec le membre,
         // qui ne justifie pas une table de liaison. EF passe par le champ privé, la propriété est en lecture seule.

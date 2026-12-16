@@ -196,6 +196,10 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
                     b.HasIndex("CentreId");
 
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasFilter("\"Email\" IS NOT NULL");
+
                     b.HasIndex("SiteId");
 
                     b.HasIndex("Telephone");
@@ -437,6 +441,10 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
                     b.HasIndex("CentreId");
 
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasFilter("\"Email\" IS NOT NULL");
+
                     b.HasIndex("SiteId");
 
                     b.HasIndex("Nom", "Prenom");
@@ -584,6 +592,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasColumnType("character varying(256)");
 
                     b.Property<bool>("EmailConfirmed")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("EstAdministrateurPlateforme")
                         .HasColumnType("boolean");
 
                     b.Property<bool>("LockoutEnabled")

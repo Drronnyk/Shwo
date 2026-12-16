@@ -5,6 +5,7 @@ using Shwo.Application.Encaissements;
 using Shwo.Application.Impayes;
 using Shwo.Application.Inscriptions;
 using Shwo.Application.Personnel;
+using Shwo.Application.Plateforme;
 using Shwo.Application.Referentiel;
 using Shwo.Application.Securite;
 using Shwo.Application.Sites;
@@ -57,6 +58,9 @@ public static class DependencyInjection
         services.AddScoped<ObtenirRecu>();
         services.AddScoped<SeConnecter>();
         services.AddScoped<CreerUtilisateur>();
+        services.AddScoped<ListerCentres>();
+        services.AddScoped<CreerCentre>();
+        services.AddScoped<ChangerEtatCentre>();
         services.AddScoped<ListerComptes>();
         services.AddScoped<ChangerActivationCompte>();
         services.AddScoped<ChangerRoleCompte>();
