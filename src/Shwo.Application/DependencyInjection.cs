@@ -22,6 +22,11 @@ public static class DependencyInjection
     {
         services.TryAddSingleton(TimeProvider.System);
 
+        services.AddScoped<Centres.ObtenirCentre>();
+        services.AddScoped<Centres.ModifierCentre>();
+        services.AddScoped<Centres.DefinirLogoCentre>();
+        services.AddScoped<Centres.RetirerLogoCentre>();
+        services.AddScoped<Centres.ObtenirLogoCentre>();
         services.AddScoped<CreerSite>();
         services.AddScoped<ListerSites>();
         services.AddScoped<ModifierSite>();

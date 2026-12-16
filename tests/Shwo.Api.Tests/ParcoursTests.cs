@@ -94,6 +94,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
         Assert.Equal("Aïcha Mbarga", recu.GetProperty("apprenant").GetString());
         Assert.Equal("+237677123456", recu.GetProperty("telephone").GetString());
         Assert.Equal(paiement.GetProperty("numeroRecu").GetString(), recu.GetProperty("numero").GetString());
+        Assert.False(string.IsNullOrEmpty(recu.GetProperty("centre").GetProperty("nom").GetString()));
 
         JsonElement fiche = await secretaire.LireAsync($"/api/inscriptions/{inscriptionId}");
         Assert.Equal("Active", fiche.GetProperty("statut").GetString());

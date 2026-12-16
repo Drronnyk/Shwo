@@ -1,4 +1,5 @@
 using Shwo.Application.Abstractions;
+using Shwo.Application.Centres;
 using Shwo.Application.Common;
 using Shwo.Domain.Apprenants;
 using Shwo.Domain.Inscriptions;
@@ -10,6 +11,7 @@ namespace Shwo.Application.Inscriptions;
 /// Ce qui s'imprime ou s'envoie à l'apprenant après un paiement.
 /// Le reste à payer et l'avance sont ceux du jour où le reçu est consulté.
 /// </summary>
+/// <param name="Centre">L'en-tête du reçu : nom, coordonnées, mentions et logo du centre.</param>
 public sealed record RecuDto(
     string Numero,
     DateOnly DatePaiement,
@@ -24,7 +26,8 @@ public sealed record RecuDto(
     bool EstAnnule,
     string? MotifAnnulation,
     decimal ResteAPayer,
-    decimal Avance);
+    decimal Avance,
+    CentreDto? Centre = null);
 
 /// <summary>
 /// US-11 : la secrétaire remet un reçu numéroté à l'apprenant après chaque paiement.
@@ -34,7 +37,9 @@ public sealed class ObtenirRecu(
     IApprenantDepot apprenants,
     ISiteDepot sites,
     ILangueDepot langues,
-    IPerimetreUtilisateur perimetre)
+    IPerimetreUtilisateur perimetre,
+    ICentreDepot centres,
+    ICentreCourant centreCourant)
 {
     public async Task<Resultat<RecuDto>> ExecuterAsync(Guid inscriptionId, Guid paiementId, CancellationToken ct = default)
     {
@@ -56,6 +61,7 @@ public sealed class ObtenirRecu(
         Apprenant apprenant = (await apprenants.TrouverAsync(inscription.ApprenantId, ct))!;
         Site site = (await sites.TrouverAsync(inscription.SiteId, ct))!;
         Langue langue = (await langues.TrouverAsync(inscription.LangueId, ct))!;
+        Domain.Centres.Centre? centre = await CentreDeLaPersonne.TrouverAsync(centres, centreCourant, ct);
 
         return Resultat<RecuDto>.Succes(new RecuDto(
             FormaterNumero(paiement.NumeroRecu),
@@ -71,7 +77,8 @@ public sealed class ObtenirRecu(
             paiement.EstAnnule,
             paiement.MotifAnnulation,
             inscription.ResteAPayer.Valeur,
-            inscription.Avance.Valeur));
+            inscription.Avance.Valeur,
+            centre is null ? null : CentreDto.Depuis(centre)));
     }
 
     /// <summary>« REC-000042 » : 6 chiffres suffisent pour près d'un million de reçus.</summary>

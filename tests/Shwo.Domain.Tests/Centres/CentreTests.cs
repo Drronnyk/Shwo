@@ -130,3 +130,42 @@ public class CentreTests
         Assert.False(centre.Actif);
     }
 }
+
+public class CentreLogoTests
+{
+    private static readonly DateTimeOffset Ouverture = new(2026, 12, 15, 9, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset Import = new(2026, 12, 16, 16, 30, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void Un_nouveau_centre_n_a_pas_de_logo()
+    {
+        Centre centre = Centre.Creer("BingDeutsch", Ouverture);
+
+        Assert.Null(centre.Logo);
+        Assert.Null(centre.LogoModifieLe);
+    }
+
+    [Fact]
+    public void Definir_un_logo_le_garde_avec_sa_date()
+    {
+        Centre centre = Centre.Creer("BingDeutsch", Ouverture);
+        Logo logo = Logo.Creer(LogoTests.Png);
+
+        centre.DefinirLogo(logo, Import);
+
+        Assert.Same(logo, centre.Logo);
+        Assert.Equal(Import, centre.LogoModifieLe);
+    }
+
+    [Fact]
+    public void Retirer_le_logo_revient_au_logo_de_Shwo()
+    {
+        Centre centre = Centre.Creer("BingDeutsch", Ouverture);
+        centre.DefinirLogo(Logo.Creer(LogoTests.Png), Import);
+
+        centre.RetirerLogo();
+
+        Assert.Null(centre.Logo);
+        Assert.Null(centre.LogoModifieLe);
+    }
+}

@@ -30,6 +30,7 @@ public static class DependencyInjection
 
         // Un seul DbContext par requête HTTP : l'unité de travail et les dépôts partagent la même instance.
         services.AddScoped<IUniteDeTravail>(sp => sp.GetRequiredService<ShwoDbContext>());
+        services.AddScoped<ICentreDepot, CentreDepot>();
         services.AddScoped<ISiteDepot, SiteDepot>();
         services.AddScoped<ILangueDepot, LangueDepot>();
         services.AddScoped<ITarifDepot, TarifDepot>();

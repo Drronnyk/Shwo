@@ -84,16 +84,47 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
         return resultat;
     }
 
-    public override int SaveChanges(bool acceptAllChangesOnSuccess)
-    {
-        EtiqueterLesNouvellesLignes();
-        return base.SaveChanges(acceptAllChangesOnSuccess);
-    }
+    /// <summary>Shwo n'enregistre qu'en asynchrone : la version synchrone est fermée pour ne pas contourner la numérotation.</summary>
+    public override int SaveChanges(bool acceptAllChangesOnSuccess) =>
+        throw new NotSupportedException("Utilisez SaveChangesAsync.");
 
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         EtiqueterLesNouvellesLignes();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+
+        List<Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Paiement>> aNumeroter = ChangeTracker.Entries<Paiement>()
+            .Where(e => e.State == EntityState.Added && e.Entity.NumeroRecu == 0)
+            .ToList();
+        if (aNumeroter.Count == 0)
+        {
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+
+        // Le compteur du centre et le paiement s'enregistrent ensemble : si le paiement échoue, le numéro n'est pas
+        // perdu. Le verrou posé par l'UPDATE sur la ligne du centre fait attendre un second guichet : pas de doublon.
+        await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? transaction =
+            Database.CurrentTransaction is null ? await Database.BeginTransactionAsync(cancellationToken) : null;
+
+        foreach (Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Paiement> entree in aNumeroter)
+        {
+            Guid centreId = (Guid)entree.Property(ColonneCentre).CurrentValue!;
+            List<long> numero = await Database
+                .SqlQuery<long>($"""
+                    UPDATE centres SET "DernierNumeroRecu" = "DernierNumeroRecu" + 1
+                    WHERE "Id" = {centreId}
+                    RETURNING "DernierNumeroRecu" AS "Value"
+                    """)
+                .ToListAsync(cancellationToken);
+            entree.Property(p => p.NumeroRecu).CurrentValue = numero.Single();
+        }
+
+        int lignes = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        return lignes;
     }
 
     /// <summary>
@@ -121,8 +152,8 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
         }
     }
 
-    /// <summary>La séquence PostgreSQL qui numérote les reçus de paiement.</summary>
-    internal const string SequenceNumerosRecus = "numeros_recus";
+    /// <summary>La colonne cachée des centres qui retient le dernier numéro de reçu attribué.</summary>
+    public const string ColonneDernierNumeroRecu = "DernierNumeroRecu";
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -139,8 +170,6 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
         // Un apprenant a au plus un compte : l'index unique le garantit même si deux secrétaires cliquent en même temps.
         modelBuilder.Entity<Utilisateur>().HasOne<Apprenant>().WithMany().HasForeignKey(u => u.ApprenantId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<Utilisateur>().HasIndex(u => u.ApprenantId).IsUnique();
-
-        modelBuilder.HasSequence<long>(SequenceNumerosRecus).StartsAt(1).IncrementsBy(1);
 
         // D'abord la colonne cachée du centre : les configurations peuvent s'en servir (index d'une langue).
         RattacherAuCentre<Site>(modelBuilder);

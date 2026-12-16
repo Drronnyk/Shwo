@@ -120,7 +120,7 @@ public class PerimetreSiteTests
                 .ExecuterAsync(new EnregistrerPaiementCommande(id, 1_000m, ModePaiement.Especes, null))).Erreur,
             (await new AnnulerPaiement(_inscriptions, _uniteDeTravail, _horloge, _akwaSeulement, NullLogger<AnnulerPaiement>.Instance)
                 .ExecuterAsync(new AnnulerPaiementCommande(id, paiementId, "Erreur"))).Erreur,
-            (await new ObtenirRecu(_inscriptions, _apprenants, _sites, _langues, _akwaSeulement)
+            (await new ObtenirRecu(_inscriptions, _apprenants, _sites, _langues, _akwaSeulement, new FauxCentreDepot(), new FauxCentreCourant(null))
                 .ExecuterAsync(id, paiementId)).Erreur,
             (await statut.SuspendreAsync(id)).Erreur,
             (await statut.ReprendreAsync(id)).Erreur,

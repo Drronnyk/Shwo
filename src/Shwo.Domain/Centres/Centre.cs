@@ -31,6 +31,12 @@ public sealed class Centre : Entite
 
     public DateTimeOffset CreeLe { get; private set; }
 
+    /// <summary>Le logo imprimé sur les reçus. Null : les reçus portent le logo de Shwo.</summary>
+    public Logo? Logo { get; private set; }
+
+    /// <summary>Le moment du dernier import du logo : il sert aussi à rafraîchir l'image dans les navigateurs.</summary>
+    public DateTimeOffset? LogoModifieLe { get; private set; }
+
     /// <summary>Faux quand le centre est suspendu : plus personne ne peut s'y connecter.</summary>
     public bool Actif { get; private set; }
 
@@ -62,6 +68,19 @@ public sealed class Centre : Entite
         Telephone = telephone;
         Email = emailValide;
         MentionsRecu = mentionsValides;
+    }
+
+    public void DefinirLogo(Logo logo, DateTimeOffset le)
+    {
+        ArgumentNullException.ThrowIfNull(logo);
+        Logo = logo;
+        LogoModifieLe = le;
+    }
+
+    public void RetirerLogo()
+    {
+        Logo = null;
+        LogoModifieLe = null;
     }
 
     /// <summary>Ferme l'accès au centre, par exemple faute de paiement de l'abonnement. Sans effet s'il l'est déjà.</summary>

@@ -19,3 +19,9 @@ public interface IPlateformeDepot
 
     void AjouterCentre(Centre centre);
 }
+
+/// <summary>Le centre de la personne connectée, pour l'onglet Paramètres et les reçus.</summary>
+public interface ICentreDepot
+{
+    Task<Centre?> TrouverAsync(Guid id, CancellationToken ct);
+}

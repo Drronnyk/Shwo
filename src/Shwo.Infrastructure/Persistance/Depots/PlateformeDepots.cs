@@ -25,7 +25,11 @@ internal sealed class PlateformeDepot(ShwoDbContext db) : IPlateformeDepot
             .Select(g => new { CentreId = g.Key, Nombre = g.Count() })
             .ToDictionaryAsync(g => g.CentreId, g => g.Nombre, ct);
 
-        List<Centre> centres = await db.Centres.AsNoTracking().OrderBy(c => c.CreeLe).ThenBy(c => c.Nom).ToListAsync(ct);
+        // Une projection : les logos (dans leur propre table) ne sont pas lus.
+        var centres = await db.Centres.AsNoTracking()
+            .OrderBy(c => c.CreeLe).ThenBy(c => c.Nom)
+            .Select(c => new { c.Id, c.Nom, c.Actif, c.CreeLe })
+            .ToListAsync(ct);
 
         return centres
             .Select(c => new CentrePlateformeDto(
@@ -69,4 +73,11 @@ internal sealed class UniciteEmail(ShwoDbContext db) : IUniciteEmail
 
         return usages;
     }
+}
+
+/// <summary>Le centre de la personne connectée. La table des centres n'a pas de filtre : l'Application passe l'identifiant du jeton.</summary>
+internal sealed class CentreDepot(ShwoDbContext db) : ICentreDepot
+{
+    public Task<Centre?> TrouverAsync(Guid id, CancellationToken ct) =>
+        db.Centres.SingleOrDefaultAsync(c => c.Id == id, ct);
 }
