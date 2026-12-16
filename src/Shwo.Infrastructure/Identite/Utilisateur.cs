@@ -8,6 +8,9 @@ namespace Shwo.Infrastructure.Identite;
 /// </summary>
 public sealed class Utilisateur : IdentityUser<Guid>
 {
+    /// <summary>Le centre de langues du compte. Il ne voit que les données de ce centre.</summary>
+    public Guid CentreId { get; set; }
+
     /// <summary>Le site de rattachement. Null pour le directeur, qui voit tous les sites.</summary>
     public Guid? SiteId { get; set; }
 

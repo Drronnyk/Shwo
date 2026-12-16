@@ -16,8 +16,33 @@ namespace Shwo.Infrastructure.Persistance;
 /// SaveChangesAsync enregistre toutes les modifications d'un cas d'usage dans une seule transaction.
 /// Elle hérite d'IdentityDbContext : les comptes utilisateurs vivent dans la même base.
 /// </summary>
-public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options) : IdentityDbContext<Utilisateur, IdentityRole<Guid>, Guid>(options), IUniteDeTravail
+/// <remarks>
+/// Plusieurs centres de langues partagent la base. Chaque ligne d'une table de centre porte une colonne
+/// cachée « CentreId » : posée à l'enregistrement d'après le centre de la personne connectée, et ajoutée
+/// en filtre à chaque requête. Les entités du domaine et les cas d'usage n'en savent rien.
+/// </remarks>
+public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICentreCourant? centreCourant = null)
+    : IdentityDbContext<Utilisateur, IdentityRole<Guid>, Guid>(options), IUniteDeTravail
 {
+    /// <summary>Le nom de la colonne cachée qui rattache une ligne à son centre.</summary>
+    public const string ColonneCentre = "CentreId";
+
+    /// <summary>
+    /// Les tables qui appartiennent à un centre. Les tables détenues (niveaux d'une langue…) suivent leur propriétaire.
+    /// Les comptes (Utilisateur) ont leur propre colonne CentreId, sans filtre : la connexion cherche l'e-mail partout.
+    /// </summary>
+    internal static readonly Type[] TablesDeCentre =
+    [
+        typeof(Site), typeof(Langue), typeof(Tarif), typeof(Apprenant),
+        typeof(Inscription), typeof(Echeance), typeof(Paiement), typeof(MembrePersonnel),
+    ];
+
+    /// <summary>
+    /// Lu à chaque requête SQL, pas une fois pour toutes : dans une requête HTTP, le DbContext peut naître
+    /// avant que le jeton soit lu. Null : aucun filtre (connexion, démarrage, migrations).
+    /// </summary>
+    private Guid? CentreFiltre => centreCourant?.CentreId;
+
     /// <summary>Les centres de langues clients de Shwo (les tenants).</summary>
     public DbSet<Centre> Centres => Set<Centre>();
 
@@ -35,6 +60,43 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options) : Ide
     public DbSet<MembrePersonnel> MembresPersonnel => Set<MembrePersonnel>();
 
     public Task SauvegarderAsync(CancellationToken ct) => SaveChangesAsync(ct);
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        EtiqueterLesNouvellesLignes();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        EtiqueterLesNouvellesLignes();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    /// <summary>
+    /// Pose le centre courant sur chaque nouvelle ligne d'une table de centre. Sans centre courant,
+    /// l'enregistrement est refusé : une ligne sans centre serait invisible pour tout le monde, ou pire.
+    /// </summary>
+    private void EtiqueterLesNouvellesLignes()
+    {
+        foreach (Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry entree in ChangeTracker.Entries())
+        {
+            if (entree.State != EntityState.Added || !TablesDeCentre.Contains(entree.Metadata.ClrType))
+            {
+                continue;
+            }
+
+            Microsoft.EntityFrameworkCore.ChangeTracking.PropertyEntry centre = entree.Property(ColonneCentre);
+            if ((Guid)centre.CurrentValue! != Guid.Empty)
+            {
+                continue;
+            }
+
+            centre.CurrentValue = CentreFiltre
+                ?? throw new InvalidOperationException(
+                    $"Impossible d'enregistrer {entree.Metadata.ClrType.Name} : aucun centre de langues n'est connu pour cette requête.");
+        }
+    }
 
     /// <summary>La séquence PostgreSQL qui numérote les reçus de paiement.</summary>
     internal const string SequenceNumerosRecus = "numeros_recus";
@@ -57,8 +119,33 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options) : Ide
 
         modelBuilder.HasSequence<long>(SequenceNumerosRecus).StartsAt(1).IncrementsBy(1);
 
+        // D'abord la colonne cachée du centre : les configurations peuvent s'en servir (index d'une langue).
+        RattacherAuCentre<Site>(modelBuilder);
+        RattacherAuCentre<Langue>(modelBuilder);
+        RattacherAuCentre<Tarif>(modelBuilder);
+        RattacherAuCentre<Apprenant>(modelBuilder);
+        RattacherAuCentre<Inscription>(modelBuilder);
+        RattacherAuCentre<Echeance>(modelBuilder);
+        RattacherAuCentre<Paiement>(modelBuilder);
+        RattacherAuCentre<MembrePersonnel>(modelBuilder);
+
         // Applique toutes les classes IEntityTypeConfiguration de ce projet (dossier Configurations).
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ShwoDbContext).Assembly);
+
+        modelBuilder.Entity<Utilisateur>().HasOne<Centre>().WithMany().HasForeignKey(u => u.CentreId).OnDelete(DeleteBehavior.Restrict);
+    }
+
+    /// <summary>
+    /// La colonne cachée CentreId (obligatoire, liée à la table des centres, indexée) et le filtre :
+    /// une requête ne renvoie que les lignes du centre courant, quand il est connu.
+    /// </summary>
+    private void RattacherAuCentre<T>(ModelBuilder modelBuilder)
+        where T : class
+    {
+        modelBuilder.Entity<T>().Property<Guid>(ColonneCentre).IsRequired();
+        modelBuilder.Entity<T>().HasOne<Centre>().WithMany().HasForeignKey(ColonneCentre).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<T>().HasIndex(ColonneCentre);
+        modelBuilder.Entity<T>().HasQueryFilter(e => CentreFiltre == null || EF.Property<Guid>(e, ColonneCentre) == CentreFiltre);
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

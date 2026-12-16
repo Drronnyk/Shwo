@@ -162,6 +162,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<DateTimeOffset?>("ArchiveLe")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid>("CentreId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Email")
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)");
@@ -190,6 +193,8 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasColumnType("character varying(16)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CentreId");
 
                     b.HasIndex("SiteId");
 
@@ -242,6 +247,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("CentreId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateOnly>("DateEcheance")
                         .HasColumnType("date");
 
@@ -262,6 +270,8 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CentreId");
+
                     b.HasIndex("InscriptionId", "Type", "Numero")
                         .IsUnique();
 
@@ -274,6 +284,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("ApprenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CentreId")
                         .HasColumnType("uuid");
 
                     b.Property<DateOnly>("DateDebut")
@@ -313,6 +326,8 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
                     b.HasIndex("ApprenantId");
 
+                    b.HasIndex("CentreId");
+
                     b.HasIndex("LangueId");
 
                     b.HasIndex("SiteId", "Statut");
@@ -323,6 +338,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
             modelBuilder.Entity("Shwo.Domain.Inscriptions.Paiement", b =>
                 {
                     b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CentreId")
                         .HasColumnType("uuid");
 
                     b.Property<DateOnly>("DatePaiement")
@@ -358,6 +376,8 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CentreId");
+
                     b.HasIndex("InscriptionId");
 
                     b.HasIndex("NumeroRecu")
@@ -378,6 +398,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
                     b.Property<DateTimeOffset>("ArriveLe")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CentreId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Email")
                         .HasMaxLength(254)
@@ -412,6 +435,8 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CentreId");
+
                     b.HasIndex("SiteId");
 
                     b.HasIndex("Nom", "Prenom");
@@ -422,6 +447,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
             modelBuilder.Entity("Shwo.Domain.Referentiel.Langue", b =>
                 {
                     b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CentreId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Code")
@@ -461,7 +489,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Code")
+                    b.HasIndex("CentreId");
+
+                    b.HasIndex("CentreId", "Code")
                         .IsUnique();
 
                     b.ToTable("langues", (string)null);
@@ -470,6 +500,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
             modelBuilder.Entity("Shwo.Domain.Referentiel.Site", b =>
                 {
                     b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CentreId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Nom")
@@ -484,12 +517,17 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CentreId");
+
                     b.ToTable("sites", (string)null);
                 });
 
             modelBuilder.Entity("Shwo.Domain.Referentiel.Tarif", b =>
                 {
                     b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CentreId")
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("LangueId")
@@ -508,6 +546,8 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CentreId");
 
                     b.HasIndex("SiteId");
 
@@ -530,6 +570,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<Guid?>("ApprenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CentreId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -583,6 +626,8 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
                     b.HasIndex("ApprenantId")
                         .IsUnique();
+
+                    b.HasIndex("CentreId");
 
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");
@@ -649,6 +694,12 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
             modelBuilder.Entity("Shwo.Domain.Apprenants.Apprenant", b =>
                 {
+                    b.HasOne("Shwo.Domain.Centres.Centre", null)
+                        .WithMany()
+                        .HasForeignKey("CentreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Shwo.Domain.Referentiel.Site", null)
                         .WithMany()
                         .HasForeignKey("SiteId")
@@ -658,6 +709,12 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
             modelBuilder.Entity("Shwo.Domain.Inscriptions.Echeance", b =>
                 {
+                    b.HasOne("Shwo.Domain.Centres.Centre", null)
+                        .WithMany()
+                        .HasForeignKey("CentreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Shwo.Domain.Inscriptions.Inscription", null)
                         .WithMany("Echeances")
                         .HasForeignKey("InscriptionId")
@@ -670,6 +727,12 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.HasOne("Shwo.Domain.Apprenants.Apprenant", null)
                         .WithMany()
                         .HasForeignKey("ApprenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Shwo.Domain.Centres.Centre", null)
+                        .WithMany()
+                        .HasForeignKey("CentreId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -688,6 +751,12 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
             modelBuilder.Entity("Shwo.Domain.Inscriptions.Paiement", b =>
                 {
+                    b.HasOne("Shwo.Domain.Centres.Centre", null)
+                        .WithMany()
+                        .HasForeignKey("CentreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Shwo.Domain.Inscriptions.Inscription", null)
                         .WithMany("Paiements")
                         .HasForeignKey("InscriptionId")
@@ -697,6 +766,12 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
             modelBuilder.Entity("Shwo.Domain.Personnel.MembrePersonnel", b =>
                 {
+                    b.HasOne("Shwo.Domain.Centres.Centre", null)
+                        .WithMany()
+                        .HasForeignKey("CentreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Shwo.Domain.Referentiel.Site", null)
                         .WithMany()
                         .HasForeignKey("SiteId")
@@ -727,6 +802,12 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
             modelBuilder.Entity("Shwo.Domain.Referentiel.Langue", b =>
                 {
+                    b.HasOne("Shwo.Domain.Centres.Centre", null)
+                        .WithMany()
+                        .HasForeignKey("CentreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.OwnsMany("Shwo.Domain.Referentiel.NiveauLangue", "Niveaux", b1 =>
                         {
                             b1.Property<Guid>("LangueId")
@@ -750,8 +831,23 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Navigation("Niveaux");
                 });
 
+            modelBuilder.Entity("Shwo.Domain.Referentiel.Site", b =>
+                {
+                    b.HasOne("Shwo.Domain.Centres.Centre", null)
+                        .WithMany()
+                        .HasForeignKey("CentreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Shwo.Domain.Referentiel.Tarif", b =>
                 {
+                    b.HasOne("Shwo.Domain.Centres.Centre", null)
+                        .WithMany()
+                        .HasForeignKey("CentreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Shwo.Domain.Referentiel.Langue", null)
                         .WithMany()
                         .HasForeignKey("LangueId")
@@ -771,6 +867,12 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .WithMany()
                         .HasForeignKey("ApprenantId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Shwo.Domain.Centres.Centre", null)
+                        .WithMany()
+                        .HasForeignKey("CentreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.HasOne("Shwo.Domain.Referentiel.Site", null)
                         .WithMany()

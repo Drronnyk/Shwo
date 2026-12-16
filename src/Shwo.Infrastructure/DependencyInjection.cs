@@ -77,12 +77,18 @@ public static class DependencyInjection
         return services;
     }
 
-    /// <summary>Crée le premier directeur (section « PremierDirecteur ») si la base n'a encore aucun compte.</summary>
+    /// <summary>
+    /// Crée le premier centre et son directeur (section « PremierDirecteur » : Email, MotDePasse et Centre, le nom
+    /// du centre) si la base n'a encore aucun compte.
+    /// </summary>
     public static async Task InitialiserComptesAsync(this IServiceProvider services, IConfiguration configuration)
     {
         await using AsyncServiceScope portee = services.CreateAsyncScope();
         ServiceIdentite identite = portee.ServiceProvider.GetRequiredService<ServiceIdentite>();
         await identite.CreerPremierDirecteurSiBesoinAsync(
-            configuration["PremierDirecteur:Email"], configuration["PremierDirecteur:MotDePasse"], CancellationToken.None);
+            configuration["PremierDirecteur:Email"],
+            configuration["PremierDirecteur:MotDePasse"],
+            CancellationToken.None,
+            configuration["PremierDirecteur:Centre"]);
     }
 }

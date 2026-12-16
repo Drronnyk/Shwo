@@ -19,9 +19,9 @@ public sealed class IdentiteTests(BaseDeTestPostgres postgres) : IClassFixture<B
 {
     private const string Cle = "une-cle-de-test-assez-longue-pour-hmac-sha256";
 
-    private readonly ServiceProvider _services = Construire(postgres.Connexion);
+    private readonly ServiceProvider _services = Construire(postgres.Connexion, postgres.CentreDeTest);
 
-    private static ServiceProvider Construire(string connexion)
+    private static ServiceProvider Construire(string connexion, Guid centreId)
     {
         IConfiguration configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Jwt:Cle"] = Cle })
@@ -32,6 +32,8 @@ public sealed class IdentiteTests(BaseDeTestPostgres postgres) : IClassFixture<B
         services.AddApplication();
         services.AddInfrastructure(connexion);
         services.AddIdentite(configuration);
+        // Comme l'API pour une personne connectée : tout se passe dans le centre de test.
+        services.AddScoped<ICentreCourant>(_ => new CentreFixe(centreId));
         return services.BuildServiceProvider();
     }
 

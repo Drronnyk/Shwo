@@ -4,7 +4,8 @@ namespace Shwo.Application.Abstractions;
 
 /// <summary>Qui est connecté : ce qu'on met dans le jeton et ce que les cas d'usage consultent.</summary>
 /// <param name="ApprenantId">Pour un compte apprenant : l'apprenant dont c'est l'espace. Null pour le personnel.</param>
-public sealed record UtilisateurConnecte(Guid Id, string Email, string Role, Guid? SiteId, Guid? ApprenantId = null);
+/// <param name="CentreId">Le centre de langues du compte : il ne voit que les données de ce centre.</param>
+public sealed record UtilisateurConnecte(Guid Id, string Email, string Role, Guid? SiteId, Guid? ApprenantId = null, Guid? CentreId = null);
 
 /// <summary>
 /// Un compte dont le mot de passe vient d'être vérifié, avec son tampon de sécurité.

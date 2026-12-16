@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Shwo.Application.Abstractions;
+using Shwo.Domain.Centres;
 using Shwo.Infrastructure.Persistance;
 
 namespace Shwo.Infrastructure.Tests;
@@ -29,19 +31,42 @@ public sealed class BaseDeTestPostgres : IAsyncLifetime
     /// <summary>La chaîne de connexion de la base de test, pour monter un conteneur d'injection complet.</summary>
     public string Connexion => _connexion;
 
-    /// <summary>Un nouveau DbContext, comme au début d'une nouvelle requête HTTP.</summary>
-    public ShwoDbContext NouveauContexte() =>
-        new(new DbContextOptionsBuilder<ShwoDbContext>().UseNpgsql(_connexion).Options);
+    /// <summary>Le centre de langues auquel appartiennent les données des tests, sauf mention contraire.</summary>
+    public Guid CentreDeTest => _centreDeTest.Id;
+
+    private readonly Centre _centreDeTest = Centre.Creer("Centre de test", DateTimeOffset.UtcNow);
+
+    /// <summary>Un nouveau DbContext dans le centre de test, comme au début d'une nouvelle requête HTTP.</summary>
+    public ShwoDbContext NouveauContexte() => NouveauContexte(CentreDeTest);
+
+    /// <summary>Un nouveau DbContext dans ce centre : il ne voit que ses données.</summary>
+    public ShwoDbContext NouveauContexte(Guid centreId) => new(Options(), new CentreFixe(centreId));
+
+    /// <summary>Un DbContext sans centre, comme pendant la connexion ou le démarrage de l'API.</summary>
+    public ShwoDbContext NouveauContexteSansCentre() => new(Options());
+
+    private DbContextOptions<ShwoDbContext> Options() =>
+        new DbContextOptionsBuilder<ShwoDbContext>().UseNpgsql(_connexion).Options;
 
     public async Task InitializeAsync()
     {
-        await using ShwoDbContext db = NouveauContexte();
+        await using ShwoDbContext db = NouveauContexteSansCentre();
         await db.Database.MigrateAsync();
+
+        // Le centre de test existe vraiment en base : les données qui portent son étiquette s'y rattachent.
+        db.Centres.Add(_centreDeTest);
+        await db.SaveChangesAsync();
     }
 
     public async Task DisposeAsync()
     {
-        await using ShwoDbContext db = NouveauContexte();
+        await using ShwoDbContext db = NouveauContexteSansCentre();
         await db.Database.EnsureDeletedAsync();
     }
+}
+
+/// <summary>Un centre courant fixé à l'avance, à la place de celui lu dans le jeton par l'API.</summary>
+public sealed class CentreFixe(Guid? centreId) : ICentreCourant
+{
+    public Guid? CentreId { get; } = centreId;
 }

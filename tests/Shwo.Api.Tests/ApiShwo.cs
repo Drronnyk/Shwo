@@ -1,9 +1,14 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using Shwo.Application.Securite;
+using Shwo.Domain.Centres;
+using Shwo.Infrastructure.Identite;
 using Shwo.Infrastructure.Persistance;
 
 namespace Shwo.Api.Tests;
@@ -65,6 +70,32 @@ public sealed class ApiShwo : WebApplicationFactory<Program>, IAsyncLifetime
     }
 
     public Task<HttpClient> DirecteurAsync() => ClientConnecteAsync(EmailDirecteur, MotDePasseDirecteur);
+
+    /// <summary>
+    /// Un autre centre de langues et son directeur, déjà connecté. En attendant l'espace d'administration (J21),
+    /// on les crée directement en base, comme le fera l'administrateur de la plateforme.
+    /// </summary>
+    public async Task<HttpClient> DirecteurDUnAutreCentreAsync()
+    {
+        string email = $"directeur-{Guid.NewGuid():N}@autre-centre.cm";
+        const string motDePasse = "Directeur2026";
+
+        await using (AsyncServiceScope portee = Services.CreateAsyncScope())
+        {
+            ShwoDbContext db = portee.ServiceProvider.GetRequiredService<ShwoDbContext>();
+            Centre centre = Centre.Creer("Autre centre", DateTimeOffset.UtcNow);
+            db.Centres.Add(centre);
+            await db.SaveChangesAsync();
+
+            UserManager<Utilisateur> utilisateurs = portee.ServiceProvider.GetRequiredService<UserManager<Utilisateur>>();
+            Utilisateur directeur = new() { Id = Guid.CreateVersion7(), UserName = email, Email = email, CentreId = centre.Id };
+            IdentityResult creation = await utilisateurs.CreateAsync(directeur, motDePasse);
+            Assert.True(creation.Succeeded, string.Join(" ", creation.Errors.Select(e => e.Description)));
+            await utilisateurs.AddToRoleAsync(directeur, Roles.Directeur);
+        }
+
+        return await ClientConnecteAsync(email, motDePasse);
+    }
 
     private sealed record JetonRecu(string Valeur, DateTimeOffset Expiration);
 }
