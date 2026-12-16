@@ -25,6 +25,48 @@ export interface UtilisateurConnecte {
   role: Role;
   /** Null pour le directeur, qui voit tous les sites. */
   siteId: string | null;
+  /** Le centre de langues du compte. */
+  centreId?: string | null;
+  /** Vrai pour qui administre la plateforme : il voit l'onglet Centres en plus de son rôle. */
+  estAdministrateurPlateforme?: boolean;
+}
+
+/** Le centre de la personne connectée, tel que l'onglet Paramètres le règle et que les reçus l'impriment. */
+export interface ParametresCentre {
+  id: string;
+  nom: string;
+  adresse: string | null;
+  telephone: string | null;
+  email: string | null;
+  mentionsRecu: string | null;
+  /** Faux : les reçus portent le logo de Shwo. */
+  aLogo: boolean;
+  /** Le moment du dernier import du logo (ISO 8601) : change à chaque import. */
+  logoModifieLe: string | null;
+}
+
+export interface ModificationCentre {
+  nom: string;
+  adresse: string | null;
+  telephone: string | null;
+  email: string | null;
+  mentionsRecu: string | null;
+}
+
+/** Un centre vu par l'administrateur de la plateforme : sa taille et son état, rien de ses données. */
+export interface CentrePlateforme {
+  id: string;
+  nom: string;
+  actif: boolean;
+  creeLe: string;
+  nombreSites: number;
+  nombreApprenants: number;
+}
+
+export interface NouveauCentre {
+  nomCentre: string;
+  emailDirecteur: string;
+  motDePasseDirecteur: string;
 }
 
 export interface Site {
@@ -301,6 +343,8 @@ export interface Recu {
   motifAnnulation: string | null;
   resteAPayer: number;
   avance: number;
+  /** L'en-tête du reçu : le centre qui l'émet. */
+  centre: ParametresCentre | null;
 }
 
 /** Un dossier en retard : des frais non soldés 7 jours après le début, ou un solde du niveau dû après la fin du niveau. */

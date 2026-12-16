@@ -1,0 +1,35 @@
+.centres__formulaire {
+  max-width: 44rem;
+  margin-bottom: var(--e5);
+
+  h2 {
+    font-size: var(--taille-l);
+    margin-bottom: var(--e2);
+  }
+}
+
+.centres__titre {
+  font-size: var(--taille-l);
+  margin-bottom: var(--e4);
+}
+
+// Le tableau défile seul sur petit écran, la page garde sa largeur.
+.centres__defilement {
+  overflow-x: auto;
+}
+
+.centres__nom {
+  font-weight: 600;
+  color: var(--encre);
+}
+
+.centres__vous {
+  display: block;
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.centres__action {
+  text-align: right;
+  white-space: nowrap;
+}

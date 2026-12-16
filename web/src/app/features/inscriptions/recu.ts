@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject, input, resource } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, resource } from '@angular/core';
 import { DatePipe, LowerCasePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ArrowLeft, CircleAlert, Printer } from 'lucide';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
 import { lireProbleme } from '../../core/api/problemes';
+import { LogoCentre } from '../../core/logo-centre';
 import { libelleMode } from '../../shared/format/libelles';
 import { FcfaPipe, TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
@@ -13,7 +14,8 @@ import { Montant } from '../../shared/ui/montant';
 
 /**
  * Le reçu remis à l'apprenant. À l'écran, on le voit comme une feuille ; à l'impression,
- * seule la feuille sort, sans le menu ni les boutons.
+ * seule la feuille sort, sans le menu ni les boutons. Il porte le nom, les coordonnées, le logo
+ * et les mentions du centre (onglet Paramètres) ; sans logo importé, celui de Shwo.
  */
 @Component({
   selector: 'shwo-recu',
@@ -35,6 +37,17 @@ export class RecuPaiement {
     params: () => ({ id: this.id(), paiementId: this.paiementId() }),
     loader: ({ params }) => this.api.recu(params.id, params.paiementId),
   });
+
+  protected readonly logo = inject(LogoCentre);
+
+  constructor() {
+    effect(() => {
+      const centre = this.recu.value()?.centre;
+      if (centre) {
+        void this.logo.suivre(centre);
+      }
+    });
+  }
 
   protected imprimer(): void {
     window.print();

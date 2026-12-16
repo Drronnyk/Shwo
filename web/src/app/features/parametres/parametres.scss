@@ -1,0 +1,134 @@
+// Deux colonnes sur grand écran : le logo et l'aperçu à gauche, le formulaire à droite.
+.parametres {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  gap: var(--e5);
+  align-items: start;
+
+  @media (max-width: 960px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.parametres__colonne {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e5);
+}
+
+.parametres h2 {
+  font-size: var(--taille-l);
+  margin-bottom: var(--e3);
+}
+
+.parametres__formulaire {
+  max-width: 44rem;
+}
+
+.parametres__vignette {
+  display: grid;
+  place-items: center;
+  height: 8rem;
+  margin-bottom: var(--e3);
+  border: 1.5px dashed var(--trait);
+  border-radius: var(--rayon-controle);
+  background: var(--fond);
+
+  img {
+    max-width: 85%;
+    max-height: 6.5rem;
+    object-fit: contain;
+  }
+}
+
+.parametres__actions-logo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e2);
+  margin-top: var(--e3);
+}
+
+// Le choix du fichier, habillé comme un bouton secondaire : l'input natif reste accessible au clavier.
+.parametres__importer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  min-height: 2.75rem;
+  padding: 0 var(--e5);
+  border: 1.5px solid var(--trait);
+  border-radius: var(--rayon-controle);
+  background: var(--surface);
+  color: var(--amethyste);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--duree);
+
+  &:hover {
+    border-color: var(--amethyste);
+  }
+
+  &:focus-within {
+    box-shadow: var(--focus);
+  }
+}
+
+.parametres__importer--occupe {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+// Une miniature du reçu : il se lit comme une feuille blanche, même en thème sombre.
+.apercu {
+  padding: var(--e4);
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon-controle);
+  background: #fff;
+  color: #1c1530;
+  font-size: var(--taille-s);
+}
+
+.apercu__entete {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e3);
+  padding-bottom: var(--e3);
+  border-bottom: 1.5px solid #1c1530;
+}
+
+.apercu__logo {
+  max-width: 4.5rem;
+  max-height: 2.5rem;
+  object-fit: contain;
+}
+
+.apercu__centre {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  span {
+    color: #5c5670;
+  }
+}
+
+.apercu__numero {
+  margin-left: auto;
+  color: #5c5670;
+  white-space: nowrap;
+}
+
+.apercu__corps {
+  height: 3rem;
+  margin: var(--e3) 0;
+  border-radius: 4px;
+  background: repeating-linear-gradient(#efecf6 0 0.5rem, transparent 0.5rem 1rem);
+}
+
+.apercu__mentions {
+  padding-top: var(--e2);
+  border-top: 1px solid #e3dff0;
+  color: #5c5670;
+  white-space: pre-line;
+}
