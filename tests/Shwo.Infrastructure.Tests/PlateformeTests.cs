@@ -1,0 +1,212 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Npgsql;
+using Shwo.Application;
+using Shwo.Application.Abstractions;
+using Shwo.Application.Common;
+using Shwo.Application.Plateforme;
+using Shwo.Domain.Apprenants;
+using Shwo.Domain.Centres;
+using Shwo.Domain.Personnel;
+using Shwo.Domain.Referentiel;
+using Shwo.Domain.ValueObjects;
+using Shwo.Infrastructure.Identite;
+using Shwo.Infrastructure.Persistance;
+
+namespace Shwo.Infrastructure.Tests;
+
+/// <summary>
+/// L'administration de la plateforme et l'unicité des e-mails, avec la vraie base PostgreSQL :
+/// les lectures qui passent par-dessus le filtre de centre, l'index partiel, la suspension d'un centre.
+/// </summary>
+public sealed class PlateformeTests(BaseDeTestPostgres postgres) : IClassFixture<BaseDeTestPostgres>, IDisposable
+{
+    private const string Cle = "une-cle-de-test-assez-longue-pour-hmac-sha256";
+
+    private readonly ServiceProvider _services = Construire(postgres.Connexion, postgres.CentreDeTest);
+
+    private static ServiceProvider Construire(string connexion, Guid centreId)
+    {
+        IConfiguration configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Jwt:Cle"] = Cle })
+            .Build();
+
+        ServiceCollection services = new();
+        services.AddLogging();
+        services.AddApplication();
+        services.AddInfrastructure(connexion);
+        services.AddIdentite(configuration);
+        services.AddScoped<ICentreCourant>(_ => new CentreFixe(centreId));
+        return services.BuildServiceProvider();
+    }
+
+    public void Dispose() => _services.Dispose();
+
+    private async Task<T> DansUneRequeteAsync<T>(Func<IServiceProvider, Task<T>> action)
+    {
+        await using AsyncServiceScope portee = _services.CreateAsyncScope();
+        return await action(portee.ServiceProvider);
+    }
+
+    private static string EmailUnique() => $"{Guid.NewGuid():N}@shwo.cm";
+
+    /// <summary>Un autre centre, avec un site et un apprenant qui porte cette adresse.</summary>
+    private async Task<(Centre Centre, Apprenant Apprenant)> AutreCentreAvecUnApprenantAsync(string? email)
+    {
+        Centre autre = Centre.Creer($"Autre {Guid.NewGuid():N}", DateTimeOffset.UtcNow);
+        await using (ShwoDbContext db = postgres.NouveauContexteSansCentre())
+        {
+            db.Centres.Add(autre);
+            await db.SaveChangesAsync();
+        }
+
+        Site site = Site.Creer($"Site {Guid.NewGuid():N}", "Yaoundé");
+        Apprenant apprenant;
+        await using (ShwoDbContext db = postgres.NouveauContexte(autre.Id))
+        {
+            db.Sites.Add(site);
+            apprenant = Apprenant.Creer("Eto", "Paul", Telephone.Creer("699001122"), email, LangueInterface.Francais, site.Id);
+            db.Apprenants.Add(apprenant);
+            await db.SaveChangesAsync();
+        }
+
+        return (autre, apprenant);
+    }
+
+    // ---------- Le dépôt de la plateforme ----------
+
+    [Fact]
+    public async Task Le_depot_de_la_plateforme_voit_tous_les_centres_et_compte_leurs_sites_et_apprenants()
+    {
+        (Centre autre, _) = await AutreCentreAvecUnApprenantAsync(null);
+
+        // Depuis une requête du centre de test : le filtre de centre ne doit pas cacher les autres.
+        IReadOnlyList<CentrePlateformeDto> centres = await DansUneRequeteAsync(sp =>
+            sp.GetRequiredService<IPlateformeDepot>().ListerCentresAsync(CancellationToken.None));
+
+        Assert.Contains(centres, c => c.Id == postgres.CentreDeTest);
+        CentrePlateformeDto vu = Assert.Single(centres, c => c.Id == autre.Id);
+        Assert.Equal((autre.Nom, true, 1, 1), (vu.Nom, vu.Actif, vu.NombreSites, vu.NombreApprenants));
+    }
+
+    // ---------- L'unicité des e-mails ----------
+
+    [Fact]
+    public async Task La_recherche_d_adresse_trouve_un_apprenant_d_un_autre_centre_sans_tenir_compte_de_la_casse()
+    {
+        string email = EmailUnique();
+        (Centre autre, Apprenant paul) = await AutreCentreAvecUnApprenantAsync(email);
+
+        IReadOnlyList<UsageEmail> usages = await DansUneRequeteAsync(sp =>
+            sp.GetRequiredService<IUniciteEmail>().UsagesAsync($"  {email.ToUpperInvariant()} ", CancellationToken.None));
+
+        UsageEmail usage = Assert.Single(usages);
+        Assert.Equal((NatureUsageEmail.Apprenant, paul.Id, autre.Id), (usage.Nature, usage.Id, usage.CentreId));
+    }
+
+    [Fact]
+    public async Task La_recherche_d_adresse_trouve_aussi_le_personnel_et_les_comptes()
+    {
+        string email = EmailUnique();
+        Site site = Site.Creer($"Akwa {Guid.NewGuid():N}", "Douala");
+        MembrePersonnel esther;
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            db.Sites.Add(site);
+            esther = MembrePersonnel.Creer(
+                "Ngo", "Esther", Telephone.Creer("677000111"), email, RolePersonnel.Secretaire, site.Id, [], DateTimeOffset.UtcNow);
+            db.MembresPersonnel.Add(esther);
+            await db.SaveChangesAsync();
+        }
+
+        Resultat<Guid> compte = await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
+            .CreerAsync(email, "MotDePasse1", Application.Securite.Roles.Secretaire, site.Id, CancellationToken.None));
+
+        IReadOnlyList<UsageEmail> usages = await DansUneRequeteAsync(sp =>
+            sp.GetRequiredService<IUniciteEmail>().UsagesAsync(email, CancellationToken.None));
+
+        Assert.Equal(2, usages.Count);
+        Assert.Contains(usages, u => u.Nature == NatureUsageEmail.MembrePersonnel && u.Id == esther.Id);
+        Assert.Contains(usages, u => u.Nature == NatureUsageEmail.Compte && u.Id == compte.Valeur && u.CentreId == postgres.CentreDeTest);
+    }
+
+    [Fact]
+    public async Task L_index_partiel_accepte_plusieurs_apprenants_sans_adresse_mais_refuse_deux_fois_la_meme()
+    {
+        Site site = Site.Creer($"Akwa {Guid.NewGuid():N}", "Douala");
+        string email = EmailUnique();
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            db.Sites.Add(site);
+            db.Apprenants.Add(Apprenant.Creer("Sans", "Adresse", Telephone.Creer("677000001"), null, LangueInterface.Francais, site.Id));
+            db.Apprenants.Add(Apprenant.Creer("Sans", "Adresse", Telephone.Creer("677000002"), null, LangueInterface.Francais, site.Id));
+            db.Apprenants.Add(Apprenant.Creer("Avec", "Adresse", Telephone.Creer("677000003"), email, LangueInterface.Francais, site.Id));
+            await db.SaveChangesAsync();
+        }
+
+        await using ShwoDbContext doublon = postgres.NouveauContexte();
+        doublon.Apprenants.Add(Apprenant.Creer("Copie", "Adresse", Telephone.Creer("677000004"), email, LangueInterface.Francais, site.Id));
+        DbUpdateException erreur = await Assert.ThrowsAsync<DbUpdateException>(() => doublon.SaveChangesAsync());
+        Assert.Equal(PostgresErrorCodes.UniqueViolation, Assert.IsType<PostgresException>(erreur.InnerException).SqlState);
+    }
+
+    // ---------- L'administrateur et les centres suspendus ----------
+
+    [Fact]
+    public async Task Le_directeur_d_un_nouveau_centre_rejoint_ce_centre_sans_etre_administrateur()
+    {
+        string email = EmailUnique();
+        Resultat<CentreCree> cree = await DansUneRequeteAsync(sp => sp.GetRequiredService<CreerCentre>()
+            .ExecuterAsync(new CreerCentreCommande("Goethe Douala", email, "Directrice2026")));
+        Assert.True(cree.EstSucces, cree.Erreur?.Message);
+
+        IdentiteVerifiee? directrice = await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
+            .VerifierAsync(email, "Directrice2026", CancellationToken.None));
+
+        Assert.Equal(cree.Valeur!.CentreId, directrice!.Utilisateur.CentreId);
+        Assert.False(directrice.Utilisateur.EstAdministrateurPlateforme);
+        string jeton = _services.GetRequiredService<IGenerateurJeton>().Generer(directrice).Valeur;
+        Assert.False(new JsonWebToken(jeton).TryGetClaim(GenerateurJeton.RevendicationAdministrateurPlateforme, out _));
+    }
+
+    [Fact]
+    public async Task Une_creation_de_centre_qui_echoue_ne_laisse_aucun_centre_en_base()
+    {
+        string nom = $"Centre raté {Guid.NewGuid():N}";
+
+        Resultat<CentreCree> cree = await DansUneRequeteAsync(sp => sp.GetRequiredService<CreerCentre>()
+            .ExecuterAsync(new CreerCentreCommande(nom, EmailUnique(), "court")));
+
+        Assert.Equal("saisie-invalide", cree.Erreur!.Code);
+        await using ShwoDbContext db = postgres.NouveauContexteSansCentre();
+        Assert.False(await db.Centres.AnyAsync(c => c.Nom == nom));
+    }
+
+    [Fact]
+    public async Task Un_centre_suspendu_refuse_la_connexion_et_les_jetons_deja_emis()
+    {
+        string email = EmailUnique();
+        Resultat<CentreCree> cree = await DansUneRequeteAsync(sp => sp.GetRequiredService<CreerCentre>()
+            .ExecuterAsync(new CreerCentreCommande("Goethe Douala", email, "Directrice2026")));
+        IdentiteVerifiee avant = (await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
+            .VerifierAsync(email, "Directrice2026", CancellationToken.None)))!;
+        Assert.True(await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
+            .JetonEncoreValideAsync(avant.Utilisateur.Id, avant.Tampon, CancellationToken.None)));
+
+        Resultat<CentrePlateformeDto> suspendu = await DansUneRequeteAsync(sp => sp.GetRequiredService<ChangerEtatCentre>()
+            .SuspendreAsync(cree.Valeur!.CentreId));
+        Assert.False(suspendu.Valeur!.Actif);
+
+        Assert.Null(await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
+            .VerifierAsync(email, "Directrice2026", CancellationToken.None)));
+        Assert.False(await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
+            .JetonEncoreValideAsync(avant.Utilisateur.Id, avant.Tampon, CancellationToken.None)));
+
+        // Réactivé, le centre rend l'accès tel quel.
+        await DansUneRequeteAsync(sp => sp.GetRequiredService<ChangerEtatCentre>().ReactiverAsync(cree.Valeur!.CentreId));
+        Assert.NotNull(await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
+            .VerifierAsync(email, "Directrice2026", CancellationToken.None)));
+    }
+}

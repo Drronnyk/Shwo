@@ -11,6 +11,8 @@ public sealed class FauxServiceIdentite : IServiceIdentite
 
         public Guid? ApprenantId { get; init; }
 
+        public Guid? CentreId { get; init; }
+
         public string MotDePasse { get; set; } = MotDePasse;
 
         public string Role { get; set; } = Role;
@@ -39,12 +41,21 @@ public sealed class FauxServiceIdentite : IServiceIdentite
         return Task.FromResult(compte?.VersIdentite());
     }
 
-    public Task<bool> EmailExisteAsync(string email, CancellationToken ct) =>
-        Task.FromResult(Comptes.Any(c => string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase)));
-
     public Task<Resultat<Guid>> CreerAsync(string email, string motDePasse, string role, Guid? siteId, CancellationToken ct)
     {
         Compte compte = new(Guid.NewGuid(), email, motDePasse, role, siteId);
+        Comptes.Add(compte);
+        return Task.FromResult(Resultat<Guid>.Succes(compte.Id));
+    }
+
+    public Task<Resultat<Guid>> CreerDirecteurDeCentreAsync(string email, string motDePasse, Guid centreId, CancellationToken ct)
+    {
+        if (Faible(motDePasse) is Erreur erreur)
+        {
+            return Task.FromResult<Resultat<Guid>>(erreur);
+        }
+
+        Compte compte = new(Guid.NewGuid(), email, motDePasse, Securite.Roles.Directeur, null) { CentreId = centreId };
         Comptes.Add(compte);
         return Task.FromResult(Resultat<Guid>.Succes(compte.Id));
     }

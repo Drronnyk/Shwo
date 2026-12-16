@@ -12,7 +12,12 @@ public sealed record CreerCompteApprenantCommande(Guid ApprenantId, string? Emai
 /// US-12 : au guichet, la secrétaire ouvre à l'apprenant un accès à son espace en lecture seule.
 /// Un apprenant a au plus un compte.
 /// </summary>
-public sealed class CreerCompteApprenant(IApprenantDepot apprenants, IServiceIdentite identite, IPerimetreUtilisateur perimetre)
+public sealed class CreerCompteApprenant(
+    IApprenantDepot apprenants,
+    IServiceIdentite identite,
+    IPerimetreUtilisateur perimetre,
+    IUniciteEmail unicite,
+    ICentreCourant centreCourant)
 {
     public async Task<Resultat<Guid>> ExecuterAsync(CreerCompteApprenantCommande commande, CancellationToken ct = default)
     {
@@ -33,9 +38,11 @@ public sealed class CreerCompteApprenant(IApprenantDepot apprenants, IServiceIde
             return Erreur.Invalide("Cet apprenant n'a pas d'e-mail sur sa fiche : indiquez-en un pour son compte.");
         }
 
-        if (await identite.EmailExisteAsync(email, ct))
+        // Le compte reprend l'adresse de la fiche de cet apprenant ; toute autre adresse déjà prise est refusée.
+        Guid centre = centreCourant.CentreId ?? Guid.Empty;
+        if (await ControleEmail.PourCompteAsync(unicite, email, centre, apprenant.Id, ct) is Erreur dejaUtilisee)
         {
-            return Erreur.Conflit($"Un compte existe déjà pour « {email} ».");
+            return dejaUtilisee;
         }
 
         return await identite.CreerCompteApprenantAsync(email, commande.MotDePasse, apprenant.Id, apprenant.SiteId, ct);

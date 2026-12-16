@@ -19,7 +19,8 @@ public sealed record ModifierApprenantCommande(
 public sealed class ModifierApprenant(
     IApprenantDepot apprenants,
     IUniteDeTravail uniteDeTravail,
-    IPerimetreUtilisateur perimetre)
+    IPerimetreUtilisateur perimetre,
+    IUniciteEmail unicite)
 {
     public async Task<Resultat<ApprenantDto>> ExecuterAsync(ModifierApprenantCommande commande, CancellationToken ct = default)
     {
@@ -29,6 +30,12 @@ public sealed class ModifierApprenant(
         if (apprenant is null || apprenant.EstArchive || !perimetre.Autorise(apprenant.SiteId))
         {
             return Erreur.Introuvable("L'apprenant");
+        }
+
+        // Garder sa propre adresse est permis ; prendre celle d'un autre, même d'un autre centre, non.
+        if (await ControleEmail.PourApprenantAsync(unicite, commande.Email, apprenant.Id, ct) is Erreur dejaUtilisee)
+        {
+            return dejaUtilisee;
         }
 
         apprenant.Modifier(

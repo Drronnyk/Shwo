@@ -32,9 +32,10 @@ public class PersonnelTests
         _langues.Ajouter(_allemand);
     }
 
-    private EnregistrerMembrePersonnel Enregistrer() => new(_membres, _sites, _langues, _uniteDeTravail, _horloge);
+    private EnregistrerMembrePersonnel Enregistrer() => new(_membres, _sites, _langues, _uniteDeTravail, _horloge, new FausseUniciteEmail(), new FauxCentreCourant(Guid.NewGuid()));
 
-    private ModifierMembrePersonnel Modifier() => new(_membres, _langues, _uniteDeTravail);
+    private ModifierMembrePersonnel Modifier() =>
+        new(_membres, _langues, _uniteDeTravail, new FausseUniciteEmail(), new FauxCentreCourant(Guid.NewGuid()));
 
     private ChangerPosteMembrePersonnel ChangerPoste() => new(_membres, _sites, _langues, _uniteDeTravail);
 

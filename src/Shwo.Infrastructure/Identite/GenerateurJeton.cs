@@ -24,6 +24,9 @@ public sealed class GenerateurJeton(IOptions<OptionsJwt> options, TimeProvider h
     /// <summary>Pour un compte apprenant : l'apprenant dont c'est l'espace.</summary>
     public const string RevendicationApprenant = "apprenant_id";
 
+    /// <summary>Présente (« true ») seulement pour l'administrateur de la plateforme : la politique « Plateforme » l'exige.</summary>
+    public const string RevendicationAdministrateurPlateforme = "admin_plateforme";
+
     public Jeton Generer(IdentiteVerifiee identite)
     {
         UtilisateurConnecte utilisateur = identite.Utilisateur;
@@ -51,6 +54,11 @@ public sealed class GenerateurJeton(IOptions<OptionsJwt> options, TimeProvider h
         if (utilisateur.ApprenantId is Guid apprenantId)
         {
             revendications.Add(new Claim(RevendicationApprenant, apprenantId.ToString()));
+        }
+
+        if (utilisateur.EstAdministrateurPlateforme)
+        {
+            revendications.Add(new Claim(RevendicationAdministrateurPlateforme, "true"));
         }
 
         SecurityTokenDescriptor description = new()

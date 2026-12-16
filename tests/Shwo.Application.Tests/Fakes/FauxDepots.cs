@@ -1,3 +1,4 @@
+using Shwo.Application.Common;
 using Shwo.Application.Abstractions;
 using Shwo.Domain.Apprenants;
 using Shwo.Domain.Inscriptions;
@@ -139,9 +140,26 @@ public sealed class FausseUniteDeTravail : IUniteDeTravail
 {
     public int NombreDeSauvegardes { get; private set; }
 
+    /// <summary>Les transactions ouvertes, et celles annulées (résultat en échec) : la vraie base les défait.</summary>
+    public int Transactions { get; private set; }
+
+    public int TransactionsAnnulees { get; private set; }
+
     public Task SauvegarderAsync(CancellationToken ct)
     {
         NombreDeSauvegardes++;
         return Task.CompletedTask;
+    }
+
+    public async Task<Resultat<T>> EnTransactionAsync<T>(Func<Task<Resultat<T>>> travail, CancellationToken ct)
+    {
+        Transactions++;
+        Resultat<T> resultat = await travail();
+        if (!resultat.EstSucces)
+        {
+            TransactionsAnnulees++;
+        }
+
+        return resultat;
     }
 }

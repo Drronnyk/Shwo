@@ -36,7 +36,7 @@ public class ModifierArchiverApprenantTests
     }
 
     private ModifierApprenant Modifier(Guid? siteImpose = null) =>
-        new(_apprenants, _uniteDeTravail, new FauxPerimetre(siteImpose));
+        new(_apprenants, _uniteDeTravail, new FauxPerimetre(siteImpose), new FausseUniciteEmail());
 
     private ArchiverApprenant Archiver(Guid? siteImpose = null) =>
         new(_apprenants, _inscriptions, _identite, _uniteDeTravail, _horloge, new FauxPerimetre(siteImpose));

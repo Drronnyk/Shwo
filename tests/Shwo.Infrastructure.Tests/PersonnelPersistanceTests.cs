@@ -11,7 +11,7 @@ public class PersonnelPersistanceTests(BaseDeTestPostgres postgres) : IClassFixt
     private static readonly DateTimeOffset Arrivee = new(2027, 5, 20, 9, 30, 0, TimeSpan.Zero);
 
     private static MembrePersonnel Membre(RolePersonnel role, Guid? siteId, params Guid[] langues) => MembrePersonnel.Creer(
-        "Abena", "Jules", Telephone.Creer("677123456"), "jules@exemple.cm", role, siteId, langues, Arrivee);
+        "Abena", "Jules", Telephone.Creer("677123456"), $"jules-{Guid.NewGuid():N}@exemple.cm", role, siteId, langues, Arrivee);
 
     [Fact]
     public async Task Un_enseignant_est_relu_avec_ses_langues_et_sa_date_d_arrivee()

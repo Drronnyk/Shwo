@@ -22,7 +22,7 @@ public class PersistanceTests(BaseDeTestPostgres postgres) : IClassFixture<BaseD
         Langue langue = Langue.Creer("Anglais", CodeDeLangueUnique());
         Tarif tarif = Tarif.Creer(langue.Id, site.Id, Niveau.B1, Montant.Creer(75_000m));
         Apprenant apprenant = Apprenant.Creer(
-            "Mbarga", "Aïcha", Telephone.Creer("677 12 34 56"), "aicha@exemple.cm", LangueInterface.Anglais, site.Id);
+            "Mbarga", "Aïcha", Telephone.Creer("677 12 34 56"), $"aicha-{Guid.NewGuid():N}@exemple.cm", LangueInterface.Anglais, site.Id);
 
         await using ShwoDbContext db = postgres.NouveauContexte();
         db.AddRange(site, langue, tarif, apprenant);
@@ -49,7 +49,8 @@ public class PersistanceTests(BaseDeTestPostgres postgres) : IClassFixture<BaseD
         Apprenant relu = await db.Apprenants.SingleAsync(a => a.Id == apprenant.Id);
 
         Assert.Equal(Telephone.Creer("+237677123456"), relu.Telephone);
-        Assert.Equal("aicha@exemple.cm", relu.Email);
+        Assert.Equal(apprenant.Email, relu.Email);
+        Assert.StartsWith("aicha-", relu.Email);
         Assert.Equal(LangueInterface.Anglais, relu.LangueInterface);
     }
 

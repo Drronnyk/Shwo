@@ -33,7 +33,7 @@ public sealed class SeConnecter(IServiceIdentite identite, IGenerateurJeton gene
 public sealed record CreerUtilisateurCommande(string Email, string MotDePasse, string Role, Guid? SiteId);
 
 /// <summary>Le directeur crée le compte d'un membre du personnel.</summary>
-public sealed class CreerUtilisateur(IServiceIdentite identite, ISiteDepot sites)
+public sealed class CreerUtilisateur(IServiceIdentite identite, ISiteDepot sites, IUniciteEmail unicite, ICentreCourant centreCourant)
 {
     public async Task<Resultat<Guid>> ExecuterAsync(CreerUtilisateurCommande commande, CancellationToken ct = default)
     {
@@ -45,10 +45,12 @@ public sealed class CreerUtilisateur(IServiceIdentite identite, ISiteDepot sites
 
         (string role, Guid? siteId) = roleEtSite.Valeur!;
 
+        // Une adresse e-mail ne sert qu'une fois sur la plateforme ; seule la fiche de ce membre dans ce centre la partage.
         string email = (commande.Email ?? string.Empty).Trim();
-        if (await identite.EmailExisteAsync(email, ct))
+        if (await ControleEmail.PourCompteAsync(unicite, email, centreCourant.CentreId ?? Guid.Empty, apprenantId: null, ct)
+            is Erreur dejaUtilisee)
         {
-            return Erreur.Conflit($"Un compte existe déjà pour « {email} ».");
+            return dejaUtilisee;
         }
 
         return await identite.CreerAsync(email, commande.MotDePasse, role, siteId, ct);

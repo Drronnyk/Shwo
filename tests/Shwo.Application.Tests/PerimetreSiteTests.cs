@@ -54,7 +54,7 @@ public class PerimetreSiteTests
     [Fact]
     public async Task Une_secretaire_ne_peut_pas_enregistrer_un_apprenant_dans_un_autre_site()
     {
-        Resultat<ApprenantEnregistre> resultat = await new EnregistrerApprenant(_apprenants, _sites, _uniteDeTravail, _akwaSeulement)
+        Resultat<ApprenantEnregistre> resultat = await new EnregistrerApprenant(_apprenants, _sites, _uniteDeTravail, _akwaSeulement, new FausseUniciteEmail())
             .ExecuterAsync(new EnregistrerApprenantCommande("Ngo", "Anne", "677112233", null, LangueInterface.Francais, _bastos.Id));
 
         Assert.Equal("interdit", resultat.Erreur!.Code);
@@ -64,7 +64,7 @@ public class PerimetreSiteTests
     [Fact]
     public async Task Une_secretaire_enregistre_normalement_dans_son_site()
     {
-        Resultat<ApprenantEnregistre> resultat = await new EnregistrerApprenant(_apprenants, _sites, _uniteDeTravail, _akwaSeulement)
+        Resultat<ApprenantEnregistre> resultat = await new EnregistrerApprenant(_apprenants, _sites, _uniteDeTravail, _akwaSeulement, new FausseUniciteEmail())
             .ExecuterAsync(new EnregistrerApprenantCommande("Ngo", "Anne", "677112233", null, LangueInterface.Francais, _akwa.Id));
 
         Assert.True(resultat.EstSucces);

@@ -12,6 +12,7 @@ namespace Shwo.Infrastructure.Identite;
 /// à chaque changement de droits. Le jeton la contient ; l'API la compare à chaque requête.
 /// Les comptes ne sont pas filtrés par centre dans la base : la connexion doit retrouver un e-mail
 /// quel que soit son centre. La liste et la fiche d'un compte, elles, s'arrêtent au centre courant.
+/// Un centre suspendu ferme la porte à tous ses comptes : connexion refusée, jetons déjà émis refusés.
 /// </remarks>
 internal sealed class ServiceIdentite(
     UserManager<Utilisateur> utilisateurs,
@@ -31,6 +32,12 @@ internal sealed class ServiceIdentite(
             return null;
         }
 
+        // Un centre suspendu : même réponse qu'un mauvais mot de passe, sans compter d'échec.
+        if (!await db.Centres.AnyAsync(c => c.Id == utilisateur.CentreId && c.Actif, ct))
+        {
+            return null;
+        }
+
         if (!await utilisateurs.CheckPasswordAsync(utilisateur, motDePasse))
         {
             // Compte les échecs : au 5e, Identity bloque le compte pendant 15 minutes.
@@ -42,11 +49,12 @@ internal sealed class ServiceIdentite(
         return await IdentiteAsync(utilisateur);
     }
 
-    public async Task<bool> EmailExisteAsync(string email, CancellationToken ct) =>
-        await utilisateurs.FindByEmailAsync(email) is not null;
-
     public Task<Resultat<Guid>> CreerAsync(string email, string motDePasse, string role, Guid? siteId, CancellationToken ct) =>
         CreerAvecRoleAsync(email, motDePasse, role, siteId, apprenantId: null, CentreObligatoire());
+
+    /// <summary>Le premier directeur d'un centre ouvert par l'administrateur : il rejoint ce centre-là.</summary>
+    public Task<Resultat<Guid>> CreerDirecteurDeCentreAsync(string email, string motDePasse, Guid centreId, CancellationToken ct) =>
+        CreerAvecRoleAsync(email, motDePasse, Application.Securite.Roles.Directeur, siteId: null, apprenantId: null, centreId);
 
     public Task<Resultat<Guid>> CreerCompteApprenantAsync(string email, string motDePasse, Guid apprenantId, Guid siteId, CancellationToken ct) =>
         CreerAvecRoleAsync(email, motDePasse, Application.Securite.Roles.Apprenant, siteId, apprenantId, CentreObligatoire());
@@ -60,14 +68,15 @@ internal sealed class ServiceIdentite(
         await utilisateurs.Users.AnyAsync(u => u.ApprenantId == apprenantId, ct);
 
     private async Task<Resultat<Guid>> CreerAvecRoleAsync(
-        string email, string motDePasse, string role, Guid? siteId, Guid? apprenantId, Guid centreId)
+        string email, string motDePasse, string role, Guid? siteId, Guid? apprenantId, Guid centreId,
+        bool estAdministrateurPlateforme = false)
     {
         await CreerRoleSiBesoinAsync(role);
 
         Utilisateur utilisateur = new()
         {
             Id = Guid.CreateVersion7(), UserName = email, Email = email, SiteId = siteId, ApprenantId = apprenantId,
-            CentreId = centreId,
+            CentreId = centreId, EstAdministrateurPlateforme = estAdministrateurPlateforme,
         };
 
         IdentityResult creation = await utilisateurs.CreateAsync(utilisateur, motDePasse ?? string.Empty);
@@ -185,13 +194,16 @@ internal sealed class ServiceIdentite(
     public async Task<bool> JetonEncoreValideAsync(Guid id, string tampon, CancellationToken ct)
     {
         // Lecture légère, sans charger le compte entier : appelée à chaque requête authentifiée.
+        // Le centre doit être actif : une suspension coupe aussi les sessions déjà ouvertes.
         return await utilisateurs.Users
-            .AnyAsync(u => u.Id == id && u.Actif && u.SecurityStamp == tampon, ct);
+            .AnyAsync(u => u.Id == id && u.Actif && u.SecurityStamp == tampon
+                && db.Centres.Any(c => c.Id == u.CentreId && c.Actif), ct);
     }
 
     /// <summary>
     /// Au tout premier démarrage, la base n'a aucun compte : personne ne pourrait se connecter.
     /// On crée alors le premier centre et son directeur, décrits dans la configuration (jamais dans Git).
+    /// Ce directeur administre aussi la plateforme : sans lui, personne ne pourrait ouvrir d'autres centres.
     /// </summary>
     public async Task<bool> CreerPremierDirecteurSiBesoinAsync(
         string? email, string? motDePasse, CancellationToken ct, string? nomCentre = null)
@@ -206,7 +218,8 @@ internal sealed class ServiceIdentite(
         await db.SaveChangesAsync(ct);
 
         Resultat<Guid> resultat = await CreerAvecRoleAsync(
-            email.Trim(), motDePasse, Application.Securite.Roles.Directeur, siteId: null, apprenantId: null, centre.Id);
+            email.Trim(), motDePasse, Application.Securite.Roles.Directeur, siteId: null, apprenantId: null, centre.Id,
+            estAdministrateurPlateforme: true);
         return resultat.EstSucces
             ? true
             : throw new InvalidOperationException($"Impossible de créer le premier directeur : {resultat.Erreur!.Message}");
@@ -229,7 +242,9 @@ internal sealed class ServiceIdentite(
         string role = (await utilisateurs.GetRolesAsync(utilisateur)).Single();
         string tampon = await utilisateurs.GetSecurityStampAsync(utilisateur);
         return new IdentiteVerifiee(
-            new UtilisateurConnecte(utilisateur.Id, utilisateur.Email!, role, utilisateur.SiteId, utilisateur.ApprenantId, utilisateur.CentreId),
+            new UtilisateurConnecte(
+                utilisateur.Id, utilisateur.Email!, role, utilisateur.SiteId, utilisateur.ApprenantId, utilisateur.CentreId,
+                utilisateur.EstAdministrateurPlateforme),
             tampon);
     }
 

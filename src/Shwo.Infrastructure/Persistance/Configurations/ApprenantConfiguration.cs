@@ -16,6 +16,9 @@ internal sealed class ApprenantConfiguration : IEntityTypeConfiguration<Apprenan
         builder.Property(a => a.Prenom).HasMaxLength(Apprenant.LongueurMaxNom).IsRequired();
         builder.Property(a => a.Telephone).IsRequired();
         builder.Property(a => a.Email).HasMaxLength(Apprenant.LongueurMaxEmail);
+        // Une adresse ne sert qu'une fois sur la plateforme : la base le garantit aussi, même entre deux centres.
+        // Partiel : plusieurs apprenants sans adresse (NULL) restent possibles. Le domaine range les adresses en minuscules.
+        builder.HasIndex(a => a.Email).IsUnique().HasFilter("\"Email\" IS NOT NULL");
 
         builder.HasOne<Site>().WithMany().HasForeignKey(a => a.SiteId).OnDelete(DeleteBehavior.Restrict);
 

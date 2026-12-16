@@ -25,7 +25,9 @@ public sealed class EnregistrerMembrePersonnel(
     ISiteDepot sites,
     ILangueDepot langues,
     IUniteDeTravail uniteDeTravail,
-    TimeProvider horloge)
+    TimeProvider horloge,
+    IUniciteEmail unicite,
+    ICentreCourant centreCourant)
 {
     public async Task<Resultat<MembrePersonnelDto>> ExecuterAsync(
         EnregistrerMembrePersonnelCommande commande,
@@ -36,6 +38,13 @@ public sealed class EnregistrerMembrePersonnel(
         if (erreur is not null)
         {
             return erreur;
+        }
+
+        // Une adresse e-mail ne sert qu'une fois sur la plateforme ; le compte de ce membre, dans ce centre, peut la reprendre.
+        if (await ControleEmail.PourMembreAsync(unicite, commande.Email, membreId: null, centreCourant.CentreId ?? Guid.Empty, ct)
+            is Erreur dejaUtilisee)
+        {
+            return dejaUtilisee;
         }
 
         MembrePersonnel membre = MembrePersonnel.Creer(

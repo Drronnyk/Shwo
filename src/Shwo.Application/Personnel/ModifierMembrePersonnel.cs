@@ -21,7 +21,9 @@ public sealed record ModifierMembrePersonnelCommande(
 public sealed class ModifierMembrePersonnel(
     IMembrePersonnelDepot membres,
     ILangueDepot langues,
-    IUniteDeTravail uniteDeTravail)
+    IUniteDeTravail uniteDeTravail,
+    IUniciteEmail unicite,
+    ICentreCourant centreCourant)
 {
     public async Task<Resultat<MembrePersonnelDto>> ExecuterAsync(
         ModifierMembrePersonnelCommande commande,
@@ -37,6 +39,12 @@ public sealed class ModifierMembrePersonnel(
         if (erreur is not null)
         {
             return erreur;
+        }
+
+        if (await ControleEmail.PourMembreAsync(unicite, commande.Email, membre.Id, centreCourant.CentreId ?? Guid.Empty, ct)
+            is Erreur dejaUtilisee)
+        {
+            return dejaUtilisee;
         }
 
         membre.Modifier(

@@ -1,0 +1,58 @@
+using Shwo.Application.Abstractions;
+using Shwo.Domain.Centres;
+
+namespace Shwo.Application.Tests.Fakes;
+
+/// <summary>Les adresses déjà employées sur la plateforme, posées à la main par chaque test.</summary>
+public sealed class FausseUniciteEmail(FauxServiceIdentite? identite = null) : IUniciteEmail
+{
+    public Dictionary<string, List<UsageEmail>> Usages { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public void Ajouter(string email, UsageEmail usage)
+    {
+        if (!Usages.TryGetValue(email, out List<UsageEmail>? liste))
+        {
+            Usages[email] = liste = [];
+        }
+
+        liste.Add(usage);
+    }
+
+    /// <summary>Les adresses posées à la main, plus celles des comptes du faux service d'identité, s'il est donné.</summary>
+    public Task<IReadOnlyList<UsageEmail>> UsagesAsync(string email, CancellationToken ct)
+    {
+        List<UsageEmail> usages = Usages.TryGetValue(email.Trim(), out List<UsageEmail>? liste) ? [.. liste] : [];
+        usages.AddRange((identite?.Comptes ?? [])
+            .Where(c => string.Equals(c.Email, email.Trim(), StringComparison.OrdinalIgnoreCase))
+            .Select(c => new UsageEmail(NatureUsageEmail.Compte, c.Id, c.CentreId ?? Guid.Empty, c.ApprenantId)));
+        return Task.FromResult<IReadOnlyList<UsageEmail>>(usages);
+    }
+}
+
+public sealed class FauxPlateformeDepot : IPlateformeDepot
+{
+    public List<Centre> Centres { get; } = [];
+
+    /// <summary>Les sites et apprenants comptés par la vraie base, posés à la main.</summary>
+    public Dictionary<Guid, (int Sites, int Apprenants)> Comptages { get; } = [];
+
+    public Task<IReadOnlyList<CentrePlateformeDto>> ListerCentresAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<CentrePlateformeDto>>(Centres
+            .OrderBy(c => c.CreeLe)
+            .Select(c =>
+            {
+                (int sites, int apprenants) = Comptages.GetValueOrDefault(c.Id);
+                return new CentrePlateformeDto(c.Id, c.Nom, c.Actif, c.CreeLe, sites, apprenants);
+            })
+            .ToList());
+
+    public Task<Centre?> TrouverCentreAsync(Guid id, CancellationToken ct) =>
+        Task.FromResult(Centres.SingleOrDefault(c => c.Id == id));
+
+    public void AjouterCentre(Centre centre) => Centres.Add(centre);
+}
+
+public sealed class FauxCentreCourant(Guid? centreId) : ICentreCourant
+{
+    public Guid? CentreId { get; } = centreId;
+}

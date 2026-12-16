@@ -1,3 +1,4 @@
+using Shwo.Application.Common;
 using Shwo.Domain.Apprenants;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Personnel;
@@ -108,4 +109,10 @@ public interface IMembrePersonnelDepot
 public interface IUniteDeTravail
 {
     Task SauvegarderAsync(CancellationToken ct);
+
+    /// <summary>
+    /// Exécute un travail qui enregistre en plusieurs fois (un centre puis le compte de son directeur…)
+    /// dans une seule transaction : si le résultat est un échec, ou en cas d'exception, rien n'est gardé.
+    /// </summary>
+    Task<Resultat<T>> EnTransactionAsync<T>(Func<Task<Resultat<T>>> travail, CancellationToken ct);
 }

@@ -22,4 +22,10 @@ public sealed class Utilisateur : IdentityUser<Guid>
 
     /// <summary>Pour un compte apprenant (US-12) : l'apprenant dont c'est l'espace. Null pour le personnel.</summary>
     public Guid? ApprenantId { get; set; }
+
+    /// <summary>
+    /// Vrai pour qui administre la plateforme (ouvrir, suspendre des centres). Ce n'est pas un rôle :
+    /// le compte garde le sien (Directeur de son centre), et ce drapeau s'y ajoute.
+    /// </summary>
+    public bool EstAdministrateurPlateforme { get; set; }
 }
