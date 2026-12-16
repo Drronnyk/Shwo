@@ -43,8 +43,13 @@ describe('Navigation', () => {
       .flatMap((s) => s.entrees)
       .filter((e) => e.lien === null)
       .map((e) => e.libelle);
-    expect(bientot).toEqual([
-      'Sites', 'Paramètres',
-    ]);
+    expect(bientot).toEqual(['Sites']);
+  });
+
+  it('n’affiche la section Plateforme qu’à l’administrateur de la plateforme', () => {
+    expect(navigationPour('Directeur').map((s) => s.titre)).not.toContain('Plateforme');
+    const admin = navigationPour('Directeur', true);
+    expect(admin.at(-1)?.titre).toBe('Plateforme');
+    expect(admin.at(-1)?.entrees.map((e) => [e.libelle, e.lien])).toEqual([['Centres', '/plateforme/centres']]);
   });
 });

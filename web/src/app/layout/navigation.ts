@@ -1,6 +1,6 @@
 import type { IconNode } from 'lucide';
 import {
-  Building2, ClipboardList, HandCoins, House, Languages, LayoutDashboard, Settings, UserCog, UsersRound, Wallet,
+  Building2, ClipboardList, Globe, HandCoins, House, Languages, LayoutDashboard, Settings, UserCog, UsersRound, Wallet,
 } from 'lucide';
 import { Role } from '../core/modeles';
 
@@ -12,6 +12,8 @@ export interface EntreeMenu {
   /** Le lien est actif seulement sur cette adresse exacte (l'accueil, sinon il serait toujours actif). */
   exact?: boolean;
   roles: readonly Role[];
+  /** Réservée à l'administrateur de la plateforme, quel que soit son rôle dans son centre. */
+  plateforme?: true;
 }
 
 export interface SectionMenu {
@@ -62,16 +64,28 @@ const MENU: SectionMenu[] = [
     titre: 'Administration',
     entrees: [
       { libelle: 'Personnel', icone: UserCog, lien: '/personnel', roles: DIRECTION },
-      // Le centre : nom et logo des reçus, délai avant un retard de paiement…
-      { libelle: 'Paramètres', icone: Settings, lien: null, roles: DIRECTION },
+      // Le centre : nom, coordonnées et logo imprimés sur les reçus.
+      { libelle: 'Paramètres', icone: Settings, lien: '/parametres', roles: DIRECTION },
+    ],
+  },
+  {
+    titre: 'Plateforme',
+    entrees: [
+      // Les centres de langues clients de Shwo : les ouvrir, les suspendre.
+      { libelle: 'Centres', icone: Globe, lien: '/plateforme/centres', roles: TOUS, plateforme: true },
     ],
   },
 ];
 
-/** Les sections que ce rôle voit, sans les entrées qui lui sont fermées ni les sections devenues vides. */
-export function navigationPour(role: Role): SectionMenu[] {
+/**
+ * Les sections que ce rôle voit, sans les entrées qui lui sont fermées ni les sections devenues vides.
+ * La section Plateforme s'ajoute pour l'administrateur de la plateforme.
+ */
+export function navigationPour(role: Role, administrateurPlateforme = false): SectionMenu[] {
   return MENU.map((section) => ({
     titre: section.titre,
-    entrees: section.entrees.filter((entree) => entree.roles.includes(role)),
+    entrees: section.entrees.filter(
+      (entree) => entree.roles.includes(role) && (!entree.plateforme || administrateurPlateforme),
+    ),
   })).filter((section) => section.entrees.length > 0);
 }
