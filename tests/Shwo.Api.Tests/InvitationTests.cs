@@ -64,6 +64,44 @@ public sealed class InvitationTests(ApiShwo api) : IClassFixture<ApiShwo>
     }
 
     [Fact]
+    public async Task Le_compte_suit_le_poste_puis_la_desactivation_de_la_fiche()
+    {
+        HttpClient directeur = await api.DirecteurAsync();
+        int n = Outils.Unique();
+        Guid akwa = (await directeur.PosterAsync("/api/sites", new { nom = $"Akwa poste {n}", ville = "Douala" }, HttpStatusCode.Created)).EnGuid();
+        Guid anglais = (await directeur.PosterAsync("/api/langues", new { nom = $"Anglais {n}", code = Outils.CodeLangue() }, HttpStatusCode.Created)).EnGuid();
+        string email = $"armand{n}@shwo.cm";
+        Guid id = (await directeur.PosterAsync(
+            "/api/personnel",
+            new { nom = "Fotso", prenom = "Armand", telephone = "677123456", email, role = "Enseignant", siteId = akwa, languesEnseignees = new[] { anglais } },
+            HttpStatusCode.Created)).Champ("id");
+
+        await directeur.PosterAsync($"/api/personnel/{id}/invitation", new { email }, HttpStatusCode.OK);
+        string jeton = Jeton(Assert.Single(api.BoiteDEnvoi.Pour(email)).Texte);
+        await api.CreateClient().PosterAsync(
+            "/api/auth/invitation/acceptation",
+            new { jeton, motDePasse = "Bienvenue2027!", confirmation = "Bienvenue2027!" },
+            HttpStatusCode.NoContent);
+        HttpClient enseignant = await api.ClientConnecteAsync(email, "Bienvenue2027!");
+        Assert.Equal("Enseignant", (await enseignant.LireAsync("/api/auth/moi")).GetProperty("role").GetString());
+
+        // Le directeur le nomme secrétaire : sa session d'enseignant est coupée, il se reconnecte comme secrétaire.
+        await directeur.ModifierAsync(
+            $"/api/personnel/{id}/poste", new { role = "Secretaire", siteId = akwa, languesEnseignees = Array.Empty<Guid>() }, HttpStatusCode.OK);
+        await enseignant.LireAsync("/api/auth/moi", HttpStatusCode.Unauthorized);
+        HttpClient secretaire = await api.ClientConnecteAsync(email, "Bienvenue2027!");
+        JsonElement moi = await secretaire.LireAsync("/api/auth/moi");
+        Assert.Equal("Secretaire", moi.GetProperty("role").GetString());
+        Assert.Equal(akwa, moi.GetProperty("siteId").GetGuid());
+
+        // Il quitte le centre : sa session est coupée et il ne peut plus se connecter.
+        await directeur.PosterAsync($"/api/personnel/{id}/desactivation", new { }, HttpStatusCode.OK);
+        await secretaire.LireAsync("/api/auth/moi", HttpStatusCode.Unauthorized);
+        await api.CreateClient().PosterAsync(
+            "/api/auth/connexion", new { email, motDePasse = "Bienvenue2027!" }, HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
     public async Task Seul_le_directeur_envoie_des_invitations()
     {
         HttpClient anonyme = api.CreateClient();

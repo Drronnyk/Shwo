@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Time.Testing;
 using Shwo.Application.Common;
 using Shwo.Application.Personnel;
+using Shwo.Application.Securite;
 using Shwo.Application.Tests.Fakes;
 using Shwo.Domain.Personnel;
 using Shwo.Domain.Referentiel;
@@ -37,9 +38,22 @@ public class PersonnelTests
     private ModifierMembrePersonnel Modifier() =>
         new(_membres, _langues, _uniteDeTravail, new FausseUniciteEmail(), new FauxCentreCourant(Guid.NewGuid()));
 
-    private ChangerPosteMembrePersonnel ChangerPoste() => new(_membres, _sites, _langues, _uniteDeTravail);
+    private readonly FauxServiceIdentite _identite = new();
 
-    private ChangerActivationMembrePersonnel ChangerActivation() => new(_membres, _uniteDeTravail);
+    private ChangerPosteMembrePersonnel ChangerPoste() => new(_membres, _sites, _langues, _uniteDeTravail, _identite);
+
+    private ChangerActivationMembrePersonnel ChangerActivation() => new(_membres, _uniteDeTravail, _identite);
+
+    /// <summary>Le compte de connexion du membre, lié à sa fiche comme après une invitation acceptée.</summary>
+    private FauxServiceIdentite.Compte CompteLie(MembrePersonnel membre, string role, Site? site)
+    {
+        FauxServiceIdentite.Compte compte = new(Guid.NewGuid(), $"{membre.Prenom}@shwo.cm", "MotDePasse1!", role, site?.Id)
+        {
+            MembrePersonnelId = membre.Id,
+        };
+        _identite.Comptes.Add(compte);
+        return compte;
+    }
 
     private ListerPersonnel Lister() => new(_membres);
 
@@ -293,6 +307,91 @@ public class PersonnelTests
         Assert.Equal(_akwa.Id, marie.SiteId);
     }
 
+    [Fact]
+    public async Task Un_enseignant_devenu_secretaire_se_connecte_comme_secretaire()
+    {
+        MembrePersonnel armand = Ajouter("Fotso", "Armand", RolePersonnel.Enseignant, _akwa);
+        FauxServiceIdentite.Compte compte = CompteLie(armand, Roles.Enseignant, _akwa);
+        string ancienTampon = compte.Tampon;
+
+        Resultat<MembrePersonnelDto> resultat = await ChangerPoste().ExecuterAsync(new ChangerPosteMembrePersonnelCommande(
+            armand.Id, RolePersonnel.Secretaire, _akwa.Id, []));
+
+        Assert.True(resultat.EstSucces);
+        Assert.Equal(Roles.Secretaire, compte.Role);
+        Assert.Equal(_akwa.Id, compte.SiteId);
+        // Sa session d'enseignant est coupée : à la prochaine connexion, il a ses droits de secrétaire.
+        Assert.NotEqual(ancienTampon, compte.Tampon);
+    }
+
+    [Fact]
+    public async Task Une_mutation_change_aussi_le_site_du_compte()
+    {
+        MembrePersonnel marie = Ajouter("Eto'o", "Marie", RolePersonnel.Secretaire, _akwa);
+        FauxServiceIdentite.Compte compte = CompteLie(marie, Roles.Secretaire, _akwa);
+
+        await ChangerPoste().ExecuterAsync(new ChangerPosteMembrePersonnelCommande(
+            marie.Id, RolePersonnel.Secretaire, _bastos.Id, []));
+
+        Assert.Equal(Roles.Secretaire, compte.Role);
+        Assert.Equal(_bastos.Id, compte.SiteId);
+    }
+
+    [Fact]
+    public async Task Un_membre_promu_directeur_a_un_compte_de_directeur_sans_site()
+    {
+        MembrePersonnel marie = Ajouter("Eto'o", "Marie", RolePersonnel.Secretaire, _akwa);
+        FauxServiceIdentite.Compte compte = CompteLie(marie, Roles.Secretaire, _akwa);
+
+        await ChangerPoste().ExecuterAsync(new ChangerPosteMembrePersonnelCommande(
+            marie.Id, RolePersonnel.Directeur, null, []));
+
+        Assert.Equal(Roles.Directeur, compte.Role);
+        Assert.Null(compte.SiteId);
+    }
+
+    [Fact]
+    public async Task Un_compte_cree_avant_le_lien_suit_aussi_le_poste_par_l_adresse_de_la_fiche()
+    {
+        MembrePersonnel armand = MembrePersonnel.Creer(
+            "Fotso", "Armand", Telephone.Creer("677123456"), "armand@shwo.cm",
+            RolePersonnel.Enseignant, _akwa.Id, [_anglais.Id], _horloge.GetUtcNow());
+        _membres.Ajouter(armand);
+        FauxServiceIdentite.Compte compte = new(Guid.NewGuid(), "Armand@Shwo.cm", "MotDePasse1!", Roles.Enseignant, _akwa.Id);
+        _identite.Comptes.Add(compte);
+
+        await ChangerPoste().ExecuterAsync(new ChangerPosteMembrePersonnelCommande(
+            armand.Id, RolePersonnel.Secretaire, _akwa.Id, []));
+
+        Assert.Equal(Roles.Secretaire, compte.Role);
+    }
+
+    [Fact]
+    public async Task Changer_le_poste_d_un_membre_sans_compte_ne_cree_pas_de_compte()
+    {
+        MembrePersonnel marie = Ajouter("Eto'o", "Marie", RolePersonnel.Secretaire, _akwa);
+
+        Resultat<MembrePersonnelDto> resultat = await ChangerPoste().ExecuterAsync(new ChangerPosteMembrePersonnelCommande(
+            marie.Id, RolePersonnel.Enseignant, _akwa.Id, [_anglais.Id]));
+
+        Assert.True(resultat.EstSucces);
+        Assert.Empty(_identite.Comptes);
+    }
+
+    [Fact]
+    public async Task Un_poste_refuse_ne_touche_pas_au_compte()
+    {
+        MembrePersonnel marie = Ajouter("Eto'o", "Marie", RolePersonnel.Secretaire, _akwa);
+        FauxServiceIdentite.Compte compte = CompteLie(marie, Roles.Secretaire, _akwa);
+        string ancienTampon = compte.Tampon;
+
+        await ChangerPoste().ExecuterAsync(new ChangerPosteMembrePersonnelCommande(
+            marie.Id, RolePersonnel.Secretaire, Guid.NewGuid(), []));
+
+        Assert.Equal(_akwa.Id, compte.SiteId);
+        Assert.Equal(ancienTampon, compte.Tampon);
+    }
+
     // ---------- Désactiver / réactiver ----------
 
     [Fact]
@@ -316,5 +415,29 @@ public class PersonnelTests
         Resultat<MembrePersonnelDto> resultat = await ChangerActivation().ExecuterAsync(abena.Id, actif: false);
 
         Assert.Equal("conflit", resultat.Erreur!.Code);
+    }
+
+    [Fact]
+    public async Task Un_membre_desactive_ne_peut_plus_se_connecter()
+    {
+        MembrePersonnel abena = Ajouter("Abena", "Jules", RolePersonnel.Enseignant);
+        FauxServiceIdentite.Compte compte = CompteLie(abena, Roles.Enseignant, _akwa);
+
+        await ChangerActivation().ExecuterAsync(abena.Id, actif: false);
+
+        Assert.False(compte.Actif);
+        Assert.Null(await _identite.VerifierAsync(compte.Email, "MotDePasse1!", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Un_membre_reactive_retrouve_son_compte()
+    {
+        MembrePersonnel abena = Ajouter("Abena", "Jules", RolePersonnel.Enseignant);
+        FauxServiceIdentite.Compte compte = CompteLie(abena, Roles.Enseignant, _akwa);
+        await ChangerActivation().ExecuterAsync(abena.Id, actif: false);
+
+        await ChangerActivation().ExecuterAsync(abena.Id, actif: true);
+
+        Assert.True(compte.Actif);
     }
 }

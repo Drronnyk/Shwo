@@ -7,8 +7,12 @@ namespace Shwo.Application.Personnel;
 /// <summary>
 /// « Désactiver » ou « Réactiver » dans le menu de la liste. On ne supprime jamais une fiche :
 /// le nom d'un ancien enseignant doit rester lisible dans l'historique des cours.
+/// Le compte de connexion suit : un membre désactivé ne peut plus se connecter, et ses sessions sont coupées.
 /// </summary>
-public sealed class ChangerActivationMembrePersonnel(IMembrePersonnelDepot membres, IUniteDeTravail uniteDeTravail)
+public sealed class ChangerActivationMembrePersonnel(
+    IMembrePersonnelDepot membres,
+    IUniteDeTravail uniteDeTravail,
+    IServiceIdentite identite)
 {
     public async Task<Resultat<MembrePersonnelDto>> ExecuterAsync(Guid id, bool actif, CancellationToken ct = default)
     {
@@ -35,6 +39,7 @@ public sealed class ChangerActivationMembrePersonnel(IMembrePersonnelDepot membr
         }
 
         await uniteDeTravail.SauvegarderAsync(ct);
+        await CompteSuitLaFiche.AlignerActivationAsync(identite, membre, ct);
 
         return Resultat<MembrePersonnelDto>.Succes(MembrePersonnelDto.Depuis(membre));
     }

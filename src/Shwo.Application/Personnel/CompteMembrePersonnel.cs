@@ -131,7 +131,8 @@ public sealed class InviterMembrePersonnel(
         Guid compteId;
         if (compte is null)
         {
-            Resultat<Guid> creation = await identite.CreerCompteInviteAsync(email, RoleDuCompte(membre.Role), membre.SiteId, membre.Id, ct);
+            Resultat<Guid> creation = await identite.CreerCompteInviteAsync(
+                email, CompteSuitLaFiche.RoleDuCompte(membre.Role), membre.SiteId, membre.Id, ct);
             if (!creation.EstSucces)
             {
                 return creation.Erreur!;
@@ -162,11 +163,4 @@ public sealed class InviterMembrePersonnel(
         return Resultat<CompteMembreDto>.Succes(
             new CompteMembreDto(StatutCompteMembre.InvitationEnvoyee, email, maintenant, expireLe, envoye));
     }
-
-    private static string RoleDuCompte(RolePersonnel role) => role switch
-    {
-        RolePersonnel.Directeur => Roles.Directeur,
-        RolePersonnel.Secretaire => Roles.Secretaire,
-        _ => Roles.Enseignant,
-    };
 }
