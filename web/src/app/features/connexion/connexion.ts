@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { lireProbleme } from '../../core/api/problemes';
 import { Session } from '../../core/session';
 import { Bouton } from '../../shared/ui/bouton';
+import { BoutonGoogle } from '../../shared/ui/bouton-google';
 import { Champ } from '../../shared/ui/champ';
 import { Logo } from '../../shared/ui/logo';
 import { CarrouselFond } from '../../shared/ui/carrousel-fond';
@@ -16,7 +17,7 @@ import {
 @Component({
   selector: 'shwo-connexion',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Bouton, CarrouselFond, Champ, Logo, Icone],
+  imports: [ReactiveFormsModule, Bouton, BoutonGoogle, CarrouselFond, Champ, Logo, Icone],
   templateUrl: './connexion.html',
   styleUrl: './connexion.scss',
 })
@@ -81,6 +82,21 @@ export class Connexion {
           ? 'E-mail ou mot de passe incorrect. Après 5 essais, le compte est bloqué 15 minutes.'
           : probleme.title,
       );
+    } finally {
+      this.envoi.set(false);
+    }
+  }
+
+  /** Réservé pour l'instant aux directeurs et aux secrétaires : l'API explique tout refus. */
+  protected async seConnecterAvecGoogle(jetonGoogle: string): Promise<void> {
+    this.erreur.set(null);
+    this.envoi.set(true);
+    try {
+      await this.session.connecterAvecGoogle(jetonGoogle);
+      await this.router.navigateByUrl(this.retour() ?? '/');
+    } catch (e) {
+      const probleme = lireProbleme(e);
+      this.erreur.set(probleme.status === 401 || probleme.status === 403 ? (probleme.detail ?? probleme.title) : probleme.title);
     } finally {
       this.envoi.set(false);
     }
