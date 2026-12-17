@@ -46,9 +46,16 @@ export class Session {
 
   /** Lance une erreur HTTP si l'e-mail ou le mot de passe est faux (401). */
   async connecter(email: string, motDePasse: string): Promise<void> {
-    const jeton = await this.api.connecter(email, motDePasse);
-    const utilisateur = await this.api.moi(jeton.valeur);
+    await this.ouvrir(await this.api.connecter(email, motDePasse));
+  }
 
+  /** Avec le jeton d'identité du bouton Google. Erreur HTTP 401 ou 403 si Google n'ouvre pas ce compte. */
+  async connecterAvecGoogle(jetonGoogle: string): Promise<void> {
+    await this.ouvrir(await this.api.connecterAvecGoogle(jetonGoogle));
+  }
+
+  private async ouvrir(jeton: Jeton): Promise<void> {
+    const utilisateur = await this.api.moi(jeton.valeur);
     this.enregistrer({ jeton, utilisateur });
   }
 

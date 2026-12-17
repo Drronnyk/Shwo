@@ -256,4 +256,64 @@ public sealed class IdentiteTests(BaseDeTestPostgres postgres) : IClassFixture<B
         await Assert.ThrowsAnyAsync<Exception>(() => DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
             .CreerCompteApprenantAsync(EmailUnique(), "Apprenant2026", apprenant.Id, site.Id, CancellationToken.None)));
     }
+
+    private Task<IdentiteVerifiee?> TrouverPourGoogleAsync(string sujet, string email) =>
+        DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>().TrouverPourGoogleAsync(sujet, email, CancellationToken.None));
+
+    private Task<bool> LierGoogleAsync(Guid id, string sujet) =>
+        DansUneRequeteAsync(async sp =>
+        {
+            await sp.GetRequiredService<IServiceIdentite>().LierGoogleAsync(id, sujet, CancellationToken.None);
+            return true;
+        });
+
+    [Fact]
+    public async Task Google_retrouve_un_compte_par_son_email_puis_par_le_compte_google_lie()
+    {
+        (Guid id, string email) = await CreerSecretaireAsync();
+        string sujet = Guid.NewGuid().ToString("N");
+
+        // L'e-mail Google est comparé sans tenir compte de la casse, comme à la connexion par mot de passe.
+        IdentiteVerifiee? parEmail = await TrouverPourGoogleAsync(sujet, email.ToUpperInvariant());
+        Assert.Equal(id, parEmail?.Utilisateur.Id);
+
+        await LierGoogleAsync(id, sujet);
+
+        // Une fois lié, le compte est retrouvé même si l'adresse Google a changé.
+        IdentiteVerifiee? parSujet = await TrouverPourGoogleAsync(sujet, "autre-adresse@gmail.com");
+        Assert.Equal(id, parSujet?.Utilisateur.Id);
+    }
+
+    [Fact]
+    public async Task Un_compte_lie_a_un_autre_compte_google_n_est_pas_retrouve_par_son_email()
+    {
+        (Guid id, string email) = await CreerSecretaireAsync();
+        await LierGoogleAsync(id, Guid.NewGuid().ToString("N"));
+
+        Assert.Null(await TrouverPourGoogleAsync(Guid.NewGuid().ToString("N"), email));
+    }
+
+    [Fact]
+    public async Task Un_compte_desactive_n_est_pas_retrouve_par_google()
+    {
+        (Guid id, string email) = await CreerSecretaireAsync();
+        await DansUneRequeteAsync(async sp =>
+        {
+            await sp.GetRequiredService<IServiceIdentite>().DefinirActifAsync(id, false, CancellationToken.None);
+            return true;
+        });
+
+        Assert.Null(await TrouverPourGoogleAsync(Guid.NewGuid().ToString("N"), email));
+    }
+
+    [Fact]
+    public async Task Un_compte_google_ne_peut_etre_lie_qu_a_un_seul_compte_shwo()
+    {
+        (Guid premier, _) = await CreerSecretaireAsync();
+        (Guid second, _) = await CreerSecretaireAsync();
+        string sujet = Guid.NewGuid().ToString("N");
+        await LierGoogleAsync(premier, sujet);
+
+        await Assert.ThrowsAnyAsync<Exception>(() => LierGoogleAsync(second, sujet));
+    }
 }

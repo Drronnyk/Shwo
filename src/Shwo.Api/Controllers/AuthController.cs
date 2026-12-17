@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Shwo.Api.Common;
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
@@ -10,6 +11,9 @@ namespace Shwo.Api.Controllers;
 
 /// <summary>Changer son propre mot de passe : l'ancien est exigé.</summary>
 public sealed record ChangerMotDePasseRequete(string AncienMotDePasse, string NouveauMotDePasse);
+
+/// <summary>Ce dont le front a besoin pour afficher le bouton Google. ClientId null : Google n'est pas configuré.</summary>
+public sealed record ConfigurationGoogle(string? ClientId);
 
 [ApiController]
 [Route("api/auth")]
@@ -26,6 +30,38 @@ public sealed class AuthController : ControllerBase
     public async Task<ActionResult<Jeton>> Connexion(
         ConnexionCommande commande,
         [FromServices] SeConnecter seConnecter,
+        CancellationToken ct)
+    {
+        Resultat<Jeton> resultat = await seConnecter.ExecuterAsync(commande, ct);
+
+        return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
+    }
+
+    /// <summary>L'identifiant client Google, pour afficher le bouton « Se connecter avec Google ».</summary>
+    /// <remarks>Ce n'est pas un secret : Google l'affiche de toute façon dans la page. Null : pas de bouton.</remarks>
+    [HttpGet("google/configuration")]
+    [AllowAnonymous]
+    [ProducesResponseType<ConfigurationGoogle>(StatusCodes.Status200OK)]
+    public ActionResult<ConfigurationGoogle> ConfigurationGoogle([FromServices] IOptions<OptionsGoogle> options) =>
+        new ConfigurationGoogle(string.IsNullOrWhiteSpace(options.Value.ClientId) ? null : options.Value.ClientId);
+
+    /// <summary>Se connecter avec Google : échange le jeton d'identité Google contre un jeton Shwo.</summary>
+    /// <remarks>
+    /// Google ne crée jamais de compte : il ouvre un compte Shwo existant, retrouvé par son e-mail à la première
+    /// connexion puis par le compte Google lié. Réservé pour l'instant aux directeurs et aux secrétaires,
+    /// hors administrateur de la plateforme.
+    /// </remarks>
+    /// <response code="200">Compte trouvé et autorisé.</response>
+    /// <response code="401">Jeton Google invalide, adresse non vérifiée, ou aucun compte Shwo actif correspondant.</response>
+    /// <response code="403">Le compte existe, mais la connexion avec Google ne lui est pas ouverte.</response>
+    [HttpPost("google")]
+    [AllowAnonymous]
+    [ProducesResponseType<Jeton>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<Jeton>> ConnexionGoogle(
+        ConnexionGoogleCommande commande,
+        [FromServices] SeConnecterAvecGoogle seConnecter,
         CancellationToken ct)
     {
         Resultat<Jeton> resultat = await seConnecter.ExecuterAsync(commande, ct);

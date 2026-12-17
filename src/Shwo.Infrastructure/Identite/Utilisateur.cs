@@ -28,4 +28,10 @@ public sealed class Utilisateur : IdentityUser<Guid>
     /// le compte garde le sien (Directeur de son centre), et ce drapeau s'y ajoute.
     /// </summary>
     public bool EstAdministrateurPlateforme { get; set; }
+
+    /// <summary>
+    /// L'identifiant (« sub ») du compte Google lié à la première connexion avec Google. Il ne change jamais,
+    /// même si l'adresse Gmail change : c'est lui qui retrouve le compte ensuite. Null tant qu'aucun lien.
+    /// </summary>
+    public string? GoogleSujet { get; set; }
 }

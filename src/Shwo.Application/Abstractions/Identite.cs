@@ -75,6 +75,16 @@ public interface IServiceIdentite
     /// Vrai si le compte existe, est actif, que le tampon du jeton est encore le bon et que son centre n'est pas suspendu.
     /// </summary>
     Task<bool> JetonEncoreValideAsync(Guid id, string tampon, CancellationToken ct);
+
+    /// <summary>
+    /// Le compte qui correspond à un compte Google : d'abord celui qui y est déjà lié, sinon celui qui porte
+    /// cet e-mail et n'est lié à aucun compte Google. Null si aucun, ou si le compte est désactivé, bloqué
+    /// ou que son centre est suspendu. Ne crée jamais de compte.
+    /// </summary>
+    Task<IdentiteVerifiee?> TrouverPourGoogleAsync(string sujetGoogle, string email, CancellationToken ct);
+
+    /// <summary>Lie le compte à ce compte Google, s'il ne l'est pas déjà.</summary>
+    Task LierGoogleAsync(Guid id, string sujetGoogle, CancellationToken ct);
 }
 
 public sealed record Jeton(string Valeur, DateTimeOffset Expiration);

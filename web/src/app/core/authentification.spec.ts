@@ -37,6 +37,32 @@ describe('Session et intercepteur', () => {
     await connexion;
   }
 
+  it('se connecte avec le jeton d’identité Google, puis garde la session comme avec un mot de passe', async () => {
+    const connexion = session.connecterAvecGoogle('jeton-google');
+    const demain = new Date(Date.now() + 86_400_000).toISOString();
+    const requete = serveur.expectOne('/api/auth/google');
+    expect(requete.request.body).toEqual({ jetonGoogle: 'jeton-google' });
+    requete.flush({ valeur: 'jeton-abc', expiration: demain });
+    await Promise.resolve();
+    serveur.expectOne('/api/auth/moi').flush({ id: '1', email: 'awa@shwo.cm', role: 'Secretaire', siteId: 'site-akwa' });
+    await connexion;
+
+    expect(session.estConnecte()).toBe(true);
+    expect(sessionStorage.getItem('shwo.session')).toContain('jeton-abc');
+  });
+
+  it('ne déconnecte pas quand Google est refusé (401) : l’erreur s’affiche sur la page de connexion', async () => {
+    const navigation = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const connexion = session.connecterAvecGoogle('jeton-google');
+    serveur.expectOne('/api/auth/google').flush(
+      { title: 'non-autorise', status: 401, detail: 'Aucun compte Shwo actif ne correspond à ce compte Google.' },
+      { status: 401, statusText: 'Unauthorized' },
+    );
+
+    await expect(connexion).rejects.toBeTruthy();
+    expect(navigation).not.toHaveBeenCalled();
+  });
+
   it('garde l’utilisateur et le jeton après la connexion, dans le sessionStorage', async () => {
     await connecter();
     expect(session.estConnecte()).toBe(true);

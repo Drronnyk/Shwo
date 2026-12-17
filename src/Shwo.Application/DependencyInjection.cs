@@ -62,6 +62,7 @@ public static class DependencyInjection
         services.AddScoped<AnnulerPaiement>();
         services.AddScoped<ObtenirRecu>();
         services.AddScoped<SeConnecter>();
+        services.AddScoped<SeConnecterAvecGoogle>();
         services.AddScoped<CreerUtilisateur>();
         services.AddScoped<ChangerEtatSite>();
         services.AddScoped<ApercuSites>();

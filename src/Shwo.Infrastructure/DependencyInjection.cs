@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Shwo.Application.Abstractions;
 using Shwo.Infrastructure.Identite;
 using Shwo.Infrastructure.Persistance;
@@ -78,6 +80,13 @@ public static class DependencyInjection
         services.AddScoped<ServiceIdentite>();
         services.AddScoped<IServiceIdentite>(sp => sp.GetRequiredService<ServiceIdentite>());
         services.AddSingleton<IGenerateurJeton, GenerateurJeton>();
+
+        // Connexion avec Google : les clés publiques de Google ne sont téléchargées qu'à la première connexion.
+        services.Configure<OptionsGoogle>(configuration.GetSection(OptionsGoogle.Section));
+        services.AddSingleton<IConfigurationManager<OpenIdConnectConfiguration>>(_ =>
+            new ConfigurationManager<OpenIdConnectConfiguration>(
+                VerificateurGoogle.Decouverte, new OpenIdConnectConfigurationRetriever(), new HttpDocumentRetriever()));
+        services.AddSingleton<IVerificateurGoogle, VerificateurGoogle>();
 
         return services;
     }

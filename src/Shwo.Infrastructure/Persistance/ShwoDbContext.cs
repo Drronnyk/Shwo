@@ -171,6 +171,10 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
         modelBuilder.Entity<Utilisateur>().HasOne<Apprenant>().WithMany().HasForeignKey(u => u.ApprenantId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<Utilisateur>().HasIndex(u => u.ApprenantId).IsUnique();
 
+        // Un compte Google n'ouvre qu'un seul compte Shwo.
+        modelBuilder.Entity<Utilisateur>().Property(u => u.GoogleSujet).HasMaxLength(255);
+        modelBuilder.Entity<Utilisateur>().HasIndex(u => u.GoogleSujet).IsUnique();
+
         // D'abord la colonne cachée du centre : les configurations peuvent s'en servir (index d'une langue).
         RattacherAuCentre<Site>(modelBuilder);
         RattacherAuCentre<Langue>(modelBuilder);

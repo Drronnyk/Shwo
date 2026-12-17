@@ -18,6 +18,16 @@ export class AuthApi {
     return firstValueFrom(this.http.post<Jeton>(`${this.url}/connexion`, { email, motDePasse }));
   }
 
+  /** Échange le jeton d'identité Google contre un jeton Shwo. 401 : aucun compte ; 403 : pas ouvert à ce compte. */
+  connecterAvecGoogle(jetonGoogle: string): Promise<Jeton> {
+    return firstValueFrom(this.http.post<Jeton>(`${this.url}/google`, { jetonGoogle }));
+  }
+
+  /** L'identifiant client Google ; null quand la connexion avec Google n'est pas configurée. */
+  configurationGoogle(): Promise<{ clientId: string | null }> {
+    return firstValueFrom(this.http.get<{ clientId: string | null }>(`${this.url}/google/configuration`));
+  }
+
   /** Le jeton est passé à la main : juste après la connexion, l'intercepteur ne le connaît pas encore. */
   moi(jeton: string): Promise<UtilisateurConnecte> {
     return firstValueFrom(

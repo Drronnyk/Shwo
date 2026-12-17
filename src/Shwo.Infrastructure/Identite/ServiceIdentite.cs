@@ -49,6 +49,39 @@ internal sealed class ServiceIdentite(
         return await IdentiteAsync(utilisateur);
     }
 
+    public async Task<IdentiteVerifiee?> TrouverPourGoogleAsync(string sujetGoogle, string email, CancellationToken ct)
+    {
+        // D'abord le compte déjà lié ; sinon celui de cet e-mail, s'il n'est pas lié à un autre compte Google.
+        Utilisateur? utilisateur = await utilisateurs.Users.SingleOrDefaultAsync(u => u.GoogleSujet == sujetGoogle, ct);
+        if (utilisateur is null && await utilisateurs.FindByEmailAsync(email) is { GoogleSujet: null } parEmail)
+        {
+            utilisateur = parEmail;
+        }
+
+        // Mêmes portes fermées qu'avec un mot de passe : compte désactivé, bloqué, ou centre suspendu.
+        if (utilisateur is null || !utilisateur.Actif || await utilisateurs.IsLockedOutAsync(utilisateur)
+            || !await db.Centres.AnyAsync(c => c.Id == utilisateur.CentreId && c.Actif, ct))
+        {
+            return null;
+        }
+
+        return await IdentiteAsync(utilisateur);
+    }
+
+    public async Task LierGoogleAsync(Guid id, string sujetGoogle, CancellationToken ct)
+    {
+        Utilisateur utilisateur = await TrouverOuEchouerAsync(id);
+        if (utilisateur.GoogleSujet is null)
+        {
+            utilisateur.GoogleSujet = sujetGoogle;
+            IdentityResult resultat = await utilisateurs.UpdateAsync(utilisateur);
+            if (!resultat.Succeeded)
+            {
+                throw new InvalidOperationException($"Impossible de lier le compte Google : {Messages(resultat)}");
+            }
+        }
+    }
+
     public Task<Resultat<Guid>> CreerAsync(string email, string motDePasse, string role, Guid? siteId, CancellationToken ct) =>
         CreerAvecRoleAsync(email, motDePasse, role, siteId, apprenantId: null, CentreObligatoire());
 

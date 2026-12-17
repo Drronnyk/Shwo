@@ -22,7 +22,9 @@ export const intercepteurJeton: HttpInterceptorFn = (requete, suivant) => {
 
   return suivant(avecJeton).pipe(
     catchError((erreur: unknown) => {
-      if (erreur instanceof HttpErrorResponse && erreur.status === 401 && !requete.url.endsWith('/auth/connexion')) {
+      // Un refus à la connexion (mot de passe ou Google) s'affiche sur la page : rien à déconnecter.
+      const connexion = requete.url.endsWith('/auth/connexion') || requete.url.endsWith('/auth/google');
+      if (erreur instanceof HttpErrorResponse && erreur.status === 401 && !connexion) {
         session.deconnecter();
       }
       return throwError(() => erreur);
