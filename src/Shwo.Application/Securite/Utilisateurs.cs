@@ -81,9 +81,15 @@ internal sealed record RoleEtSite(string Role, Guid? SiteId)
             return Erreur.Invalide($"Un compte « {role} » doit être rattaché à un site.");
         }
 
-        if (await sites.TrouverAsync(siteDemande.Value, ct) is null)
+        Domain.Referentiel.Site? site = await sites.TrouverAsync(siteDemande.Value, ct);
+        if (site is null)
         {
             return Erreur.Introuvable("Le site");
+        }
+
+        if (Sites.SiteFerme.Refus(site, "nouveaux comptes") is Erreur ferme)
+        {
+            return ferme;
         }
 
         return Resultat<RoleEtSite>.Succes(new RoleEtSite(role, siteDemande));

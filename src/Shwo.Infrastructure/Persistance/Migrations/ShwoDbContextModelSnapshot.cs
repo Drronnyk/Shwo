@@ -514,6 +514,13 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("Actif")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Adresse")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<Guid>("CentreId")
                         .HasColumnType("uuid");
 
@@ -521,6 +528,13 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<Guid?>("ResponsableId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Telephone")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
 
                     b.Property<string>("Ville")
                         .IsRequired()
@@ -530,6 +544,8 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CentreId");
+
+                    b.HasIndex("ResponsableId");
 
                     b.ToTable("sites", (string)null);
                 });
@@ -880,6 +896,36 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasForeignKey("CentreId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Shwo.Domain.Personnel.MembrePersonnel", null)
+                        .WithMany()
+                        .HasForeignKey("ResponsableId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.OwnsMany("Shwo.Domain.Referentiel.HoraireOuverture", "Horaires", b1 =>
+                        {
+                            b1.Property<Guid>("SiteId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Jour")
+                                .HasMaxLength(30)
+                                .HasColumnType("character varying(30)");
+
+                            b1.Property<TimeOnly>("Fermeture")
+                                .HasColumnType("time without time zone");
+
+                            b1.Property<TimeOnly>("Ouverture")
+                                .HasColumnType("time without time zone");
+
+                            b1.HasKey("SiteId", "Jour");
+
+                            b1.ToTable("sites_horaires", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("SiteId");
+                        });
+
+                    b.Navigation("Horaires");
                 });
 
             modelBuilder.Entity("Shwo.Domain.Referentiel.Tarif", b =>

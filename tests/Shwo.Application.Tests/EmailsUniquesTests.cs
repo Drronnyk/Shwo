@@ -123,7 +123,7 @@ public class EmailsUniquesTests
     {
         Apprenant aicha = Aicha();
         _unicite.Ajouter("aicha@bing.cm", new UsageEmail(NatureUsageEmail.Apprenant, aicha.Id, BingDeutsch));
-        CreerCompteApprenant creer = new(_apprenants, _identite, FauxPerimetre.Tous, _unicite, _centre);
+        CreerCompteApprenant creer = new(_apprenants, _identite, FauxPerimetre.Tous, _unicite, _centre, _sites);
 
         DejaUtilisee(await creer.ExecuterAsync(new CreerCompteApprenantCommande(aicha.Id, Prise, "Apprenant2026")));
         Assert.True((await creer.ExecuterAsync(new CreerCompteApprenantCommande(aicha.Id, null, "Apprenant2026"))).EstSucces);

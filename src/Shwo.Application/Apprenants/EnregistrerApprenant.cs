@@ -47,6 +47,11 @@ public sealed class EnregistrerApprenant(
             return Erreur.Introuvable("Le site");
         }
 
+        if (Sites.SiteFerme.Refus(site, "nouveaux apprenants") is Erreur ferme)
+        {
+            return ferme;
+        }
+
         // Une adresse e-mail ne sert qu'une fois sur toute la plateforme, tous centres confondus.
         if (await ControleEmail.PourApprenantAsync(unicite, commande.Email, apprenantId: null, ct) is Erreur dejaUtilisee)
         {

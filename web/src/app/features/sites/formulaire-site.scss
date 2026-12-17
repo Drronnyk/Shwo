@@ -1,0 +1,108 @@
+.formulaire-site {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e4);
+}
+
+.horaires {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    padding: 0;
+    font-weight: 650;
+    color: var(--encre);
+  }
+}
+
+.horaires__aide {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.horaires__jours {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Un jour par ligne : coché, il montre ses deux heures ; sinon, « Fermé ».
+.jour {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e2) var(--e4);
+  min-height: 3rem;
+  padding: var(--e2) var(--e3);
+  border: 1.5px solid var(--trait);
+  border-radius: var(--rayon-controle);
+  background: var(--surface);
+}
+
+.jour--ouvert {
+  border-color: color-mix(in srgb, var(--amethyste) 40%, var(--trait));
+  background: color-mix(in srgb, var(--amethyste) 5%, var(--surface));
+}
+
+.jour__nom {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  min-width: 7.5rem;
+  font-weight: 600;
+  color: var(--encre);
+  text-transform: capitalize;
+  cursor: pointer;
+
+  input {
+    width: 1.1rem;
+    height: 1.1rem;
+    accent-color: var(--amethyste);
+  }
+}
+
+.jour__heures {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+
+  input {
+    width: 7.5rem;
+  }
+}
+
+.jour__ferme {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.jour__erreur {
+  flex-basis: 100%;
+  font-size: var(--taille-s);
+  font-weight: 600;
+  color: var(--rouge);
+}
+
+.horaires__recopier {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  width: fit-content;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--amethyste);
+  font: inherit;
+  font-size: var(--taille-s);
+  font-weight: 600;
+  cursor: pointer;
+}

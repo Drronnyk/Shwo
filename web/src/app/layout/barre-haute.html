@@ -29,7 +29,7 @@
               <button type="button" class="choix" [attr.aria-pressed]="site.id() === s.id" (click)="choisirSite(s.id, menuSite)">
                 <span class="choix__textes">
                   <span class="choix__nom">{{ s.nom }}</span>
-                  <span class="choix__detail">{{ s.ville }}</span>
+                  <span class="choix__detail">{{ s.ville }}{{ s.actif === false ? ' · site fermé' : '' }}</span>
                 </span>
                 @if (site.id() === s.id) {
                   <shwo-icone [icone]="icones.coche" taille="1.1em" />

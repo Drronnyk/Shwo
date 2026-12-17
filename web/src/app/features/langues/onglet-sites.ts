@@ -71,22 +71,7 @@ import { Icone } from '../../shared/ui/icone';
     .site__lecture { font-size: var(--taille-s); font-weight: 600; color: var(--texte-doux); }
     .sites__aide { margin-top: var(--e4); }
 
-    /* L'interrupteur : une case à cocher native, dessinée en bascule. */
-    .interrupteur { position: relative; display: inline-flex; flex: none; cursor: pointer; }
-    .interrupteur input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: inherit; }
-    .interrupteur__piste {
-      position: relative; width: 2.75rem; height: 1.5rem; border-radius: 999px;
-      background: var(--trait); transition: background-color var(--duree);
-    }
-    .interrupteur__piste::after {
-      content: ''; position: absolute; top: 3px; left: 3px; width: calc(1.5rem - 6px); height: calc(1.5rem - 6px);
-      border-radius: 50%; background: var(--blanc); box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
-      transition: transform var(--duree);
-    }
-    .interrupteur input:checked + .interrupteur__piste { background: var(--couleur-langue, var(--amethyste)); }
-    .interrupteur input:checked + .interrupteur__piste::after { transform: translateX(1.25rem); }
-    .interrupteur input:focus-visible + .interrupteur__piste { box-shadow: var(--focus); }
-    .interrupteur input:disabled + .interrupteur__piste { opacity: 0.6; }
+    /* L'interrupteur vient des styles globaux (styles.scss), partagé avec la fiche d'un site. */
   `,
 })
 export class OngletSites {

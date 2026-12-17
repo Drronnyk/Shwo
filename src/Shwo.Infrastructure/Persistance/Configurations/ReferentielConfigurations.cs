@@ -13,6 +13,23 @@ internal sealed class SiteConfiguration : IEntityTypeConfiguration<Site>
         builder.Property(s => s.Id).ValueGeneratedNever();
         builder.Property(s => s.Nom).HasMaxLength(Site.LongueurMaxNom).IsRequired();
         builder.Property(s => s.Ville).HasMaxLength(Site.LongueurMaxVille).IsRequired();
+        builder.Property(s => s.Adresse).HasMaxLength(Site.LongueurMaxAdresse);
+        builder.Property(s => s.Actif).IsRequired();
+
+        // Le responsable est un membre du personnel du centre ; jamais supprimé (on le désactive), d'où Restrict.
+        builder.HasOne<Domain.Personnel.MembrePersonnel>().WithMany().HasForeignKey(s => s.ResponsableId).OnDelete(DeleteBehavior.Restrict);
+
+        // Les horaires appartiennent au site : une table à part, un jour au plus par site.
+        builder.OwnsMany(s => s.Horaires, horaires =>
+        {
+            horaires.ToTable("sites_horaires");
+            horaires.WithOwner().HasForeignKey("SiteId");
+            horaires.HasKey("SiteId", nameof(HoraireOuverture.Jour));
+            horaires.Property(h => h.Ouverture).IsRequired();
+            horaires.Property(h => h.Fermeture).IsRequired();
+            horaires.Ignore(h => h.RangDansLaSemaine);
+        });
+        builder.Navigation(s => s.Horaires).HasField("_horaires").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
 

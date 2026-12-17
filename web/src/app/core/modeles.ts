@@ -69,10 +69,49 @@ export interface NouveauCentre {
   motDePasseDirecteur: string;
 }
 
+/** Un jour de la semaine, tel que l'API le nomme. */
+export type JourSemaine = 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday';
+
+/** Un jour d'ouverture d'un site : heures au format « 08:00:00 ». */
+export interface HoraireSite {
+  jour: JourSemaine;
+  ouverture: string;
+  fermeture: string;
+}
+
 export interface Site {
   id: string;
   nom: string;
   ville: string;
+  adresse?: string | null;
+  /** Au format international (« +237233420000 »). */
+  telephone?: string | null;
+  responsableId?: string | null;
+  /** Faux quand le site est fermé : plus de nouvelles inscriptions ni de nouveaux comptes. */
+  actif?: boolean;
+  /** Du lundi au dimanche ; un jour absent est fermé. */
+  horaires?: HoraireSite[];
+}
+
+/** Ce qu'on envoie pour créer ou modifier un site (ce qui manque est effacé à la modification). */
+export interface SaisieSite {
+  nom: string;
+  ville: string;
+  adresse: string | null;
+  telephone: string | null;
+  responsableId?: string | null;
+  horaires: HoraireSite[];
+}
+
+/** Un site d'un coup d'œil : effectifs du jour et personnel. */
+export interface ApercuSite {
+  siteId: string;
+  apprenantsActifs: number;
+  inscriptionsEnCours: number;
+  secretaires: number;
+  enseignants: number;
+  /** « Prénom Nom », si un responsable actif est désigné. */
+  responsable: string | null;
 }
 
 export interface NiveauLangue {

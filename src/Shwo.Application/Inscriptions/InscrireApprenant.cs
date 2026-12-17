@@ -22,7 +22,8 @@ public sealed class InscrireApprenant(
     IInscriptionDepot inscriptions,
     IUniteDeTravail uniteDeTravail,
     TimeProvider horloge,
-    IPerimetreUtilisateur perimetre)
+    IPerimetreUtilisateur perimetre,
+    ISiteDepot sites)
 {
     public async Task<Resultat<Guid>> ExecuterAsync(InscrireApprenantCommande commande, CancellationToken ct = default)
     {
@@ -52,6 +53,13 @@ public sealed class InscrireApprenant(
     internal async Task<Resultat<Inscription>> PreparerAsync(
         Apprenant apprenant, Guid langueId, Niveau niveau, DateOnly? dateDebut, Montant? frais, CancellationToken ct)
     {
+        // Un site fermé garde ses inscriptions en cours, mais n'en prend plus de nouvelles (niveau suivant compris).
+        Site? site = await sites.TrouverAsync(apprenant.SiteId, ct);
+        if (site is not null && Sites.SiteFerme.Refus(site, "nouvelles inscriptions") is Erreur ferme)
+        {
+            return ferme;
+        }
+
         Langue? langue = await langues.TrouverAsync(langueId, ct);
         if (langue is null)
         {

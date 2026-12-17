@@ -117,6 +117,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/impayes/impayes').then((m) => m.ListeDesImpayes),
       },
       {
+        path: 'sites',
+        title: 'Sites · Shwo',
+        canActivate: [exigeRole('Directeur')],
+        loadComponent: () => import('./features/sites/liste-sites').then((m) => m.ListeSites),
+      },
+      {
         path: 'langues',
         title: 'Langues · Shwo',
         canActivate: [exigeRole('Directeur', 'Secretaire')],

@@ -46,7 +46,7 @@ public class NiveauSuivantTests
     private PasserAuNiveauSuivant CasDUsage(Guid? siteImpose = null)
     {
         FauxPerimetre perimetre = new(siteImpose);
-        InscrireApprenant inscrire = new(_apprenants, _langues, _tarifs, _inscriptions, _uniteDeTravail, _horloge, perimetre);
+        InscrireApprenant inscrire = new(_apprenants, _langues, _tarifs, _inscriptions, _uniteDeTravail, _horloge, perimetre, new FauxSiteDepot());
         return new PasserAuNiveauSuivant(_apprenants, _inscriptions, inscrire, _uniteDeTravail, _horloge, perimetre);
     }
 

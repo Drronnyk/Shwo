@@ -1,0 +1,137 @@
+.sites__barre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e3);
+}
+
+.cartes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--e4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Une carte par site : un seul grand bouton, qui ouvre sa fiche.
+.carte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+  width: 100%;
+  height: 100%;
+  padding: var(--e5);
+  border: 1.5px solid var(--trait);
+  border-radius: var(--rayon-panneau);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--duree), box-shadow var(--duree);
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--amethyste) 45%, var(--trait));
+    box-shadow: var(--ombre-flottante);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+}
+
+// Un site fermé reste lisible, mais passe au second plan.
+.carte--fermee {
+  background: color-mix(in srgb, var(--ocre-fond) 50%, var(--surface));
+}
+
+.carte__entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--e3);
+}
+
+.carte__titres {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.carte__nom {
+  font-size: var(--taille-l);
+  font-weight: 700;
+  color: var(--encre);
+  overflow-wrap: anywhere;
+}
+
+.carte__ville,
+.carte__coordonnees,
+.carte__personnel {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.carte__coordonnees {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--e2);
+    overflow-wrap: anywhere;
+  }
+}
+
+.carte__horaires {
+  color: var(--texte);
+}
+
+.carte__chiffres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e1) var(--e4);
+  padding: var(--e3) 0;
+  border-block: 1px solid var(--trait);
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+
+  strong {
+    font-size: var(--taille-l);
+    color: var(--encre);
+  }
+}
+
+.carte__langues {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e2);
+  margin-top: auto;
+
+  img {
+    border-radius: 3px;
+    box-shadow: 0 0 0 1px var(--trait);
+  }
+}
+
+.carte__aucune {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.carte__completer {
+  padding: 1px var(--e2);
+  border-radius: 999px;
+  background: var(--ocre-fond);
+  font-size: var(--taille-xs);
+  font-weight: 600;
+  color: var(--ocre);
+}
+
+.sites__vide {
+  color: var(--texte-doux);
+}
