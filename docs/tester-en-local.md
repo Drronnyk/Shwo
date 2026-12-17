@@ -16,7 +16,15 @@ Toutes les commandes se lancent à la racine du dépôt, sauf mention contraire.
    Le premier centre de langues et son directeur sont créés au premier démarrage de l'API, seulement si la base
    n'a encore aucun compte. Sans « PremierDirecteur:Centre », le centre s'appelle « Mon centre de langues ».
    Une base remplie avant l'arrivée des centres voit toutes ses données rattachées au centre « BingDeutsch ».
-3. **Les dépendances du front** : `cd web; npm install; cd ..`
+3. **La connexion avec Google (facultatif)** : l'« ID client » créé dans Google Cloud (Google Auth Platform,
+   client « Application Web », origines `http://localhost:4200` et `http://localhost`). Ce n'est pas un secret,
+   mais il reste hors du dépôt comme le reste :
+   ```powershell
+   dotnet user-secrets set "Google:ClientId" "123456789-xxxx.apps.googleusercontent.com" --project src/Shwo.Api
+   ```
+   Sans lui, le bouton « Se connecter avec Google » n'apparaît pas. Il ne connecte que les comptes Directeur et
+   Secrétaire qui existent déjà (même adresse e-mail), jamais l'administrateur de la plateforme.
+4. **Les dépendances du front** : `cd web; npm install; cd ..`
 
 ## Après chaque fusion
 
