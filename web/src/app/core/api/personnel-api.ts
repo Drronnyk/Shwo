@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { ChangementPoste, FiltresPersonnel, MembrePersonnel, ModificationMembre, NouveauMembre, PagePersonnel } from '../modeles';
+import { ChangementPoste, CompteMembre, FiltresPersonnel, MembrePersonnel, ModificationMembre, NouveauMembre, PagePersonnel } from '../modeles';
 import { URL_API } from './configuration';
 
 /** Les appels de /api/personnel, réservés au directeur. */
@@ -40,5 +40,15 @@ export class PersonnelApi {
   /** Désactive (actif = false) ou réactive un membre. 409 s'il est déjà dans cet état. */
   changerActivation(id: string, actif: boolean): Promise<MembrePersonnel> {
     return firstValueFrom(this.http.post<MembrePersonnel>(`${this.url}/${id}/${actif ? 'reactivation' : 'desactivation'}`, {}));
+  }
+
+  /** L'onglet Compte : le statut du compte de connexion, et l'adresse à proposer pour l'invitation. */
+  compte(id: string): Promise<CompteMembre> {
+    return firstValueFrom(this.http.get<CompteMembre>(`${this.url}/${id}/compte`));
+  }
+
+  /** Envoie (ou renvoie) l'invitation à créer son mot de passe. L'adresse devient celle de la fiche. */
+  inviter(id: string, email: string): Promise<CompteMembre> {
+    return firstValueFrom(this.http.post<CompteMembre>(`${this.url}/${id}/invitation`, { email }));
   }
 }

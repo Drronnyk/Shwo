@@ -1,0 +1,117 @@
+<main class="connexion">
+  <section class="scene" aria-labelledby="accroche">
+    <div class="scene__lueur" aria-hidden="true"></div>
+    <shwo-carrousel-fond [photos]="photos" />
+
+    <shwo-logo class="scene__logo" />
+
+    <div class="scene__texte">
+      <h2 id="accroche" class="titre-scene scene__titre">
+        Bienvenue dans l'équipe,
+        <span class="scene__titre-accent">votre compte vous attend.</span>
+      </h2>
+      <p class="scene__description">
+        Choisissez votre mot de passe : personne d'autre ne le connaîtra, pas même le directeur du centre.
+      </p>
+    </div>
+
+    <p class="scene__sens">Shwo veut dire « langue » dans une langue bantoue.</p>
+  </section>
+
+  <section class="acces">
+    <div class="carte">
+      <div class="carte__embleme" aria-hidden="true">
+        <shwo-logo [avecNom]="false" taille="4.5rem" />
+      </div>
+
+      @if (termine()) {
+        <h1 class="titre-scene carte__titre">Mot de passe enregistré</h1>
+        <p class="carte__intro">Votre compte est prêt. Connectez-vous avec votre adresse e-mail et ce mot de passe.</p>
+        <a shwoBouton class="carte__envoyer" routerLink="/connexion">
+          <shwo-icone [icone]="icones.entrer" taille="1.15em" />
+          Se connecter
+        </a>
+      } @else if (lienInvalide()) {
+        <h1 class="titre-scene carte__titre">Lien plus valable</h1>
+        <p class="carte__erreur" role="alert">
+          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+          <span>
+            Ce lien d'invitation a expiré ou a déjà servi. Demandez au directeur du centre de vous renvoyer une invitation.
+          </span>
+        </p>
+        <a shwoBouton variante="secondaire" class="carte__envoyer" routerLink="/connexion">
+          <shwo-icone [icone]="icones.entrer" taille="1.15em" />
+          Aller à la connexion
+        </a>
+      } @else if (invitation.value(); as i) {
+        <form class="creer" (ngSubmit)="valider()" novalidate>
+          <h1 class="titre-scene carte__titre">Créez votre mot de passe</h1>
+          <p class="carte__intro">Pour le compte <strong>{{ i.email }}</strong>.</p>
+
+          @if (erreur(); as message) {
+            <p class="carte__erreur" role="alert">
+              <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+              <span>{{ message }}</span>
+            </p>
+          }
+
+          <shwo-champ libelle="Nouveau mot de passe" pour="mot-de-passe" [erreur]="erreurMotDePasse()">
+            <div class="saisie-icone">
+              <shwo-icone class="saisie-icone__icone" [icone]="icones.cadenas" taille="1.15rem" />
+              <input
+                id="mot-de-passe"
+                name="motDePasse"
+                [type]="visible() ? 'text' : 'password'"
+                autocomplete="new-password"
+                [ngModel]="motDePasse()"
+                (ngModelChange)="motDePasse.set($event)"
+                aria-describedby="mot-de-passe-message regles"
+              />
+              <button
+                type="button"
+                class="saisie-icone__bouton"
+                [attr.aria-pressed]="visible()"
+                [attr.aria-label]="visible() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+                (click)="visible.set(!visible())"
+              >
+                <shwo-icone [icone]="visible() ? icones.masquer : icones.afficher" taille="1.15rem" />
+              </button>
+            </div>
+          </shwo-champ>
+
+          <ul id="regles" class="regles" aria-label="Règles du mot de passe">
+            @for (regle of regles(); track regle.libelle) {
+              <li class="regle" [class.regle--ok]="regle.respectee">
+                <shwo-icone [icone]="regle.respectee ? icones.regleOk : icones.regleAttente" taille="1rem" />
+                <span>{{ regle.libelle }}</span>
+                <span class="visuellement-cache">{{ regle.respectee ? ' : respectée' : ' : à faire' }}</span>
+              </li>
+            }
+          </ul>
+
+          <shwo-champ libelle="Confirmation du mot de passe" pour="confirmation" [erreur]="erreurConfirmation()">
+            <div class="saisie-icone">
+              <shwo-icone class="saisie-icone__icone" [icone]="icones.cle" taille="1.15rem" />
+              <input
+                id="confirmation"
+                name="confirmation"
+                [type]="visible() ? 'text' : 'password'"
+                autocomplete="new-password"
+                [ngModel]="confirmation()"
+                (ngModelChange)="confirmation.set($event)"
+                aria-describedby="confirmation-message"
+              />
+            </div>
+          </shwo-champ>
+
+          <button shwoBouton type="submit" class="carte__envoyer" [chargement]="envoi()">
+            <shwo-icone [icone]="icones.succes" taille="1.15em" />
+            Enregistrer mon mot de passe
+          </button>
+        </form>
+      } @else {
+        <p class="carte__intro" role="status">Vérification du lien…</p>
+      }
+    </div>
+  </section>
+</main>

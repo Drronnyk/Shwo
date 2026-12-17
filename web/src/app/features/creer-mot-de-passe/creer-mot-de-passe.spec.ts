@@ -1,0 +1,116 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { CreerMotDePasse } from './creer-mot-de-passe';
+
+describe('Créer mon mot de passe (lien d’invitation)', () => {
+  let serveur: HttpTestingController;
+
+  beforeEach(() => {
+    // Le carrousel de photos demande « moins d'animations ? » : on répond oui, pour un test immobile.
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
+  });
+
+  afterEach(() => {
+    serveur.verify();
+    vi.unstubAllGlobals();
+  });
+
+  async function ouvrir(jeton: string | undefined = 'jeton-1', valable = true) {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    serveur = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(CreerMotDePasse);
+    if (jeton) {
+      fixture.componentRef.setInput('jeton', jeton);
+    }
+    const attendre = async () => {
+      await new Promise((r) => setTimeout(r));
+      fixture.detectChanges();
+    };
+    await attendre();
+    if (jeton) {
+      const verification = serveur.expectOne('/api/auth/invitation/verification');
+      expect(verification.request.body).toEqual({ jeton });
+      if (valable) {
+        verification.flush({ email: 'awa@shwo.cm' });
+      } else {
+        verification.flush(
+          { title: 'saisie-invalide', status: 400, detail: 'Ce lien n’est plus valable.' },
+          { status: 400, statusText: 'Bad Request' },
+        );
+      }
+    }
+    await attendre();
+    await attendre();
+    const element: HTMLElement = fixture.nativeElement;
+    const saisir = async (id: string, valeur: string) => {
+      const input = element.querySelector<HTMLInputElement>(`#${id}`)!;
+      input.value = valeur;
+      input.dispatchEvent(new Event('input'));
+      await attendre();
+    };
+    const reglesRespectees = () =>
+      [...element.querySelectorAll('.regle--ok')].map((r) => r.querySelector('span')!.textContent!.trim());
+    return { element, attendre, saisir, reglesRespectees };
+  }
+
+  it('affiche l’adresse du compte et les cinq règles, aucune cochée au départ', async () => {
+    const { element, reglesRespectees } = await ouvrir();
+
+    expect(element.querySelector('h1')!.textContent).toContain('Créez votre mot de passe');
+    expect(element.textContent).toContain('awa@shwo.cm');
+    expect(element.querySelectorAll('.regle')).toHaveLength(5);
+    expect(reglesRespectees()).toEqual([]);
+  });
+
+  it('coche les règles au fil de la saisie', async () => {
+    const { saisir, reglesRespectees } = await ouvrir();
+
+    await saisir('mot-de-passe', 'bienvenue2027');
+
+    expect(reglesRespectees()).toEqual(['Au moins 10 caractères', 'Une lettre minuscule', 'Un chiffre']);
+  });
+
+  it('n’envoie rien tant que les règles ou la confirmation ne sont pas bonnes', async () => {
+    const { element, saisir, attendre } = await ouvrir();
+
+    await saisir('mot-de-passe', 'Bienvenue2027!');
+    await saisir('confirmation', 'Bienvenue2028!');
+    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    await attendre();
+
+    expect(element.textContent).toContain('Les deux mots de passe ne sont pas identiques.');
+  });
+
+  it('enregistre le mot de passe puis invite à se connecter', async () => {
+    const { element, saisir, attendre } = await ouvrir();
+
+    await saisir('mot-de-passe', 'Bienvenue2027!');
+    await saisir('confirmation', 'Bienvenue2027!');
+    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    await attendre();
+
+    const acceptation = serveur.expectOne('/api/auth/invitation/acceptation');
+    expect(acceptation.request.body).toEqual({ jeton: 'jeton-1', motDePasse: 'Bienvenue2027!', confirmation: 'Bienvenue2027!' });
+    acceptation.flush(null, { status: 204, statusText: 'No Content' });
+    await attendre();
+    await attendre();
+
+    expect(element.querySelector('h1')!.textContent).toContain('Mot de passe enregistré');
+    expect(element.querySelector('a[href="/connexion"]')).not.toBeNull();
+  });
+
+  it('dit quoi faire quand le lien a expiré ou a déjà servi', async () => {
+    const { element } = await ouvrir('jeton-perime', false);
+
+    expect(element.querySelector('h1')!.textContent).toContain('Lien plus valable');
+    expect(element.querySelector('[role="alert"]')!.textContent).toContain('renvoyer une invitation');
+  });
+
+  it('traite un lien sans jeton comme un lien plus valable', async () => {
+    const { element } = await ouvrir('');
+
+    expect(element.querySelector('h1')!.textContent).toContain('Lien plus valable');
+  });
+});

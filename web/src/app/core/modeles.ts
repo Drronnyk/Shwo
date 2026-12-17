@@ -638,3 +638,16 @@ export interface FiltresInscriptions {
   page?: number;
   taille?: number;
 }
+
+/** Où en est le compte de connexion d'un membre du personnel (GET /api/personnel/{id}/compte). */
+export type StatutCompteMembre = 'Aucun' | 'InvitationEnvoyee' | 'InvitationExpiree' | 'Actif' | 'Desactive';
+
+export interface CompteMembre {
+  statut: StatutCompteMembre;
+  /** L'adresse du compte ; sans compte, celle de la fiche, proposée pour l'invitation. */
+  email: string | null;
+  invitationEnvoyeeLe: string | null;
+  invitationExpireLe: string | null;
+  /** Après une invitation seulement : faux si l'e-mail n'est pas parti. */
+  emailEnvoye?: boolean | null;
+}

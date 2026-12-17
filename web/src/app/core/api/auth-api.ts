@@ -34,4 +34,14 @@ export class AuthApi {
       this.http.get<UtilisateurConnecte>(`${this.url}/moi`, { headers: { Authorization: `Bearer ${jeton}` } }),
     );
   }
+
+  /** Le lien d'invitation est-il encore valable ? Renvoie l'adresse du compte ; 400 sinon. */
+  verifierInvitation(jeton: string): Promise<{ email: string }> {
+    return firstValueFrom(this.http.post<{ email: string }>(`${this.url}/invitation/verification`, { jeton }));
+  }
+
+  /** Le membre invité choisit son mot de passe ; il se connecte ensuite normalement. */
+  accepterInvitation(jeton: string, motDePasse: string, confirmation: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.url}/invitation/acceptation`, { jeton, motDePasse, confirmation }));
+  }
 }
