@@ -9,7 +9,9 @@ namespace Shwo.Application.Tests;
 /// <summary>L'onglet Paramètres : le directeur règle le nom, les coordonnées, les mentions et le logo de son centre.</summary>
 public class ParametresCentreTests
 {
-    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
+    // L'en-tête d'un vrai PNG de 500 × 500 pixels (bloc IHDR), la taille minimale d'un logo.
+    private static readonly byte[] Png =
+        [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0x01, 0xF4, 0, 0, 0x01, 0xF4, 8, 6, 0, 0, 0];
 
     private readonly FakeTimeProvider _horloge = new(new DateTimeOffset(2026, 12, 16, 15, 0, 0, TimeSpan.Zero));
     private readonly FauxCentreDepot _centres = new();
@@ -91,6 +93,21 @@ public class ParametresCentreTests
         Resultat<CentreDto> resultat = await definir.ExecuterAsync([.. "%PDF-1.7"u8]);
 
         Assert.Equal("saisie-invalide", resultat.Erreur!.Code);
+        Assert.Null(_bingDeutsch.Logo);
+    }
+
+    [Fact]
+    public async Task Un_logo_de_moins_de_500_pixels_de_cote_est_refuse_avec_sa_taille()
+    {
+        DefinirLogoCentre definir = new(_centres, Courant(), _unite, _horloge);
+        byte[] petit = [.. Png];
+        petit[18] = 0x01;
+        petit[19] = 0x40; // Largeur : 320 pixels.
+
+        Resultat<CentreDto> resultat = await definir.ExecuterAsync(petit);
+
+        Assert.Equal("saisie-invalide", resultat.Erreur!.Code);
+        Assert.Contains("au moins 500 × 500 pixels (celui-ci fait 320 × 500)", resultat.Erreur.Message);
         Assert.Null(_bingDeutsch.Logo);
     }
 

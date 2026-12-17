@@ -6,7 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { ParametresCentre } from '../../core/modeles';
 import { Parametres } from './parametres';
 import { SectionCentre } from './section-centre';
-import { SectionLogo, TAILLE_MAX_LOGO, refusLogo } from './section-logo';
+import { COTE_MIN_LOGO, SectionLogo, TAILLE_MAX_LOGO, refusDimensionsLogo, refusLogo } from './section-logo';
 import { SectionRecus } from './section-recus';
 import { GROUPES_PARAMETRES } from './sections';
 
@@ -168,5 +168,6 @@ describe('Onglet Paramètres', () => {
 
     serveur.expectNone('/api/centre');
     expect(element.textContent).toContain('Sans logo, les reçus portent celui de Shwo');
+    expect(element.textContent).toContain('au moins 500 × 500 pixels');
   });
 });
