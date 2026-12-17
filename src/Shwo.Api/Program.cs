@@ -7,6 +7,7 @@ using Serilog;
 using Shwo.Api.Common;
 using Shwo.Application;
 using Shwo.Infrastructure;
+using Shwo.Infrastructure.Emails;
 using Shwo.Infrastructure.Identite;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
@@ -21,6 +22,7 @@ builder.Services.AddSerilog((services, journal) => journal
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration.GetConnectionString("Shwo") ?? string.Empty);
 builder.Services.AddIdentite(builder.Configuration);
+builder.Services.AddEmails(builder.Configuration);
 
 // Authentification : chaque requête présente un jeton JWT signé par l'API (voir POST /api/auth/connexion).
 OptionsJwt jwt = builder.Configuration.GetSection(OptionsJwt.Section).Get<OptionsJwt>()!;
