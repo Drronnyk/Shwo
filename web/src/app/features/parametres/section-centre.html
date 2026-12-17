@@ -1,0 +1,40 @@
+<shwo-panneau-section
+  cle="centre"
+  titre="Identité du centre"
+  sousTitre="Le nom et les coordonnées imprimés en tête des reçus remis aux apprenants."
+  [icone]="icones.section"
+>
+  <button actions shwoBouton type="submit" form="formulaire-centre" [chargement]="envoi()">Enregistrer</button>
+
+  <form id="formulaire-centre" class="formulaire" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+    @if (erreur(); as message) {
+      <p class="etat etat--erreur" role="alert">
+        <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+        <span>{{ message }}</span>
+      </p>
+    }
+
+    <p class="formulaire__legende"><span aria-hidden="true">*</span> Champ obligatoire</p>
+
+    <div class="formulaire__ligne">
+      <shwo-champ libelle="Nom du centre" pour="nom" [obligatoire]="true" [erreur]="erreurChamp('nom')">
+        <input id="nom" formControlName="nom" autocomplete="organization" placeholder="Ex. BingDeutsch" aria-required="true" aria-describedby="nom-message" />
+      </shwo-champ>
+      <shwo-champ libelle="Adresse e-mail" pour="email" [facultatif]="true" [erreur]="erreurChamp('email')">
+        <input id="email" type="email" inputmode="email" formControlName="email" placeholder="Ex. contact@moncentre.cm" aria-describedby="email-message" />
+      </shwo-champ>
+    </div>
+
+    <div class="formulaire__ligne">
+      <shwo-champ libelle="Téléphone" pour="telephone" [facultatif]="true" [erreur]="erreurChamp('telephone')">
+        <div class="telephone">
+          <shwo-selecteur-indicatif formControlName="indicatif" />
+          <input id="telephone" type="tel" inputmode="tel" formControlName="telephone" placeholder="6 77 12 34 56" aria-describedby="telephone-message" />
+        </div>
+      </shwo-champ>
+      <shwo-champ libelle="Adresse" pour="adresse" [facultatif]="true" [erreur]="erreurChamp('adresse')">
+        <input id="adresse" formControlName="adresse" autocomplete="street-address" placeholder="Ex. Rue Joss, Akwa, Douala" aria-describedby="adresse-message" />
+      </shwo-champ>
+    </div>
+  </form>
+</shwo-panneau-section>

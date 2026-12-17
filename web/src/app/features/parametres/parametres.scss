@@ -1,134 +1,181 @@
-// Deux colonnes sur grand écran : le logo et l'aperçu à gauche, le formulaire à droite.
-.parametres {
-  display: grid;
-  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
-  gap: var(--e5);
-  align-items: start;
-
-  @media (max-width: 960px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.parametres__colonne {
+// L'en-tête : la pastille violette de la page, un surtitre, le titre et la phrase qui dit ce qu'on y fait.
+.parametres__entete {
   display: flex;
-  flex-direction: column;
-  gap: var(--e5);
+  align-items: center;
+  gap: var(--e4);
 }
 
-.parametres h2 {
-  font-size: var(--taille-l);
-  margin-bottom: var(--e3);
-}
-
-.parametres__formulaire {
-  max-width: 44rem;
-}
-
-.parametres__vignette {
+.parametres__pastille {
   display: grid;
   place-items: center;
-  height: 8rem;
-  margin-bottom: var(--e3);
-  border: 1.5px dashed var(--trait);
-  border-radius: var(--rayon-controle);
-  background: var(--fond);
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--rayon-panneau);
+  background: var(--degrade-marque);
+  color: var(--blanc);
+  box-shadow: 0 10px 24px -10px var(--lueur-marque);
+}
 
-  img {
-    max-width: 85%;
-    max-height: 6.5rem;
-    object-fit: contain;
+.parametres__surtitre {
+  font-size: var(--taille-xs);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--amethyste);
+}
+
+.parametres__phrase {
+  margin-top: var(--e1);
+  color: var(--texte-doux);
+}
+
+// Une seule feuille coupée en deux : la liste des sections à gauche, la section ouverte à droite.
+.parametres.feuille {
+  display: grid;
+  grid-template-columns: 19rem minmax(0, 1fr);
+  padding: 0;
+  overflow: hidden;
+}
+
+.parametres__navigation {
+  display: flex;
+  flex-direction: column;
+  padding: var(--e5) var(--e3);
+  border-right: 1.5px solid var(--trait);
+  background: color-mix(in srgb, var(--brume) 55%, var(--surface));
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--e1);
+    margin: 0 0 var(--e5);
+    padding: 0;
+    list-style: none;
   }
 }
 
-.parametres__actions-logo {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--e2);
-  margin-top: var(--e3);
+.parametres__groupe {
+  padding: 0 var(--e3) var(--e2);
+  font-size: var(--taille-xs);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--texte-doux);
 }
 
-// Le choix du fichier, habillé comme un bouton secondaire : l'input natif reste accessible au clavier.
-.parametres__importer {
-  display: inline-flex;
+.entree {
+  position: relative;
+  display: flex;
   align-items: center;
-  gap: var(--e2);
-  min-height: 2.75rem;
-  padding: 0 var(--e5);
-  border: 1.5px solid var(--trait);
+  gap: var(--e3);
+  padding: var(--e3);
   border-radius: var(--rayon-controle);
-  background: var(--surface);
-  color: var(--amethyste);
-  font-weight: 600;
-  cursor: pointer;
-  transition: border-color var(--duree);
+  color: var(--texte);
+  text-decoration: none;
+  transition: background-color var(--duree);
 
   &:hover {
-    border-color: var(--amethyste);
+    background: var(--lavande);
   }
 
-  &:focus-within {
+  &:focus-visible {
+    outline: none;
     box-shadow: var(--focus);
   }
 }
 
-.parametres__importer--occupe {
-  opacity: 0.6;
-  cursor: progress;
-}
+// La section ouverte : fond lavande et un trait améthyste sur le bord, comme l'onglet actif du menu.
+.entree--active {
+  background: var(--lavande);
 
-// Une miniature du reçu : il se lit comme une feuille blanche, même en thème sombre.
-.apercu {
-  padding: var(--e4);
-  border: 1px solid var(--trait);
-  border-radius: var(--rayon-controle);
-  background: #fff;
-  color: #1c1530;
-  font-size: var(--taille-s);
-}
+  &::before {
+    content: '';
+    position: absolute;
+    inset: var(--e2) auto var(--e2) calc(-1 * var(--e1));
+    width: 3px;
+    border-radius: 3px;
+    background: var(--amethyste);
+  }
 
-.apercu__entete {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--e3);
-  padding-bottom: var(--e3);
-  border-bottom: 1.5px solid #1c1530;
-}
-
-.apercu__logo {
-  max-width: 4.5rem;
-  max-height: 2.5rem;
-  object-fit: contain;
-}
-
-.apercu__centre {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-
-  span {
-    color: #5c5670;
+  .entree__icone,
+  .entree__titre {
+    color: var(--amethyste);
   }
 }
 
-.apercu__numero {
+.entree__icone {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--texte-doux);
+}
+
+.entree__textes {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.entree__titre {
+  font-weight: 650;
+  color: var(--encre);
+}
+
+.entree__sous-titre {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.entree__ailleurs {
   margin-left: auto;
-  color: #5c5670;
-  white-space: nowrap;
+  color: var(--texte-doux);
 }
 
-.apercu__corps {
-  height: 3rem;
-  margin: var(--e3) 0;
-  border-radius: 4px;
-  background: repeating-linear-gradient(#efecf6 0 0.5rem, transparent 0.5rem 1rem);
+.parametres__contenu {
+  min-width: 0;
+  padding: var(--e6);
 }
 
-.apercu__mentions {
-  padding-top: var(--e2);
-  border-top: 1px solid #e3dff0;
-  color: #5c5670;
-  white-space: pre-line;
+// Sur tablette et téléphone, les sections passent au-dessus, en une bande qui défile de côté.
+@media (max-width: 860px) {
+  .parametres.feuille {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .parametres__navigation {
+    flex-direction: row;
+    gap: var(--e2);
+    padding: var(--e3);
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1.5px solid var(--trait);
+
+    ul {
+      flex-direction: row;
+      margin: 0;
+    }
+  }
+
+  .parametres__groupe {
+    display: none;
+  }
+
+  .entree {
+    white-space: nowrap;
+  }
+
+  .entree__sous-titre {
+    display: none;
+  }
+
+  .entree--active::before {
+    inset: auto var(--e2) calc(-1 * var(--e1)) var(--e2);
+    width: auto;
+    height: 3px;
+  }
+
+  .parametres__contenu {
+    padding: var(--e5) var(--e4);
+  }
 }

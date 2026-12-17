@@ -1,0 +1,67 @@
+// La vignette à gauche, les explications et les boutons à droite ; l'un sous l'autre sur téléphone.
+.logo {
+  display: grid;
+  grid-template-columns: 16rem minmax(0, 1fr);
+  gap: var(--e5);
+  align-items: start;
+
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.logo__vignette {
+  display: grid;
+  place-items: center;
+  height: 9rem;
+  border: 1.5px dashed var(--trait);
+  border-radius: var(--rayon-controle);
+  background: var(--brume);
+
+  img {
+    max-width: 85%;
+    max-height: 7rem;
+    object-fit: contain;
+  }
+}
+
+.logo__reglages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+}
+
+.logo__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e2);
+}
+
+// Le choix du fichier, habillé comme un bouton secondaire : l'input natif reste accessible au clavier.
+.logo__importer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  min-height: 2.75rem;
+  padding: 0 var(--e5);
+  border: 1.5px solid var(--trait);
+  border-radius: var(--rayon-controle);
+  background: var(--surface);
+  color: var(--amethyste);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--duree);
+
+  &:hover {
+    border-color: var(--amethyste);
+  }
+
+  &:focus-within {
+    box-shadow: var(--focus);
+  }
+}
+
+.logo__importer--occupe {
+  opacity: 0.6;
+  cursor: progress;
+}
