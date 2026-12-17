@@ -12,12 +12,16 @@ public sealed record ChangerPosteMembrePersonnelCommande(
     Guid? SiteId,
     IReadOnlyList<Guid> LanguesEnseignees);
 
-/// <summary>« Changer le rôle ou le site » dans le menu de la liste : une mutation, une promotion…</summary>
+/// <summary>
+/// « Changer le rôle ou le site » dans le menu de la liste : une mutation, une promotion…
+/// Le compte de connexion du membre suit : il se reconnecte avec les droits de son nouveau poste.
+/// </summary>
 public sealed class ChangerPosteMembrePersonnel(
     IMembrePersonnelDepot membres,
     ISiteDepot sites,
     ILangueDepot langues,
-    IUniteDeTravail uniteDeTravail)
+    IUniteDeTravail uniteDeTravail,
+    IServiceIdentite identite)
 {
     public async Task<Resultat<MembrePersonnelDto>> ExecuterAsync(
         ChangerPosteMembrePersonnelCommande commande,
@@ -38,6 +42,7 @@ public sealed class ChangerPosteMembrePersonnel(
 
         membre.ChangerDeRole(commande.Role, commande.SiteId, commande.LanguesEnseignees);
         await uniteDeTravail.SauvegarderAsync(ct);
+        await CompteSuitLaFiche.AlignerPosteAsync(identite, membre, ct);
 
         return Resultat<MembrePersonnelDto>.Succes(MembrePersonnelDto.Depuis(membre));
     }
