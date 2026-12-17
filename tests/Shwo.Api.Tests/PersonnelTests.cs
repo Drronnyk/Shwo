@@ -54,8 +54,8 @@ public sealed class PersonnelTests(ApiShwo api) : IClassFixture<ApiShwo>
 
         string email = $"secretaire-personnel{n}@tests.cm";
         await directeur.PosterAsync(
-            "/api/utilisateurs", new { email, motDePasse = "Secretaire2026", role = "Secretaire", siteId = akwa }, HttpStatusCode.Created);
-        HttpClient secretaire = await api.ClientConnecteAsync(email, "Secretaire2026");
+            "/api/utilisateurs", new { email, motDePasse = "Secretaire2026!", role = "Secretaire", siteId = akwa }, HttpStatusCode.Created);
+        HttpClient secretaire = await api.ClientConnecteAsync(email, "Secretaire2026!");
         await secretaire.LireAsync($"/api/personnel/liste?siteId={akwa}", HttpStatusCode.Forbidden);
         await secretaire.LireAsync($"/api/personnel/{id}", HttpStatusCode.Forbidden);
     }

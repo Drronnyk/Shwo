@@ -82,6 +82,10 @@ public static class DependencyInjection
         services.AddScoped<ChangerPosteMembrePersonnel>();
         services.AddScoped<ChangerActivationMembrePersonnel>();
         services.AddScoped<ListerPersonnel>();
+        services.AddScoped<ObtenirCompteMembre>();
+        services.AddScoped<InviterMembrePersonnel>();
+        services.AddScoped<VerifierInvitation>();
+        services.AddScoped<AccepterInvitation>();
 
         return services;
     }

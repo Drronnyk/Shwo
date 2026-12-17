@@ -17,22 +17,23 @@ import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { Pastille } from '../../shared/ui/pastille';
 import { BoitePoste } from './boite-poste';
 import { FormulaireMembre } from './formulaire-membre';
+import { OngletCompte } from './onglet-compte';
 
 const ONGLETS: OngletFiche[] = [
   { cle: 'informations', libelle: 'Informations', icone: IdCard },
   { cle: 'poste', libelle: 'Poste', icone: UserCog },
-  { cle: 'compte', libelle: 'Compte de connexion', icone: KeyRound, bientot: true },
+  { cle: 'compte', libelle: 'Compte de connexion', icone: KeyRound },
   { cle: 'emploi-du-temps', libelle: 'Emploi du temps', icone: CalendarDays, bientot: true },
 ];
 
 /**
  * La fiche d'un membre du personnel, en panneau par-dessus la liste : ses informations (modifiables sur place)
- * et son poste (rôle, site, langues), que l'on change depuis l'onglet Poste.
+ * son poste (rôle, site, langues), que l'on change depuis l'onglet Poste, et son compte de connexion (invitation).
  */
 @Component({
   selector: 'shwo-fiche-membre',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, TelephonePipe, BoitePoste, Bouton, FormulaireMembre, Icone, PanneauFiche, Pastille],
+  imports: [DatePipe, TelephonePipe, BoitePoste, Bouton, FormulaireMembre, Icone, OngletCompte, PanneauFiche, Pastille],
   template: `
     <shwo-panneau-fiche
       [titre]="membre.value() ? membre.value()!.prenom + ' ' + membre.value()!.nom : 'Fiche du membre'"
@@ -98,6 +99,9 @@ const ONGLETS: OngletFiche[] = [
                 }
               </dl>
             </section>
+          }
+          @case ('compte') {
+            <shwo-onglet-compte [membre]="m" (change)="compteChange()" />
           }
         }
       } @else {
@@ -178,6 +182,12 @@ export class FicheMembre {
       this.membre.reload();
       this.ficheOuverte.signalerChangement();
     }
+  }
+
+  /** L'invitation a pu changer l'adresse de la fiche : on la relit, et la liste aussi. */
+  protected compteChange(): void {
+    this.membre.reload();
+    this.ficheOuverte.signalerChangement();
   }
 
   protected changerDePoste(membre: MembrePersonnel): void {

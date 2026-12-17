@@ -6,6 +6,7 @@ using Scalar.AspNetCore;
 using Serilog;
 using Shwo.Api.Common;
 using Shwo.Application;
+using Shwo.Application.Abstractions;
 using Shwo.Infrastructure;
 using Shwo.Infrastructure.Emails;
 using Shwo.Infrastructure.Identite;
@@ -23,6 +24,7 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration.GetConnectionString("Shwo") ?? string.Empty);
 builder.Services.AddIdentite(builder.Configuration);
 builder.Services.AddEmails(builder.Configuration);
+builder.Services.AddSingleton<ILiensFront, LiensFront>();
 
 // Authentification : chaque requête présente un jeton JWT signé par l'API (voir POST /api/auth/connexion).
 OptionsJwt jwt = builder.Configuration.GetSection(OptionsJwt.Section).Get<OptionsJwt>()!;

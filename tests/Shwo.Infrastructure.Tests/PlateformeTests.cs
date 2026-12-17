@@ -122,7 +122,7 @@ public sealed class PlateformeTests(BaseDeTestPostgres postgres) : IClassFixture
         }
 
         Resultat<Guid> compte = await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
-            .CreerAsync(email, "MotDePasse1", Application.Securite.Roles.Secretaire, site.Id, CancellationToken.None));
+            .CreerAsync(email, "MotDePasse1!", Application.Securite.Roles.Secretaire, site.Id, CancellationToken.None));
 
         IReadOnlyList<UsageEmail> usages = await DansUneRequeteAsync(sp =>
             sp.GetRequiredService<IUniciteEmail>().UsagesAsync(email, CancellationToken.None));
@@ -159,11 +159,11 @@ public sealed class PlateformeTests(BaseDeTestPostgres postgres) : IClassFixture
     {
         string email = EmailUnique();
         Resultat<CentreCree> cree = await DansUneRequeteAsync(sp => sp.GetRequiredService<CreerCentre>()
-            .ExecuterAsync(new CreerCentreCommande("Goethe Douala", email, "Directrice2026")));
+            .ExecuterAsync(new CreerCentreCommande("Goethe Douala", email, "Directrice2026!")));
         Assert.True(cree.EstSucces, cree.Erreur?.Message);
 
         IdentiteVerifiee? directrice = await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
-            .VerifierAsync(email, "Directrice2026", CancellationToken.None));
+            .VerifierAsync(email, "Directrice2026!", CancellationToken.None));
 
         Assert.Equal(cree.Valeur!.CentreId, directrice!.Utilisateur.CentreId);
         Assert.False(directrice.Utilisateur.EstAdministrateurPlateforme);
@@ -189,9 +189,9 @@ public sealed class PlateformeTests(BaseDeTestPostgres postgres) : IClassFixture
     {
         string email = EmailUnique();
         Resultat<CentreCree> cree = await DansUneRequeteAsync(sp => sp.GetRequiredService<CreerCentre>()
-            .ExecuterAsync(new CreerCentreCommande("Goethe Douala", email, "Directrice2026")));
+            .ExecuterAsync(new CreerCentreCommande("Goethe Douala", email, "Directrice2026!")));
         IdentiteVerifiee avant = (await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
-            .VerifierAsync(email, "Directrice2026", CancellationToken.None)))!;
+            .VerifierAsync(email, "Directrice2026!", CancellationToken.None)))!;
         Assert.True(await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
             .JetonEncoreValideAsync(avant.Utilisateur.Id, avant.Tampon, CancellationToken.None)));
 
@@ -200,13 +200,13 @@ public sealed class PlateformeTests(BaseDeTestPostgres postgres) : IClassFixture
         Assert.False(suspendu.Valeur!.Actif);
 
         Assert.Null(await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
-            .VerifierAsync(email, "Directrice2026", CancellationToken.None)));
+            .VerifierAsync(email, "Directrice2026!", CancellationToken.None)));
         Assert.False(await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
             .JetonEncoreValideAsync(avant.Utilisateur.Id, avant.Tampon, CancellationToken.None)));
 
         // Réactivé, le centre rend l'accès tel quel.
         await DansUneRequeteAsync(sp => sp.GetRequiredService<ChangerEtatCentre>().ReactiverAsync(cree.Valeur!.CentreId));
         Assert.NotNull(await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
-            .VerifierAsync(email, "Directrice2026", CancellationToken.None)));
+            .VerifierAsync(email, "Directrice2026!", CancellationToken.None)));
     }
 }

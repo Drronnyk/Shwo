@@ -13,7 +13,7 @@ public class MembrePersonnelTests
     private static readonly Telephone Numero = Telephone.Creer("677123456");
     private static readonly DateTimeOffset Arrivee = new(2027, 5, 20, 8, 30, 0, TimeSpan.Zero);
 
-    private static MembrePersonnel Secretaire(string? email = null) =>
+    internal static MembrePersonnel Secretaire(string? email = null) =>
         MembrePersonnel.Creer("Ndongo", "Awa", Numero, email, RolePersonnel.Secretaire, Akwa, [], Arrivee);
 
     private static MembrePersonnel Enseignant(params Guid[] langues) =>
@@ -213,5 +213,36 @@ public class NiveauxEnseignesTests
         paul.Modifier("Fouda", "Paul", paul.Telephone, null, [Anglais]);
 
         Assert.Empty(paul.NiveauxEnseignes);
+    }
+
+    [Fact]
+    public void L_adresse_de_l_invitation_remplace_celle_de_la_fiche_en_minuscules()
+    {
+        MembrePersonnel awa = MembrePersonnelTests.Secretaire("awa@shwo.cm");
+
+        awa.ChangerEmail(" Awa.Ndongo@Gmail.com ");
+
+        Assert.Equal("awa.ndongo@gmail.com", awa.Email);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("pas-une-adresse")]
+    public void Une_invitation_exige_une_adresse_valide(string email)
+    {
+        MembrePersonnel awa = MembrePersonnelTests.Secretaire("awa@shwo.cm");
+
+        Assert.Throws<ArgumentException>(() => awa.ChangerEmail(email));
+        Assert.Equal("awa@shwo.cm", awa.Email);
+    }
+
+    [Fact]
+    public void On_ne_change_pas_l_adresse_d_un_membre_desactive()
+    {
+        MembrePersonnel awa = MembrePersonnelTests.Secretaire("awa@shwo.cm");
+        awa.Desactiver();
+
+        Assert.Throws<InvalidOperationException>(() => awa.ChangerEmail("awa@gmail.com"));
     }
 }

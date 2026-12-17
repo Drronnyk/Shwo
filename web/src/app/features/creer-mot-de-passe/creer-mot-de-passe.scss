@@ -1,0 +1,28 @@
+// La mise en page vient de la connexion (connexion.scss) : ici, seulement le formulaire et les règles.
+.creer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e4);
+}
+
+.regles {
+  display: grid;
+  gap: var(--e1);
+  margin: calc(-1 * var(--e2)) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--taille-s);
+}
+
+.regle {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  color: var(--texte-doux);
+  transition: color var(--duree);
+
+  &--ok {
+    color: var(--vert);
+    font-weight: 600;
+  }
+}

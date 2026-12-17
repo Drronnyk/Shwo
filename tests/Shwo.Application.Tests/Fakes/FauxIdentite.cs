@@ -15,6 +15,17 @@ public sealed class FauxServiceIdentite : IServiceIdentite
 
         public bool EstAdministrateurPlateforme { get; init; }
 
+        /// <summary>Pour un compte du personnel invité depuis sa fiche : ce membre.</summary>
+        public Guid? MembrePersonnelId { get; init; }
+
+        public string Email { get; set; } = Email;
+
+        public string? JetonInvitation { get; set; }
+
+        public DateTimeOffset? InvitationEnvoyeeLe { get; set; }
+
+        public DateTimeOffset? InvitationExpireLe { get; set; }
+
         /// <summary>L'identifiant du compte Google lié, après une première connexion avec Google.</summary>
         public string? GoogleSujet { get; set; }
 
@@ -151,6 +162,99 @@ public sealed class FauxServiceIdentite : IServiceIdentite
         compte.GoogleSujet ??= sujetGoogle;
         return Task.CompletedTask;
     }
+
+    /// <summary>Le centre où les comptes invités sont créés, comme le centre courant du vrai service.</summary>
+    public Guid? CentreCourant { get; set; }
+
+    /// <summary>L'heure à laquelle les jetons d'invitation sont comparés.</summary>
+    public DateTimeOffset Maintenant { get; set; } = DateTimeOffset.UtcNow;
+
+    public Task<CompteMembre?> TrouverCompteDuMembreAsync(Guid membreId, string? emailFiche, CancellationToken ct)
+    {
+        Compte? compte = Comptes.SingleOrDefault(c => c.MembrePersonnelId == membreId)
+            ?? Comptes.SingleOrDefault(c => c.MembrePersonnelId is null && c.ApprenantId is null && emailFiche is not null
+                && string.Equals(c.Email, emailFiche, StringComparison.OrdinalIgnoreCase));
+
+        return Task.FromResult(compte is null
+            ? null
+            : new CompteMembre(compte.Id, compte.Email, compte.MotDePasse.Length > 0, compte.Actif, compte.InvitationEnvoyeeLe, compte.InvitationExpireLe));
+    }
+
+    public Task<Resultat<Guid>> CreerCompteInviteAsync(string email, string role, Guid? siteId, Guid membreId, CancellationToken ct)
+    {
+        if (Comptes.Any(c => string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase)))
+        {
+            return Task.FromResult<Resultat<Guid>>(Erreur.Invalide($"L'adresse {email} est déjà prise."));
+        }
+
+        Compte compte = new(Guid.NewGuid(), email, string.Empty, role, siteId) { MembrePersonnelId = membreId, CentreId = CentreCourant };
+        Comptes.Add(compte);
+        return Task.FromResult(Resultat<Guid>.Succes(compte.Id));
+    }
+
+    public Task<Resultat<bool>> ChangerEmailAsync(Guid id, string email, CancellationToken ct)
+    {
+        Trouver(id)!.Email = email;
+        return Task.FromResult(Resultat<bool>.Succes(true));
+    }
+
+    public Task<string> PreparerInvitationAsync(Guid id, DateTimeOffset envoyeeLe, DateTimeOffset expireLe, CancellationToken ct)
+    {
+        Compte compte = Trouver(id)!;
+        compte.JetonInvitation = Guid.NewGuid().ToString("N");
+        compte.InvitationEnvoyeeLe = envoyeeLe;
+        compte.InvitationExpireLe = expireLe;
+        return Task.FromResult(compte.JetonInvitation);
+    }
+
+    private Compte? CompteInvite(string jeton) =>
+        Comptes.SingleOrDefault(c => c.JetonInvitation == jeton && c.InvitationExpireLe > Maintenant && c.Actif);
+
+    public Task<string?> EmailInvitationAsync(string jeton, CancellationToken ct) => Task.FromResult(CompteInvite(jeton)?.Email);
+
+    public Task<Resultat<bool>> AccepterInvitationAsync(string jeton, string motDePasse, CancellationToken ct)
+    {
+        Compte? compte = CompteInvite(jeton);
+        if (compte is null)
+        {
+            return Task.FromResult<Resultat<bool>>(Erreur.Invalide("Ce lien d'invitation n'est plus valable."));
+        }
+
+        if (Faible(motDePasse) is Erreur erreur)
+        {
+            return Task.FromResult<Resultat<bool>>(erreur);
+        }
+
+        compte.MotDePasse = motDePasse;
+        compte.JetonInvitation = null;
+        compte.InvitationExpireLe = null;
+        compte.Renouveler();
+        return Task.FromResult(Resultat<bool>.Succes(true));
+    }
+}
+
+/// <summary>Garde les e-mails au lieu de les envoyer ; peut aussi simuler une panne du fournisseur.</summary>
+public sealed class FauxEnvoyeurEmail : IEnvoyeurEmail
+{
+    public List<MessageEmail> Envoyes { get; } = [];
+
+    public bool EnPanne { get; set; }
+
+    public Task<bool> EnvoyerAsync(MessageEmail message, CancellationToken ct)
+    {
+        if (EnPanne)
+        {
+            return Task.FromResult(false);
+        }
+
+        Envoyes.Add(message);
+        return Task.FromResult(true);
+    }
+}
+
+public sealed class FauxLiensFront : ILiensFront
+{
+    public string CreerMotDePasse(string jeton) => $"https://shwo.test/creer-mot-de-passe?jeton={jeton}";
 }
 
 /// <summary>Google simulé : seuls les jetons ajoutés sont reconnus, comme s'ils étaient bien signés.</summary>

@@ -16,6 +16,9 @@ internal sealed class ErreursIdentiteEnFrancais : IdentityErrorDescriber
     public override IdentityError PasswordRequiresUpper() =>
         new() { Code = nameof(PasswordRequiresUpper), Description = "Le mot de passe doit contenir au moins une majuscule." };
 
+    public override IdentityError PasswordRequiresNonAlphanumeric() =>
+        new() { Code = nameof(PasswordRequiresNonAlphanumeric), Description = "Le mot de passe doit contenir au moins un caractère spécial (! ? @ # …)." };
+
     public override IdentityError PasswordRequiresLower() =>
         new() { Code = nameof(PasswordRequiresLower), Description = "Le mot de passe doit contenir au moins une minuscule." };
 

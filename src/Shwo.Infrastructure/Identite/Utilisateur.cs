@@ -34,4 +34,20 @@ public sealed class Utilisateur : IdentityUser<Guid>
     /// même si l'adresse Gmail change : c'est lui qui retrouve le compte ensuite. Null tant qu'aucun lien.
     /// </summary>
     public string? GoogleSujet { get; set; }
+
+    /// <summary>
+    /// Pour un compte du personnel invité depuis sa fiche : ce membre. Null pour les comptes créés avant
+    /// l'invitation, que l'on retrouve alors par l'adresse de la fiche.
+    /// </summary>
+    public Guid? MembrePersonnelId { get; set; }
+
+    /// <summary>
+    /// L'empreinte SHA-256 du jeton de l'invitation en cours. Le jeton lui-même n'est que dans l'e-mail :
+    /// quelqu'un qui lirait la base ne pourrait pas s'en servir. Null quand aucune invitation n'attend.
+    /// </summary>
+    public string? InvitationEmpreinte { get; set; }
+
+    public DateTimeOffset? InvitationEnvoyeeLe { get; set; }
+
+    public DateTimeOffset? InvitationExpireLe { get; set; }
 }

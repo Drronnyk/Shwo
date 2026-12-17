@@ -11,6 +11,12 @@ export const routes: Routes = [
     canActivate: [exigeDeconnexion],
     loadComponent: () => import('./features/connexion/connexion').then((m) => m.Connexion),
   },
+  // Le lien de l'e-mail d'invitation : ouvert sans être connecté, avec ?jeton=….
+  {
+    path: 'creer-mot-de-passe',
+    title: 'Créer mon mot de passe · Shwo',
+    loadComponent: () => import('./features/creer-mot-de-passe/creer-mot-de-passe').then((m) => m.CreerMotDePasse),
+  },
   {
     path: 'verrouillage',
     title: 'Session verrouillée · Shwo',

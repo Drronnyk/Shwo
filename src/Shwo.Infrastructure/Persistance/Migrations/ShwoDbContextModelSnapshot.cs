@@ -621,11 +621,24 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
 
+                    b.Property<string>("InvitationEmpreinte")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset?>("InvitationEnvoyeeLe")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("InvitationExpireLe")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("boolean");
 
                     b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("MembrePersonnelId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("NormalizedEmail")
                         .HasMaxLength(256)
@@ -665,6 +678,12 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.HasIndex("CentreId");
 
                     b.HasIndex("GoogleSujet")
+                        .IsUnique();
+
+                    b.HasIndex("InvitationEmpreinte")
+                        .IsUnique();
+
+                    b.HasIndex("MembrePersonnelId")
                         .IsUnique();
 
                     b.HasIndex("NormalizedEmail")
@@ -968,6 +987,11 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasForeignKey("CentreId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Shwo.Domain.Personnel.MembrePersonnel", null)
+                        .WithMany()
+                        .HasForeignKey("MembrePersonnelId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Shwo.Domain.Referentiel.Site", null)
                         .WithMany()
