@@ -60,7 +60,9 @@ public class CentrePersistanceTests(BaseDeTestPostgres postgres) : IClassFixture
 
 public class LogoEtNumerotationTests(BaseDeTestPostgres postgres) : IClassFixture<BaseDeTestPostgres>
 {
-    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
+    // L'en-tête d'un vrai PNG de 500 × 500 pixels (bloc IHDR), la taille minimale d'un logo.
+    private static readonly byte[] Png =
+        [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0x01, 0xF4, 0, 0, 0x01, 0xF4, 8, 6, 0, 0, 0];
     private static readonly DateOnly Le20Mars = new(2027, 3, 20);
 
     private async Task<Guid> NouveauCentreAsync()

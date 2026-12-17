@@ -7,7 +7,9 @@ namespace Shwo.Api.Tests;
 /// <summary>L'onglet Paramètres de bout en bout : le directeur règle son centre et son logo, la secrétaire les lit.</summary>
 public sealed class ParametresCentreTests(ApiShwo api) : IClassFixture<ApiShwo>
 {
-    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
+    // L'en-tête d'un vrai PNG de 500 × 500 pixels (bloc IHDR), la taille minimale d'un logo.
+    private static readonly byte[] Png =
+        [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0x01, 0xF4, 0, 0, 0x01, 0xF4, 8, 6, 0, 0, 0];
 
     private static MultipartFormDataContent Formulaire(byte[] octets, string nom, string type)
     {
@@ -75,6 +77,20 @@ public sealed class ParametresCentreTests(ApiShwo api) : IClassFixture<ApiShwo>
             "/api/centre/logo", Formulaire([.. "%PDF-1.7"u8], "logo.png", "image/png"));
 
         Assert.Equal(HttpStatusCode.BadRequest, import.StatusCode);
+    }
+
+    [Fact]
+    public async Task Un_logo_de_moins_de_500_pixels_de_cote_est_refuse_en_400()
+    {
+        HttpClient directeur = await api.DirecteurDUnAutreCentreAsync();
+        byte[] petit = [.. Png];
+        petit[22] = 0;
+        petit[23] = 0xC8; // Hauteur : 200 pixels.
+
+        HttpResponseMessage import = await directeur.PutAsync("/api/centre/logo", Formulaire(petit, "logo.png", "image/png"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, import.StatusCode);
+        Assert.Contains("500 × 500 pixels", await import.Content.ReadAsStringAsync());
     }
 
     [Fact]

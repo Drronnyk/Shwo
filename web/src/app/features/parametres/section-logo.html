@@ -18,8 +18,9 @@
         @if (etat.centre()?.aLogo) {
           Votre logo remplace celui de Shwo sur les reçus.
         } @else {
-          Sans logo, les reçus portent celui de Shwo. Une image PNG, JPEG ou WebP, 1 Mo au plus, sur fond clair de préférence.
+          Sans logo, les reçus portent celui de Shwo.
         }
+        Une image PNG, JPEG ou WebP d’au moins {{ coteMin }} × {{ coteMin }} pixels, 1 Mo au plus, sur fond clair de préférence.
       </p>
       @if (erreur(); as message) {
         <p class="etat etat--erreur" role="alert">

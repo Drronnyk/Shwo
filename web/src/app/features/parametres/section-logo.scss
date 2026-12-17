@@ -1,11 +1,18 @@
-// La vignette à gauche, les explications et les boutons à droite ; l'un sous l'autre sur téléphone.
+// La vignette à gauche, les explications et les boutons à droite ; l'un sous l'autre dès que la place manque.
+// On regarde la place du panneau (requête de conteneur), pas la largeur de l'écran : à 1024 px, le menu
+// des sections en prend déjà une bonne part.
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
 .logo {
   display: grid;
   grid-template-columns: 16rem minmax(0, 1fr);
   gap: var(--e5);
   align-items: start;
 
-  @media (max-width: 640px) {
+  @container (max-width: 36rem) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
