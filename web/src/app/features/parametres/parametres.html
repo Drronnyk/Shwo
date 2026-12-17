@@ -1,137 +1,52 @@
-<div class="page">
-  <header>
-    <h1>Paramètres du centre</h1>
-    <p>Le nom, les coordonnées et le logo imprimés sur les reçus remis aux apprenants.</p>
+<div class="page page--large">
+  <header class="parametres__entete">
+    <span class="parametres__pastille" aria-hidden="true"><shwo-icone [icone]="icones.page" taille="1.6rem" /></span>
+    <div>
+      <p class="parametres__surtitre">Administration</p>
+      <h1>Paramètres</h1>
+      <p class="parametres__phrase">Réglez votre centre : son identité, ses reçus et, bientôt, bien d’autres préférences.</p>
+    </div>
   </header>
 
-  @if (chargement()) {
-    <p class="etat" role="status">Chargement des paramètres…</p>
-  } @else if (echecChargement(); as message) {
-    <p class="etat etat--erreur" role="alert">
-      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
-      <span>{{ message }}</span>
-    </p>
-  } @else {
-    <div class="parametres">
-      <div class="parametres__colonne">
-        <section class="feuille parametres__logo" aria-labelledby="titre-logo">
-          <h2 id="titre-logo">Logo</h2>
-          <div class="parametres__vignette">
-            @if (logo.url(); as url) {
-              <img [src]="url" alt="Logo du centre" />
-            } @else {
-              <shwo-logo taille="3rem" [sousTitre]="null" />
-            }
-          </div>
-          <p class="formulaire__aide">
-            @if (centre()?.aLogo) {
-              Votre logo remplace celui de Shwo sur les reçus.
-            } @else {
-              Sans logo, les reçus portent celui de Shwo. Une image PNG, JPEG ou WebP, 1 Mo au plus, sur fond clair de préférence.
-            }
-          </p>
-          @if (erreurLogo(); as message) {
-            <p class="etat etat--erreur" role="alert">
-              <shwo-icone [icone]="icones.alerte" taille="1.15em" />
-              <span>{{ message }}</span>
-            </p>
+  <div class="parametres feuille">
+    <nav class="parametres__navigation" aria-label="Sections des paramètres">
+      @for (groupe of groupes; track groupe.titre) {
+        <p class="parametres__groupe" [id]="'groupe-' + $index">{{ groupe.titre }}</p>
+        <ul [attr.aria-labelledby]="'groupe-' + $index">
+          @for (section of groupe.sections; track section.lien) {
+            <li>
+              <a
+                class="entree"
+                [routerLink]="section.lien"
+                routerLinkActive="entree--active"
+                ariaCurrentWhenActive="page"
+              >
+                <span class="entree__icone"><shwo-icone [icone]="section.icone" taille="1.25rem" /></span>
+                <span class="entree__textes">
+                  <span class="entree__titre">{{ section.titre }}</span>
+                  <span class="entree__sous-titre">{{ section.sousTitre }}</span>
+                </span>
+                @if (section.ailleurs) {
+                  <shwo-icone class="entree__ailleurs" [icone]="icones.ailleurs" taille="1rem" libelle="ouvre un autre écran" />
+                }
+              </a>
+            </li>
           }
-          <div class="parametres__actions-logo">
-            <label class="parametres__importer" [class.parametres__importer--occupe]="envoiLogo()">
-              <shwo-icone [icone]="icones.importer" taille="1.1em" />
-              {{ centre()?.aLogo ? 'Remplacer le logo' : 'Importer un logo' }}
-              <input
-                class="visuellement-cache"
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                [disabled]="envoiLogo()"
-                (change)="importerLogo($event)"
-              />
-            </label>
-            @if (centre()?.aLogo) {
-              <button shwoBouton variante="danger" type="button" [desactive]="envoiLogo()" (click)="retirerLogo()">
-                <shwo-icone [icone]="icones.retirer" taille="1.1em" />
-                Retirer
-              </button>
-            }
-          </div>
-        </section>
+        </ul>
+      }
+    </nav>
 
-        <section class="feuille parametres__apercu" aria-labelledby="titre-apercu">
-          <h2 id="titre-apercu">Aperçu du reçu</h2>
-          <div class="apercu" aria-hidden="true">
-            <div class="apercu__entete">
-              @if (logo.url(); as url) {
-                <img class="apercu__logo" [src]="url" alt="" />
-              } @else {
-                <shwo-logo taille="2rem" [sousTitre]="null" />
-              }
-              <div class="apercu__centre">
-                <strong>{{ apercu().nom }}</strong>
-                @if (apercu().adresse) {
-                  <span>{{ apercu().adresse }}</span>
-                }
-                @if (apercu().telephone || apercu().email) {
-                  <span>
-                    {{ apercu().telephone ? (apercu().telephone | telephone) : '' }}{{ apercu().telephone && apercu().email ? ' · ' : '' }}{{ apercu().email }}
-                  </span>
-                }
-              </div>
-              <span class="apercu__numero">Reçu n° REC-000001</span>
-            </div>
-            <div class="apercu__corps"></div>
-            @if (apercu().mentions) {
-              <p class="apercu__mentions">{{ apercu().mentions }}</p>
-            }
-          </div>
-        </section>
-      </div>
-
-      <form class="feuille formulaire parametres__formulaire" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
-        <h2>Informations du centre</h2>
-        @if (erreur(); as message) {
-          <p class="etat etat--erreur" role="alert">
-            <shwo-icone [icone]="icones.alerte" taille="1.15em" />
-            <span>{{ message }}</span>
-          </p>
-        }
-
-        <p class="formulaire__legende"><span aria-hidden="true">*</span> Champ obligatoire</p>
-
-        <shwo-champ libelle="Nom du centre" pour="nom" [obligatoire]="true" [erreur]="erreurChamp('nom')">
-          <input id="nom" formControlName="nom" autocomplete="organization" placeholder="Ex. BingDeutsch" aria-required="true" aria-describedby="nom-message" />
-        </shwo-champ>
-
-        <shwo-champ libelle="Adresse" pour="adresse" [facultatif]="true" [erreur]="erreurChamp('adresse')">
-          <input id="adresse" formControlName="adresse" autocomplete="street-address" placeholder="Ex. Rue Joss, Akwa, Douala" aria-describedby="adresse-message" />
-        </shwo-champ>
-
-        <div class="formulaire__ligne">
-          <shwo-champ libelle="Téléphone" pour="telephone" [facultatif]="true" [erreur]="erreurChamp('telephone')">
-            <div class="telephone">
-              <shwo-selecteur-indicatif formControlName="indicatif" />
-              <input id="telephone" type="tel" inputmode="tel" formControlName="telephone" placeholder="6 77 12 34 56" aria-describedby="telephone-message" />
-            </div>
-          </shwo-champ>
-          <shwo-champ libelle="Adresse e-mail" pour="email" [facultatif]="true" [erreur]="erreurChamp('email')">
-            <input id="email" type="email" inputmode="email" formControlName="email" placeholder="Ex. contact@moncentre.cm" aria-describedby="email-message" />
-          </shwo-champ>
-        </div>
-
-        <shwo-champ
-          libelle="Mentions en bas des reçus"
-          pour="mentionsRecu"
-          [facultatif]="true"
-          [aide]="longueurMentions() + ' / ' + mentionsMax + ' caractères. Ex. conditions de remboursement, numéro de contribuable.'"
-          [erreur]="erreurChamp('mentionsRecu')"
-        >
-          <textarea id="mentionsRecu" formControlName="mentionsRecu" rows="4" aria-describedby="mentionsRecu-message"></textarea>
-        </shwo-champ>
-
-        <div class="formulaire__actions">
-          <button shwoBouton type="submit" [chargement]="envoi()">Enregistrer</button>
-        </div>
-      </form>
+    <div class="parametres__contenu">
+      @if (etat.chargement()) {
+        <p class="etat" role="status">Chargement des paramètres…</p>
+      } @else if (etat.echecChargement(); as message) {
+        <p class="etat etat--erreur" role="alert">
+          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+          <span>{{ message }}</span>
+        </p>
+      } @else {
+        <router-outlet />
+      }
     </div>
-  }
+  </div>
 </div>

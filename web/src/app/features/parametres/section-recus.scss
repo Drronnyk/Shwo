@@ -1,0 +1,71 @@
+// Les mentions, puis l'aperçu dessous : un reçu a besoin de toute la largeur pour se lire comme sur papier.
+.recus {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e6);
+  max-width: 44rem;
+}
+
+.recus__legende {
+  margin-bottom: var(--e2);
+  font-size: var(--taille-s);
+  font-weight: 600;
+  color: var(--encre);
+}
+
+// Une miniature du reçu : il se lit comme une feuille blanche, même en thème sombre.
+.apercu {
+  padding: var(--e4);
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon-controle);
+  background: #fff;
+  color: #1c1530;
+  font-size: var(--taille-s);
+}
+
+.apercu__entete {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e3);
+  padding-bottom: var(--e3);
+  border-bottom: 1.5px solid #1c1530;
+}
+
+.apercu__logo {
+  max-width: 4.5rem;
+  max-height: 2.5rem;
+  object-fit: contain;
+}
+
+.apercu__centre {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  span {
+    color: #5c5670;
+  }
+}
+
+.apercu__numero {
+  margin-left: auto;
+  color: #5c5670;
+  white-space: nowrap;
+}
+
+.apercu__corps {
+  height: 3rem;
+  margin: var(--e3) 0;
+  border-radius: 4px;
+  background: repeating-linear-gradient(#efecf6 0 0.5rem, transparent 0.5rem 1rem);
+}
+
+.apercu__mentions {
+  padding-top: var(--e2);
+  border-top: 1px solid #e3dff0;
+  color: #5c5670;
+  white-space: pre-line;
+}

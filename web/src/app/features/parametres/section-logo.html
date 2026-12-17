@@ -1,0 +1,51 @@
+<shwo-panneau-section
+  cle="logo"
+  titre="Logo"
+  sousTitre="L’image imprimée en tête des reçus. Elle est enregistrée dès l’import."
+  [icone]="icones.section"
+>
+  <div class="logo">
+    <div class="logo__vignette">
+      @if (logo.url(); as url) {
+        <img [src]="url" alt="Logo du centre" />
+      } @else {
+        <shwo-logo taille="3rem" [sousTitre]="null" />
+      }
+    </div>
+
+    <div class="logo__reglages">
+      <p class="formulaire__aide">
+        @if (etat.centre()?.aLogo) {
+          Votre logo remplace celui de Shwo sur les reçus.
+        } @else {
+          Sans logo, les reçus portent celui de Shwo. Une image PNG, JPEG ou WebP, 1 Mo au plus, sur fond clair de préférence.
+        }
+      </p>
+      @if (erreur(); as message) {
+        <p class="etat etat--erreur" role="alert">
+          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+          <span>{{ message }}</span>
+        </p>
+      }
+      <div class="logo__actions">
+        <label class="logo__importer" [class.logo__importer--occupe]="envoi()">
+          <shwo-icone [icone]="icones.importer" taille="1.1em" />
+          {{ etat.centre()?.aLogo ? 'Remplacer le logo' : 'Importer un logo' }}
+          <input
+            class="visuellement-cache"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            [disabled]="envoi()"
+            (change)="importer($event)"
+          />
+        </label>
+        @if (etat.centre()?.aLogo) {
+          <button shwoBouton variante="danger" type="button" [desactive]="envoi()" (click)="retirer()">
+            <shwo-icone [icone]="icones.retirer" taille="1.1em" />
+            Retirer
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+</shwo-panneau-section>

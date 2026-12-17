@@ -1,0 +1,58 @@
+<shwo-panneau-section
+  cle="recus"
+  titre="Reçus"
+  sousTitre="Les mentions imprimées en bas de chaque reçu, et l’aperçu d’un reçu tel que l’apprenant le recevra."
+  [icone]="icones.section"
+>
+  <button actions shwoBouton type="submit" form="formulaire-recus" [chargement]="envoi()">Enregistrer</button>
+
+  <div class="recus">
+    <form id="formulaire-recus" class="formulaire" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+      @if (erreur(); as message) {
+        <p class="etat etat--erreur" role="alert">
+          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+          <span>{{ message }}</span>
+        </p>
+      }
+
+      <shwo-champ
+        libelle="Mentions en bas des reçus"
+        pour="mentionsRecu"
+        [facultatif]="true"
+        [aide]="longueurMentions() + ' / ' + mentionsMax + ' caractères. Ex. conditions de remboursement, numéro de contribuable.'"
+        [erreur]="erreurMentions()"
+      >
+        <textarea id="mentionsRecu" formControlName="mentionsRecu" rows="6" aria-describedby="mentionsRecu-message"></textarea>
+      </shwo-champ>
+    </form>
+
+    <div class="recus__apercu">
+      <p class="recus__legende" id="titre-apercu">Aperçu du reçu</p>
+      @if (centre(); as c) {
+        <div class="apercu" aria-hidden="true">
+          <div class="apercu__entete">
+            @if (logo.url(); as url) {
+              <img class="apercu__logo" [src]="url" alt="" />
+            } @else {
+              <shwo-logo taille="2rem" [sousTitre]="null" />
+            }
+            <div class="apercu__centre">
+              <strong>{{ c.nom }}</strong>
+              @if (c.adresse) {
+                <span>{{ c.adresse }}</span>
+              }
+              @if (c.telephone || c.email) {
+                <span>{{ c.telephone ? (c.telephone | telephone) : '' }}{{ c.telephone && c.email ? ' · ' : '' }}{{ c.email }}</span>
+              }
+            </div>
+            <span class="apercu__numero">Reçu n° REC-000001</span>
+          </div>
+          <div class="apercu__corps"></div>
+          @if (mentions(); as texte) {
+            <p class="apercu__mentions">{{ texte }}</p>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</shwo-panneau-section>

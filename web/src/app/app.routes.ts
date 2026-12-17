@@ -53,6 +53,25 @@ export const routes: Routes = [
         title: 'Paramètres · Shwo',
         canActivate: [exigeRole('Directeur')],
         loadComponent: () => import('./features/parametres/parametres').then((m) => m.Parametres),
+        // Une adresse par section : la liste de gauche (features/parametres/sections.ts) y mène.
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'centre' },
+          {
+            path: 'centre',
+            title: 'Identité du centre · Paramètres · Shwo',
+            loadComponent: () => import('./features/parametres/section-centre').then((m) => m.SectionCentre),
+          },
+          {
+            path: 'logo',
+            title: 'Logo · Paramètres · Shwo',
+            loadComponent: () => import('./features/parametres/section-logo').then((m) => m.SectionLogo),
+          },
+          {
+            path: 'recus',
+            title: 'Reçus · Paramètres · Shwo',
+            loadComponent: () => import('./features/parametres/section-recus').then((m) => m.SectionRecus),
+          },
+        ],
       },
       {
         path: 'plateforme/centres',

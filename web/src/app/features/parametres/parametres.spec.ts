@@ -2,8 +2,13 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { ParametresCentre } from '../../core/modeles';
-import { Parametres, TAILLE_MAX_LOGO, refusLogo } from './parametres';
+import { Parametres } from './parametres';
+import { SectionCentre } from './section-centre';
+import { SectionLogo, TAILLE_MAX_LOGO, refusLogo } from './section-logo';
+import { SectionRecus } from './section-recus';
+import { GROUPES_PARAMETRES } from './sections';
 
 const CENTRE: ParametresCentre = {
   id: 'c1',
@@ -11,7 +16,7 @@ const CENTRE: ParametresCentre = {
   adresse: 'Rue Joss, Akwa, Douala',
   telephone: '+237677123456',
   email: null,
-  mentionsRecu: null,
+  mentionsRecu: 'Aucun remboursement.',
   aLogo: false,
   logoModifieLe: null,
 };
@@ -33,67 +38,135 @@ describe('refusLogo', () => {
   });
 });
 
+describe('Sections des paramètres', () => {
+  it('rangent chaque réglage dans un groupe, avec un titre, une phrase et une adresse uniques', () => {
+    const sections = GROUPES_PARAMETRES.flatMap((g) => g.sections);
+    expect(GROUPES_PARAMETRES.map((g) => g.titre)).toEqual(['Organisation', 'Guichet']);
+    expect(sections.every((s) => s.titre && s.sousTitre)).toBe(true);
+    expect(new Set(sections.map((s) => s.lien)).size).toBe(sections.length);
+  });
+
+  it('ouvrent dans la page les réglages propres aux Paramètres, et renvoient ailleurs pour Sites et Personnel', () => {
+    const sections = GROUPES_PARAMETRES.flatMap((g) => g.sections);
+    expect(sections.filter((s) => s.ailleurs).map((s) => s.lien)).toEqual(['/sites', '/personnel']);
+    expect(sections.filter((s) => !s.ailleurs).every((s) => s.lien.startsWith('/parametres/'))).toBe(true);
+  });
+});
+
 describe('Onglet Paramètres', () => {
   let serveur: HttpTestingController;
 
-  async function ouvrir() {
-    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+  async function ouvrir(adresse: string) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          {
+            path: 'parametres',
+            component: Parametres,
+            children: [
+              { path: '', pathMatch: 'full', redirectTo: 'centre' },
+              { path: 'centre', component: SectionCentre },
+              { path: 'logo', component: SectionLogo },
+              { path: 'recus', component: SectionRecus },
+            ],
+          },
+        ]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
     serveur = TestBed.inject(HttpTestingController);
-    const fixture = TestBed.createComponent(Parametres);
+    const harnais = await RouterTestingHarness.create();
     const attendre = async () => {
       await new Promise((r) => setTimeout(r));
-      fixture.detectChanges();
-      await fixture.whenStable();
-      fixture.detectChanges();
+      harnais.detectChanges();
+      await harnais.fixture.whenStable();
+      harnais.detectChanges();
     };
-    fixture.detectChanges();
+    await harnais.navigateByUrl(adresse);
     serveur.expectOne('/api/centre').flush(CENTRE);
     await attendre();
-    return { element: fixture.nativeElement as HTMLElement, attendre };
+    return { element: harnais.routeNativeElement as HTMLElement, attendre, harnais };
+  }
+
+  function saisir(element: HTMLElement, selecteur: string, valeur: string): void {
+    const champ = element.querySelector<HTMLInputElement | HTMLTextAreaElement>(selecteur)!;
+    champ.value = valeur;
+    champ.dispatchEvent(new Event('input'));
   }
 
   afterEach(() => serveur.verify());
 
-  it('remplit le formulaire et l’aperçu du reçu avec le centre', async () => {
-    const { element } = await ouvrir();
+  it('montre les sections par groupe, avec leur phrase, et ouvre l’identité du centre par défaut', async () => {
+    const { element } = await ouvrir('/parametres');
 
+    const navigation = element.querySelector('nav')!;
+    expect(navigation.textContent).toContain('Organisation');
+    expect(navigation.textContent).toContain('Guichet');
+    expect(navigation.textContent).toContain('Nom et coordonnées');
+    expect(navigation.querySelector('[aria-current="page"]')!.textContent).toContain('Identité du centre');
+    expect(element.querySelector('h2')!.textContent).toContain('Identité du centre');
     expect(element.querySelector<HTMLInputElement>('#nom')!.value).toBe('BingDeutsch');
-    expect(element.querySelector('.apercu')!.textContent).toContain('Rue Joss, Akwa, Douala');
-    expect(element.textContent).toContain('Sans logo, les reçus portent celui de Shwo');
   });
 
-  it('enregistre les coordonnées nettoyées : champs vides en null, téléphone au format international', async () => {
-    const { element, attendre } = await ouvrir();
+  it('enregistre l’identité nettoyée sans toucher aux mentions des reçus', async () => {
+    const { element, attendre } = await ouvrir('/parametres/centre');
 
-    const mentions = element.querySelector<HTMLTextAreaElement>('#mentionsRecu')!;
-    mentions.value = '  Aucun remboursement après le début du niveau.  ';
-    mentions.dispatchEvent(new Event('input'));
+    saisir(element, '#email', '  contact@bingdeutsch.cm ');
+    saisir(element, '#adresse', '');
+    element.querySelector<HTMLButtonElement>('button[form="formulaire-centre"]')!.click();
+
+    const requete = serveur.expectOne((r) => r.method === 'PUT' && r.url === '/api/centre');
+    expect(requete.request.body).toEqual({
+      nom: 'BingDeutsch',
+      adresse: null,
+      telephone: '+237677123456',
+      email: 'contact@bingdeutsch.cm',
+      mentionsRecu: 'Aucun remboursement.',
+    });
+    requete.flush({ ...CENTRE, adresse: null, email: 'contact@bingdeutsch.cm' });
     await attendre();
-    expect(element.querySelector('.apercu')!.textContent).toContain('Aucun remboursement');
+  });
 
+  it('n’envoie rien quand le nom est vide', async () => {
+    const { element, attendre } = await ouvrir('/parametres/centre');
+
+    saisir(element, '#nom', '');
     element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await attendre();
+
+    expect(element.textContent).toContain('Saisissez le nom du centre.');
+    serveur.expectNone((r) => r.method === 'PUT');
+  });
+
+  it('montre les mentions dans l’aperçu du reçu et les enregistre sans toucher à l’identité', async () => {
+    const { element, attendre } = await ouvrir('/parametres/recus');
+
+    expect(element.querySelector('.apercu')!.textContent).toContain('Rue Joss, Akwa, Douala');
+    saisir(element, '#mentionsRecu', '  Contribuable n° M0123.  ');
+    await attendre();
+    expect(element.querySelector('.apercu')!.textContent).toContain('Contribuable n° M0123.');
+
+    element.querySelector<HTMLButtonElement>('button[form="formulaire-recus"]')!.click();
     const requete = serveur.expectOne((r) => r.method === 'PUT' && r.url === '/api/centre');
     expect(requete.request.body).toEqual({
       nom: 'BingDeutsch',
       adresse: 'Rue Joss, Akwa, Douala',
       telephone: '+237677123456',
       email: null,
-      mentionsRecu: 'Aucun remboursement après le début du niveau.',
+      mentionsRecu: 'Contribuable n° M0123.',
     });
-    requete.flush({ ...CENTRE, mentionsRecu: 'Aucun remboursement après le début du niveau.' });
+    requete.flush({ ...CENTRE, mentionsRecu: 'Contribuable n° M0123.' });
     await attendre();
   });
 
-  it('n’envoie rien quand le nom est vide', async () => {
-    const { element, attendre } = await ouvrir();
+  it('garde le centre chargé en passant d’une section à l’autre', async () => {
+    const { element, attendre, harnais } = await ouvrir('/parametres/centre');
 
-    const nom = element.querySelector<HTMLInputElement>('#nom')!;
-    nom.value = '';
-    nom.dispatchEvent(new Event('input'));
-    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await harnais.navigateByUrl('/parametres/logo');
     await attendre();
 
-    expect(element.textContent).toContain('Saisissez le nom du centre.');
-    serveur.expectNone((r) => r.method === 'PUT');
+    serveur.expectNone('/api/centre');
+    expect(element.textContent).toContain('Sans logo, les reçus portent celui de Shwo');
   });
 });
