@@ -617,6 +617,10 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<bool>("EstAdministrateurPlateforme")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("GoogleSujet")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("boolean");
 
@@ -659,6 +663,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .IsUnique();
 
                     b.HasIndex("CentreId");
+
+                    b.HasIndex("GoogleSujet")
+                        .IsUnique();
 
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");

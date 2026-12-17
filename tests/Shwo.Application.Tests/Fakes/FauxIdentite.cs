@@ -13,6 +13,11 @@ public sealed class FauxServiceIdentite : IServiceIdentite
 
         public Guid? CentreId { get; init; }
 
+        public bool EstAdministrateurPlateforme { get; init; }
+
+        /// <summary>L'identifiant du compte Google lié, après une première connexion avec Google.</summary>
+        public string? GoogleSujet { get; set; }
+
         public string MotDePasse { get; set; } = MotDePasse;
 
         public string Role { get; set; } = Role;
@@ -26,7 +31,7 @@ public sealed class FauxServiceIdentite : IServiceIdentite
 
         public CompteDto VersDto() => new(Id, Email, Role, SiteId, Actif, ApprenantId);
 
-        public IdentiteVerifiee VersIdentite() => new(new UtilisateurConnecte(Id, Email, Role, SiteId, ApprenantId), Tampon);
+        public IdentiteVerifiee VersIdentite() => new(new UtilisateurConnecte(Id, Email, Role, SiteId, ApprenantId, CentreId, EstAdministrateurPlateforme), Tampon);
     }
 
     public List<Compte> Comptes { get; } = [];
@@ -130,6 +135,33 @@ public sealed class FauxServiceIdentite : IServiceIdentite
 
     public Task<bool> JetonEncoreValideAsync(Guid id, string tampon, CancellationToken ct) =>
         Task.FromResult(Trouver(id) is { Actif: true } compte && compte.Tampon == tampon);
+
+    public Task<IdentiteVerifiee?> TrouverPourGoogleAsync(string sujetGoogle, string email, CancellationToken ct)
+    {
+        Compte? compte = Comptes.SingleOrDefault(c => c.GoogleSujet == sujetGoogle)
+            ?? Comptes.SingleOrDefault(c =>
+                c.GoogleSujet is null && string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase));
+
+        return Task.FromResult(compte is { Actif: true } ? compte.VersIdentite() : null);
+    }
+
+    public Task LierGoogleAsync(Guid id, string sujetGoogle, CancellationToken ct)
+    {
+        Compte compte = Trouver(id)!;
+        compte.GoogleSujet ??= sujetGoogle;
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Google simulé : seuls les jetons ajoutés sont reconnus, comme s'ils étaient bien signés.</summary>
+public sealed class FauxVerificateurGoogle : IVerificateurGoogle
+{
+    private readonly Dictionary<string, IdentiteGoogle> _jetons = [];
+
+    public void Ajouter(string jeton, IdentiteGoogle identite) => _jetons[jeton] = identite;
+
+    public Task<IdentiteGoogle?> VerifierAsync(string jetonGoogle, CancellationToken ct) =>
+        Task.FromResult(_jetons.GetValueOrDefault(jetonGoogle));
 }
 
 public sealed class FauxGenerateurJeton : IGenerateurJeton
