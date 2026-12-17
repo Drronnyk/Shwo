@@ -24,7 +24,14 @@ Toutes les commandes se lancent à la racine du dépôt, sauf mention contraire.
    ```
    Sans lui, le bouton « Se connecter avec Google » n'apparaît pas. Il ne connecte que les comptes Directeur et
    Secrétaire qui existent déjà (même adresse e-mail), jamais l'administrateur de la plateforme.
-4. **Les dépendances du front** : `cd web; npm install; cd ..`
+4. **L'envoi des e-mails avec Brevo (facultatif)** : la clé API créée dans Brevo (*SMTP & API* > *Clés API*)
+   et l'adresse d'expédition vérifiée dans Brevo (*Expéditeurs, domaines et IP dédiées*) :
+   ```powershell
+   dotnet user-secrets set "Email:CleApiBrevo" "xkeysib-..." --project src/Shwo.Api
+   dotnet user-secrets set "Email:ExpediteurEmail" "noreply@votre-domaine" --project src/Shwo.Api
+   ```
+   Sans clé, aucun e-mail ne part : l'API écrit chaque e-mail (destinataire, objet, texte) dans sa console.
+5. **Les dépendances du front** : `cd web; npm install; cd ..`
 
 ## Après chaque fusion
 
