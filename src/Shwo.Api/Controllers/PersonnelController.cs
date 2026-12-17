@@ -18,6 +18,9 @@ public sealed record ModifierMembrePersonnelRequete(
 /// <summary>Le nouveau poste. Le site est ignoré pour un directeur, les langues pour tout autre poste qu'enseignant.</summary>
 public sealed record ChangerPosteRequete(RolePersonnel Role, Guid? SiteId, IReadOnlyList<Guid>? LanguesEnseignees);
 
+/// <summary>L'adresse où envoyer l'invitation : celle de la fiche par défaut, corrigée au besoin par le directeur.</summary>
+public sealed record InviterMembreRequete(string? Email);
+
 /// <summary>
 /// L'onglet Personnel : les fiches des directeurs, secrétaires et enseignants. Réservé au directeur.
 /// </summary>
@@ -149,6 +152,44 @@ public sealed class PersonnelController : ControllerBase
         [FromQuery] int taille = 15)
     {
         return Ok(await lister.ExecuterAsync(new ListerPersonnelRequete(siteId, q, role, statut, page, taille), ct));
+    }
+
+    /// <summary>L'onglet Compte : le statut du compte de connexion du membre, et l'adresse à proposer pour l'invitation.</summary>
+    [HttpGet("{id:guid}/compte")]
+    [ProducesResponseType<CompteMembreDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<CompteMembreDto>> Compte(
+        Guid id,
+        [FromServices] ObtenirCompteMembre obtenir,
+        CancellationToken ct)
+    {
+        Resultat<CompteMembreDto> resultat = await obtenir.ExecuterAsync(id, ct);
+
+        return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
+    }
+
+    /// <summary>
+    /// Envoie (ou renvoie) au membre une invitation à créer son mot de passe. Le compte est créé à ce moment,
+    /// sans mot de passe ; l'adresse saisie devient celle de la fiche.
+    /// </summary>
+    /// <response code="200">Invitation préparée. EmailEnvoye faux : l'e-mail n'est pas parti, à renvoyer.</response>
+    /// <response code="400">Adresse absente ou invalide.</response>
+    /// <response code="404">Le membre n'existe pas.</response>
+    /// <response code="409">Adresse déjà utilisée, membre désactivé, ou compte déjà actif.</response>
+    [HttpPost("{id:guid}/invitation")]
+    [ProducesResponseType<CompteMembreDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<CompteMembreDto>> Inviter(
+        Guid id,
+        InviterMembreRequete requete,
+        [FromServices] InviterMembrePersonnel inviter,
+        CancellationToken ct)
+    {
+        Resultat<CompteMembreDto> resultat = await inviter.ExecuterAsync(new InviterMembrePersonnelCommande(id, requete.Email), ct);
+
+        return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
     }
 
     private async Task<ActionResult<MembrePersonnelDto>> ChangerActivationAsync(

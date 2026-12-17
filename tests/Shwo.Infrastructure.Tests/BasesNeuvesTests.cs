@@ -163,13 +163,13 @@ public sealed class BasesNeuvesTests
             await using (AsyncServiceScope portee = services.CreateAsyncScope())
             {
                 Assert.True(await portee.ServiceProvider.GetRequiredService<ServiceIdentite>()
-                    .CreerPremierDirecteurSiBesoinAsync("ronny@shwo.cm", "Directeur2026", CancellationToken.None, "BingDeutsch"));
+                    .CreerPremierDirecteurSiBesoinAsync("ronny@shwo.cm", "Directeur2026!", CancellationToken.None, "BingDeutsch"));
             }
 
             await using (AsyncServiceScope portee = services.CreateAsyncScope())
             {
                 IdentiteVerifiee? ronny = await portee.ServiceProvider.GetRequiredService<IServiceIdentite>()
-                    .VerifierAsync("ronny@shwo.cm", "Directeur2026", CancellationToken.None);
+                    .VerifierAsync("ronny@shwo.cm", "Directeur2026!", CancellationToken.None);
                 Assert.True(ronny!.Utilisateur.EstAdministrateurPlateforme);
                 Assert.Equal(Application.Securite.Roles.Directeur, ronny.Utilisateur.Role);
 

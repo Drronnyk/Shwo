@@ -19,7 +19,7 @@ public sealed class IsolationCentresTests(ApiShwo api) : IClassFixture<ApiShwo>
         Guid siteA = (await directeurA.PosterAsync("/api/sites", new { nom = $"Site A {n}", ville = "Douala" }, HttpStatusCode.Created)).EnGuid();
         await directeurA.PosterAsync(
             "/api/utilisateurs",
-            new { email = $"secretaire-a{n}@tests.cm", motDePasse = "Secretaire2026", role = "Secretaire", siteId = siteA },
+            new { email = $"secretaire-a{n}@tests.cm", motDePasse = "Secretaire2026!", role = "Secretaire", siteId = siteA },
             HttpStatusCode.Created);
 
         JsonElement sitesB = await directeurB.LireAsync("/api/sites");

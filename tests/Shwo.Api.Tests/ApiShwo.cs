@@ -4,7 +4,9 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Shwo.Application.Abstractions;
 using Npgsql;
 using Shwo.Application.Securite;
 using Shwo.Domain.Centres;
@@ -21,7 +23,7 @@ namespace Shwo.Api.Tests;
 public sealed class ApiShwo : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string EmailDirecteur = "directeur@tests.cm";
-    public const string MotDePasseDirecteur = "Directeur2026";
+    public const string MotDePasseDirecteur = "Directeur2026!";
 
     private readonly string _connexion = new NpgsqlConnectionStringBuilder(
         Environment.GetEnvironmentVariable("SHWO_TESTS_POSTGRES") ?? "Host=localhost;Port=5432;Username=shwo;Password=shwo_dev")
@@ -37,8 +39,13 @@ public sealed class ApiShwo : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Jwt:Cle", "cle-des-tests-d-integration-assez-longue");
         builder.UseSetting("PremierDirecteur:Email", EmailDirecteur);
         builder.UseSetting("PremierDirecteur:MotDePasse", MotDePasseDirecteur);
+        // Les e-mails restent dans une boîte d'envoi en mémoire : les tests y lisent les liens d'invitation.
+        builder.ConfigureTestServices(services => services.AddSingleton<IEnvoyeurEmail>(BoiteDEnvoi));
         // La tâche de nuit écrirait en base pendant les scénarios : on la coupe pour des tests reproductibles.
     }
+
+    /// <summary>Les e-mails « envoyés » par l'API pendant les tests.</summary>
+    public BoiteDEnvoi BoiteDEnvoi { get; } = new();
 
     private ShwoDbContext NouveauContexte() =>
         new(new DbContextOptionsBuilder<ShwoDbContext>().UseNpgsql(_connexion).Options);
@@ -78,7 +85,7 @@ public sealed class ApiShwo : WebApplicationFactory<Program>, IAsyncLifetime
     public async Task<HttpClient> DirecteurDUnAutreCentreAsync()
     {
         string email = $"directeur-{Guid.NewGuid():N}@autre-centre.cm";
-        const string motDePasse = "Directeur2026";
+        const string motDePasse = "Directeur2026!";
 
         await using (AsyncServiceScope portee = Services.CreateAsyncScope())
         {
@@ -98,4 +105,28 @@ public sealed class ApiShwo : WebApplicationFactory<Program>, IAsyncLifetime
     }
 
     private sealed record JetonRecu(string Valeur, DateTimeOffset Expiration);
+}
+
+/// <summary>Garde les e-mails au lieu de les envoyer.</summary>
+public sealed class BoiteDEnvoi : IEnvoyeurEmail
+{
+    private readonly List<MessageEmail> _messages = [];
+
+    public IReadOnlyList<MessageEmail> Pour(string destinataire)
+    {
+        lock (_messages)
+        {
+            return _messages.Where(m => m.Destinataire == destinataire).ToList();
+        }
+    }
+
+    public Task<bool> EnvoyerAsync(MessageEmail message, CancellationToken ct)
+    {
+        lock (_messages)
+        {
+            _messages.Add(message);
+        }
+
+        return Task.FromResult(true);
+    }
 }

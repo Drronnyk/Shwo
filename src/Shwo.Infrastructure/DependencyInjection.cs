@@ -67,8 +67,10 @@ public static class DependencyInjection
             .AddIdentityCore<Utilisateur>(options =>
             {
                 options.User.RequireUniqueEmail = true;
+                // Au moins 10 caractères, avec majuscule, minuscule, chiffre et caractère spécial (les quatre exigés
+                // par défaut par Identity). Les mots de passe déjà créés restent valables : la règle joue à la saisie.
                 options.Password.RequiredLength = 10;
-                options.Password.RequireNonAlphanumeric = false;
+                options.Password.RequireNonAlphanumeric = true;
                 // Après 5 mauvais mots de passe, le compte est bloqué 15 minutes : on freine qui essaie de deviner.
                 options.Lockout.MaxFailedAccessAttempts = 5;
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);

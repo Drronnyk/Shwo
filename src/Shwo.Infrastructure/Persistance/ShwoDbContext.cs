@@ -175,6 +175,14 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
         modelBuilder.Entity<Utilisateur>().Property(u => u.GoogleSujet).HasMaxLength(255);
         modelBuilder.Entity<Utilisateur>().HasIndex(u => u.GoogleSujet).IsUnique();
 
+        // Un membre du personnel a au plus un compte, comme un apprenant.
+        modelBuilder.Entity<Utilisateur>().HasOne<MembrePersonnel>().WithMany().HasForeignKey(u => u.MembrePersonnelId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<Utilisateur>().HasIndex(u => u.MembrePersonnelId).IsUnique();
+
+        // L'empreinte SHA-256 en hexadécimal (64 caractères), cherchée à l'ouverture du lien d'invitation.
+        modelBuilder.Entity<Utilisateur>().Property(u => u.InvitationEmpreinte).HasMaxLength(64);
+        modelBuilder.Entity<Utilisateur>().HasIndex(u => u.InvitationEmpreinte).IsUnique();
+
         // D'abord la colonne cachée du centre : les configurations peuvent s'en servir (index d'une langue).
         RattacherAuCentre<Site>(modelBuilder);
         RattacherAuCentre<Langue>(modelBuilder);

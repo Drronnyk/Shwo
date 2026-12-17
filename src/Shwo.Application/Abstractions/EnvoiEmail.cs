@@ -16,3 +16,10 @@ public interface IEnvoyeurEmail
     /// </summary>
     Task<bool> EnvoyerAsync(MessageEmail message, CancellationToken ct);
 }
+
+/// <summary>Les adresses des pages du front vers lesquelles pointent les e-mails.</summary>
+public interface ILiensFront
+{
+    /// <summary>La page « Créer mon mot de passe », avec le jeton de l'invitation.</summary>
+    string CreerMotDePasse(string jeton);
+}

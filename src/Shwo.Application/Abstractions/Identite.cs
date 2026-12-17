@@ -22,6 +22,11 @@ public sealed record IdentiteVerifiee(UtilisateurConnecte Utilisateur, string Ta
 /// <summary>Un compte du personnel, tel que le directeur le voit dans la liste.</summary>
 public sealed record CompteDto(Guid Id, string Email, string Role, Guid? SiteId, bool Actif, Guid? ApprenantId = null);
 
+/// <summary>Le compte de connexion d'un membre du personnel, vu depuis sa fiche.</summary>
+/// <param name="MotDePasseDefini">Faux tant que le membre n'a pas accepté son invitation : il ne peut pas se connecter.</param>
+public sealed record CompteMembre(
+    Guid Id, string Email, bool MotDePasseDefini, bool Actif, DateTimeOffset? InvitationEnvoyeeLe, DateTimeOffset? InvitationExpireLe);
+
 /// <summary>
 /// Les comptes utilisateurs. L'implémentation (ASP.NET Core Identity) est dans l'Infrastructure :
 /// l'Application ne sait pas comment les mots de passe sont hachés ni stockés.
@@ -85,6 +90,36 @@ public interface IServiceIdentite
 
     /// <summary>Lie le compte à ce compte Google, s'il ne l'est pas déjà.</summary>
     Task LierGoogleAsync(Guid id, string sujetGoogle, CancellationToken ct);
+
+    /// <summary>
+    /// Le compte du membre dans le centre courant : celui qui lui est lié, sinon un compte du personnel
+    /// à l'adresse de sa fiche, créé avant que fiches et comptes soient liés. Null s'il n'en a pas.
+    /// </summary>
+    Task<CompteMembre?> TrouverCompteDuMembreAsync(Guid membreId, string? emailFiche, CancellationToken ct);
+
+    /// <summary>
+    /// Crée le compte d'un membre invité, lié à sa fiche, sans mot de passe : il ne peut pas se connecter
+    /// avant d'avoir accepté l'invitation.
+    /// </summary>
+    Task<Resultat<Guid>> CreerCompteInviteAsync(string email, string role, Guid? siteId, Guid membreId, CancellationToken ct);
+
+    /// <summary>Change l'adresse (et l'identifiant de connexion) du compte.</summary>
+    Task<Resultat<bool>> ChangerEmailAsync(Guid id, string email, CancellationToken ct);
+
+    /// <summary>
+    /// Fabrique un nouveau jeton d'invitation et le renvoie en clair, pour le lien de l'e-mail. Seule son empreinte
+    /// est gardée : la base ne suffit pas pour accepter une invitation. Le jeton précédent ne vaut plus rien.
+    /// </summary>
+    Task<string> PreparerInvitationAsync(Guid id, DateTimeOffset envoyeeLe, DateTimeOffset expireLe, CancellationToken ct);
+
+    /// <summary>L'adresse du compte invité, si le jeton est valable (connu, pas expiré, compte actif). Sinon null.</summary>
+    Task<string?> EmailInvitationAsync(string jeton, CancellationToken ct);
+
+    /// <summary>
+    /// Pose le mot de passe du compte invité et éteint le jeton. Échoue avec « saisie-invalide » si le jeton
+    /// n'est plus valable ou que le mot de passe ne respecte pas les règles.
+    /// </summary>
+    Task<Resultat<bool>> AccepterInvitationAsync(string jeton, string motDePasse, CancellationToken ct);
 }
 
 public sealed record Jeton(string Valeur, DateTimeOffset Expiration);

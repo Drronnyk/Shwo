@@ -96,8 +96,8 @@ public sealed class SitesTests(ApiShwo api) : IClassFixture<ApiShwo>
         Guid site = (await directeur.PosterAsync("/api/sites", new { nom = $"Akwa {n}", ville = "Douala" }, HttpStatusCode.Created)).EnGuid();
         string email = $"secretaire-sites-{n}@tests.cm";
         await directeur.PosterAsync(
-            "/api/utilisateurs", new { email, motDePasse = "Secretaire2026", role = "Secretaire", siteId = site }, HttpStatusCode.Created);
-        HttpClient secretaire = await api.ClientConnecteAsync(email, "Secretaire2026");
+            "/api/utilisateurs", new { email, motDePasse = "Secretaire2026!", role = "Secretaire", siteId = site }, HttpStatusCode.Created);
+        HttpClient secretaire = await api.ClientConnecteAsync(email, "Secretaire2026!");
 
         await secretaire.LireAsync("/api/sites/apercu", HttpStatusCode.Forbidden);
         await secretaire.PosterAsync($"/api/sites/{site}/fermeture", new { }, HttpStatusCode.Forbidden);

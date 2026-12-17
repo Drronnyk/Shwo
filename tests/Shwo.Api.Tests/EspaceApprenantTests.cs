@@ -30,8 +30,8 @@ public sealed class EspaceApprenantTests(ApiShwo api) : IClassFixture<ApiShwo>
         await directeur.PosterAsync("/api/tarifs", new { langueId, siteId, niveau = "A2", prix = 20_000 }, HttpStatusCode.Created);
         string emailSecretaire = $"secretaire-espace{n}@tests.cm";
         await directeur.PosterAsync(
-            "/api/utilisateurs", new { email = emailSecretaire, motDePasse = "Secretaire2026", role = "Secretaire", siteId }, HttpStatusCode.Created);
-        HttpClient secretaire = await api.ClientConnecteAsync(emailSecretaire, "Secretaire2026");
+            "/api/utilisateurs", new { email = emailSecretaire, motDePasse = "Secretaire2026!", role = "Secretaire", siteId }, HttpStatusCode.Created);
+        HttpClient secretaire = await api.ClientConnecteAsync(emailSecretaire, "Secretaire2026!");
 
         // Deux apprenants du même site, chacun avec une inscription et un paiement.
         string emailAicha = $"aicha{n}@mail.cm";
@@ -51,11 +51,11 @@ public sealed class EspaceApprenantTests(ApiShwo api) : IClassFixture<ApiShwo>
             $"/api/inscriptions/{inscriptionPaul}/paiements", new { montant = 25_000, mode = "Especes" }, HttpStatusCode.Created)).Champ("paiementId");
 
         // La secrétaire ouvre le compte d'Aïcha, avec l'e-mail de sa fiche.
-        await secretaire.PosterAsync($"/api/apprenants/{aichaId}/compte", new { motDePasse = "Apprenant2026" }, HttpStatusCode.Created);
-        await secretaire.PosterAsync($"/api/apprenants/{aichaId}/compte", new { motDePasse = "Apprenant2026" }, HttpStatusCode.Conflict);
-        await secretaire.PosterAsync($"/api/apprenants/{paulId}/compte", new { motDePasse = "Apprenant2026" }, HttpStatusCode.BadRequest);
+        await secretaire.PosterAsync($"/api/apprenants/{aichaId}/compte", new { motDePasse = "Apprenant2026!" }, HttpStatusCode.Created);
+        await secretaire.PosterAsync($"/api/apprenants/{aichaId}/compte", new { motDePasse = "Apprenant2026!" }, HttpStatusCode.Conflict);
+        await secretaire.PosterAsync($"/api/apprenants/{paulId}/compte", new { motDePasse = "Apprenant2026!" }, HttpStatusCode.BadRequest);
 
-        HttpClient aicha = await api.ClientConnecteAsync(emailAicha, "Apprenant2026");
+        HttpClient aicha = await api.ClientConnecteAsync(emailAicha, "Apprenant2026!");
 
         JsonElement moi = await aicha.LireAsync("/api/auth/moi");
         Assert.Equal("Apprenant", moi.GetProperty("role").GetString());
@@ -84,7 +84,7 @@ public sealed class EspaceApprenantTests(ApiShwo api) : IClassFixture<ApiShwo>
 
         // Elle change son mot de passe provisoire, comme tout compte.
         await aicha.PosterAsync(
-            "/api/auth/mot-de-passe", new { ancienMotDePasse = "Apprenant2026", nouveauMotDePasse = "MonSecret2027" }, HttpStatusCode.OK);
-        await api.ClientConnecteAsync(emailAicha, "MonSecret2027");
+            "/api/auth/mot-de-passe", new { ancienMotDePasse = "Apprenant2026!", nouveauMotDePasse = "MonSecret2027!" }, HttpStatusCode.OK);
+        await api.ClientConnecteAsync(emailAicha, "MonSecret2027!");
     }
 }

@@ -15,6 +15,9 @@ public sealed record ChangerMotDePasseRequete(string AncienMotDePasse, string No
 /// <summary>Ce dont le front a besoin pour afficher le bouton Google. ClientId null : Google n'est pas configuré.</summary>
 public sealed record ConfigurationGoogle(string? ClientId);
 
+/// <summary>Le jeton reçu dans le lien de l'e-mail d'invitation.</summary>
+public sealed record VerifierInvitationRequete(string? Jeton);
+
 [ApiController]
 [Route("api/auth")]
 [Produces("application/json")]
@@ -108,5 +111,42 @@ public sealed class AuthController : ControllerBase
             apprenant is null ? null : Guid.Parse(apprenant),
             centre is null ? null : Guid.Parse(centre),
             User.HasClaim(GenerateurJeton.RevendicationAdministrateurPlateforme, "true"));
+    }
+
+    /// <summary>
+    /// À l'ouverture de la page « Créer mon mot de passe » : le lien est-il encore valable, et pour quelle adresse ?
+    /// </summary>
+    /// <remarks>Le jeton passe dans le corps de la requête, pas dans l'URL : il ne finit pas dans les journaux.</remarks>
+    /// <response code="200">Le lien est valable.</response>
+    /// <response code="400">Lien inconnu, expiré ou déjà utilisé.</response>
+    [HttpPost("invitation/verification")]
+    [AllowAnonymous]
+    [ProducesResponseType<InvitationDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<InvitationDto>> VerifierInvitation(
+        VerifierInvitationRequete requete,
+        [FromServices] VerifierInvitation verifier,
+        CancellationToken ct)
+    {
+        Resultat<InvitationDto> resultat = await verifier.ExecuterAsync(requete.Jeton, ct);
+
+        return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
+    }
+
+    /// <summary>Le membre invité choisit son mot de passe. Il se connecte ensuite normalement.</summary>
+    /// <response code="204">Mot de passe enregistré.</response>
+    /// <response code="400">Lien plus valable, mots de passe différents, ou règles non respectées.</response>
+    [HttpPost("invitation/acceptation")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> AccepterInvitation(
+        AccepterInvitationCommande commande,
+        [FromServices] AccepterInvitation accepter,
+        CancellationToken ct)
+    {
+        Resultat<bool> resultat = await accepter.ExecuterAsync(commande, ct);
+
+        return resultat.EstSucces ? NoContent() : this.VersProbleme(resultat.Erreur!);
     }
 }

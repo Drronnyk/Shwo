@@ -19,9 +19,9 @@ public sealed class ComptesTests(ApiShwo api) : IClassFixture<ApiShwo>
         Guid siteId = (await directeur.PosterAsync("/api/sites", new { nom = $"Site comptes {n}", ville = "Douala" }, HttpStatusCode.Created)).EnGuid();
         string email = $"secretaire-comptes{n}@tests.cm";
         await directeur.PosterAsync(
-            "/api/utilisateurs", new { email, motDePasse = "Secretaire2026", role = "Secretaire", siteId }, HttpStatusCode.Created);
+            "/api/utilisateurs", new { email, motDePasse = "Secretaire2026!", role = "Secretaire", siteId }, HttpStatusCode.Created);
 
-        return (siteId, await api.ClientConnecteAsync(email, "Secretaire2026"));
+        return (siteId, await api.ClientConnecteAsync(email, "Secretaire2026!"));
     }
 
     [Fact]
@@ -60,11 +60,11 @@ public sealed class ComptesTests(ApiShwo api) : IClassFixture<ApiShwo>
         int n = Outils.Unique();
         string email = $"mutee{n}@tests.cm";
         Guid compteId = (await directeur.PosterAsync(
-            "/api/utilisateurs", new { email, motDePasse = "Secretaire2026", role = "Secretaire", siteId = ancienSite }, HttpStatusCode.Created)).EnGuid();
+            "/api/utilisateurs", new { email, motDePasse = "Secretaire2026!", role = "Secretaire", siteId = ancienSite }, HttpStatusCode.Created)).EnGuid();
 
         await directeur.ModifierAsync($"/api/utilisateurs/{compteId}/role", new { role = "Secretaire", siteId = nouveauSite }, HttpStatusCode.OK);
 
-        HttpClient secretaire = await api.ClientConnecteAsync(email, "Secretaire2026");
+        HttpClient secretaire = await api.ClientConnecteAsync(email, "Secretaire2026!");
         JsonElement sites = await secretaire.LireAsync("/api/sites");
         Assert.Equal(nouveauSite, Assert.Single(sites.EnumerateArray()).Champ("id"));
     }
@@ -77,18 +77,18 @@ public sealed class ComptesTests(ApiShwo api) : IClassFixture<ApiShwo>
         string email = $"prof{n}@tests.cm";
         (Guid siteId, _) = await PreparerSiteEtSecretaireAsync();
         await directeur.PosterAsync(
-            "/api/utilisateurs", new { email, motDePasse = "Enseignant2026", role = "Enseignant", siteId }, HttpStatusCode.Created);
-        HttpClient enseignant = await api.ClientConnecteAsync(email, "Enseignant2026");
+            "/api/utilisateurs", new { email, motDePasse = "Enseignant2026!", role = "Enseignant", siteId }, HttpStatusCode.Created);
+        HttpClient enseignant = await api.ClientConnecteAsync(email, "Enseignant2026!");
 
         await enseignant.PosterAsync(
-            "/api/auth/mot-de-passe", new { ancienMotDePasse = "Faux12345678", nouveauMotDePasse = "Nouveau2026x" }, HttpStatusCode.BadRequest);
+            "/api/auth/mot-de-passe", new { ancienMotDePasse = "Faux12345678", nouveauMotDePasse = "Nouveau2026x!" }, HttpStatusCode.BadRequest);
         JsonElement jeton = await enseignant.PosterAsync(
-            "/api/auth/mot-de-passe", new { ancienMotDePasse = "Enseignant2026", nouveauMotDePasse = "Nouveau2026x" }, HttpStatusCode.OK);
+            "/api/auth/mot-de-passe", new { ancienMotDePasse = "Enseignant2026!", nouveauMotDePasse = "Nouveau2026x!" }, HttpStatusCode.OK);
 
         await enseignant.LireAsync("/api/sites", HttpStatusCode.Unauthorized);
         enseignant.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", jeton.GetProperty("valeur").GetString());
         await enseignant.LireAsync("/api/sites");
-        await api.ClientConnecteAsync(email, "Nouveau2026x");
+        await api.ClientConnecteAsync(email, "Nouveau2026x!");
     }
 }

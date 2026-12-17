@@ -46,7 +46,7 @@ public sealed class ConnexionGoogleTests(ApiShwo api) : IClassFixture<ApiShwo>
 
         string email = $"google-{n}@tests.cm";
         await directeur.PosterAsync(
-            "/api/utilisateurs", new { email, motDePasse = "MotDePasse2026", role, siteId }, HttpStatusCode.Created);
+            "/api/utilisateurs", new { email, motDePasse = "MotDePasse2026!", role, siteId }, HttpStatusCode.Created);
 
         string jeton = $"jeton-google-{n}";
         _google.Jetons[jeton] = new IdentiteGoogle($"sujet-{n}", email, EmailVerifie: true);

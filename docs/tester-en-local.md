@@ -10,7 +10,7 @@ Toutes les commandes se lancent à la racine du dépôt, sauf mention contraire.
    ```powershell
    dotnet user-secrets set "Jwt:Cle" "une-longue-phrase-secrete-de-plus-de-32-caracteres" --project src/Shwo.Api
    dotnet user-secrets set "PremierDirecteur:Email" "directeur@shwo.cm" --project src/Shwo.Api
-   dotnet user-secrets set "PremierDirecteur:MotDePasse" "Directeur2026" --project src/Shwo.Api
+   dotnet user-secrets set "PremierDirecteur:MotDePasse" "Directeur2026!" --project src/Shwo.Api
    dotnet user-secrets set "PremierDirecteur:Centre" "BingDeutsch" --project src/Shwo.Api
    ```
    Le premier centre de langues et son directeur sont créés au premier démarrage de l'API, seulement si la base
@@ -62,7 +62,7 @@ powershell -ExecutionPolicy Bypass -File scripts\donnees-demo.ps1
 ```
 
 `-ExecutionPolicy Bypass` autorise ce script-là sans changer le réglage de Windows. Si le mot de passe du
-directeur n'est pas `Directeur2026`, l'ajouter : `... -File scripts\donnees-demo.ps1 -MotDePasse "le-vôtre"`.
+directeur n'est pas `Directeur2026!`, l'ajouter : `... -File scripts\donnees-demo.ps1 -MotDePasse "le-vôtre"`.
 
 Le script crée, en passant par l'API :
 - les sites Akwa et Bonapriso (Douala) et Bastos (Yaoundé), l'anglais et l'allemand, six tarifs (A1 à B1) ;
@@ -86,8 +86,8 @@ dotnet ef database drop --force --project src/Shwo.Infrastructure --startup-proj
 | Rôle | E-mail | Mot de passe | Voit |
 | --- | --- | --- | --- |
 | Directeur | celui des user-secrets | celui des user-secrets | tous les sites, les impayés de chaque site |
-| Secrétaire | `secretaire@shwo.cm` | `Secretaire2026` | le site Akwa : recherche, inscription, encaissement, impayés |
-| Enseignant | `enseignant@shwo.cm` | `Enseignant2026` | le site Akwa, en lecture, sans les impayés |
+| Secrétaire | `secretaire@shwo.cm` | `Secretaire2026!` | le site Akwa : recherche, inscription, encaissement, impayés |
+| Enseignant | `enseignant@shwo.cm` | `Enseignant2026!` | le site Akwa, en lecture, sans les impayés |
 
 Si la connexion échoue avec « E-mail ou mot de passe incorrect » :
 1. Relancer le script et lire sa sortie. « non créé » en jaune pour un compte veut dire qu'il existait déjà

@@ -37,10 +37,10 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
         string email = $"secretaire{n}@tests.cm";
         await directeur.PosterAsync(
             "/api/utilisateurs",
-            new { email, motDePasse = "Secretaire2026", role = "Secretaire", siteId },
+            new { email, motDePasse = "Secretaire2026!", role = "Secretaire", siteId },
             HttpStatusCode.Created);
 
-        return (siteId, langueId, tarifId, await api.ClientConnecteAsync(email, "Secretaire2026"));
+        return (siteId, langueId, tarifId, await api.ClientConnecteAsync(email, "Secretaire2026!"));
     }
 
     [Fact]
@@ -219,9 +219,9 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
         string emailProf = $"prof{Outils.Unique()}@tests.cm";
         await directeur.PosterAsync(
             "/api/utilisateurs",
-            new { email = emailProf, motDePasse = "Enseignant2026", role = "Enseignant", siteId },
+            new { email = emailProf, motDePasse = "Enseignant2026!", role = "Enseignant", siteId },
             HttpStatusCode.Created);
-        HttpClient enseignant = await api.ClientConnecteAsync(emailProf, "Enseignant2026");
+        HttpClient enseignant = await api.ClientConnecteAsync(emailProf, "Enseignant2026!");
         await enseignant.LireAsync("/api/impayes", HttpStatusCode.Forbidden);
     }
 
@@ -250,7 +250,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
     {
         JsonElement probleme = await api.CreateClient().PosterAsync(
             "/api/auth/connexion",
-            new { email = ApiShwo.EmailDirecteur, motDePasse = "PasLeBon2026" },
+            new { email = ApiShwo.EmailDirecteur, motDePasse = "PasLeBon2026!" },
             HttpStatusCode.Unauthorized);
 
         Assert.Equal("E-mail ou mot de passe incorrect.", probleme.GetProperty("detail").GetString());
@@ -264,9 +264,9 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
         string emailProf = $"prof{Outils.Unique()}@tests.cm";
         await directeur.PosterAsync(
             "/api/utilisateurs",
-            new { email = emailProf, motDePasse = "Enseignant2026", role = "Enseignant", siteId },
+            new { email = emailProf, motDePasse = "Enseignant2026!", role = "Enseignant", siteId },
             HttpStatusCode.Created);
-        HttpClient enseignant = await api.ClientConnecteAsync(emailProf, "Enseignant2026");
+        HttpClient enseignant = await api.ClientConnecteAsync(emailProf, "Enseignant2026!");
 
         // La secrétaire ne touche pas au référentiel ni aux comptes.
         await secretaire.PosterAsync("/api/langues", new { nom = "Allemand", code = Outils.CodeLangue() }, HttpStatusCode.Forbidden);

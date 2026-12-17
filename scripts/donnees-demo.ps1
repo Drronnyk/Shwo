@@ -23,12 +23,12 @@
 
 .EXAMPLE
     ./scripts/donnees-demo.ps1
-    ./scripts/donnees-demo.ps1 -Email directeur@shwo.cm -MotDePasse Directeur2026
+    ./scripts/donnees-demo.ps1 -Email directeur@shwo.cm -MotDePasse Directeur2026!
 #>
 param(
     [string] $Api = 'http://localhost:5226/api',
     [string] $Email = 'directeur@shwo.cm',
-    [string] $MotDePasse = 'Directeur2026'
+    [string] $MotDePasse = 'Directeur2026!'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -124,8 +124,8 @@ $allemandB1 = @{ langueId = $allemand; niveau = 'B1' }
 # ─── Comptes du personnel ────────────────────────────────────────────────────────────────────
 Write-Host 'Comptes de la secrétaire et de l''enseignant…'
 $comptes = @(
-    @{ email = 'secretaire@shwo.cm'; motDePasse = 'Secretaire2026'; role = 'Secretaire'; siteId = $akwa },
-    @{ email = 'enseignant@shwo.cm'; motDePasse = 'Enseignant2026'; role = 'Enseignant'; siteId = $akwa }
+    @{ email = 'secretaire@shwo.cm'; motDePasse = 'Secretaire2026!'; role = 'Secretaire'; siteId = $akwa },
+    @{ email = 'enseignant@shwo.cm'; motDePasse = 'Enseignant2026!'; role = 'Enseignant'; siteId = $akwa }
 )
 foreach ($compte in $comptes) {
     try {
@@ -251,5 +251,5 @@ Write-Host "Terminé : $crees apprenants ajoutés. En tout, $($impayes.dossiers.
 Write-Host ''
 Write-Host 'Comptes pour se connecter sur http://localhost:4200 :'
 Write-Host "  Directeur   $Email (votre mot de passe des user-secrets), tous les sites"
-Write-Host '  Secrétaire  secretaire@shwo.cm / Secretaire2026, site Akwa'
-Write-Host '  Enseignant  enseignant@shwo.cm / Enseignant2026, site Akwa'
+Write-Host '  Secrétaire  secretaire@shwo.cm / Secretaire2026!, site Akwa'
+Write-Host '  Enseignant  enseignant@shwo.cm / Enseignant2026!, site Akwa'

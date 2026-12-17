@@ -106,6 +106,17 @@ public sealed class MembrePersonnel : Entite
     }
 
     /// <summary>
+    /// L'adresse où envoyer l'invitation à créer son compte : obligatoire et valide, elle remplace celle de la fiche
+    /// pour que le membre n'ait qu'une adresse dans Shwo.
+    /// </summary>
+    public void ChangerEmail(string email)
+    {
+        ExigerActif("changer l'adresse d'");
+        Email = Garde.EmailFacultatif(email, LongueurMaxEmail, nameof(email))
+            ?? throw new ArgumentException("L'adresse e-mail est obligatoire.", nameof(email));
+    }
+
+    /// <summary>
     /// Une secrétaire mutée à Bastos, un enseignant devenu secrétaire… Le site et les langues suivent le nouveau poste :
     /// un directeur n'a ni site ni langues, une secrétaire n'a pas de langues.
     /// </summary>

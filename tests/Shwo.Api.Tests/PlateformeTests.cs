@@ -10,7 +10,7 @@ namespace Shwo.Api.Tests;
 /// </summary>
 public sealed class PlateformeTests(ApiShwo api) : IClassFixture<ApiShwo>
 {
-    private const string MotDePasse = "Directrice2026";
+    private const string MotDePasse = "Directrice2026!";
 
     /// <summary>L'administrateur ouvre un centre ; renvoie son Id et l'adresse de son directeur.</summary>
     private async Task<(Guid CentreId, string Email)> OuvrirUnCentreAsync(HttpClient administrateur)

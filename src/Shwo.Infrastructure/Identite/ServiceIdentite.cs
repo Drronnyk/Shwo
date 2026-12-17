@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Shwo.Application.Abstractions;
@@ -257,6 +259,116 @@ internal sealed class ServiceIdentite(
             ? true
             : throw new InvalidOperationException($"Impossible de créer le premier directeur : {resultat.Erreur!.Message}");
     }
+
+    public async Task<CompteMembre?> TrouverCompteDuMembreAsync(Guid membreId, string? emailFiche, CancellationToken ct)
+    {
+        Utilisateur? utilisateur = await ComptesDuCentre().SingleOrDefaultAsync(u => u.MembrePersonnelId == membreId, ct);
+        if (utilisateur is null && !string.IsNullOrWhiteSpace(emailFiche))
+        {
+            // Un compte du personnel créé avant le lien fiche-compte : même adresse, même centre, pas d'apprenant.
+            string normalise = utilisateurs.NormalizeEmail(emailFiche)!;
+            utilisateur = await ComptesDuCentre().SingleOrDefaultAsync(
+                u => u.NormalizedEmail == normalise && u.MembrePersonnelId == null && u.ApprenantId == null, ct);
+        }
+
+        return utilisateur is null
+            ? null
+            : new CompteMembre(
+                utilisateur.Id, utilisateur.Email!, utilisateur.PasswordHash is not null, utilisateur.Actif,
+                utilisateur.InvitationEnvoyeeLe, utilisateur.InvitationExpireLe);
+    }
+
+    public async Task<Resultat<Guid>> CreerCompteInviteAsync(string email, string role, Guid? siteId, Guid membreId, CancellationToken ct)
+    {
+        await CreerRoleSiBesoinAsync(role);
+
+        Utilisateur utilisateur = new()
+        {
+            Id = Guid.CreateVersion7(), UserName = email, Email = email, SiteId = siteId, CentreId = CentreObligatoire(),
+            MembrePersonnelId = membreId,
+        };
+
+        // Sans mot de passe : CheckPasswordAsync refuse toute connexion tant que l'invitation n'est pas acceptée.
+        IdentityResult creation = await utilisateurs.CreateAsync(utilisateur);
+        if (!creation.Succeeded)
+        {
+            return Erreur.Invalide(Messages(creation));
+        }
+
+        await utilisateurs.AddToRoleAsync(utilisateur, role);
+        return Resultat<Guid>.Succes(utilisateur.Id);
+    }
+
+    public async Task<Resultat<bool>> ChangerEmailAsync(Guid id, string email, CancellationToken ct)
+    {
+        Utilisateur utilisateur = await TrouverOuEchouerAsync(id);
+        utilisateur.Email = email;
+        utilisateur.UserName = email;
+        IdentityResult resultat = await utilisateurs.UpdateAsync(utilisateur);
+        return resultat.Succeeded ? Resultat<bool>.Succes(true) : Erreur.Invalide(Messages(resultat));
+    }
+
+    public async Task<string> PreparerInvitationAsync(Guid id, DateTimeOffset envoyeeLe, DateTimeOffset expireLe, CancellationToken ct)
+    {
+        Utilisateur utilisateur = await TrouverOuEchouerAsync(id);
+
+        // 32 octets aléatoires : impossible à deviner. Écrits en base64 « URL » pour passer tels quels dans un lien.
+        string jeton = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
+            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+        utilisateur.InvitationEmpreinte = Empreinte(jeton);
+        utilisateur.InvitationEnvoyeeLe = envoyeeLe;
+        utilisateur.InvitationExpireLe = expireLe;
+        await utilisateurs.UpdateAsync(utilisateur);
+        return jeton;
+    }
+
+    public async Task<string?> EmailInvitationAsync(string jeton, CancellationToken ct) =>
+        (await CompteInviteAsync(jeton, ct))?.Email;
+
+    public async Task<Resultat<bool>> AccepterInvitationAsync(string jeton, string motDePasse, CancellationToken ct)
+    {
+        Utilisateur? utilisateur = await CompteInviteAsync(jeton, ct);
+        if (utilisateur is null)
+        {
+            return Erreur.Invalide("Ce lien d'invitation n'est plus valable. Demandez au directeur de vous renvoyer une invitation.");
+        }
+
+        // AddPasswordAsync vérifie les règles, pose le hachage et renouvelle le tampon de sécurité.
+        IdentityResult resultat = await utilisateurs.AddPasswordAsync(utilisateur, motDePasse ?? string.Empty);
+        if (!resultat.Succeeded)
+        {
+            return Erreur.Invalide(Messages(resultat));
+        }
+
+        // Le lien ne sert qu'une fois ; ouvrir l'e-mail prouve que l'adresse est bien à lui.
+        utilisateur.InvitationEmpreinte = null;
+        utilisateur.InvitationExpireLe = null;
+        utilisateur.EmailConfirmed = true;
+        await utilisateurs.UpdateAsync(utilisateur);
+        return Resultat<bool>.Succes(true);
+    }
+
+    /// <summary>
+    /// Le compte invité qui porte ce jeton, encore sans mot de passe, actif et dans un centre actif. Cherché sans le
+    /// filtre de centre : la personne qui ouvre le lien n'est pas connectée.
+    /// </summary>
+    private async Task<Utilisateur?> CompteInviteAsync(string jeton, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(jeton))
+        {
+            return null;
+        }
+
+        string empreinte = Empreinte(jeton);
+        DateTimeOffset maintenant = horloge.GetUtcNow();
+        return await utilisateurs.Users.SingleOrDefaultAsync(
+            u => u.InvitationEmpreinte == empreinte && u.InvitationExpireLe > maintenant && u.Actif && u.PasswordHash == null
+                && db.Centres.Any(c => c.Id == u.CentreId && c.Actif),
+            ct);
+    }
+
+    private static string Empreinte(string jeton) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(jeton)));
 
     private async Task<Utilisateur> TrouverOuEchouerAsync(Guid id) =>
         await utilisateurs.FindByIdAsync(id.ToString())

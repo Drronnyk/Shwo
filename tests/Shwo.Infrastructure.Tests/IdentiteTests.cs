@@ -59,11 +59,11 @@ public sealed class IdentiteTests(BaseDeTestPostgres postgres) : IClassFixture<B
 
         string email = EmailUnique();
         Resultat<Guid> creation = await DansUneRequeteAsync(sp => sp.GetRequiredService<CreerUtilisateur>()
-            .ExecuterAsync(new CreerUtilisateurCommande(email, "MotDePasse1", Roles.Secretaire, site.Id)));
+            .ExecuterAsync(new CreerUtilisateurCommande(email, "MotDePasse1!", Roles.Secretaire, site.Id)));
         Assert.True(creation.EstSucces, creation.Erreur?.Message);
 
         Resultat<Jeton> connexion = await DansUneRequeteAsync(sp => sp.GetRequiredService<SeConnecter>()
-            .ExecuterAsync(new ConnexionCommande(email, "MotDePasse1")));
+            .ExecuterAsync(new ConnexionCommande(email, "MotDePasse1!")));
 
         TokenValidationResult validation = await new JsonWebTokenHandler().ValidateTokenAsync(
             connexion.Valeur!.Valeur,
@@ -84,10 +84,10 @@ public sealed class IdentiteTests(BaseDeTestPostgres postgres) : IClassFixture<B
     {
         string email = EmailUnique();
         await DansUneRequeteAsync(sp => sp.GetRequiredService<CreerUtilisateur>()
-            .ExecuterAsync(new CreerUtilisateurCommande(email, "MotDePasse1", Roles.Directeur, null)));
+            .ExecuterAsync(new CreerUtilisateurCommande(email, "MotDePasse1!", Roles.Directeur, null)));
 
         Resultat<Jeton> connexion = await DansUneRequeteAsync(sp => sp.GetRequiredService<SeConnecter>()
-            .ExecuterAsync(new ConnexionCommande(email, "MotDePasse2")));
+            .ExecuterAsync(new ConnexionCommande(email, "MotDePasse2!")));
 
         Assert.Equal("non-autorise", connexion.Erreur!.Code);
     }
@@ -107,16 +107,16 @@ public sealed class IdentiteTests(BaseDeTestPostgres postgres) : IClassFixture<B
     {
         string email = EmailUnique();
         await DansUneRequeteAsync(sp => sp.GetRequiredService<CreerUtilisateur>()
-            .ExecuterAsync(new CreerUtilisateurCommande(email, "MotDePasse1", Roles.Directeur, null)));
+            .ExecuterAsync(new CreerUtilisateurCommande(email, "MotDePasse1!", Roles.Directeur, null)));
 
         for (int i = 0; i < 5; i++)
         {
             await DansUneRequeteAsync(sp => sp.GetRequiredService<SeConnecter>()
-                .ExecuterAsync(new ConnexionCommande(email, "MauvaisMotDePasse1")));
+                .ExecuterAsync(new ConnexionCommande(email, "MauvaisMotDePasse1!")));
         }
 
         Resultat<Jeton> connexion = await DansUneRequeteAsync(sp => sp.GetRequiredService<SeConnecter>()
-            .ExecuterAsync(new ConnexionCommande(email, "MotDePasse1")));
+            .ExecuterAsync(new ConnexionCommande(email, "MotDePasse1!")));
 
         Assert.Equal("non-autorise", connexion.Erreur!.Code);
     }
@@ -128,10 +128,10 @@ public sealed class IdentiteTests(BaseDeTestPostgres postgres) : IClassFixture<B
         // en deux temps, d'abord la création si besoin, puis le refus une fois des comptes présents.
         string email = EmailUnique();
         await DansUneRequeteAsync(sp => sp.GetRequiredService<ServiceIdentite>()
-            .CreerPremierDirecteurSiBesoinAsync(email, "MotDePasse1", CancellationToken.None));
+            .CreerPremierDirecteurSiBesoinAsync(email, "MotDePasse1!", CancellationToken.None));
 
         bool creeUneSecondeFois = await DansUneRequeteAsync(sp => sp.GetRequiredService<ServiceIdentite>()
-            .CreerPremierDirecteurSiBesoinAsync(EmailUnique(), "MotDePasse1", CancellationToken.None));
+            .CreerPremierDirecteurSiBesoinAsync(EmailUnique(), "MotDePasse1!", CancellationToken.None));
 
         Assert.False(creeUneSecondeFois);
     }
@@ -147,7 +147,7 @@ public sealed class IdentiteTests(BaseDeTestPostgres postgres) : IClassFixture<B
 
         string email = EmailUnique();
         Resultat<Guid> creation = await DansUneRequeteAsync(sp => sp.GetRequiredService<CreerUtilisateur>()
-            .ExecuterAsync(new CreerUtilisateurCommande(email, "MotDePasse1", Roles.Secretaire, site.Id)));
+            .ExecuterAsync(new CreerUtilisateurCommande(email, "MotDePasse1!", Roles.Secretaire, site.Id)));
         return (creation.Valeur, email);
     }
 
@@ -161,7 +161,7 @@ public sealed class IdentiteTests(BaseDeTestPostgres postgres) : IClassFixture<B
     public async Task Un_compte_desactive_ne_se_connecte_plus_et_son_tampon_change()
     {
         (Guid id, string email) = await CreerSecretaireAsync();
-        IdentiteVerifiee avant = (await VerifierAsync(email, "MotDePasse1"))!;
+        IdentiteVerifiee avant = (await VerifierAsync(email, "MotDePasse1!"))!;
         Assert.True(await JetonValideAsync(id, avant.Tampon));
 
         await DansUneRequeteAsync(async sp =>
@@ -170,7 +170,7 @@ public sealed class IdentiteTests(BaseDeTestPostgres postgres) : IClassFixture<B
             return true;
         });
 
-        Assert.Null(await VerifierAsync(email, "MotDePasse1"));
+        Assert.Null(await VerifierAsync(email, "MotDePasse1!"));
         Assert.False(await JetonValideAsync(id, avant.Tampon));
         CompteDto compte = (await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>().TrouverAsync(id, CancellationToken.None)))!;
         Assert.False(compte.Actif);
@@ -187,7 +187,7 @@ public sealed class IdentiteTests(BaseDeTestPostgres postgres) : IClassFixture<B
             return true;
         });
 
-        IdentiteVerifiee apres = (await VerifierAsync(email, "MotDePasse1"))!;
+        IdentiteVerifiee apres = (await VerifierAsync(email, "MotDePasse1!"))!;
         Assert.Equal(Roles.Directeur, apres.Utilisateur.Role);
         Assert.Null(apres.Utilisateur.SiteId);
         IReadOnlyList<CompteDto> comptes = await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>().ListerAsync(CancellationToken.None));
@@ -200,26 +200,26 @@ public sealed class IdentiteTests(BaseDeTestPostgres postgres) : IClassFixture<B
         (Guid id, string email) = await CreerSecretaireAsync();
         for (int i = 0; i < 5; i++)
         {
-            await VerifierAsync(email, "MauvaisMotDePasse1");
+            await VerifierAsync(email, "MauvaisMotDePasse1!");
         }
 
         Resultat<bool> resultat = await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
-            .ReinitialiserMotDePasseAsync(id, "Provisoire2026", CancellationToken.None));
+            .ReinitialiserMotDePasseAsync(id, "Provisoire2026!", CancellationToken.None));
 
         Assert.True(resultat.EstSucces, resultat.Erreur?.Message);
-        Assert.NotNull(await VerifierAsync(email, "Provisoire2026"));
+        Assert.NotNull(await VerifierAsync(email, "Provisoire2026!"));
     }
 
     [Fact]
     public async Task Changer_son_mot_de_passe_renvoie_un_nouveau_tampon()
     {
         (Guid id, string email) = await CreerSecretaireAsync();
-        IdentiteVerifiee avant = (await VerifierAsync(email, "MotDePasse1"))!;
+        IdentiteVerifiee avant = (await VerifierAsync(email, "MotDePasse1!"))!;
 
         Resultat<IdentiteVerifiee> mauvais = await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
-            .ChangerMotDePasseAsync(id, "PasLeBon12345", "NouveauSecret9", CancellationToken.None));
+            .ChangerMotDePasseAsync(id, "PasLeBon12345", "NouveauSecret9!", CancellationToken.None));
         Resultat<IdentiteVerifiee> bon = await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
-            .ChangerMotDePasseAsync(id, "MotDePasse1", "NouveauSecret9", CancellationToken.None));
+            .ChangerMotDePasseAsync(id, "MotDePasse1!", "NouveauSecret9!", CancellationToken.None));
 
         Assert.Equal("Le mot de passe actuel est incorrect.", mauvais.Erreur!.Message);
         Assert.NotEqual(avant.Tampon, bon.Valeur!.Tampon);
@@ -243,10 +243,10 @@ public sealed class IdentiteTests(BaseDeTestPostgres postgres) : IClassFixture<B
 
         string email = EmailUnique();
         Resultat<Guid> creation = await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
-            .CreerCompteApprenantAsync(email, "Apprenant2026", apprenant.Id, site.Id, CancellationToken.None));
+            .CreerCompteApprenantAsync(email, "Apprenant2026!", apprenant.Id, site.Id, CancellationToken.None));
         Assert.True(creation.EstSucces, creation.Erreur?.Message);
 
-        IdentiteVerifiee verifiee = (await VerifierAsync(email, "Apprenant2026"))!;
+        IdentiteVerifiee verifiee = (await VerifierAsync(email, "Apprenant2026!"))!;
         Assert.Equal(Roles.Apprenant, verifiee.Utilisateur.Role);
         Assert.Equal(apprenant.Id, verifiee.Utilisateur.ApprenantId);
         Assert.True(await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
@@ -254,7 +254,7 @@ public sealed class IdentiteTests(BaseDeTestPostgres postgres) : IClassFixture<B
 
         // Même si le cas d'usage était contourné, la base refuse un second compte pour le même apprenant.
         await Assert.ThrowsAnyAsync<Exception>(() => DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
-            .CreerCompteApprenantAsync(EmailUnique(), "Apprenant2026", apprenant.Id, site.Id, CancellationToken.None)));
+            .CreerCompteApprenantAsync(EmailUnique(), "Apprenant2026!", apprenant.Id, site.Id, CancellationToken.None)));
     }
 
     private Task<IdentiteVerifiee?> TrouverPourGoogleAsync(string sujet, string email) =>
