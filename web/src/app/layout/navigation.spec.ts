@@ -9,10 +9,10 @@ describe('Navigation', () => {
     expect(titres).toEqual(['Pilotage', 'Guichet', 'Référentiel', 'Administration']);
   });
 
-  it('donne au directeur les dix onglets de l’application, dans l’ordre', () => {
+  it('donne au directeur les onze onglets de l’application, dans l’ordre', () => {
     expect(libelles('Directeur')).toEqual([
       ['Pilotage', ['Accueil', 'Tableau de bord']],
-      ['Guichet', ['Apprenants', 'Inscriptions', 'Encaissements', 'Impayés']],
+      ['Guichet', ['Apprenants', 'Inscriptions', 'Encaissements', 'Impayés', 'Documents']],
       ['Référentiel', ['Sites', 'Langues']],
       ['Administration', ['Personnel', 'Paramètres']],
     ]);
@@ -30,10 +30,10 @@ describe('Navigation', () => {
     ]);
   });
 
-  it('donne à la secrétaire le tableau de bord de son site, l’inscription, les encaissements, les impayés et les langues en lecture', () => {
+  it('donne à la secrétaire le tableau de bord de son site, l’inscription, les encaissements, les impayés, les documents et les langues en lecture', () => {
     expect(libelles('Secretaire')).toEqual([
       ['Pilotage', ['Accueil', 'Tableau de bord']],
-      ['Guichet', ['Apprenants', 'Inscriptions', 'Encaissements', 'Impayés']],
+      ['Guichet', ['Apprenants', 'Inscriptions', 'Encaissements', 'Impayés', 'Documents']],
       ['Référentiel', ['Langues']],
     ]);
   });

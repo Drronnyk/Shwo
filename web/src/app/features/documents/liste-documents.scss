@@ -1,0 +1,151 @@
+.documents__barre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e3);
+}
+
+.documents__recherche {
+  display: flex;
+  flex: 1 1 14rem;
+  align-items: center;
+  gap: var(--e2);
+  min-width: 0;
+  max-width: 24rem;
+  min-height: 2.75rem;
+  padding: 0 var(--e3);
+  border: 1.5px solid var(--trait);
+  border-radius: var(--rayon-controle);
+  background: var(--surface);
+  color: var(--texte-doux);
+
+  &:focus-within {
+    border-color: var(--amethyste);
+    box-shadow: var(--focus);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: var(--texte);
+
+    &:focus {
+      outline: none;
+    }
+  }
+}
+
+.documents__retires {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.documents {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--e4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Une carte par document : un seul grand bouton, qui ouvre sa fiche.
+.document {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--e4);
+  width: 100%;
+  height: 100%;
+  padding: var(--e5);
+  border: 1.5px solid var(--trait);
+  border-radius: var(--rayon-panneau);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--duree), box-shadow var(--duree);
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--amethyste) 45%, var(--trait));
+    box-shadow: var(--ombre-flottante);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+}
+
+// Un document retiré reste lisible, mais passe au second plan.
+.document--retire {
+  background: color-mix(in srgb, var(--ocre-fond) 50%, var(--surface));
+}
+
+.document__entete {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e3);
+
+  img {
+    flex: none;
+    margin-top: 3px;
+    border-radius: 3px;
+  }
+}
+
+.document__titres {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.document__titre {
+  font-size: var(--taille-l);
+  font-weight: 700;
+  color: var(--encre);
+  overflow-wrap: anywhere;
+}
+
+.document__rattachement {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.document__pied {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--e2) var(--e3);
+}
+
+.document__prix {
+  font-weight: 650;
+  color: var(--encre);
+}
+
+.document__stock {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e2);
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.documents__vide {
+  grid-column: 1 / -1;
+  padding: var(--e6) var(--e4);
+  border: 1.5px dashed var(--trait);
+  border-radius: var(--rayon-panneau);
+  text-align: center;
+  color: var(--texte-doux);
+}
