@@ -52,7 +52,7 @@ import { Referentiel } from '../../core/referentiel';
 
     .choix-langues__asterisque {
       color: var(--rouge);
-      font-weight: 700;
+      font-weight: 600;
     }
 
     .choix-langues__options {

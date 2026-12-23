@@ -151,7 +151,7 @@ describe('Onglet Sites', () => {
     expect(texte()).toContain('Fermer Akwa ?');
     serveur.expectNone('/api/sites/s1/fermeture');
 
-    bouton('Oui, fermer le site').click();
+    bouton('Confirmer la fermeture').click();
     await attendre();
     serveur.expectOne('/api/sites/s1/fermeture').flush({ ...AKWA, actif: false });
     await attendre();

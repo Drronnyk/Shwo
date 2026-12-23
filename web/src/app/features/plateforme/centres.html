@@ -2,54 +2,55 @@
   <header class="page__entete">
     <div>
       <h1>Centres</h1>
-      <p>Les centres de langues qui utilisent Shwo. Vous voyez leur taille et leur état, jamais leurs données.</p>
+      <p>Les centres de langues clients de Shwo : leur taille et leur état. Leurs données restent confidentielles.</p>
     </div>
-    @if (!formulaireOuvert()) {
+    <div class="actions">
       <button shwoBouton type="button" (click)="ouvrirFormulaire()">
         <shwo-icone [icone]="icones.ajouter" taille="1.1em" />
-        Ouvrir un centre
+        Nouveau centre
       </button>
-    }
+    </div>
   </header>
 
   @if (formulaireOuvert()) {
-    <form class="feuille formulaire centres__formulaire" [formGroup]="formulaire" (ngSubmit)="creer()" novalidate aria-labelledby="titre-nouveau">
-      <h2 id="titre-nouveau">Nouveau centre</h2>
-      <p class="formulaire__aide">
-        Le centre part de zéro. Son premier directeur se connecte avec l’e-mail et le mot de passe provisoire saisis ici, puis
-        configure ses langues, ses tarifs et son personnel.
-      </p>
-      @if (erreur(); as message) {
-        <p class="etat etat--erreur" role="alert">
-          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
-          <span>{{ message }}</span>
-        </p>
-      }
-
-      <shwo-champ libelle="Nom du centre" pour="nomCentre" [obligatoire]="true" [erreur]="erreurChamp('nomCentre')">
-        <input id="nomCentre" formControlName="nomCentre" autocomplete="off" placeholder="Ex. Lingua Yaoundé" aria-required="true" aria-describedby="nomCentre-message" />
-      </shwo-champ>
-
-      <div class="formulaire__ligne">
-        <shwo-champ libelle="E-mail du directeur" pour="emailDirecteur" [obligatoire]="true" [erreur]="erreurChamp('emailDirecteur')">
-          <input id="emailDirecteur" type="email" inputmode="email" formControlName="emailDirecteur" autocomplete="off" aria-required="true" aria-describedby="emailDirecteur-message" />
-        </shwo-champ>
-        <shwo-champ
-          libelle="Mot de passe provisoire"
-          pour="motDePasseDirecteur"
-          [obligatoire]="true"
-          [aide]="longueurMin + ' caractères au moins.'"
-          [erreur]="erreurChamp('motDePasseDirecteur')"
-        >
-          <input id="motDePasseDirecteur" type="text" formControlName="motDePasseDirecteur" autocomplete="new-password" spellcheck="false" aria-required="true" aria-describedby="motDePasseDirecteur-message" />
-        </shwo-champ>
-      </div>
-
-      <div class="formulaire__actions">
+    <shwo-panneau-fiche titre="Nouveau centre" sousTitre="Il est actif dès sa création." initiales="+" (fermer)="fermerFormulaire()">
+      <ng-template shwoActionsPanneau>
         <button shwoBouton variante="secondaire" type="button" (click)="fermerFormulaire()">Annuler</button>
-        <button shwoBouton type="submit" [chargement]="envoi()">Ouvrir le centre</button>
-      </div>
-    </form>
+        <button shwoBouton type="submit" form="formulaire-centre-client" [chargement]="envoi()">Ouvrir le centre</button>
+      </ng-template>
+
+      <form id="formulaire-centre-client" class="formulaire" [formGroup]="formulaire" [shwoSaisie]="formulaire" (ngSubmit)="creer()" novalidate>
+        <p class="formulaire__aide">
+          Son premier directeur se connecte avec l’adresse e-mail et le mot de passe provisoire saisis ici, puis
+          configure ses langues, ses tarifs et son personnel.
+        </p>
+        @if (erreur(); as message) {
+          <p class="etat etat--erreur" role="alert">
+            <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+            <span>{{ message }}</span>
+          </p>
+        }
+
+        <shwo-champ libelle="Nom du centre" pour="nomCentre" [obligatoire]="true" [erreur]="erreurChamp('nomCentre')">
+          <input id="nomCentre" formControlName="nomCentre" autocomplete="off" placeholder="Ex. Lingua Yaoundé" aria-required="true" aria-describedby="nomCentre-message" />
+        </shwo-champ>
+
+        <div class="formulaire__ligne">
+          <shwo-champ libelle="E-mail du directeur" pour="emailDirecteur" [obligatoire]="true" [erreur]="erreurChamp('emailDirecteur')">
+            <input id="emailDirecteur" type="email" inputmode="email" formControlName="emailDirecteur" autocomplete="off" aria-required="true" aria-describedby="emailDirecteur-message" />
+          </shwo-champ>
+          <shwo-champ
+            libelle="Mot de passe provisoire"
+            pour="motDePasseDirecteur"
+            [obligatoire]="true"
+            [aide]="longueurMin + ' caractères au moins.'"
+            [erreur]="erreurChamp('motDePasseDirecteur')"
+          >
+            <input id="motDePasseDirecteur" type="text" formControlName="motDePasseDirecteur" autocomplete="new-password" spellcheck="false" aria-required="true" aria-describedby="motDePasseDirecteur-message" />
+          </shwo-champ>
+        </div>
+      </form>
+    </shwo-panneau-fiche>
   }
 
   <div aria-live="polite">

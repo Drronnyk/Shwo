@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { Apprenant } from '../../core/modeles';
 import { Notifications } from '../../core/notifications';
 import { FormulaireApprenant } from './formulaire-apprenant';
@@ -39,19 +39,16 @@ describe('Formulaire d’un apprenant', () => {
     serveur.expectOne('/api/langues').flush([]);
     serveur.expectOne('/api/tarifs').flush([]);
     await attendre();
+    const enregistres: string[] = [];
+    fixture.componentInstance.enregistre.subscribe((id) => enregistres.push(id));
     const element: HTMLElement = fixture.nativeElement;
     const champ = (id: string) => element.querySelector<HTMLInputElement>(`#${id}`)!;
-    return { fixture, element, attendre, champ };
+    return { fixture, enregistres, element, attendre, champ };
   }
 
   afterEach(() => {
     serveur.verify();
     sessionStorage.clear();
-  });
-
-  it('sans identifiant, enregistre un nouvel apprenant', async () => {
-    const { element } = await ouvrir();
-    expect(element.querySelector('h1')!.textContent).toContain('Nouvel apprenant');
   });
 
   it('marque d’un astérisque rouge le prénom, le nom et le téléphone, et explique l’astérisque', async () => {
@@ -79,7 +76,6 @@ describe('Formulaire d’un apprenant', () => {
 
   it('enregistre un numéro étranger avec l’indicatif choisi dans la liste', async () => {
     const { fixture, element, champ, attendre } = await ouvrir();
-    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     element.querySelector<HTMLButtonElement>('.indicatif__bouton')!.click();
     fixture.detectChanges();
@@ -139,11 +135,10 @@ describe('Formulaire d’un apprenant', () => {
 
   it('enregistre le nouvel apprenant du directeur dans le site affiché en haut, sans choix possible', async () => {
     sessionStorage.setItem('shwo.site', 's2');
-    const { element, champ, attendre } = await ouvrir(undefined, { siteId: null, role: 'Directeur' });
+    const { element, enregistres, champ, attendre } = await ouvrir(undefined, { siteId: null, role: 'Directeur' });
 
     expect(element.querySelector('#site')).toBeNull();
-    expect(element.textContent).toContain('Site : Bastos, celui affiché en haut.');
-    const navigation = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    expect(element.textContent!.replace(/\s+/g, ' ')).toContain('L’apprenant est rattaché au site affiché. Bastos');
 
     for (const [id, valeur] of [['prenom', 'Paul'], ['nom', 'Ndongo'], ['telephone', '677123456']]) {
       champ(id).value = valeur;
@@ -157,7 +152,7 @@ describe('Formulaire d’un apprenant', () => {
     requete.flush({ apprenantId: 'a9', telephoneDejaConnu: true });
     await attendre();
     // Le message passe par une notification, pas par l'adresse : une actualisation ne le fait pas revenir.
-    expect(navigation).toHaveBeenCalledWith(['/apprenants', 'a9']);
+    expect(enregistres).toEqual(['a9']);
     expect(TestBed.inject(Notifications).liste().map((n) => [n.ton, n.message.slice(0, 32)])).toEqual([
       ['attention', 'Un autre apprenant a déjà ce num'],
       ['succes', 'Fiche de Paul Ndongo enregistrée'],
@@ -169,7 +164,6 @@ describe('Formulaire d’un apprenant', () => {
     serveur.expectOne('/api/apprenants/a1').flush(AICHA);
     await attendre();
 
-    expect(element.querySelector('h1')!.textContent).toContain('Modifier la fiche');
     expect(champ('prenom').value).toBe('Aïcha');
     expect(champ('nom').value).toBe('Mbarga');
     expect(champ('telephone').value).toBe('677123456');
@@ -178,11 +172,10 @@ describe('Formulaire d’un apprenant', () => {
     expect(element.querySelector('#site')).toBeNull();
   });
 
-  it('enregistre la fiche corrigée puis revient sur la fiche', async () => {
-    const { element, attendre, champ } = await ouvrir('a1');
+  it('enregistre la fiche corrigée puis le signale au panneau', async () => {
+    const { element, enregistres, attendre, champ } = await ouvrir('a1');
     serveur.expectOne('/api/apprenants/a1').flush(AICHA);
     await attendre();
-    const navigation = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     champ('nom').value = '  Mbarga Ndzi ';
     champ('nom').dispatchEvent(new Event('input'));
@@ -198,7 +191,7 @@ describe('Formulaire d’un apprenant', () => {
     requete.flush({ ...AICHA, nom: 'Mbarga Ndzi' });
     await attendre();
 
-    expect(navigation).toHaveBeenCalledWith(['/apprenants', 'a1']);
+    expect(enregistres).toEqual(['a1']);
     expect(TestBed.inject(Notifications).liste()[0].message).toBe('Fiche de Aïcha Mbarga Ndzi mise à jour.');
   });
 

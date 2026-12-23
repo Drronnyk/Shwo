@@ -1,4 +1,4 @@
-<div class="page">
+<div class="page page--large">
   <header class="page__entete">
     <div>
       <h1>Impayés</h1>
@@ -8,6 +8,11 @@
           Situation au {{ l.date | date: 'd MMMM y' }}.
         }
       </p>
+    </div>
+    <div class="actions">
+      <button shwoBouton class="bouton--icone" variante="secondaire" type="button" title="Actualiser" aria-label="Actualiser" (click)="liste.reload()" [chargement]="liste.isLoading()">
+        <shwo-icone [icone]="icones.actualiser" taille="1.15em" />
+      </button>
     </div>
   </header>
 
@@ -24,39 +29,36 @@
           <span>Aucun impayé : tous les dossiers sont à jour ou encore dans leur délai.</span>
         </p>
       } @else {
-        <section class="feuille impayes" aria-labelledby="titre-impayes">
+        <section class="feuille liste impayes" aria-labelledby="titre-impayes">
           <h2 id="titre-impayes" class="visuellement-cache">Dossiers en retard</h2>
-          <div class="situation impayes__resume">
-            <div>
-              <p class="situation__libelle">À recouvrer</p>
-              <shwo-montant class="impayes__total" [valeur]="l.montantTotal" ton="retard" taille="grand" />
-            </div>
-            <div>
-              <p class="situation__libelle">Dossiers</p>
-              <p class="situation__valeur">
-                {{ l.dossiers.length }} {{ l.dossiers.length > 1 ? 'dossiers en retard' : 'dossier en retard' }}
-              </p>
-            </div>
-            <div>
-              <p class="situation__libelle">Plus ancien retard</p>
-              <p class="situation__valeur">{{ libelleRetard(plusAncienRetard()) }}</p>
-            </div>
-          </div>
+          <ul class="indicateurs impayes__chiffres">
+            <li><div class="indicateur indicateur--rouge indicateur--fixe"><span class="indicateur__textes">
+              <span class="indicateur__libelle">À recouvrer</span>
+              <span class="indicateur__valeur"><shwo-montant taille="grand" [valeur]="l.montantTotal" ton="retard" /></span>
+            </span></div></li>
+            <li><div class="indicateur indicateur--fixe"><span class="indicateur__textes">
+              <span class="indicateur__libelle">Dossiers en retard</span>
+              <span class="indicateur__valeur">{{ l.dossiers.length }}</span>
+            </span></div></li>
+            <li><div class="indicateur indicateur--fixe"><span class="indicateur__textes">
+              <span class="indicateur__libelle">Plus ancien retard</span>
+              <span class="indicateur__valeur">{{ libelleRetard(plusAncienRetard()) }}</span>
+            </span></div></li>
+          </ul>
 
-          <fieldset class="formulaire__choix impayes__tri">
-            <legend>Trier par</legend>
-            <div class="formulaire__options">
-              @for (t of tris; track t.cle) {
-                <label class="option">
-                  <input type="radio" name="tri" [value]="t.cle" [checked]="tri() === t.cle" (change)="choisirTri($event)" />
-                  {{ t.libelle }}
-                </label>
-              }
-            </div>
+          <fieldset class="impayes__tri">
+            <legend class="visuellement-cache">Trier par</legend>
+            <span class="impayes__tri-titre" aria-hidden="true">Trier par</span>
+            @for (t of tris; track t.cle) {
+              <label class="impayes__tri-choix">
+                <input class="visuellement-cache" type="radio" name="tri" [value]="t.cle" [checked]="tri() === t.cle" (change)="choisirTri($event)" />
+                {{ t.libelle }}
+              </label>
+            }
           </fieldset>
 
-          <div class="impayes__defilement">
-            <table class="tableau">
+          <div class="liste__defilement">
+            <table class="tableau liste__tableau">
               <caption class="visuellement-cache">Impayés, triés par {{ tri() === 'nom' ? 'nom' : tri() === 'montant' ? 'montant' : 'ancienneté du retard' }}</caption>
               <thead>
                 <tr>
@@ -72,8 +74,13 @@
                 @for (d of dossiers(); track d.inscriptionId) {
                   <tr>
                     <td>
-                      <a class="impayes__nom" [routerLink]="['/inscriptions', d.inscriptionId]">{{ d.prenom }} {{ d.nom }}</a>
-                      <span class="impayes__telephone">{{ d.telephone | telephone }}</span>
+                      <div class="personne">
+                        <shwo-avatar [nom]="d.nom" [prenom]="d.prenom" taille="2rem" />
+                        <div class="personne__textes">
+                          <a class="personne__nom" [routerLink]="['/inscriptions', d.inscriptionId]">{{ d.prenom }} {{ d.nom }}</a>
+                          <span class="personne__email">{{ d.telephone | telephone }}</span>
+                        </div>
+                      </div>
                     </td>
                     <td>
                       <span class="impayes__cours">{{ referentiel.nomLangue(d.langueId) }} {{ d.niveau }}</span>
@@ -84,7 +91,7 @@
                     <td>
                       <shwo-pastille [ton]="tonRetard(d.joursDeRetard)">{{ libelleRetard(d.joursDeRetard) }}</shwo-pastille>
                       <span class="impayes__depuis">
-                        {{ motifRetard(d.typesEnRetard) }} ·
+                        {{ motifRetard(d.typesEnRetard) }},
                         @if (d.typesEnRetard.includes('PrixNiveau')) {
                           niveau fini le {{ d.dateFinNiveau | date: 'd MMM' }}
                         } @else {

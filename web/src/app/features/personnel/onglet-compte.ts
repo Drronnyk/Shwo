@@ -10,6 +10,7 @@ import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
 import { Icone } from '../../shared/ui/icone';
 import { Pastille, TonPastille } from '../../shared/ui/pastille';
+import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 
 const STATUTS: Record<StatutCompteMembre, { libelle: string; ton: TonPastille }> = {
   Aucun: { libelle: 'Pas de compte', ton: 'neutre' },
@@ -26,7 +27,7 @@ const STATUTS: Record<StatutCompteMembre, { libelle: string; ton: TonPastille }>
 @Component({
   selector: 'shwo-onglet-compte',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, Bouton, Champ, Icone, Pastille],
+  imports: [Bouton, Champ, DatePipe, FormsModule, Icone, Pastille, SuiviSaisie],
   template: `
     <div class="onglet-compte__entete">
       <h3 class="onglet-compte__titre">Compte de connexion</h3>
@@ -71,7 +72,7 @@ const STATUTS: Record<StatutCompteMembre, { libelle: string; ton: TonPastille }>
             }
 
             @if (membre().actif) {
-              <form class="onglet-compte__formulaire" (ngSubmit)="inviter()" novalidate>
+              <form class="onglet-compte__formulaire" [shwoSaisie]="email() !== (compte.value()?.email ?? '')" (ngSubmit)="inviter()" novalidate>
                 <shwo-champ
                   libelle="Adresse e-mail"
                   pour="email-invitation"

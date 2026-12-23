@@ -23,7 +23,7 @@ import { Bouton } from '../../shared/ui/bouton';
 import { Icone } from '../../shared/ui/icone';
 import { MenuLigne } from '../../shared/ui/menu-ligne';
 import { Montant } from '../../shared/ui/montant';
-import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
+import { PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { Pastille } from '../../shared/ui/pastille';
 import { pagesAffichees, plageAffichee } from '../apprenants/pagination';
 import { AssistantEncaissement } from '../encaissements/assistant-encaissement';
@@ -164,8 +164,6 @@ export class RegistreInscriptions implements OnInit {
   protected readonly nouvelleOuverte = signal(false);
   protected readonly aEncaisser = signal<LigneInscription | null>(null);
   protected readonly suivant = signal<{ ligne: LigneInscription; passage: PassageAuNiveauSuivant } | null>(null);
-  protected readonly ongletSuivant = signal('cours');
-  protected readonly ongletsSuivant: OngletFiche[] = [{ cle: 'cours', libelle: 'Niveau suivant', icone: ArrowUpRight }];
 
   private readonly confirmation = viewChild.required<ElementRef<HTMLDialogElement>>('confirmation');
   protected readonly aTerminer = signal<LigneInscription | null>(null);
@@ -278,7 +276,7 @@ export class RegistreInscriptions implements OnInit {
   }
 
   protected async suspendre(l: LigneInscription): Promise<void> {
-    await this.agir(l, () => this.api.suspendre(l.inscriptionId), `Cours de ${l.prenom} ${l.nom} suspendu. Ce qui est dû ne change pas.`);
+    await this.agir(l, () => this.api.suspendre(l.inscriptionId), `Cours de ${l.prenom} ${l.nom} suspendu. Le solde dû reste inchangé.`);
   }
 
   protected async reprendre(l: LigneInscription): Promise<void> {
@@ -299,7 +297,7 @@ export class RegistreInscriptions implements OnInit {
   protected async terminer(l: LigneInscription): Promise<void> {
     const fait = await this.agir(
       l, () => this.api.terminer(l.inscriptionId, this.dateFin() || null),
-      `Cours de ${l.prenom} ${l.nom} terminé.${l.resteAPayer > 0 ? ' Ce qui reste dû reste à payer.' : ''}`,
+      `Cours de ${l.prenom} ${l.nom} terminé.${l.resteAPayer > 0 ? ' Le solde restant est toujours dû.' : ''}`,
     );
     if (fait) {
       this.confirmation().nativeElement.close();

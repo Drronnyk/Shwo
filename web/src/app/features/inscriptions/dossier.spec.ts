@@ -8,6 +8,7 @@ import { provideRouter } from '@angular/router';
 import { Inscription } from '../../core/modeles';
 import { Session } from '../../core/session';
 import { DossierInscription } from './dossier';
+import { imiterLesDialogues } from '../../shared/ui/dialogue-essais';
 
 const INSCRIPTION: Inscription = {
   id: 'i1',
@@ -39,6 +40,8 @@ const INSCRIPTION: Inscription = {
 registerLocaleData(localeFr);
 
 describe('Dossier d’inscription', () => {
+  beforeAll(imiterLesDialogues);
+
   let serveur: HttpTestingController;
 
   async function ouvrir() {
@@ -81,9 +84,9 @@ describe('Dossier d’inscription', () => {
     element.querySelector<HTMLButtonElement>('.dossier__actions button')!.click();
     await attendre();
 
-    element.querySelectorAll<HTMLInputElement>('form.encaissement input[type="radio"]')[2].click();
+    element.querySelectorAll<HTMLInputElement>('#formulaire-encaissement input[type="radio"]')[2].click();
     await attendre();
-    element.querySelector<HTMLFormElement>('form.encaissement')!.dispatchEvent(new Event('submit'));
+    element.querySelector<HTMLFormElement>('#formulaire-encaissement')!.dispatchEvent(new Event('submit'));
     await attendre();
 
     expect(element.textContent).toContain('Recopiez la référence du SMS');
@@ -97,7 +100,7 @@ describe('Dossier d’inscription', () => {
 
     // Le montant proposé est le reste à payer.
     expect(element.querySelector<HTMLInputElement>('#montant')!.value).toBe('55000');
-    element.querySelector<HTMLFormElement>('form.encaissement')!.dispatchEvent(new Event('submit'));
+    element.querySelector<HTMLFormElement>('#formulaire-encaissement')!.dispatchEvent(new Event('submit'));
     await attendre();
 
     const requete = serveur.expectOne('/api/inscriptions/i1/paiements');

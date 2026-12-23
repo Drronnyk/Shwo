@@ -204,13 +204,16 @@ describe('Liste des apprenants', () => {
   it('montre le bouton Nouvel apprenant à la secrétaire, pas à l’enseignant', async () => {
     const secretaire = await ouvrir('Secretaire');
     serveur.expectOne((r) => r.url === '/api/apprenants/liste').flush(PAGE);
-    expect(secretaire.element.querySelector('a[href="/apprenants/nouveau"]')).not.toBeNull();
+    const nouveau = secretaire.element.querySelector<HTMLButtonElement>('.actions button:last-child')!;
+    expect(nouveau.textContent).toContain('Nouvel apprenant');
+    nouveau.click();
+    expect(TestBed.inject(FicheOuverte).demande()).toEqual({ type: 'apprenant', id: null, edition: false });
     serveur.verify();
     sessionStorage.clear();
     TestBed.resetTestingModule();
 
     const enseignant = await ouvrir('Enseignant');
     serveur.expectOne((r) => r.url === '/api/apprenants/liste').flush(PAGE);
-    expect(enseignant.element.querySelector('a[href="/apprenants/nouveau"]')).toBeNull();
+    expect(enseignant.element.querySelector('.actions')!.textContent).not.toContain('Nouvel apprenant');
   });
 });

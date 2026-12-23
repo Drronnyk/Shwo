@@ -1,7 +1,7 @@
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, inject, input, resource, signal, viewChild,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import {
   ChevronLeft, ChevronRight, CircleAlert, Eye, GraduationCap, Pencil, Phone, RefreshCw, RotateCcw, Search, Trash2,
   UserRoundPlus, UserRoundX, UsersRound,
@@ -65,7 +65,7 @@ const DELAI_DE_FRAPPE = 300;
 @Component({
   selector: 'shwo-liste-apprenants',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Avatar, Bouton, Icone, MenuLigne, Pastille, TelephonePipe],
+  imports: [Avatar, Bouton, Icone, MenuLigne, Pastille, TelephonePipe],
   templateUrl: './liste.html',
   styleUrl: './liste.scss',
 })
@@ -206,6 +206,11 @@ export class ListeApprenants implements OnInit {
   }
 
   /** Ouvre la fiche en panneau par-dessus la liste ; « Modifier » l'ouvre directement en modification. */
+  /** Le formulaire vide, en panneau : la liste et ses filtres restent derrière. */
+  protected creer(): void {
+    this.fiche.creer('apprenant');
+  }
+
   protected voir(id: string, edition = false): void {
     this.fiche.ouvrir('apprenant', id, { edition });
   }

@@ -24,7 +24,7 @@
           }
         </div>
         @if (enEdition()) {
-          <shwo-formulaire-apprenant [id]="a.id" [integre]="true" (termine)="modificationTerminee($event)" />
+          <shwo-formulaire-apprenant [id]="a.id" (enregistre)="modificationEnregistree()" (annuler)="enEdition.set(false)" />
         } @else {
           <section class="feuille" aria-label="Coordonnées">
             <dl class="fiche">

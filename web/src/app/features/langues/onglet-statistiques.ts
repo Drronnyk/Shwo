@@ -74,15 +74,15 @@ import { Montant } from '../../shared/ui/montant';
     .tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--e3); }
     .tuile { display: flex; flex-direction: column; gap: var(--e1); padding: var(--e4); border: 1px solid var(--trait); border-radius: var(--rayon-controle); }
     .tuile__libelle { font-size: var(--taille-s); font-weight: 600; color: var(--texte-doux); }
-    .tuile__valeur { font-size: var(--taille-xxl); font-weight: 650; color: var(--encre); }
-    .stats__titre { margin: var(--e5) 0 var(--e3); font-size: var(--taille-m); font-weight: 650; }
+    .tuile__valeur { font-size: var(--taille-xxl); font-weight: 600; color: var(--encre); }
+    .stats__titre { margin: var(--e5) 0 var(--e3); font-size: var(--taille-m); font-weight: 600; }
     .barres { width: 100%; border-collapse: collapse; }
     .barres tr:hover { background: var(--brume); }
     .barres th, .barres td { padding: var(--e2) var(--e2); }
-    .barres__libelle { width: 3rem; font-weight: 700; color: var(--encre); text-align: left; }
+    .barres__libelle { width: 3rem; font-weight: 600; color: var(--encre); text-align: left; }
     .barres__piste { display: flex; align-items: center; gap: var(--e2); }
     .barres__barre { display: block; height: 10px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--couleur-langue); }
-    .barres__valeur { font-weight: 650; color: var(--encre); font-variant-numeric: tabular-nums; }
+    .barres__valeur { font-weight: 600; color: var(--encre); font-variant-numeric: tabular-nums; }
     .barres__montant { width: 9rem; text-align: right; }
   `,
 })

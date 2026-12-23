@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { MembrePersonnel } from '../../core/modeles';
 import { Notifications } from '../../core/notifications';
 import { FormulaireMembre } from './formulaire-membre';
@@ -24,7 +24,6 @@ describe('Formulaire d’un membre du personnel', () => {
     );
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     serveur = TestBed.inject(HttpTestingController);
-    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(FormulaireMembre);
     if (id) {
       fixture.componentRef.setInput('id', id);
@@ -41,6 +40,8 @@ describe('Formulaire d’un membre du personnel', () => {
     ]);
     serveur.expectOne('/api/tarifs').flush([]);
     await attendre();
+    const enregistres: string[] = [];
+    fixture.componentInstance.enregistre.subscribe((id) => enregistres.push(id));
     const element: HTMLElement = fixture.nativeElement;
     const saisir = async (selecteur: string, valeur: string) => {
       const champ = element.querySelector<HTMLInputElement | HTMLSelectElement>(selecteur)!;
@@ -49,7 +50,7 @@ describe('Formulaire d’un membre du personnel', () => {
       await attendre();
     };
     const bouton = () => element.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-    return { fixture, element, attendre, saisir, bouton };
+    return { fixture, enregistres, element, attendre, saisir, bouton };
   }
 
   afterEach(() => {
@@ -75,7 +76,7 @@ describe('Formulaire d’un membre du personnel', () => {
   });
 
   it('enregistre un enseignant dans le site affiché, avec ses langues', async () => {
-    const { element, attendre, saisir, bouton } = await ouvrir();
+    const { element, enregistres, attendre, saisir, bouton } = await ouvrir();
     await saisir('#prenom', 'Esther');
     await saisir('#nom', 'Ngo Bayiha');
     await saisir('#telephone', '677 12 34 56');
@@ -92,7 +93,7 @@ describe('Formulaire d’un membre du personnel', () => {
     });
     requete.flush({ ...ESTHER, languesEnseignees: ['l2'] });
     await attendre();
-    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/personnel', 'm1']);
+    expect(enregistres).toEqual(['m1']);
     expect(TestBed.inject(Notifications).liste()[0].message).toBe('Esther Ngo Bayiha fait maintenant partie du personnel (enseignant).');
   });
 

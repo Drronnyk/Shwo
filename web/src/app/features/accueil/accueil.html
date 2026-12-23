@@ -1,57 +1,102 @@
-<div class="accueil">
+<div class="page page--large accueil">
   <section class="bienvenue" aria-labelledby="titre-accueil">
     <shwo-carrousel-fond [photos]="photos" />
     <div class="bienvenue__texte">
       <p class="bienvenue__date">{{ aujourdhui | date: 'EEEE d MMMM y' }}</p>
-      <h1 id="titre-accueil" class="titre-scene bienvenue__titre">{{ salutation() }}</h1>
+      <h1 id="titre-accueil" class="bienvenue__titre">{{ salutation() }}</h1>
       <p class="bienvenue__mission">{{ mission() }}</p>
-
-      <dl class="contexte">
-        <div class="contexte__carte">
-          <shwo-icone [icone]="icones.site" />
-          <div>
-            <dt>Site</dt>
-            <dd>
-              {{ lieu().nom }}
-              @if (lieu().detail; as detail) {
-                <span class="contexte__detail">{{ detail }}</span>
-              }
-            </dd>
-          </div>
-        </div>
-        <div class="contexte__carte">
-          <shwo-icone [icone]="icones.role" />
-          <div>
-            <dt>Rôle</dt>
-            <dd>{{ nomDuRole() }}</dd>
-          </div>
-        </div>
-      </dl>
     </div>
-
-    <!-- L'emblème ne sert qu'en l'absence de photo : posé sur une photo, il la cacherait. -->
-    @if (photos.length === 0) {
-      <div class="embleme" aria-hidden="true">
-        <shwo-logo class="embleme__icone" [avecNom]="false" taille="9rem" />
+    @if (tientLeGuichet()) {
+      <div class="actions bienvenue__actions">
+        <a shwoBouton variante="secondaire" routerLink="/inscriptions">Nouvelle inscription</a>
+        <button shwoBouton type="button" (click)="creer()">
+          <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
+          Nouvel apprenant
+        </button>
       </div>
     }
   </section>
 
-  <section class="raccourcis" aria-labelledby="titre-raccourcis">
-    <h2 id="titre-raccourcis">Par où commencer</h2>
-    <ul>
-      @for (r of raccourcis(); track r.lien) {
-        <li>
-          <a class="raccourci" [routerLink]="r.lien">
-            <span class="raccourci__icone"><shwo-icone [icone]="r.icone" /></span>
-            <span class="raccourci__textes">
-              <span class="raccourci__titre">{{ r.titre }}</span>
-              <span class="raccourci__description">{{ r.description }}</span>
-            </span>
-            <shwo-icone class="raccourci__fleche" [icone]="icones.ouvrir" taille="1.1em" />
-          </a>
-        </li>
-      }
-    </ul>
-  </section>
+  @if (tientLeGuichet()) {
+    <div class="journee">
+      <section class="feuille liste" aria-labelledby="titre-relances">
+        <header class="journee__entete">
+          <h2 id="titre-relances">À relancer</h2>
+          <a routerLink="/impayes" aria-label="Voir tous les impayés">Tout voir</a>
+        </header>
+        @if (erreurImpayes()) {
+          <p class="journee__message" role="alert">Les impayés n’ont pas pu être chargés. Actualisez la page.</p>
+        } @else if (aRelancer(); as dossiers) {
+          <ul class="lignes">
+            @for (d of dossiers; track d.inscriptionId) {
+              <li>
+                <a [routerLink]="['/inscriptions', d.inscriptionId]">
+                  <shwo-avatar [nom]="d.nom" [prenom]="d.prenom" taille="2rem" />
+                  <span class="lignes__textes">
+                    <span class="lignes__nom">{{ d.prenom }} {{ d.nom }}</span>
+                    <span class="lignes__detail">
+                      {{ referentiel.nomLangue(d.langueId) }} {{ d.niveau }}, {{ libelleRetard(d.joursDeRetard) }} de retard
+                    </span>
+                  </span>
+                  <shwo-montant [valeur]="d.montantEnRetard" ton="retard" />
+                </a>
+              </li>
+            } @empty {
+              <li class="journee__message">Aucun dossier en retard de paiement.</li>
+            }
+          </ul>
+        } @else {
+          <p class="journee__message" role="status">Chargement…</p>
+        }
+      </section>
+
+      <section class="feuille liste" aria-labelledby="titre-encaissements">
+        <header class="journee__entete">
+          <h2 id="titre-encaissements">Derniers encaissements</h2>
+          <a routerLink="/encaissements" aria-label="Voir tous les encaissements">Tout voir</a>
+        </header>
+        @if (erreurEncaissements()) {
+          <p class="journee__message" role="alert">Les encaissements n’ont pas pu être chargés. Actualisez la page.</p>
+        } @else if (derniersEncaissements(); as lignes) {
+          <ul class="lignes">
+            @for (e of lignes; track e.paiementId) {
+              <li>
+                <a [routerLink]="['/inscriptions', e.inscriptionId]">
+                  <shwo-avatar [nom]="e.nom" [prenom]="e.prenom" taille="2rem" />
+                  <span class="lignes__textes">
+                    <span class="lignes__nom">{{ e.prenom }} {{ e.nom }}</span>
+                    <span class="lignes__detail">{{ e.datePaiement | date: 'd MMMM' }}, {{ libelleMode(e.mode) }}</span>
+                  </span>
+                  <shwo-montant [valeur]="e.montant" />
+                </a>
+              </li>
+            } @empty {
+              <li class="journee__message">Aucun encaissement enregistré sur ce site.</li>
+            }
+          </ul>
+        } @else {
+          <p class="journee__message" role="status">Chargement…</p>
+        }
+      </section>
+    </div>
+  } @else {
+    <section class="feuille liste" aria-labelledby="titre-raccourcis">
+      <header class="journee__entete">
+        <h2 id="titre-raccourcis">Accès rapides</h2>
+      </header>
+      <ul class="lignes">
+        @for (r of raccourcis; track r.titre) {
+          <li>
+            <a [routerLink]="r.lien">
+              <span class="raccourci__icone"><shwo-icone [icone]="r.icone" /></span>
+              <span class="lignes__textes">
+                <span class="lignes__nom">{{ r.titre }}</span>
+                <span class="lignes__detail">{{ r.description }}</span>
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
 </div>

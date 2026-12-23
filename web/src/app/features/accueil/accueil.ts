@@ -1,47 +1,48 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, resource } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import type { IconNode } from 'lucide';
-import { BadgeCheck, Building2, ChevronRight, HandCoins, Search, UserRoundPlus } from 'lucide';
+import { GraduationCap, Search, UserRoundPlus } from 'lucide';
+import { EncaissementsApi } from '../../core/api/encaissements-api';
+import { ImpayesApi } from '../../core/api/impayes-api';
+import { FicheOuverte } from '../../core/fiche-ouverte';
 import { Role } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
 import { Session } from '../../core/session';
 import { SiteCourant } from '../../core/site-courant';
 import { prenomDepuisEmail } from '../../shared/format/identite';
+import { libelleMode } from '../../shared/format/libelles';
+import { Avatar } from '../../shared/ui/avatar';
+import { Bouton } from '../../shared/ui/bouton';
 import { Icone } from '../../shared/ui/icone';
-import { Logo } from '../../shared/ui/logo';
+import { Montant } from '../../shared/ui/montant';
 import { CarrouselFond } from '../../shared/ui/carrousel-fond';
 import { PHOTOS_ACCUEIL } from '../../shared/photos-fond';
+import { libelleRetard } from '../impayes/tri';
+
+/** Ce qu'on montre de chaque liste : la suite est à un clic. */
+const NOMBRE_DE_LIGNES = 5;
 
 interface Raccourci {
   titre: string;
   description: string;
   icone: IconNode;
   lien: string;
-  roles: readonly Role[];
 }
 
-const RACCOURCIS: Raccourci[] = [
+/** L'enseignant ne suit pas les paiements : à leur place, ce qu'il vient consulter. */
+const RACCOURCIS_ENSEIGNANT: Raccourci[] = [
   {
     titre: 'Rechercher un apprenant',
-    description: 'Par son nom, son prénom ou son téléphone. Depuis n’importe quelle page : Ctrl K.',
+    description: 'Par nom, prénom ou téléphone. Depuis toute page : Ctrl K.',
     icone: Search,
     lien: '/apprenants',
-    roles: ['Directeur', 'Secretaire', 'Enseignant'],
   },
   {
-    titre: 'Inscrire un nouvel apprenant',
-    description: 'Enregistrer ses coordonnées, puis l’inscrire à une langue et un niveau.',
-    icone: UserRoundPlus,
-    lien: '/apprenants/nouveau',
-    roles: ['Directeur', 'Secretaire'],
-  },
-  {
-    titre: 'Relancer les impayés',
-    description: 'Les frais impayés après 7 jours et les soldes dus après la fin du niveau, du plus ancien au plus récent.',
-    icone: HandCoins,
-    lien: '/impayes',
-    roles: ['Directeur', 'Secretaire'],
+    titre: 'Consulter les apprenants du site',
+    description: 'Leurs coordonnées et leurs formations en cours.',
+    icone: GraduationCap,
+    lien: '/apprenants',
   },
 ];
 
@@ -51,25 +52,29 @@ const MISSIONS: Record<Role, string> = {
   Enseignant: 'Vous consultez les apprenants et les inscriptions de votre site.',
 };
 
-const NOMS_DES_ROLES: Record<Role, string> = { Directeur: 'Directeur', Secretaire: 'Secrétaire', Enseignant: 'Enseignant' };
-
 /**
- * La page d'arrivée : une bannière de bienvenue qui dit où l'on est (site, rôle, date),
- * puis les deux ou trois choses qu'on vient faire, selon son rôle.
+ * La page d'arrivée : une bannière de bienvenue avec les deux actions du guichet, puis la journée telle qu'elle
+ * est : les dossiers à relancer et les derniers encaissements du site. Le site et le rôle sont déjà en haut de page.
  */
 @Component({
   selector: 'shwo-accueil',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, DatePipe, CarrouselFond, Icone, Logo],
+  imports: [RouterLink, DatePipe, Avatar, Bouton, CarrouselFond, Icone, Montant],
   templateUrl: './accueil.html',
   styleUrl: './accueil.scss',
 })
 export class Accueil {
   private readonly session = inject(Session);
   private readonly site = inject(SiteCourant);
-  private readonly referentiel = inject(Referentiel);
+  private readonly fiche = inject(FicheOuverte);
+  private readonly impayesApi = inject(ImpayesApi);
+  private readonly encaissementsApi = inject(EncaissementsApi);
+  protected readonly referentiel = inject(Referentiel);
 
-  protected readonly icones = { site: Building2, role: BadgeCheck, ouvrir: ChevronRight };
+  protected readonly icones = { nouveau: UserRoundPlus };
+  protected readonly libelleMode = libelleMode;
+  protected readonly libelleRetard = libelleRetard;
+  protected readonly raccourcis = RACCOURCIS_ENSEIGNANT;
   protected readonly aujourdhui = new Date();
   protected readonly photos = PHOTOS_ACCUEIL;
 
@@ -81,16 +86,35 @@ export class Accueil {
     return prenom ? `${bonjour}, ${prenom}` : bonjour;
   });
   protected readonly mission = computed(() => MISSIONS[this.role()]);
-  protected readonly nomDuRole = computed(() => NOMS_DES_ROLES[this.role()]);
-  protected readonly raccourcis = computed(() => RACCOURCIS.filter((r) => r.roles.includes(this.role())));
 
-  protected readonly lieu = computed(() => {
-    const id = this.site.id();
-    if (id === null) {
-      const nombre = this.referentiel.sites().length;
-      return { nom: 'Tous les sites', detail: nombre > 0 ? `${nombre} sites` : null };
-    }
-    const site = this.referentiel.sites().find((s) => s.id === id);
-    return { nom: site?.nom ?? 'Votre site', detail: site?.ville ?? null };
+  /** Inscrire et encaisser : le secrétariat et la direction. Le back refuse ces listes à un enseignant. */
+  protected readonly tientLeGuichet = computed(() => this.role() !== 'Enseignant');
+  private readonly siteDuGuichet = computed(() => (this.tientLeGuichet() ? (this.site.id() ?? undefined) : undefined));
+
+  private readonly impayes = resource({
+    params: () => this.siteDuGuichet(),
+    loader: ({ params }) => this.impayesApi.lister(params),
   });
+  private readonly encaissements = resource({
+    params: () => this.siteDuGuichet(),
+    loader: ({ params }) => this.encaissementsApi.lister({ siteId: params, page: 1, taille: 15 }),
+  });
+
+  /** Null tant que la liste n'est pas là : l'écran ne dit « aucun impayé » que s'il le sait. */
+  protected readonly aRelancer = computed(() =>
+    this.impayes.hasValue() ? this.impayes.value().dossiers.slice(0, NOMBRE_DE_LIGNES) : null,
+  );
+  protected readonly derniersEncaissements = computed(() =>
+    this.encaissements.hasValue() ? this.encaissements.value().lignes.slice(0, NOMBRE_DE_LIGNES) : null,
+  );
+  protected readonly erreurImpayes = computed(() => !!this.impayes.error());
+  protected readonly erreurEncaissements = computed(() => !!this.encaissements.error());
+
+  protected creer(): void {
+    this.fiche.creer('apprenant');
+  }
+
+  constructor() {
+    void this.referentiel.charger().catch(() => undefined);
+  }
 }

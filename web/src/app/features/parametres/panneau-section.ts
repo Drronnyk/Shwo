@@ -35,7 +35,7 @@ import { Icone } from '../../shared/ui/icone';
       align-items: center;
       gap: var(--e4);
       padding-bottom: var(--e5);
-      border-bottom: 1.5px solid var(--trait);
+      border-bottom: var(--filet) solid var(--trait);
     }
     .section__pastille {
       display: grid;

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input
 import { RouterLink } from '@angular/router';
 import { CircleCheck, CreditCard, GraduationCap, Printer, Search, UserRoundPlus, UsersRound } from 'lucide';
 import { ApprenantsApi } from '../../core/api/apprenants-api';
+import { FicheOuverte } from '../../core/fiche-ouverte';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
 import { LigneApprenant, PaiementEnregistre } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
@@ -35,6 +36,7 @@ export class AssistantInscription {
   /** Une inscription (ou un paiement) vient d'être enregistrée : le registre derrière doit se recharger. */
   readonly change = output<void>();
 
+  private readonly fiche = inject(FicheOuverte);
   private readonly apprenantsApi = inject(ApprenantsApi);
   private readonly inscriptionsApi = inject(InscriptionsApi);
   protected readonly referentiel = inject(Referentiel);
@@ -74,6 +76,12 @@ export class AssistantInscription {
     this.saisie.set((evenement.target as HTMLInputElement).value);
     clearTimeout(this.minuterie);
     this.minuterie = setTimeout(() => this.texte.set(this.saisie()), DELAI_DE_FRAPPE);
+  }
+
+  /** La personne n'a pas encore de fiche : on la crée d'abord, dans son propre panneau. */
+  protected nouvelApprenant(): void {
+    this.fiche.creer('apprenant');
+    this.fermer.emit();
   }
 
   protected passerAuCours(): void {

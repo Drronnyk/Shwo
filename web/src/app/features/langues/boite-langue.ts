@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { CircleAlert, Languages, Plus, Search } from 'lucide';
+import { CircleAlert, Plus, Search } from 'lucide';
 import { LanguesApi } from '../../core/api/langues-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { CATALOGUE_LANGUES, LangueCatalogue, codeDepuisNom, drapeauxRestants } from '../../core/catalogue-langues';
@@ -8,9 +8,12 @@ import { NIVEAUX } from '../../core/langues';
 import { Langue } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
 import { SiteCourant } from '../../core/site-courant';
+import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
 import { Icone } from '../../shared/ui/icone';
+import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
+import { PanneauFiche } from '../../shared/ui/panneau-fiche';
 
 /**
  * Des couleurs franches et distinctes, assez foncées pour porter un texte blanc et se lire sur la brume.
@@ -22,7 +25,7 @@ export const COULEURS = ['#6439d2', '#1d4ed8', '#0f766e', '#b45309', '#be123c', 
 type Choix = LangueCatalogue | 'autre' | null;
 
 /**
- * La boîte « Ajouter une langue » ou « Modifier la langue ».
+ * Le panneau « Nouvelle langue » ou « Modifier la langue ».
  * À la création, on choisit la langue dans le catalogue : le drapeau, le nom et le code vont ensemble.
  * « Autre langue » laisse taper le nom et choisir le drapeau parmi les pays restants.
  * Puis les frais d'inscription, la couleur et la description. La langue est ouverte sur le site où l'on travaille,
@@ -32,14 +35,18 @@ type Choix = LangueCatalogue | 'autre' | null;
 @Component({
   selector: 'shwo-boite-langue',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Bouton, Champ, Icone],
+  imports: [ActionsPanneau, Bouton, Champ, Icone, PanneauFiche, ReactiveFormsModule, SuiviSaisie],
   template: `
-    <dialog #boite class="confirmation boite-langue" aria-labelledby="boite-langue-titre" (close)="fermee()">
-      <form class="formulaire" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
-        <h2 id="boite-langue-titre" class="confirmation__titre">
-          {{ langue() ? 'Modifier ' + langue()!.nom : 'Ajouter une langue' }}
-        </h2>
+    @if (ouverte()) {
+      <shwo-panneau-fiche [titre]="langue() ? 'Modifier ' + langue()!.nom : 'Nouvelle langue'" [drapeau]="langue()?.drapeau ?? null"
+                          [badge]="langue()?.code?.toUpperCase() ?? null" [couleur]="langue()?.couleur ?? null" initiales="+"
+                          (fermer)="fermer()">
+        <ng-template shwoActionsPanneau>
+          <button shwoBouton variante="secondaire" type="button" (click)="fermer()">Annuler</button>
+          <button shwoBouton type="submit" form="formulaire-langue" [chargement]="envoi()">{{ langue() ? 'Enregistrer' : 'Ajouter la langue' }}</button>
+        </ng-template>
 
+        <form id="formulaire-langue" class="formulaire" [formGroup]="formulaire" [shwoSaisie]="formulaire" (ngSubmit)="enregistrer()" novalidate>
         @if (erreur(); as message) {
           <p class="etat etat--erreur" role="alert">
             <shwo-icone [icone]="icones.alerte" taille="1.15em" />
@@ -47,19 +54,13 @@ type Choix = LangueCatalogue | 'autre' | null;
           </p>
         }
 
-        @if (langue(); as l) {
-          <p class="boite-langue__identite">
-            <img [src]="'drapeaux/' + l.drapeau + '.svg'" alt="" width="32" height="24" />
-            <strong>{{ l.nom }}</strong>
-            <span class="boite-langue__code">{{ l.code.toUpperCase() }}</span>
-          </p>
-        } @else {
+        @if (!langue()) {
           <fieldset class="formulaire__choix">
             <legend>Langue</legend>
             <div class="boite-langue__catalogue">
               @for (c of catalogue; track c.code) {
                 <button type="button" class="boite-langue__langue" [class.boite-langue__langue--choisie]="choix() === c"
-                  [attr.aria-pressed]="choix() === c" [disabled]="dejaCreee(c.code)" (click)="choisir(c)">
+                  [attr.aria-pressed]="choix() === c" [disabled]="dejaCreee(c.code)" (click)="choisir(c); formulaire.markAsDirty()">
                   <img [src]="'drapeaux/' + c.drapeau + '.svg'" alt="" width="28" height="21" />
                   <span>{{ c.nom }}</span>
                   @if (dejaCreee(c.code)) {
@@ -68,7 +69,7 @@ type Choix = LangueCatalogue | 'autre' | null;
                 </button>
               }
               <button type="button" class="boite-langue__langue" [class.boite-langue__langue--choisie]="choix() === 'autre'"
-                [attr.aria-pressed]="choix() === 'autre'" (click)="choisir('autre')">
+                [attr.aria-pressed]="choix() === 'autre'" (click)="choisir('autre'); formulaire.markAsDirty()">
                 <shwo-icone [icone]="icones.ajouter" taille="1.2em" />
                 <span>Autre langue</span>
               </button>
@@ -102,7 +103,7 @@ type Choix = LangueCatalogue | 'autre' | null;
               <div class="boite-langue__drapeaux">
                 @for (p of paysProposes(); track p.code) {
                   <button type="button" class="boite-langue__drapeau" [class.boite-langue__drapeau--choisi]="drapeau() === p.code"
-                    [attr.aria-pressed]="drapeau() === p.code" [title]="p.nom" (click)="formulaire.controls.drapeau.setValue(p.code)">
+                    [attr.aria-pressed]="drapeau() === p.code" [title]="p.nom" (click)="formulaire.controls.drapeau.setValue(p.code); formulaire.markAsDirty()">
                     <img [src]="'drapeaux/' + p.code + '.svg'" alt="" width="28" height="21" />
                     <span class="visuellement-cache">{{ p.nom }}</span>
                   </button>
@@ -129,7 +130,7 @@ type Choix = LangueCatalogue | 'autre' | null;
             @for (c of couleurs; track c) {
               <button type="button" class="boite-langue__couleur" [style.background]="c"
                 [class.boite-langue__couleur--choisie]="couleur() === c" [attr.aria-pressed]="couleur() === c"
-                [attr.aria-label]="'Couleur ' + c" (click)="formulaire.controls.couleur.setValue(c)"></button>
+                [attr.aria-label]="'Couleur ' + c" (click)="formulaire.controls.couleur.setValue(c); formulaire.markAsDirty()"></button>
             }
             <label class="boite-langue__perso">
               <span class="visuellement-cache">Autre couleur</span>
@@ -138,7 +139,7 @@ type Choix = LangueCatalogue | 'autre' | null;
           </div>
         </fieldset>
 
-        <shwo-champ libelle="Description" pour="langue-description" [facultatif]="true" aide="Ce que l'on y apprend, pour qui.">
+        <shwo-champ libelle="Description" pour="langue-description" [facultatif]="true" aide="Les objectifs du cours et le public concerné.">
           <textarea id="langue-description" formControlName="description" rows="2" maxlength="500"></textarea>
         </shwo-champ>
 
@@ -148,29 +149,15 @@ type Choix = LangueCatalogue | 'autre' | null;
             Vous les ajusterez, ainsi que les autres sites, dans sa fiche.
           </p>
         }
-
-        <div class="confirmation__actions">
-          <button shwoBouton variante="discret" type="button" (click)="fermer()">Annuler</button>
-          <button shwoBouton type="submit" [chargement]="envoi()">
-            <shwo-icone [icone]="icones.langue" taille="1.1em" />
-            {{ langue() ? 'Enregistrer' : 'Ajouter la langue' }}
-          </button>
-        </div>
-      </form>
-    </dialog>
+        </form>
+      </shwo-panneau-fiche>
+    }
   `,
   styles: `
-    .boite-langue { width: min(38rem, calc(100vw - 2 * var(--e4))); max-height: calc(100dvh - 2 * var(--e5)); overflow: auto; }
-    .boite-langue__identite { display: flex; align-items: center; gap: var(--e3); font-size: var(--taille-l); color: var(--encre); }
-    .boite-langue__identite img { border-radius: 3px; box-shadow: 0 0 0 1px var(--trait); }
-    .boite-langue__code {
-      padding: 1px var(--e2); border-radius: 6px; background: var(--lavande);
-      font-size: var(--taille-s); font-weight: 700; letter-spacing: 0.05em; color: var(--amethyste-fonce);
-    }
     .boite-langue__catalogue { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: var(--e2); }
     .boite-langue__langue {
       display: flex; align-items: center; gap: var(--e2); min-width: 0; padding: var(--e2) var(--e3);
-      border: 1.5px solid var(--trait); border-radius: var(--rayon-controle); background: var(--surface);
+      border: var(--filet) solid var(--trait); border-radius: var(--rayon-controle); background: var(--surface);
       font: inherit; font-weight: 600; color: var(--encre); text-align: left; cursor: pointer;
     }
     .boite-langue__langue img { flex: none; border-radius: 2px; box-shadow: 0 0 0 1px var(--trait); }
@@ -182,14 +169,14 @@ type Choix = LangueCatalogue | 'autre' | null;
     .boite-langue__code-saisie { text-transform: uppercase; }
     .boite-langue__recherche {
       display: flex; align-items: center; gap: var(--e2); margin-bottom: var(--e2); padding: 0 var(--e3);
-      border: 1.5px solid var(--trait); border-radius: var(--rayon-controle); background: var(--surface); color: var(--texte-doux);
+      border: var(--filet) solid var(--trait); border-radius: var(--rayon-controle); background: var(--surface); color: var(--texte-doux);
     }
     .boite-langue__recherche input { flex: 1; min-width: 0; border: 0; outline: none; background: none; padding: var(--e2) 0; }
     .boite-langue__drapeaux {
       display: flex; flex-wrap: wrap; gap: var(--e2); max-height: 9.5rem; overflow-y: auto; padding: 2px;
     }
     .boite-langue__drapeau {
-      display: grid; place-items: center; padding: 6px; border: 1.5px solid var(--trait);
+      display: grid; place-items: center; padding: 6px; border: var(--filet) solid var(--trait);
       border-radius: var(--rayon-controle); background: var(--surface); cursor: pointer;
     }
     .boite-langue__drapeau img { display: block; border-radius: 2px; }
@@ -212,8 +199,8 @@ export class BoiteLangue {
   private readonly api = inject(LanguesApi);
   private readonly referentiel = inject(Referentiel);
   private readonly siteCourant = inject(SiteCourant);
-  private readonly boite = viewChild.required<ElementRef<HTMLDialogElement>>('boite');
-  protected readonly icones = { alerte: CircleAlert, langue: Languages, ajouter: Plus, chercher: Search };
+  protected readonly ouverte = signal(false);
+  protected readonly icones = { alerte: CircleAlert, ajouter: Plus, chercher: Search };
   protected readonly catalogue = CATALOGUE_LANGUES;
   protected readonly couleurs = COULEURS;
 
@@ -269,14 +256,11 @@ export class BoiteLangue {
       couleur: langue?.couleur ?? COULEURS[0],
       description: langue?.description ?? '',
     });
-    this.boite().nativeElement.showModal();
+    this.ouverte.set(true);
   }
 
   fermer(): void {
-    this.boite().nativeElement.close();
-  }
-
-  protected fermee(): void {
+    this.ouverte.set(false);
     this.envoi.set(false);
   }
 

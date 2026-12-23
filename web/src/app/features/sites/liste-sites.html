@@ -7,18 +7,17 @@
         {{ referentiel.sites().length }} {{ referentiel.sites().length > 1 ? 'sites' : 'site' }}, dont {{ ouverts() }} {{ ouverts() > 1 ? 'ouverts' : 'ouvert' }}.
       </p>
     </div>
+    <div class="actions">
+      <button shwoBouton class="bouton--icone" variante="secondaire" type="button" title="Actualiser" aria-label="Actualiser"
+              (click)="actualiser()" [chargement]="apercu.isLoading()">
+        <shwo-icone [icone]="icones.actualiser" taille="1.15em" />
+      </button>
+      <button shwoBouton type="button" (click)="creation.set(true)">
+        <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
+        Nouveau site
+      </button>
+    </div>
   </header>
-
-  <div class="sites__barre">
-    <button shwoBouton type="button" (click)="creation.set(true)">
-      <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
-      Nouveau site
-    </button>
-    <button shwoBouton variante="secondaire" type="button" (click)="actualiser()" [chargement]="apercu.isLoading()">
-      <shwo-icone [icone]="icones.actualiser" taille="1.1em" />
-      Actualiser
-    </button>
-  </div>
 
   @if (erreur(); as message) {
     <p class="etat etat--erreur" role="alert">
@@ -84,8 +83,7 @@
   }
 
   @if (creation()) {
-    <shwo-panneau-fiche titre="Nouveau site" sousTitre="Il est ouvert dès sa création." initiales="+"
-                        [onglets]="ongletsCreation" [(onglet)]="ongletCreation" (fermer)="creation.set(false)">
+    <shwo-panneau-fiche titre="Nouveau site" sousTitre="Il est ouvert dès sa création." initiales="+" (fermer)="creation.set(false)">
       <shwo-formulaire-site (enregistre)="siteCree()" (annuler)="creation.set(false)" />
     </shwo-panneau-fiche>
   }

@@ -80,14 +80,14 @@ import { Pastille } from '../../shared/ui/pastille';
     .enseignants { display: flex; flex-direction: column; gap: var(--e2); margin: 0; padding: 0; list-style: none; }
     .enseignant {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--e3);
-      padding: var(--e3) var(--e4); border: 1.5px solid var(--trait); border-radius: var(--rayon-controle);
+      padding: var(--e3) var(--e4); border: var(--filet) solid var(--trait); border-radius: var(--rayon-controle);
     }
     .enseignant--inactif { opacity: 0.65; }
     .enseignant__niveaux { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e1); }
     .enseignant__tous { font-size: var(--taille-xs); color: var(--texte-doux); }
     .puce {
-      min-width: 2.4rem; padding: 3px var(--e2); border: 1.5px solid var(--trait); border-radius: 999px;
-      background: var(--surface); font: inherit; font-size: var(--taille-s); font-weight: 650; color: var(--texte-doux); text-align: center;
+      min-width: 2.4rem; padding: 3px var(--e2); border: var(--filet) solid var(--trait); border-radius: 999px;
+      background: var(--surface); font: inherit; font-size: var(--taille-s); font-weight: 600; color: var(--texte-doux); text-align: center;
     }
     button.puce { cursor: pointer; }
     button.puce:focus-visible { outline: none; box-shadow: var(--focus); }

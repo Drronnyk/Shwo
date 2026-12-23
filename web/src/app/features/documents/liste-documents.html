@@ -6,19 +6,21 @@
         Les manuels et documents vendus par le centre, et leur stock à {{ site()?.nom ?? '…' }}. {{ resume() }}
       </p>
     </div>
+    <div class="actions">
+      <button shwoBouton class="bouton--icone" variante="secondaire" type="button" title="Actualiser" aria-label="Actualiser"
+              (click)="actualiser()" [chargement]="catalogue.isLoading()">
+        <shwo-icone [icone]="icones.actualiser" taille="1.15em" />
+      </button>
+      @if (estDirecteur()) {
+        <button shwoBouton type="button" (click)="creation.set(true)">
+          <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
+          Nouveau document
+        </button>
+      }
+    </div>
   </header>
 
   <div class="documents__barre">
-    @if (estDirecteur()) {
-      <button shwoBouton type="button" (click)="creation.set(true)">
-        <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
-        Nouveau document
-      </button>
-    }
-    <button shwoBouton variante="secondaire" type="button" (click)="actualiser()" [chargement]="catalogue.isLoading()">
-      <shwo-icone [icone]="icones.actualiser" taille="1.1em" />
-      Actualiser
-    </button>
     <label class="documents__recherche">
       <shwo-icone [icone]="icones.recherche" taille="1.1em" />
       <span class="visuellement-cache">Rechercher un document</span>
@@ -73,7 +75,7 @@
           } @else if (estDirecteur()) {
             Aucun document pour le moment : ajoutez le premier manuel au catalogue.
           } @else {
-            Aucun document pour le moment : le directeur les ajoute au catalogue.
+            Aucun document au catalogue pour le moment.
           }
         </li>
       }
@@ -85,8 +87,7 @@
   }
 
   @if (creation()) {
-    <shwo-panneau-fiche titre="Nouveau document" sousTitre="Il est en vente dès sa création, sans stock." initiales="+"
-                        [onglets]="ongletsCreation" [(onglet)]="ongletCreation" (fermer)="creation.set(false)">
+    <shwo-panneau-fiche titre="Nouveau document" sousTitre="Il est en vente dès sa création, sans stock." initiales="+" (fermer)="creation.set(false)">
       <shwo-formulaire-document (enregistre)="documentCree($event)" (annuler)="creation.set(false)" />
     </shwo-panneau-fiche>
   }
