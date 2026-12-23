@@ -83,7 +83,7 @@
                       </div>
                     </td>
                     <td>
-                      <span class="impayes__cours">{{ referentiel.nomLangue(d.langueId) }} {{ d.niveau }}</span>
+                      <span class="impayes__cours">{{ referentiel.nomFormation(d) }}</span>
                       @if (d.statut !== 'Active') {
                         <shwo-pastille [ton]="tonStatut(d.statut)">{{ libelleStatut(d.statut) }}</shwo-pastille>
                       }

@@ -64,7 +64,7 @@
         </div>
         <div>
           <dt>Pour</dt>
-          <dd>Cours de {{ r.langue | lowercase }}, niveau {{ r.niveau }}</dd>
+          <dd>{{ r.examen ? 'Préparation à l’examen ' + r.examen : 'Cours de ' + (r.langue | lowercase) + ', niveau ' + r.niveau }}</dd>
         </div>
         <div>
           <dt>Payé en</dt>

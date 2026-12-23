@@ -23,7 +23,7 @@
                 </span>
                 <span class="apprenant-du__cours">
                   @for (f of a.formations; track f.inscriptionId) {
-                    <span class="formation">{{ referentiel.nomLangue(f.langueId) }} {{ f.niveau }}</span>
+                    <span class="formation">{{ referentiel.nomFormation(f) }}</span>
                   } @empty {
                     <span class="apprenant-du__detail">Aucun cours en cours</span>
                   }

@@ -145,7 +145,7 @@
                     </td>
                     <td class="liste__colonne-formations">
                       @for (f of a.formations; track f.inscriptionId) {
-                        <span class="formation">{{ nomLangue(f.langueId) }} {{ f.niveau }}</span>
+                        <span class="formation">{{ referentiel.nomFormation(f) }}</span>
                       } @empty {
                         <span class="liste__aucune">Aucune</span>
                       }

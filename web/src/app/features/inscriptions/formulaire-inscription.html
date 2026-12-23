@@ -1,12 +1,11 @@
 <ng-template shwoActionsPanneau>
   <button shwoBouton variante="secondaire" type="button" (click)="annuler.emit()">{{ libelleAnnuler() }}</button>
-  <button shwoBouton type="submit" form="formulaire-inscription" [chargement]="envoi()"
-          [desactive]="suivant() ? suivantImpossible() : languesProposees().length === 0">
+  <button shwoBouton type="submit" form="formulaire-inscription" [chargement]="envoi()" [desactive]="proposees().length === 0">
     {{ suivant() ? 'Débuter le ' + suivant()!.niveau : 'Inscrire' }}
   </button>
 </ng-template>
 
-<form id="formulaire-inscription" class="formulaire" [formGroup]="formulaire" [shwoSaisie]="formulaire" (ngSubmit)="inscrire()" novalidate>
+<form id="formulaire-inscription" class="formulaire" [shwoSaisie]="choisie() !== null" (ngSubmit)="inscrire()" novalidate>
   @if (titre()) {
     <h4>{{ titre() }}</h4>
   }
@@ -18,108 +17,79 @@
   }
 
   @if (suivant(); as s) {
-    <!-- Le niveau suivant : le cours est déjà décidé, on ne choisit que le premier jour. -->
     <p class="cours-fixe">
-      @if (langue(); as l) {
-        <img class="drapeau" [src]="'drapeaux/' + l.drapeau + '.svg'" alt="" width="20" height="15" />
-        <strong>{{ l.nom }} {{ s.niveau }}</strong>
-      }
+      <strong>{{ referentiel.nomLangue(s.langueId) }} {{ s.niveau }}</strong>
       <span>Le niveau précédent se termine à la date de sa fin ; les frais d’inscription ne sont pas redemandés.</span>
     </p>
-    @if (suivantImpossible()) {
-      <p class="etat etat--attention">
-        <shwo-icone [icone]="icones.alerte" taille="1.15em" />
-        <span>
-          {{ langue()?.nom }} {{ s.niveau }} n’est pas proposé ou n’a pas de prix sur ce site. Ce réglage se fait
-          dans la page Langues.
-        </span>
-      </p>
-    }
-  } @else if (languesProposees().length === 0) {
-    <p class="etat etat--attention">
-      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
-      <span>
-        Aucune langue n'est prête sur le site {{ referentiel.nomSite(siteId()) }}. Une langue est proposée dès
-        qu'elle est ouverte sur le site et que chacun de ses niveaux a un prix, dans la page Langues.
-      </span>
-    </p>
-  } @else {
+  } @else if (langues().length > 1) {
     <fieldset class="formulaire__choix">
       <legend>Langue</legend>
       <div class="formulaire__options">
-        @for (l of languesProposees(); track l.id) {
-          <label class="option option--langue" [style.--couleur-langue]="l.couleur">
-            <input type="radio" name="langue" [value]="l.id" [checked]="langueChoisie() === l.id" (change)="choisirLangue(l.id); formulaire.markAsDirty()" />
-            <img class="drapeau" [src]="'drapeaux/' + l.drapeau + '.svg'" alt="" width="20" height="15" />
+        <label class="option">
+          <input type="radio" name="langue" value="" [checked]="langueId() === ''" (change)="langueId.set('')" />
+          Toutes
+        </label>
+        @for (l of langues(); track l.id) {
+          <label class="option">
+            <input type="radio" name="langue" [value]="l.id" [checked]="langueId() === l.id" (change)="langueId.set(l.id)" />
             {{ l.nom }}
           </label>
         }
       </div>
-      @if (tentee() && formulaire.controls.langueId.invalid) {
-        <p class="choix__erreur" role="alert">Choisissez la langue du cours.</p>
-      }
     </fieldset>
-
-    @if (langue(); as l) {
-      <fieldset class="formulaire__choix">
-        <legend>Niveau</legend>
-        <div class="formulaire__options">
-          @for (n of l.niveaux; track n.niveau) {
-            <label class="option">
-              <input type="radio" name="niveau" [value]="n.niveau" [checked]="niveauChoisi() === n.niveau" (change)="choisirNiveau(n.niveau); formulaire.markAsDirty()" />
-              {{ n.niveau }}
-              <span class="option__detail">{{ semaines(n.dureeSemaines) }}</span>
-            </label>
-          }
-        </div>
-        @if (tentee() && formulaire.controls.niveau.invalid) {
-          <p class="choix__erreur" role="alert">Choisissez le niveau.</p>
-        }
-      </fieldset>
-    }
   }
 
   @if (resume(); as r) {
     <dl class="resume-cours" aria-live="polite">
       <div>
-        <dt>Prix du niveau</dt>
+        <dt>{{ r.session.type === 'Preparation' ? 'Prix de la préparation' : 'Prix du niveau' }}</dt>
         <dd><shwo-montant [valeur]="r.prix" /></dd>
       </div>
       <div>
         <dt>Frais d'inscription</dt>
         <dd>
           @if (r.frais === 0) {
-            {{ suivant() ? 'Déjà payés' : 'Aucuns' }}
+            {{ r.libelleFrais }}
           } @else {
             <shwo-montant [valeur]="r.frais" />
           }
         </dd>
       </div>
-      @if (r.duree) {
-        <div>
-          <dt>Durée</dt>
-          <dd>{{ semaines(r.duree) }}</dd>
-        </div>
-      }
-      @if (r.fin) {
-        <div>
-          <dt>À solder avant le</dt>
-          <dd>{{ r.fin | date: 'd MMMM y' }}</dd>
-        </div>
-      }
+      <div>
+        <dt>À solder avant le</dt>
+        <dd>{{ r.session.dateFin | date: 'd MMMM y' }}</dd>
+      </div>
       <div class="resume-cours__total">
         <dt>Total à payer</dt>
         <dd><shwo-montant [valeur]="r.total" ton="du" /></dd>
       </div>
+      @if (r.commencee) {
+        <p class="resume-cours__note">
+          Cette session a commencé le {{ r.session.dateDebut | date: 'd MMMM' }} : l’apprenant arrive en retard, paie le prix
+          entier et finit avec les autres.
+        </p>
+      }
     </dl>
   }
 
-  @if (suivant() || languesProposees().length > 0) {
-    <div class="formulaire__ligne">
-      <shwo-champ libelle="Premier jour de cours" pour="debut"
-                  [aide]="suivant() ? 'Aujourd’hui par défaut. Le prix du niveau est dû à sa fin.' : 'Les frais d’inscription sont dus ce jour-là ; le prix du niveau, à sa fin.'">
-        <input id="debut" type="date" formControlName="dateDebut" aria-describedby="debut-message" />
-      </shwo-champ>
-    </div>
+  @if (proposees().length > 0) {
+    <shwo-choix-session [sessions]="proposees()" legende="Session" [(choisie)]="choisie" />
+    @if (tentee() && !session()) {
+      <p class="choix__erreur" role="alert">Choisissez la session.</p>
+    }
+  } @else if (sessions.hasValue()) {
+    <p class="etat etat--attention">
+      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+      <span>
+        @if (suivant(); as s) {
+          Aucune session de {{ referentiel.nomLangue(s.langueId) }} {{ s.niveau }} n’est en cours ni à venir sur ce site.
+        } @else {
+          Aucune session n’est en cours ni à venir sur le site {{ referentiel.nomSite(siteId()) }}.
+        }
+        Ouvrez-en une dans l’onglet <a routerLink="/sessions">Sessions</a>.
+      </span>
+    </p>
+  } @else if (sessions.isLoading()) {
+    <p class="formulaire__aide">Chargement des sessions…</p>
   }
 </form>

@@ -4,26 +4,6 @@ h4 {
   color: var(--encre);
 }
 
-.drapeau {
-  width: 1.25rem;
-  height: auto;
-  aspect-ratio: 4 / 3;
-  border-radius: 3px;
-  box-shadow: 0 0 0 1px var(--trait);
-}
-
-// La langue cochée prend sa couleur, pour la reconnaître d'un coup d'œil.
-.option--langue:has(input:checked) {
-  border-color: var(--couleur-langue, var(--amethyste));
-  background: color-mix(in srgb, var(--couleur-langue, var(--amethyste)) 10%, var(--surface));
-}
-
-.option__detail {
-  font-size: var(--taille-xs);
-  font-weight: 500;
-  color: var(--texte-doux);
-}
-
 // Le niveau suivant : le cours déjà décidé, en tête du formulaire.
 .cours-fixe {
   display: flex;
@@ -68,6 +48,12 @@ h4 {
 
 .resume-cours__total {
   margin-left: auto;
+}
+
+.resume-cours__note {
+  flex-basis: 100%;
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
 }
 
 .choix__erreur {

@@ -42,6 +42,11 @@ export class Referentiel {
     return this.langues().find((l) => l.id === id)?.nom ?? 'Langue inconnue';
   }
 
+  /** « Allemand B1 », ou le nom de l'examen pour une préparation : « Goethe-Zertifikat B1 ». */
+  nomFormation(formation: { langueId: string; niveau: string; examen?: string | null }): string {
+    return formation.examen ?? `${this.nomLangue(formation.langueId)} ${formation.niveau}`;
+  }
+
   nomSite(id: string): string {
     return this.sites().find((s) => s.id === id)?.nom ?? 'Site inconnu';
   }

@@ -1,5 +1,5 @@
 import type { IconNode } from 'lucide';
-import { Building2, Image, Landmark, ReceiptText, UserCog } from 'lucide';
+import { Building2, Clock, Image, Landmark, ReceiptText, UserCog } from 'lucide';
 
 /**
  * Une entrée du panneau de gauche des Paramètres : un titre, une phrase qui dit ce qu'on y règle,
@@ -37,6 +37,7 @@ export const GROUPES_PARAMETRES: GroupeParametres[] = [
   {
     titre: 'Guichet',
     sections: [
+      { titre: 'Créneaux', sousTitre: 'Plages horaires des sessions', icone: Clock, lien: '/parametres/creneaux' },
       { titre: 'Reçus', sousTitre: 'Mentions en pied et aperçu', icone: ReceiptText, lien: '/parametres/recus' },
     ],
   },

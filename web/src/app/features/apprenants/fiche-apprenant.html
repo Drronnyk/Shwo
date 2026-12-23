@@ -67,7 +67,7 @@
                 <li>
                   <a class="dossier-ligne" [routerLink]="['/inscriptions', d.id]" (click)="fermer()">
                     <span class="dossier-ligne__cours">
-                      <span class="dossier-ligne__nom">{{ referentiel.nomLangue(d.langueId) }} {{ d.niveau }}</span>
+                      <span class="dossier-ligne__nom">{{ referentiel.nomFormation(d) }}</span>
                       <span class="dossier-ligne__dates">
                         Depuis le {{ d.dateDebut | date: 'd MMMM y' }}{{
                           d.statut !== 'Terminee' ? ', fin du niveau le ' + (d.dateFinNiveau | date: 'd MMMM') : ''

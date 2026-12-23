@@ -47,7 +47,7 @@ const TAILLE = 50;
                 </div>
                 <div class="paiement__bas">
                   <span>
-                    {{ estVente(e) ? libelleVente(e) : nomLangue(e.langueId) + ' ' + e.niveau }} · {{ libelleMode(e.mode) }}{{ e.reference ? ', réf. ' + e.reference : '' }}
+                    {{ estVente(e) ? libelleVente(e) : referentiel.nomFormation(e) }} · {{ libelleMode(e.mode) }}{{ e.reference ? ', réf. ' + e.reference : '' }}
                   </span>
                   <span>
                     @if (e.soldeApres === null || e.soldeApres === undefined) {
@@ -113,7 +113,7 @@ export class OngletPaiements {
   readonly apprenantId = input.required<string>();
 
   private readonly api = inject(EncaissementsApi);
-  private readonly referentiel = inject(Referentiel);
+  protected readonly referentiel = inject(Referentiel);
   protected readonly icones = { alerte: CircleAlert, recu: Printer, precedent: ChevronLeft, suivant: ChevronRight };
   protected readonly libelleMode = libelleMode;
   protected readonly estVente = estVente;
@@ -130,8 +130,4 @@ export class OngletPaiements {
     const erreur = this.paiements.error();
     return erreur ? lireProbleme(erreur).title : null;
   });
-
-  protected nomLangue(id: string): string {
-    return this.referentiel.nomLangue(id);
-  }
 }

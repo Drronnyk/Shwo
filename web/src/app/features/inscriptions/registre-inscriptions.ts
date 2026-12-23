@@ -180,10 +180,6 @@ export class RegistreInscriptions implements OnInit {
     this.saisie.set(this.q() ?? '');
   }
 
-  protected nomLangue(id: string): string {
-    return this.referentiel.nomLangue(id);
-  }
-
   /** « semaine 6 sur 12 », et la part du niveau écoulée pour la barre. */
   protected avancement(l: LigneInscription): { texte: string; part: number } {
     const jour = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86_400_000;

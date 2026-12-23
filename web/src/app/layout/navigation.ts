@@ -1,6 +1,6 @@
 import type { IconNode } from 'lucide';
 import {
-  BookOpen, Building2, ClipboardList, Globe, HandCoins, House, Languages, LayoutDashboard, Settings, UserCog, UsersRound, Wallet,
+  Award, BookOpen, Building2, CalendarDays, ClipboardList, Globe, HandCoins, House, Languages, LayoutDashboard, Settings, UserCog, UsersRound, Wallet,
 } from 'lucide';
 import { Role } from '../core/modeles';
 
@@ -26,7 +26,7 @@ const SECRETARIAT: readonly Role[] = ['Directeur', 'Secretaire'];
 const DIRECTION: readonly Role[] = ['Directeur'];
 
 /**
- * Les onze onglets de Shwo, décrits comme une donnée : un seul endroit à modifier quand un écran arrive,
+ * Les treize onglets de Shwo, décrits comme une donnée : un seul endroit à modifier quand un écran arrive,
  * et une règle testable pour savoir qui voit quoi. L'API reste la vraie protection.
  * Les nouveaux onglets sont réservés au directeur, en attendant de décider ce que voient
  * la secrétaire et l'enseignant.
@@ -46,6 +46,8 @@ const MENU: SectionMenu[] = [
       { libelle: 'Apprenants', icone: UsersRound, lien: '/apprenants', roles: TOUS },
       // Tous les dossiers du site : langue, niveau, statut.
       { libelle: 'Inscriptions', icone: ClipboardList, lien: '/inscriptions', roles: SECRETARIAT },
+      // Les cours et les préparations d'examen du site : dates, places, créneau, inscrits.
+      { libelle: 'Sessions', icone: CalendarDays, lien: '/sessions', roles: SECRETARIAT },
       // Le journal de caisse : ce qui est entré, par qui, par quel moyen.
       { libelle: 'Encaissements', icone: Wallet, lien: '/encaissements', roles: SECRETARIAT },
       // Ce qui reste à recevoir : la main tendue vers les pièces.
@@ -60,6 +62,8 @@ const MENU: SectionMenu[] = [
       { libelle: 'Sites', icone: Building2, lien: '/sites', roles: DIRECTION },
       // Les langues, leurs niveaux et leurs prix. La secrétaire les consulte pour son site.
       { libelle: 'Langues', icone: Languages, lien: '/langues', roles: SECRETARIAT },
+      // Le catalogue des examens préparés, tenu par le directeur ; la secrétaire y ouvre des préparations.
+      { libelle: 'Certifications et examens', icone: Award, lien: '/examens', roles: SECRETARIAT },
     ],
   },
   {

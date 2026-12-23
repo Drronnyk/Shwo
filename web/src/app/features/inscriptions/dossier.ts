@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, LOCALE_ID, computed, inject, input,
 import { DatePipe, formatDate } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import {
-  ArrowLeft, BookOpen, CalendarClock, CircleAlert, CircleCheck, ClipboardList, Printer, Receipt, UserRound, Wallet,
+  ArrowLeft, ArrowLeftRight, BookOpen, CalendarClock, CircleAlert, CircleCheck, ClipboardList, Printer, Receipt, UserRound, Wallet,
 } from 'lucide';
 import { ApprenantsApi } from '../../core/api/apprenants-api';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
 import { lireProbleme } from '../../core/api/problemes';
-import { Echeance, PaiementEnregistre, VenteDocument, VenteEnregistree } from '../../core/modeles';
+import { SessionsApi } from '../../core/api/sessions-api';
+import { Echeance, Inscription, PaiementEnregistre, VenteDocument, VenteEnregistree } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
 import { Session } from '../../core/session';
 import { formaterFcfa } from '../../shared/format/fcfa';
@@ -18,6 +19,8 @@ import { Icone } from '../../shared/ui/icone';
 import { Montant } from '../../shared/ui/montant';
 import { Onglet, Onglets } from '../../shared/ui/onglets';
 import { Pastille } from '../../shared/ui/pastille';
+import { resumeEmploiDuTemps } from '../sessions/affichage';
+import { ChangementCreneau } from './changement-creneau';
 import { FormulaireEncaissement } from './formulaire-encaissement';
 import { FormulaireVente } from './formulaire-vente';
 import { PanneauFiche } from '../../shared/ui/panneau-fiche';
@@ -30,7 +33,7 @@ import { PanneauFiche } from '../../shared/ui/panneau-fiche';
   selector: 'shwo-dossier-inscription',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    Bouton, DatePipe, FcfaPipe, FormulaireEncaissement, FormulaireVente, Icone, Montant, Onglet, Onglets, PanneauFiche, Pastille,
+    Bouton, ChangementCreneau, DatePipe, FcfaPipe, FormulaireEncaissement, FormulaireVente, Icone, Montant, Onglet, Onglets, PanneauFiche, Pastille,
     RouterLink, TelephonePipe,
   ],
   templateUrl: './dossier.html',
@@ -41,6 +44,7 @@ export class DossierInscription {
 
   private readonly inscriptionsApi = inject(InscriptionsApi);
   private readonly apprenantsApi = inject(ApprenantsApi);
+  private readonly sessionsApi = inject(SessionsApi);
   private readonly session = inject(Session);
   protected readonly referentiel = inject(Referentiel);
   private readonly locale = inject(LOCALE_ID);
@@ -48,8 +52,9 @@ export class DossierInscription {
   protected readonly icones = {
     retour: ArrowLeft, alerte: CircleAlert, ok: CircleCheck, encaisser: Wallet, imprimer: Printer,
     situation: ClipboardList, echeances: CalendarClock, paiements: Receipt, apprenant: UserRound, documents: BookOpen,
+    creneau: ArrowLeftRight,
   };
-  protected readonly libelleEcheance = libelleEcheance;
+  protected readonly emploiDuTemps = resumeEmploiDuTemps;
   protected readonly libelleMode = libelleMode;
   protected readonly libelleStatut = libelleStatut;
   protected readonly tonStatut = tonStatut;
@@ -63,6 +68,13 @@ export class DossierInscription {
     params: () => this.inscription.value()?.apprenantId,
     loader: ({ params }) => this.apprenantsApi.obtenir(params),
   });
+
+  /** La session suivie, pour ses horaires et son enseignant. L'enseignant connecté n'a pas accès aux sessions. */
+  protected readonly formation = resource({
+    params: () => (this.session.aLeRole('Directeur', 'Secretaire') ? (this.inscription.value()?.sessionId ?? undefined) : undefined),
+    loader: async ({ params }) => (await this.sessionsApi.obtenir(params)).session,
+  });
+  protected readonly changementOuvert = signal(false);
 
   protected readonly ongletActif = signal(0);
   protected readonly erreurChargement = computed(() => {
@@ -185,6 +197,16 @@ export class DossierInscription {
     } finally {
       this.annulationEnCours.set(false);
     }
+  }
+
+  protected creneauChange(inscription: Inscription): void {
+    this.inscription.set(inscription);
+    this.changementOuvert.set(false);
+  }
+
+  /** « Prix du niveau » devient « Prix de la préparation » pour un examen. */
+  protected nomEcheance(e: Echeance, i: Inscription): string {
+    return i.examen && e.type === 'PrixNiveau' ? 'Prix de la préparation' : libelleEcheance(e);
   }
 
   protected paiementEnregistre(resultat: PaiementEnregistre): void {

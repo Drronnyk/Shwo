@@ -129,6 +129,7 @@
     border-radius: 12px 12px 12px 3px; // une bulle, comme dans le logo
     color: var(--blanc);
     font-weight: 550;
+    letter-spacing: -0.015em; // aussi large qu'au repos : « Certifications et examens » tient en entier
 
     &::before {
       content: '';

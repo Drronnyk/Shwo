@@ -1,0 +1,89 @@
+<div class="page page--large">
+  <header class="page__entete">
+    <div>
+      <h1>Sessions</h1>
+      <p>Les cours et les préparations d’examen à {{ site()?.nom ?? '…' }}. {{ resume() }}</p>
+    </div>
+    <div class="actions">
+      <button shwoBouton class="bouton--icone" variante="secondaire" type="button" title="Actualiser" aria-label="Actualiser"
+              (click)="sessions.reload()" [chargement]="sessions.isLoading()">
+        <shwo-icone [icone]="icones.actualiser" taille="1.15em" />
+      </button>
+      <button shwoBouton type="button" [desactive]="!site()" (click)="creation.set(true)">
+        <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
+        Nouvelle session
+      </button>
+    </div>
+  </header>
+
+  <div class="barre">
+    <label class="barre__recherche">
+      <shwo-icone [icone]="icones.recherche" taille="1.1em" />
+      <span class="visuellement-cache">Rechercher une session</span>
+      <input type="search" placeholder="Cours, examen, enseignant, créneau" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+    </label>
+    <label class="barre__type">
+      <span class="visuellement-cache">Type de session</span>
+      <select [ngModel]="type()" (ngModelChange)="type.set($event)">
+        <option value="">Cours et préparations</option>
+        <option value="Cours">Cours de langue</option>
+        <option value="Preparation">Préparations d’examen</option>
+      </select>
+    </label>
+    <label class="barre__case">
+      <input type="checkbox" [ngModel]="voirTerminees()" (ngModelChange)="voirTerminees.set($event)" />
+      Afficher les terminées
+    </label>
+  </div>
+
+  @if (erreur(); as message) {
+    <p class="etat etat--erreur" role="alert">
+      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+      <span>{{ message }}</span>
+    </p>
+  }
+
+  <ul class="cartes" aria-label="Sessions du site">
+    @for (c of cartes(); track c.session.id) {
+      @let s = c.session;
+      <li>
+        <button type="button" class="carte" [class.carte--retiree]="s.etat === 'Terminee'" (click)="ouverte.set(s.id)">
+          <span class="carte__entete">
+            @if (c.drapeau) {
+              <img [src]="'drapeaux/' + c.drapeau + '.svg'" alt="" width="28" height="20" />
+            }
+            <span class="carte__titres">
+              <span class="carte__titre">{{ referentiel.nomFormation(s) }}</span>
+              <span class="carte__detail">{{ s.type === 'Preparation' ? 'Préparation d’examen' : 'Cours de langue' }}{{ s.etat === 'EnCours' ? ', en cours' : s.etat === 'AVenir' ? ', à venir' : '' }}</span>
+            </span>
+          </span>
+          <span class="carte__corps">
+            <span>Du {{ s.dateDebut | date: 'd MMM' }} au {{ s.dateFin | date: 'd MMM y' }}</span>
+            <span>{{ emploiDuTemps(s) ?? 'Horaires à fixer' }}</span>
+            <span>{{ s.enseignant ?? 'Enseignant à désigner' }}</span>
+          </span>
+          <span class="carte__pied">
+            <strong>{{ places(s) }}</strong>
+            <shwo-pastille [ton]="etat(s).ton">{{ etat(s).libelle }}</shwo-pastille>
+          </span>
+        </button>
+      </li>
+    } @empty {
+      @if (!sessions.isLoading() && !erreur()) {
+        <li class="cartes__vide">
+          {{ recherche().trim() || type() ? 'Aucune session ne correspond à cette recherche.' : 'Aucune session en cours ni à venir : ouvrez la première pour pouvoir inscrire des apprenants.' }}
+        </li>
+      }
+    }
+  </ul>
+
+  @if (ouverte(); as id) {
+    <shwo-fiche-session [id]="id" (fermer)="ouverte.set(null)" (modifie)="sessions.reload()" />
+  }
+
+  @if (creation() && site(); as s) {
+    <shwo-panneau-fiche titre="Nouvelle session" [sousTitre]="'Site ' + s.nom" initiales="+" (fermer)="creation.set(false)">
+      <shwo-formulaire-session [siteId]="s.id" (enregistree)="creee($event)" (annuler)="creation.set(false)" />
+    </shwo-panneau-fiche>
+  }
+</div>

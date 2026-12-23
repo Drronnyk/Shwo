@@ -19,6 +19,18 @@
   }
 }
 
+// La session suivie, sous la situation : ses horaires, et le bouton pour passer du matin au soir.
+.session-suivie {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--e3) var(--e5);
+  margin-top: var(--e5);
+  padding-top: var(--e5);
+  border-top: 1px solid var(--trait);
+}
+
 h2 {
   font-size: var(--taille-l);
 }

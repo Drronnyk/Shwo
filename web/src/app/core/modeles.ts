@@ -234,6 +234,8 @@ export interface FormationEnCours {
   inscriptionId: string;
   langueId: string;
   niveau: Niveau;
+  /** Pour une préparation d'examen : le nom de l'examen, à afficher à la place de la langue et du niveau. */
+  examen?: string | null;
 }
 
 export interface LigneApprenant {
@@ -306,6 +308,8 @@ export interface InscriptionResume {
   niveauSuivant: Niveau | null;
   /** Niveau fini et soldé : « Débuter le niveau suivant » est proposé. */
   pretePourNiveauSuivant: boolean;
+  /** Pour une préparation d'examen : le nom de l'examen, à afficher à la place de la langue et du niveau. */
+  examen?: string | null;
 }
 
 export interface Echeance {
@@ -402,6 +406,10 @@ export interface Inscription {
   ventes: VenteDocument[];
   niveauSuivant: Niveau | null;
   pretePourNiveauSuivant: boolean;
+  /** Pour une préparation d'examen : le nom de l'examen, à afficher à la place de la langue et du niveau. */
+  examen?: string | null;
+  /** La session suivie ; null pour une inscription faite avant les sessions. */
+  sessionId?: string | null;
 }
 
 export interface NouveauPaiement {
@@ -434,6 +442,8 @@ export interface Recu {
   avance: number;
   /** L'en-tête du reçu : le centre qui l'émet. */
   centre: ParametresCentre | null;
+  /** Pour une préparation d'examen : le nom de l'examen, à afficher à la place de la langue et du niveau. */
+  examen?: string | null;
 }
 
 /** Un dossier en retard : des frais non soldés 7 jours après le début, ou un solde du niveau dû après la fin du niveau. */
@@ -458,6 +468,8 @@ export interface Impaye {
   typesEnRetard: TypeEcheance[];
   /** Le solde du niveau est en retard dès le lendemain de cette date. */
   dateFinNiveau: string;
+  /** Pour une préparation d'examen : le nom de l'examen, à afficher à la place de la langue et du niveau. */
+  examen?: string | null;
 }
 
 export interface ListeImpayes {
@@ -606,6 +618,8 @@ export interface LigneEncaissement {
   /** Pour une vente : le titre du document vendu. */
   document?: string | null;
   quantite?: number | null;
+  /** Pour une préparation d'examen : le nom de l'examen, à afficher à la place de la langue et du niveau. */
+  examen?: string | null;
 }
 
 export interface PageEncaissements {
@@ -643,6 +657,8 @@ export interface ApprenantAEncaisser {
   resteAPayer: number;
   dateFinNiveau: string;
   enRetard: boolean;
+  /** Pour une préparation d'examen : le nom de l'examen, à afficher à la place de la langue et du niveau. */
+  examen?: string | null;
 }
 
 /** Les vues du registre des inscriptions, une par indicateur (plus les terminées). */
@@ -667,6 +683,8 @@ export interface LigneInscription {
   enRetard: boolean;
   niveauSuivant: Niveau | null;
   pretePourNiveauSuivant: boolean;
+  /** Pour une préparation d'examen : le nom de l'examen, à afficher à la place de la langue et du niveau. */
+  examen?: string | null;
 }
 
 export interface IndicateursInscriptions {
@@ -750,4 +768,101 @@ export interface MouvementStock {
   stockApres: number;
   /** Pour une vente ou son annulation : la vente concernée. */
   venteId?: string | null;
+}
+
+// ─── Les sessions de cours et de préparation ────────────────────────────────────────────────
+// « SessionFormation » et non « Session » : core/session.ts est la session de connexion.
+
+/** Une plage horaire du centre : « Matin », de 08:00:00 à 10:30:00. */
+export interface Creneau {
+  id: string;
+  nom: string;
+  heureDebut: string;
+  heureFin: string;
+  /** Faux une fois retiré : il ne se choisit plus, mais reste sur les sessions qui l'utilisent. */
+  actif: boolean;
+}
+
+export type SaisieCreneau = Pick<Creneau, 'nom' | 'heureDebut' | 'heureFin'>;
+
+/** Un examen officiel que le centre prépare : « Goethe-Zertifikat B1 ». */
+export interface Examen {
+  id: string;
+  nom: string;
+  organisme: string | null;
+  langueId: string;
+  niveau: Niveau;
+  actif: boolean;
+}
+
+export type SaisieExamen = Pick<Examen, 'nom' | 'organisme' | 'langueId' | 'niveau'>;
+
+export type TypeSession = 'Cours' | 'Preparation';
+export type EtatSession = 'AVenir' | 'EnCours' | 'Terminee';
+
+export interface SessionFormation {
+  id: string;
+  siteId: string;
+  type: TypeSession;
+  langueId: string;
+  niveau: Niveau;
+  examenId: string | null;
+  examen: string | null;
+  dateDebut: string;
+  dateFin: string;
+  etat: EtatSession;
+  /** Null : pas de limite. */
+  places: number | null;
+  placesPrises: number;
+  joursRetardAdmis: number;
+  dernierJourInscription: string;
+  /** Le prix du niveau, ou celui de la préparation. Null : pas encore fixé. */
+  prix: number | null;
+  enseignantId: string | null;
+  enseignant: string | null;
+  creneau: Creneau | null;
+  jours: JourSemaine[];
+  inscriptionsFermees: boolean;
+  /** Pourquoi on ne peut pas s'y inscrire aujourd'hui ; null si c'est possible. */
+  refus: string | null;
+}
+
+export interface InscritSession {
+  inscriptionId: string;
+  apprenantId: string;
+  nom: string;
+  prenom: string;
+  telephone: string;
+  statut: StatutInscription;
+  dateDebut: string;
+  resteAPayer: number;
+  enRetard: boolean;
+}
+
+export interface FicheSession {
+  session: SessionFormation;
+  inscrits: InscritSession[];
+}
+
+export interface ReglagesSession {
+  dateDebut: string;
+  /** Null à la création d'un cours : le début plus la durée du niveau. */
+  dateFin: string | null;
+  places: number | null;
+  /** Au directeur seul. Null : aucun retard admis à la création, inchangé ensuite. */
+  joursRetardAdmis: number | null;
+  /** Le prix d'une préparation, au directeur seul. Null : à fixer plus tard, ou inchangé. */
+  prix: number | null;
+  enseignantId: string | null;
+  creneauId: string | null;
+  jours: JourSemaine[];
+}
+
+/** Un cours (langue et niveau) ou une préparation (examen). */
+export interface NouvelleSession {
+  siteId: string;
+  examenId: string | null;
+  langueId: string | null;
+  niveau: Niveau | null;
+  reglages: ReglagesSession;
 }

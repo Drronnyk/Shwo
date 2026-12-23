@@ -35,7 +35,7 @@
                   <span class="lignes__textes">
                     <span class="lignes__nom">{{ d.prenom }} {{ d.nom }}</span>
                     <span class="lignes__detail">
-                      {{ referentiel.nomLangue(d.langueId) }} {{ d.niveau }}, {{ libelleRetard(d.joursDeRetard) }} de retard
+                      {{ referentiel.nomFormation(d) }}, {{ libelleRetard(d.joursDeRetard) }} de retard
                     </span>
                   </span>
                   <shwo-montant [valeur]="d.montantEnRetard" ton="retard" />

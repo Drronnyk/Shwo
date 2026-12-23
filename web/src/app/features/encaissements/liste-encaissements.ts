@@ -152,10 +152,6 @@ export class ListeEncaissements implements OnInit {
     this.saisie.set(this.q() ?? '');
   }
 
-  protected nomLangue(id: string): string {
-    return this.referentiel.nomLangue(id);
-  }
-
   protected taper(evenement: Event): void {
     this.saisie.set((evenement.target as HTMLInputElement).value);
     clearTimeout(this.minuterie);

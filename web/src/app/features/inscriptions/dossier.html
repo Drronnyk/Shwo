@@ -18,7 +18,7 @@
           <shwo-icone [icone]="icones.retour" taille="1em" />
           {{ apprenant.value() ? nomComplet(apprenant.value()!) : 'Fiche de l’apprenant' }}
         </a>
-        <h1>{{ referentiel.nomLangue(i.langueId) }} {{ i.niveau }}</h1>
+        <h1>{{ referentiel.nomFormation(i) }}</h1>
         <p>
           {{ apprenant.value() ? nomComplet(apprenant.value()!) + ', ' : '' }}site de {{ referentiel.nomSite(i.siteId) }}, depuis le
           {{ i.dateDebut | date: 'd MMMM y' }}
@@ -69,7 +69,7 @@
 
     @if (venteOuverte()) {
       <shwo-panneau-fiche titre="Vendre un document" initiales="VD" (fermer)="venteOuverte.set(false)"
-                          [sousTitre]="(apprenant.value() ? nomComplet(apprenant.value()!) + ', ' : '') + referentiel.nomLangue(i.langueId) + ' ' + i.niveau">
+                          [sousTitre]="(apprenant.value() ? nomComplet(apprenant.value()!) + ', ' : '') + referentiel.nomFormation(i)">
         <shwo-formulaire-vente [inscriptionId]="i.id" [siteId]="i.siteId" [langueId]="i.langueId" [niveau]="i.niveau"
                                (vendu)="venteEnregistree($event)" (annuler)="venteOuverte.set(false)" />
       </shwo-panneau-fiche>
@@ -77,9 +77,17 @@
 
     @if (encaissementOuvert()) {
       <shwo-panneau-fiche titre="Encaisser un paiement" initiales="EP" (fermer)="encaissementOuvert.set(false)"
-                          [sousTitre]="(apprenant.value() ? nomComplet(apprenant.value()!) + ', ' : '') + referentiel.nomLangue(i.langueId) + ' ' + i.niveau">
+                          [sousTitre]="(apprenant.value() ? nomComplet(apprenant.value()!) + ', ' : '') + referentiel.nomFormation(i)">
         <shwo-formulaire-encaissement [inscriptionId]="i.id" [resteAPayer]="i.resteAPayer"
                                       (encaisse)="paiementEnregistre($event)" (annuler)="encaissementOuvert.set(false)" />
+      </shwo-panneau-fiche>
+    }
+
+    @if (changementOuvert() && formation.hasValue()) {
+      <shwo-panneau-fiche titre="Changer de créneau" initiales="CC" (fermer)="changementOuvert.set(false)"
+                          [sousTitre]="(apprenant.value() ? nomComplet(apprenant.value()!) + ', ' : '') + referentiel.nomFormation(i)">
+        <shwo-changement-creneau [inscriptionId]="i.id" [actuelle]="formation.value()" (modifie)="creneauChange($event)"
+                                 (annuler)="changementOuvert.set(false)" />
       </shwo-panneau-fiche>
     }
 
@@ -102,7 +110,7 @@
               </div>
             }
             <div>
-              <p class="situation__libelle">Prix du niveau</p>
+              <p class="situation__libelle">{{ i.examen ? 'Prix de la préparation' : 'Prix du niveau' }}</p>
               <p class="situation__valeur"><shwo-montant [valeur]="i.prix" /></p>
             </div>
             <div>
@@ -110,6 +118,22 @@
               <p class="situation__valeur">{{ i.dateFinNiveau | date: 'd MMMM y' }}</p>
             </div>
           </div>
+          @if (formation.hasValue()) {
+            @let f = formation.value();
+            <div class="session-suivie">
+              <div>
+                <p class="situation__libelle">Session</p>
+                <p class="situation__valeur">Du {{ f.dateDebut | date: 'd MMMM' }} au {{ f.dateFin | date: 'd MMMM y' }}</p>
+                <p class="situation__libelle">{{ emploiDuTemps(f) ?? 'Horaires à fixer' }}{{ f.enseignant ? ', avec ' + f.enseignant : '' }}</p>
+              </div>
+              @if (i.statut !== 'Terminee') {
+                <button shwoBouton variante="secondaire" type="button" (click)="changementOuvert.set(true)">
+                  <shwo-icone [icone]="icones.creneau" taille="1.1em" />
+                  Changer de créneau
+                </button>
+              }
+            </div>
+          }
         </shwo-onglet>
 
         <shwo-onglet
@@ -133,7 +157,7 @@
             <tbody>
               @for (e of i.echeances; track e.type + e.numero) {
                 <tr>
-                  <td>{{ libelleEcheance(e) }}</td>
+                  <td>{{ nomEcheance(e, i) }}</td>
                   <td>{{ e.dateEcheance | date: 'd MMM y' }}</td>
                   <td class="nombre"><shwo-montant [valeur]="e.montantDu" /></td>
                   <td class="nombre"><shwo-montant [valeur]="e.montantPaye" /></td>

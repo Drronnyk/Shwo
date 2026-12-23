@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  FiltresInscriptions, Inscription, Niveau, NouveauPaiement, NouvelleVente, PageInscriptions, PaiementEnregistre, Recu, RecuVente,
+  FiltresInscriptions, Inscription, NouveauPaiement, NouvelleVente, PageInscriptions, PaiementEnregistre, Recu, RecuVente,
   VenteEnregistree,
 } from '../modeles';
 import { URL_API } from './configuration';
@@ -14,11 +14,10 @@ export class InscriptionsApi {
   private readonly url = `${inject(URL_API)}/inscriptions`;
 
   /**
-   * Inscrit à une langue et un niveau : le prix vient de la grille du site de l'apprenant.
-   * Renvoie l'identifiant de la nouvelle inscription. dateDebut au format « 2027-01-10 », ou aujourd'hui si absente.
+   * Inscrit à une session, qui fixe le cours, les dates et le prix. Renvoie l'identifiant de la nouvelle inscription.
    */
-  inscrire(apprenantId: string, langueId: string, niveau: Niveau, dateDebut: string | null): Promise<string> {
-    return firstValueFrom(this.http.post<string>(this.url, { apprenantId, langueId, niveau, dateDebut }));
+  inscrire(apprenantId: string, sessionId: string): Promise<string> {
+    return firstValueFrom(this.http.post<string>(this.url, { apprenantId, sessionId }));
   }
 
   /** Le registre du site ; seuls les filtres renseignés partent dans l'adresse. */
@@ -32,9 +31,14 @@ export class InscriptionsApi {
     return firstValueFrom(this.http.get<PageInscriptions>(this.url, { params }));
   }
 
-  /** Débute le niveau suivant d'un niveau fini et soldé ; renvoie l'identifiant de la nouvelle inscription. */
-  niveauSuivant(id: string, dateDebut: string | null): Promise<string> {
-    return firstValueFrom(this.http.post<string>(`${this.url}/${id}/niveau-suivant`, { dateDebut }));
+  /** Débute le niveau suivant d'un niveau fini et soldé, dans la session choisie ; renvoie la nouvelle inscription. */
+  niveauSuivant(id: string, sessionId: string): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.url}/${id}/niveau-suivant`, { sessionId }));
+  }
+
+  /** Passe à une autre session du même cours, aux mêmes dates : du matin au soir. Les paiements restent. */
+  changerCreneau(id: string, sessionId: string): Promise<Inscription> {
+    return firstValueFrom(this.http.post<Inscription>(`${this.url}/${id}/creneau`, { sessionId }));
   }
 
   /** Une pause : ce qui est dû ne change pas. */

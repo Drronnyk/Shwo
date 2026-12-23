@@ -144,9 +144,9 @@
                     <td>
                       @if (estVente(e)) {
                         <span class="encaissement__document">{{ libelleVente(e) }}</span>
-                        <span class="encaissement__reference">Document, {{ nomLangue(e.langueId) }} {{ e.niveau }}</span>
+                        <span class="encaissement__reference">Document, {{ referentiel.nomFormation(e) }}</span>
                       } @else {
-                        <span class="formation">{{ nomLangue(e.langueId) }} {{ e.niveau }}</span>
+                        <span class="formation">{{ referentiel.nomFormation(e) }}</span>
                       }
                     </td>
                     <td class="encaissement__mode">
