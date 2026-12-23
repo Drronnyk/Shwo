@@ -23,6 +23,21 @@ public sealed record PaiementDto(
     bool EstAnnule,
     string? MotifAnnulation);
 
+/// <summary>Un document vendu à l'apprenant : payé comptant, avec son propre reçu.</summary>
+public sealed record VenteDocumentDto(
+    Guid Id,
+    string NumeroRecu,
+    Guid DocumentId,
+    string Titre,
+    int Quantite,
+    decimal PrixUnitaire,
+    decimal Montant,
+    ModePaiement Mode,
+    string? Reference,
+    DateOnly DateVente,
+    bool EstAnnulee,
+    string? MotifAnnulation);
+
 /// <summary>
 /// La fiche d'une inscription : ce qui est dû, ce qui est payé, et la répartition par échéance.
 /// </summary>
@@ -44,6 +59,7 @@ public sealed record InscriptionDto(
     decimal Avance,
     IReadOnlyList<EcheanceDto> Echeances,
     IReadOnlyList<PaiementDto> Paiements,
+    IReadOnlyList<VenteDocumentDto> Ventes,
     Niveau? NiveauSuivant = null,
     bool PretePourNiveauSuivant = false)
 {
@@ -83,6 +99,13 @@ public sealed record InscriptionDto(
                 .OrderBy(p => p.DatePaiement)
                 .Select(p => new PaiementDto(
                     p.Id, ObtenirRecu.FormaterNumero(p.NumeroRecu), p.Montant.Valeur, p.Mode, p.Reference, p.DatePaiement, p.EstAnnule, p.MotifAnnulation))
+                .ToList(),
+            inscription.Ventes
+                .OrderBy(v => v.DateVente)
+                .ThenBy(v => v.NumeroRecu)
+                .Select(v => new VenteDocumentDto(
+                    v.Id, ObtenirRecu.FormaterNumero(v.NumeroRecu), v.DocumentId, v.Titre, v.Quantite, v.PrixUnitaire.Valeur,
+                    v.Montant.Valeur, v.Mode, v.Reference, v.DateVente, v.EstAnnulee, v.MotifAnnulation))
                 .ToList(),
             inscription.Niveau.Suivant(),
             inscription.EstPretePourLeNiveauSuivant(aujourdHui));

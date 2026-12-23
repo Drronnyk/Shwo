@@ -131,6 +131,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/inscriptions/recu').then((m) => m.RecuPaiement),
       },
       {
+        path: 'inscriptions/:id/ventes/:venteId/recu',
+        title: 'Reçu de vente · Shwo',
+        loadComponent: () => import('./features/inscriptions/recu-vente').then((m) => m.RecuVente),
+      },
+      {
         path: 'tableau-de-bord',
         title: 'Tableau de bord · Shwo',
         canActivate: [exigeRole('Directeur', 'Secretaire')],

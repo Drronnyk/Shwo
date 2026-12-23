@@ -19,4 +19,6 @@ public sealed class StockDocument : Entite
     internal static StockDocument Ouvrir(Guid siteId) => new(siteId);
 
     internal void Ajouter(int quantite) => Quantite += quantite;
+
+    internal void Retirer(int quantite) => Quantite -= quantite;
 }

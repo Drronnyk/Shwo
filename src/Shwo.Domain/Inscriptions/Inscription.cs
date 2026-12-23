@@ -21,6 +21,7 @@ public sealed class Inscription : Entite
 
     private readonly List<Echeance> _echeances = [];
     private readonly List<Paiement> _paiements = [];
+    private readonly List<VenteDocument> _ventes = [];
 
     public Guid ApprenantId { get; private set; }
 
@@ -49,6 +50,9 @@ public sealed class Inscription : Entite
     public IReadOnlyList<Echeance> Echeances => _echeances.AsReadOnly();
 
     public IReadOnlyList<Paiement> Paiements => _paiements.AsReadOnly();
+
+    /// <summary>Les documents vendus à l'apprenant, payés comptant : ils ne comptent pas dans ce qu'il doit.</summary>
+    public IReadOnlyList<VenteDocument> Ventes => _ventes.AsReadOnly();
 
     /// <summary>
     /// Constructeur réservé à EF Core, qui reconstruit l'objet depuis la base
@@ -177,6 +181,33 @@ public sealed class Inscription : Entite
             ?? throw new InvalidOperationException("Ce paiement n'appartient pas à cette inscription.");
 
         paiement.Annuler(motif);
+    }
+
+    /// <summary>
+    /// Vend un document à l'apprenant, payé comptant. Le titre et le prix sont copiés du catalogue.
+    /// Le stock du site, lui, est tenu par le document : le cas d'usage sort les exemplaires en même temps.
+    /// </summary>
+    public VenteDocument VendreDocument(
+        Guid documentId, string titre, Montant prixUnitaire, int quantite, ModePaiement mode, string? reference, DateOnly dateVente)
+    {
+        if (Statut == StatutInscription.Terminee)
+        {
+            throw new InvalidOperationException("Cette inscription est terminée : on n'y vend plus de documents.");
+        }
+
+        VenteDocument vente = VenteDocument.Creer(documentId, titre, prixUnitaire, quantite, mode, reference, dateVente);
+        _ventes.Add(vente);
+        return vente;
+    }
+
+    /// <summary>Annule une vente : elle reste dans l'historique avec son motif. Les exemplaires reviennent en stock (cas d'usage).</summary>
+    public VenteDocument AnnulerVente(Guid venteId, string motif)
+    {
+        VenteDocument vente = _ventes.SingleOrDefault(v => v.Id == venteId)
+            ?? throw new InvalidOperationException("Cette vente n'appartient pas à cette inscription.");
+
+        vente.Annuler(motif);
+        return vente;
     }
 
     public Montant TotalDu => _echeances.Aggregate(Montant.Zero, (total, e) => total + e.MontantDu);

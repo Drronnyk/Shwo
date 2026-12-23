@@ -184,3 +184,79 @@ public class DocumentTests
         Assert.Throws<InvalidOperationException>(() => document.MettreEnStock(Akwa, 5, Lundi));
     }
 }
+
+public class DocumentVenteTests
+{
+    private static readonly Guid Akwa = Guid.NewGuid();
+    private static readonly Guid Bastos = Guid.NewGuid();
+    private static readonly Guid Vente = Guid.NewGuid();
+    private static readonly DateTimeOffset Lundi = new(2027, 3, 22, 9, 0, 0, TimeSpan.Zero);
+
+    private static Document ManuelEnStock(int quantite = 10)
+    {
+        Document document = Document.Creer("Menschen A1", null, null, Montant.Creer(15_000m));
+        document.MettreEnStock(Akwa, quantite, Lundi);
+        return document;
+    }
+
+    [Fact]
+    public void Une_vente_sort_les_exemplaires_du_stock_du_site_tout_de_suite()
+    {
+        Document document = ManuelEnStock(10);
+        document.MettreEnStock(Bastos, 4, Lundi);
+
+        MouvementStock mouvement = document.Destocker(Akwa, 3, Vente, Lundi.AddHours(1));
+
+        Assert.Equal((7, 4), (document.QuantiteEnStock(Akwa), document.QuantiteEnStock(Bastos)));
+        Assert.Equal((TypeMouvementStock.Vente, 3, 7, (Guid?)Vente), (mouvement.Type, mouvement.Quantite, mouvement.StockApres, mouvement.VenteId));
+    }
+
+    [Fact]
+    public void On_ne_vend_pas_plus_que_le_stock_du_site()
+    {
+        Document document = ManuelEnStock(2);
+        document.MettreEnStock(Bastos, 50, Lundi);
+
+        InvalidOperationException erreur = Assert.Throws<InvalidOperationException>(() => document.Destocker(Akwa, 3, Vente, Lundi));
+
+        Assert.Contains("2 exemplaires", erreur.Message);
+        Assert.Equal(2, document.QuantiteEnStock(Akwa));
+    }
+
+    [Fact]
+    public void Un_site_sans_stock_ne_vend_rien()
+    {
+        InvalidOperationException erreur = Assert.Throws<InvalidOperationException>(
+            () => ManuelEnStock().Destocker(Bastos, 1, Vente, Lundi));
+
+        Assert.Contains("plus aucun exemplaire", erreur.Message);
+    }
+
+    [Fact]
+    public void On_ne_vend_pas_un_document_retire_du_catalogue()
+    {
+        Document document = ManuelEnStock();
+        document.Retirer();
+
+        Assert.Throws<InvalidOperationException>(() => document.Destocker(Akwa, 1, Vente, Lundi));
+    }
+
+    [Fact]
+    public void Une_vente_annulee_remet_les_exemplaires_en_stock_meme_si_le_document_est_retire()
+    {
+        Document document = ManuelEnStock(10);
+        document.Destocker(Akwa, 3, Vente, Lundi);
+        document.Retirer();
+
+        MouvementStock retour = document.RemettreEnStock(Akwa, 3, Vente, Lundi.AddDays(1));
+
+        Assert.Equal(10, document.QuantiteEnStock(Akwa));
+        Assert.Equal((TypeMouvementStock.RetourVente, 3, 10, (Guid?)Vente), (retour.Type, retour.Quantite, retour.StockApres, retour.VenteId));
+    }
+
+    [Fact]
+    public void Une_mise_en_stock_ordinaire_n_est_liee_a_aucune_vente()
+    {
+        Assert.Null(Assert.Single(ManuelEnStock().Mouvements).VenteId);
+    }
+}

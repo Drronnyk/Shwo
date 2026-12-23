@@ -65,7 +65,8 @@
               <li>
                 <span class="historique__quand">{{ m.le | date: 'd MMM y, HH:mm' }}</span>
                 <span class="historique__quoi">
-                  <strong>+{{ m.quantite }}</strong> reçu{{ m.quantite > 1 ? 's' : '' }}
+                  @let libelle = libelleMouvement(m);
+                  <strong>{{ libelle.quantite }}</strong> {{ libelle.texte }}
                   @if (estDirecteur()) {
                     à {{ nomSite(m.siteId) }}
                   }

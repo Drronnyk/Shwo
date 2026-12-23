@@ -27,6 +27,10 @@
       <div class="actions dossier__actions">
         <shwo-pastille [ton]="tonStatut(i.statut)">{{ libelleStatut(i.statut) }}</shwo-pastille>
         @if (peutEncaisser()) {
+          <button shwoBouton variante="secondaire" type="button" (click)="ouvrirVente()">
+            <shwo-icone [icone]="icones.documents" taille="1.1em" />
+            Vendre un document
+          </button>
           <button shwoBouton type="button" (click)="ouvrirEncaissement()">
             <shwo-icone [icone]="icones.encaisser" taille="1.1em" />
             Encaisser
@@ -47,6 +51,28 @@
           Imprimer le reçu
         </a>
       </div>
+    }
+
+    @if (derniereVente(); as v) {
+      <div class="etat etat--succes encaisse" role="status">
+        <shwo-icone [icone]="icones.ok" taille="1.15em" />
+        <p>
+          Vente encaissée : {{ v.montant | fcfa }}, reçu {{ v.numeroRecu }}.
+          {{ v.stockRestant === 0 ? 'C’était le dernier exemplaire du site.' : 'Il en reste ' + v.stockRestant + ' dans le site.' }}
+        </p>
+        <a shwoBouton variante="secondaire" [routerLink]="['/inscriptions', i.id, 'ventes', v.venteId, 'recu']">
+          <shwo-icone [icone]="icones.imprimer" taille="1.1em" />
+          Imprimer le reçu
+        </a>
+      </div>
+    }
+
+    @if (venteOuverte()) {
+      <shwo-panneau-fiche titre="Vendre un document" initiales="VD" (fermer)="venteOuverte.set(false)"
+                          [sousTitre]="(apprenant.value() ? nomComplet(apprenant.value()!) + ', ' : '') + referentiel.nomLangue(i.langueId) + ' ' + i.niveau">
+        <shwo-formulaire-vente [inscriptionId]="i.id" [siteId]="i.siteId" [langueId]="i.langueId" [niveau]="i.niveau"
+                               (vendu)="venteEnregistree($event)" (annuler)="venteOuverte.set(false)" />
+      </shwo-panneau-fiche>
     }
 
     @if (encaissementOuvert()) {
@@ -155,6 +181,76 @@
                     </td>
                     <td class="nombre"><shwo-montant [valeur]="p.montant" /></td>
                   </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </shwo-onglet>
+
+        <shwo-onglet
+          libelle="Documents"
+          [icone]="icones.documents"
+          [detail]="detailDocuments()"
+          [compteur]="ventesValides().length"
+        >
+          @if (i.ventes.length === 0) {
+            <p class="dossier__vide">Aucun document vendu pour cette inscription. Les achats sont payés comptant, à part des cours.</p>
+          } @else {
+            <table class="tableau ventes">
+              <caption class="visuellement-cache">Documents achetés pour cette inscription</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Reçu</th>
+                  <th scope="col">Document</th>
+                  <th scope="col">Date</th>
+                  <th scope="col" class="nombre">Montant</th>
+                  @if (peutEncaisser()) {
+                    <th scope="col"><span class="visuellement-cache">Actions</span></th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (v of i.ventes; track v.id) {
+                  <tr [class.tableau__annule]="v.estAnnulee">
+                    <td>
+                      <a [routerLink]="['/inscriptions', i.id, 'ventes', v.id, 'recu']">{{ v.numeroRecu }}</a>
+                    </td>
+                    <td>
+                      {{ v.titre }}{{ v.quantite > 1 ? ' × ' + v.quantite : '' }}
+                      <span class="vente__mode">
+                        {{ libelleMode(v.mode) }}{{ v.reference ? ', réf. ' + v.reference : '' }}{{ v.estAnnulee ? ', annulée : ' + v.motifAnnulation : '' }}
+                      </span>
+                    </td>
+                    <td>{{ v.dateVente | date: 'd MMM y' }}</td>
+                    <td class="nombre"><shwo-montant [valeur]="v.montant" /></td>
+                    @if (peutEncaisser()) {
+                      <td class="vente__action">
+                        @if (!v.estAnnulee && venteAAnnuler()?.id !== v.id) {
+                          <button shwoBouton variante="discret" type="button" (click)="demanderAnnulation(v)">Annuler</button>
+                        }
+                      </td>
+                    }
+                  </tr>
+                  @if (venteAAnnuler()?.id === v.id) {
+                    <tr class="vente__annulation">
+                      <td [attr.colspan]="peutEncaisser() ? 5 : 4">
+                        <form class="annulation" (submit)="$event.preventDefault(); annulerVente()">
+                          <label for="motif-{{ v.id }}">
+                            Motif de l’annulation de {{ v.numeroRecu }} (les exemplaires reviennent en stock)
+                          </label>
+                          <div class="annulation__ligne">
+                            <input id="motif-{{ v.id }}" [value]="motifAnnulation()" (input)="saisirMotif($event)" maxlength="250"
+                                   placeholder="Par exemple : manuel rendu, erreur de saisie" autocomplete="off" />
+                            <button shwoBouton type="submit" variante="danger" [chargement]="annulationEnCours()">Annuler la vente</button>
+                            <button shwoBouton type="button" variante="discret" (click)="venteAAnnuler.set(null)">Garder</button>
+                          </div>
+                          @if (erreurAnnulation(); as message) {
+                            <p class="annulation__erreur" role="alert">{{ message }}</p>
+                          }
+                        </form>
+                      </td>
+                    </tr>
+                  }
                 }
               </tbody>
             </table>

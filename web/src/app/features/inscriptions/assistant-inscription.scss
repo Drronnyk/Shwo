@@ -108,6 +108,10 @@
 }
 
 
+.assistant__suite {
+  align-self: flex-start;
+}
+
 @media (max-width: 600px) {
   .apprenant-du {
     flex-wrap: wrap;

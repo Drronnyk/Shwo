@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Shwo.Domain.Apprenants;
 using Shwo.Domain.Documents;
+using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Referentiel;
 using Shwo.Domain.ValueObjects;
 using Shwo.Infrastructure.Persistance;
@@ -113,5 +115,85 @@ public sealed class DocumentsPersistanceTests(BaseDeTestPostgres postgres) : ICl
 
         await using ShwoDbContext autreCentre = postgres.NouveauContexte(Guid.NewGuid());
         Assert.False(await autreCentre.Documents.AnyAsync(d => d.Id == document.Id));
+    }
+
+    private async Task<Inscription> InscriptionAsync(Site site, Langue langue)
+    {
+        Tarif tarif = Tarif.Creer(langue.Id, site.Id, Niveau.A1, Montant.Creer(60_000m));
+        Apprenant apprenant = Apprenant.Creer(
+            "Ndongo", "Paul", Telephone.Creer("677 00 11 22"), $"paul-{Guid.NewGuid():N}@exemple.cm", LangueInterface.Francais, site.Id);
+        Inscription inscription = Inscription.Creer(apprenant.Id, site.Id, tarif, Montant.Creer(10_000m), DateOnly.FromDateTime(Lundi.Date), 12);
+        await using ShwoDbContext db = postgres.NouveauContexte();
+        db.AddRange(tarif, apprenant, inscription);
+        await db.SaveChangesAsync();
+        return inscription;
+    }
+
+    [Fact]
+    public async Task Une_vente_est_relue_avec_l_inscription_et_partage_le_compteur_des_recus()
+    {
+        (Site akwa, _, Langue allemand) = await PreparerAsync();
+        Inscription inscription = await InscriptionAsync(akwa, allemand);
+        Document document = Document.Creer($"Menschen {Guid.NewGuid():N}", allemand.Id, Niveau.A1, Montant.Creer(15_000m));
+        document.MettreEnStock(akwa.Id, 10, Lundi);
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            db.Documents.Add(document);
+            await db.SaveChangesAsync();
+        }
+
+        Paiement paiement;
+        VenteDocument vente;
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            Inscription relue = (await new InscriptionDepot(db).TrouverAsync(inscription.Id, CancellationToken.None))!;
+            Document stocke = (await new DocumentDepot(db).TrouverAsync(document.Id, CancellationToken.None))!;
+            paiement = relue.EnregistrerPaiement(Montant.Creer(10_000m), ModePaiement.Especes, null, DateOnly.FromDateTime(Lundi.Date));
+            vente = relue.VendreDocument(document.Id, stocke.Titre, stocke.Prix, 2, ModePaiement.OrangeMoney, "OM-42", DateOnly.FromDateTime(Lundi.Date));
+            stocke.Destocker(akwa.Id, 2, vente.Id, Lundi);
+            await db.SaveChangesAsync();
+        }
+
+        // Un seul compteur par centre : le reçu de la vente suit celui du paiement, sans doublon.
+        Assert.True(paiement.NumeroRecu > 0);
+        Assert.Equal(paiement.NumeroRecu + 1, vente.NumeroRecu);
+
+        await using ShwoDbContext lecture = postgres.NouveauContexte();
+        Inscription finale = (await new InscriptionDepot(lecture).TrouverAsync(inscription.Id, CancellationToken.None))!;
+        VenteDocument relue2 = Assert.Single(finale.Ventes);
+        Assert.Equal(
+            (document.Id, document.Titre, 2, Montant.Creer(30_000m), ModePaiement.OrangeMoney, "OM-42", vente.NumeroRecu, false),
+            (relue2.DocumentId, relue2.Titre, relue2.Quantite, relue2.Montant, relue2.Mode, relue2.Reference, relue2.NumeroRecu, relue2.EstAnnulee));
+
+        DocumentDepot depot = new(lecture);
+        Assert.Equal(8, (await depot.TrouverAsync(document.Id, CancellationToken.None))!.QuantiteEnStock(akwa.Id));
+        MouvementStock sortie = (await depot.ListerMouvementsAsync(document.Id, akwa.Id, 100, CancellationToken.None))[0];
+        Assert.Equal((TypeMouvementStock.Vente, 2, 8, (Guid?)vente.Id), (sortie.Type, sortie.Quantite, sortie.StockApres, sortie.VenteId));
+    }
+
+    [Fact]
+    public async Task Une_vente_annulee_est_relue_avec_son_motif()
+    {
+        (Site akwa, _, Langue allemand) = await PreparerAsync();
+        Inscription inscription = await InscriptionAsync(akwa, allemand);
+        Document document = Document.Creer($"Cahier {Guid.NewGuid():N}", null, null, Montant.Creer(2_000m));
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            db.Documents.Add(document);
+            await db.SaveChangesAsync();
+        }
+
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            Inscription relue = (await new InscriptionDepot(db).TrouverAsync(inscription.Id, CancellationToken.None))!;
+            VenteDocument vente = relue.VendreDocument(document.Id, document.Titre, document.Prix, 1, ModePaiement.Especes, null, DateOnly.FromDateTime(Lundi.Date));
+            await db.SaveChangesAsync();
+            relue.AnnulerVente(vente.Id, "  Erreur de saisie ");
+            await db.SaveChangesAsync();
+        }
+
+        await using ShwoDbContext lecture = postgres.NouveauContexte();
+        VenteDocument finale = Assert.Single((await new InscriptionDepot(lecture).TrouverAsync(inscription.Id, CancellationToken.None))!.Ventes);
+        Assert.Equal((true, "Erreur de saisie"), (finale.EstAnnulee, finale.MotifAnnulation));
     }
 }

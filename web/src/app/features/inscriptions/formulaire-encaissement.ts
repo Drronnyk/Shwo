@@ -11,7 +11,8 @@ import { Champ } from '../../shared/ui/champ';
 import { Icone } from '../../shared/ui/icone';
 import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 
-const MODES: { valeur: ModePaiement; libelle: string }[] = [
+/** Les modes de paiement du guichet, dans l'ordre où ils s'affichent. */
+export const MODES: { valeur: ModePaiement; libelle: string }[] = [
   { valeur: 'Especes', libelle: 'Espèces' },
   { valeur: 'OrangeMoney', libelle: 'Orange Money' },
   { valeur: 'MtnMobileMoney', libelle: 'MTN MoMo' },

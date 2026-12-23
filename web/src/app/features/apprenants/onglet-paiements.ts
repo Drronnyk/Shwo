@@ -6,6 +6,7 @@ import { EncaissementsApi } from '../../core/api/encaissements-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { Referentiel } from '../../core/referentiel';
 import { libelleMode } from '../../shared/format/libelles';
+import { estVente, libelleVente, lienRecu } from '../encaissements/lien-recu';
 import { Icone } from '../../shared/ui/icone';
 import { Montant } from '../../shared/ui/montant';
 
@@ -46,17 +47,19 @@ const TAILLE = 50;
                 </div>
                 <div class="paiement__bas">
                   <span>
-                    {{ nomLangue(e.langueId) }} {{ e.niveau }} · {{ libelleMode(e.mode) }}{{ e.reference ? ', réf. ' + e.reference : '' }}
+                    {{ estVente(e) ? libelleVente(e) : nomLangue(e.langueId) + ' ' + e.niveau }} · {{ libelleMode(e.mode) }}{{ e.reference ? ', réf. ' + e.reference : '' }}
                   </span>
                   <span>
-                    @if (e.soldeApres > 0) {
+                    @if (e.soldeApres === null || e.soldeApres === undefined) {
+                      <span class="solde">Document</span>
+                    } @else if (e.soldeApres > 0) {
                       reste <shwo-montant [valeur]="e.soldeApres" ton="du" />
                     } @else {
                       <span class="solde">Soldé</span>
                     }
                   </span>
                 </div>
-                <a class="paiement__recu" [routerLink]="['/inscriptions', e.inscriptionId, 'paiements', e.paiementId, 'recu']">
+                <a class="paiement__recu" [routerLink]="lienRecu(e)">
                   <shwo-icone [icone]="icones.recu" taille="1em" />
                   Reçu {{ e.numeroRecu }}
                 </a>
@@ -113,6 +116,9 @@ export class OngletPaiements {
   private readonly referentiel = inject(Referentiel);
   protected readonly icones = { alerte: CircleAlert, recu: Printer, precedent: ChevronLeft, suivant: ChevronRight };
   protected readonly libelleMode = libelleMode;
+  protected readonly estVente = estVente;
+  protected readonly libelleVente = libelleVente;
+  protected readonly lienRecu = lienRecu;
   protected readonly page = signal(1);
 
   protected readonly paiements = resource({

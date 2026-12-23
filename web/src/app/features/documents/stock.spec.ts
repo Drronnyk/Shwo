@@ -1,5 +1,5 @@
 import { DocumentVendu, Langue } from '../../core/modeles';
-import { correspond, etatStock, exemplaires, quantiteDans, rattachement } from './stock';
+import { aVendre, correspond, libelleMouvement, etatStock, exemplaires, quantiteDans, rattachement } from './stock';
 
 const allemand = { id: 'de', nom: 'Allemand' } as Langue;
 const manuel = (stocks: DocumentVendu['stocks']): DocumentVendu => ({
@@ -37,5 +37,36 @@ describe('Le stock des documents', () => {
     expect(correspond('allem', 'Menschen', 'Allemand A1')).toBe(true);
     expect(correspond('  ', 'Menschen')).toBe(true);
     expect(correspond('anglais', 'Menschen', 'Allemand A1')).toBe(false);
+  });
+
+  it('propose à la vente les documents du site, ceux du cours d\'abord, puis ceux de la langue, puis les généraux', () => {
+    const doc = (id: string, langueId: string | null, niveau: DocumentVendu['niveau'], quantite: number, actif = true): DocumentVendu => ({
+      id, titre: id, langueId, niveau, prix: 1000, actif, stocks: [{ siteId: 'akwa', quantite }],
+    });
+    const catalogue = [
+      doc('Anglais B1', 'en', 'B1', 9),
+      doc('Dictionnaire', null, null, 4),
+      doc('Allemand toutes', 'de', null, 2),
+      doc('Menschen A2', 'de', 'A2', 3),
+      doc('Menschen A1', 'de', 'A1', 7),
+      doc('Retiré', 'de', 'A1', 5, false),
+      doc('Épuisé A1', 'de', 'A1', 0),
+    ];
+
+    const proposes = aVendre(catalogue, 'akwa', 'de', 'A1');
+
+    expect(proposes.map((p) => p.document.titre)).toEqual([
+      'Menschen A1', 'Épuisé A1', 'Allemand toutes', 'Menschen A2', 'Dictionnaire', 'Anglais B1',
+    ]);
+    expect(proposes.map((p) => p.conseille)).toEqual([true, true, false, false, false, false]);
+    expect(proposes.map((p) => p.autreLangue)).toEqual([false, false, false, false, false, true]);
+    expect(proposes[0].quantite).toBe(7);
+    expect(proposes[1].quantite).toBe(0);
+  });
+
+  it('nomme les entrées, les ventes et les ventes annulées de l\'historique', () => {
+    expect(libelleMouvement({ type: 'Entree', quantite: 20 })).toEqual({ quantite: '+20', texte: 'reçus' });
+    expect(libelleMouvement({ type: 'Vente', quantite: 1 })).toEqual({ quantite: '−1', texte: 'vendu' });
+    expect(libelleMouvement({ type: 'RetourVente', quantite: 2 })).toEqual({ quantite: '+2', texte: 'rendus (vente annulée)' });
   });
 });

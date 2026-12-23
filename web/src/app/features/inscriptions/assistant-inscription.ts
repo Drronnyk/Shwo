@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, resource, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CircleCheck, CreditCard, GraduationCap, Printer, Search, UserRoundPlus, UsersRound } from 'lucide';
+import { BookOpen, CircleCheck, CreditCard, GraduationCap, Printer, Search, UserRoundPlus, UsersRound } from 'lucide';
 import { ApprenantsApi } from '../../core/api/apprenants-api';
 import { FicheOuverte } from '../../core/fiche-ouverte';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
-import { LigneApprenant, PaiementEnregistre } from '../../core/modeles';
+import { LigneApprenant, PaiementEnregistre, VenteEnregistree } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
 import { FcfaPipe, TelephonePipe } from '../../shared/format/pipes';
 import { Avatar } from '../../shared/ui/avatar';
@@ -13,19 +13,22 @@ import { Icone } from '../../shared/ui/icone';
 import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { FormulaireEncaissement } from './formulaire-encaissement';
 import { FormulaireInscription } from './formulaire-inscription';
+import { FormulaireVente } from './formulaire-vente';
 
 const DELAI_DE_FRAPPE = 250;
 
 /**
- * « Nouvelle inscription », dans le volet de droite, en trois onglets :
+ * « Nouvelle inscription », dans le volet de droite, en quatre onglets :
  * 1. Apprenant : on le cherche par nom ou téléphone dans le site (ou on va l'enregistrer s'il est nouveau).
  * 2. Cours : le formulaire d'inscription habituel, avec ce que coûtera le cours.
  * 3. Paiement : facultatif, le premier encaissement, puis le reçu.
+ * 4. Manuels : facultatif, la vente comptant du manuel du cours (proposé en premier), avec son propre reçu.
  */
 @Component({
   selector: 'shwo-assistant-inscription',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FcfaPipe, TelephonePipe, Avatar, Bouton, Icone, PanneauFiche, FormulaireInscription, FormulaireEncaissement],
+  imports: [RouterLink, FcfaPipe, TelephonePipe, Avatar, Bouton, Icone, PanneauFiche, FormulaireInscription, FormulaireEncaissement,
+    FormulaireVente],
   templateUrl: './assistant-inscription.html',
   styleUrl: './assistant-inscription.scss',
 })
@@ -33,14 +36,17 @@ export class AssistantInscription {
   readonly siteId = input.required<string>();
   readonly nomSite = input('');
   readonly fermer = output<void>();
-  /** Une inscription (ou un paiement) vient d'être enregistrée : le registre derrière doit se recharger. */
-  readonly change = output<void>();
+  /**
+   * Une inscription, un paiement ou une vente vient d'être enregistré : le registre derrière doit se recharger.
+   * Pas « change » : l'événement natif change des champs remonterait jusqu'à l'hôte et se ferait passer pour lui.
+   */
+  readonly modifie = output<void>();
 
   private readonly fiche = inject(FicheOuverte);
   private readonly apprenantsApi = inject(ApprenantsApi);
   private readonly inscriptionsApi = inject(InscriptionsApi);
   protected readonly referentiel = inject(Referentiel);
-  protected readonly icones = { recherche: Search, nouveau: UserRoundPlus, ok: CircleCheck, imprimer: Printer };
+  protected readonly icones = { recherche: Search, nouveau: UserRoundPlus, ok: CircleCheck, imprimer: Printer, manuels: BookOpen };
 
   protected readonly onglet = signal('apprenant');
   protected readonly saisie = signal('');
@@ -49,11 +55,13 @@ export class AssistantInscription {
   protected readonly choisi = signal<LigneApprenant | null>(null);
   protected readonly inscriptionId = signal<string | null>(null);
   protected readonly paiement = signal<PaiementEnregistre | null>(null);
+  protected readonly vente = signal<VenteEnregistree | null>(null);
 
   protected readonly onglets = computed<OngletFiche[]>(() => [
     { cle: 'apprenant', libelle: '1. Apprenant', icone: UsersRound, desactive: !!this.inscriptionId() },
     { cle: 'cours', libelle: '2. Cours', icone: GraduationCap, desactive: !this.choisi() || !!this.inscriptionId() },
     { cle: 'paiement', libelle: '3. Paiement', icone: CreditCard, desactive: !this.inscriptionId() },
+    { cle: 'manuels', libelle: '4. Manuels', icone: BookOpen, desactive: !this.inscriptionId() },
   ]);
 
   /** Les apprenants du site qui répondent à la recherche ; les 15 premiers par ordre alphabétique. */
@@ -93,12 +101,17 @@ export class AssistantInscription {
   protected inscrite(id: string): void {
     this.inscriptionId.set(id);
     this.onglet.set('paiement');
-    this.change.emit();
+    this.modifie.emit();
   }
 
   protected paiementEnregistre(resultat: PaiementEnregistre): void {
     this.paiement.set(resultat);
-    this.change.emit();
+    this.modifie.emit();
+  }
+
+  protected venteEnregistree(resultat: VenteEnregistree): void {
+    this.vente.set(resultat);
+    this.modifie.emit();
   }
 
   /** Recommencer pour un autre apprenant, sans fermer le volet. */
@@ -106,6 +119,7 @@ export class AssistantInscription {
     this.choisi.set(null);
     this.inscriptionId.set(null);
     this.paiement.set(null);
+    this.vente.set(null);
     this.onglet.set('apprenant');
   }
 }

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Shwo.Domain.Apprenants;
+using Shwo.Domain.Documents;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Referentiel;
 
@@ -34,6 +35,10 @@ internal sealed class InscriptionConfiguration : IEntityTypeConfiguration<Inscri
         builder.HasMany(i => i.Paiements).WithOne().HasForeignKey("InscriptionId").IsRequired().OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(i => i.Paiements).UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
 
+        // Les documents vendus aussi : ils s'enregistrent et se relisent avec l'inscription.
+        builder.HasMany(i => i.Ventes).WithOne().HasForeignKey("InscriptionId").IsRequired().OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(i => i.Ventes).UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
+
         builder.HasIndex(i => new { i.SiteId, i.Statut });
     }
 }
@@ -66,5 +71,28 @@ internal sealed class PaiementConfiguration : IEntityTypeConfiguration<Paiement>
         // dans la même transaction que le paiement : pas de trou, pas de doublon, même à deux guichets.
         builder.Property(p => p.NumeroRecu).IsRequired();
         builder.HasIndex(ShwoDbContext.ColonneCentre, nameof(Paiement.NumeroRecu)).IsUnique();
+    }
+}
+
+internal sealed class VenteDocumentConfiguration : IEntityTypeConfiguration<VenteDocument>
+{
+    public void Configure(EntityTypeBuilder<VenteDocument> builder)
+    {
+        builder.ToTable("ventes_documents");
+        builder.HasKey(v => v.Id);
+        builder.Property(v => v.Id).ValueGeneratedNever();
+        builder.Property(v => v.Titre).IsRequired().HasMaxLength(VenteDocument.LongueurMaxTitre);
+        builder.Property(v => v.PrixUnitaire).IsRequired();
+        builder.Property(v => v.Montant).IsRequired();
+        builder.Property(v => v.Reference).HasMaxLength(Paiement.LongueurMaxReference);
+        builder.Property(v => v.MotifAnnulation).HasMaxLength(Paiement.LongueurMaxMotif);
+        builder.HasIndex(v => v.Reference);
+
+        // Un document déjà vendu ne se supprime pas : ses reçus doivent rester lisibles.
+        builder.HasOne<Document>().WithMany().HasForeignKey(v => v.DocumentId).OnDelete(DeleteBehavior.Restrict);
+
+        // Même compteur que les paiements (voir ShwoDbContext) : un numéro de reçu ne sert qu'une fois dans le centre.
+        builder.Property(v => v.NumeroRecu).IsRequired();
+        builder.HasIndex(ShwoDbContext.ColonneCentre, nameof(VenteDocument.NumeroRecu)).IsUnique();
     }
 }

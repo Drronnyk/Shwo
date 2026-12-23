@@ -128,7 +128,7 @@
                   <tr>
                     <td class="encaissement__date">
                       <span>{{ e.datePaiement | date: 'd MMM y' }}</span>
-                      <a class="encaissement__recu" [routerLink]="['/inscriptions', e.inscriptionId, 'paiements', e.paiementId, 'recu']">
+                      <a class="encaissement__recu" [routerLink]="lienRecu(e)">
                         {{ e.numeroRecu }}
                       </a>
                     </td>
@@ -141,7 +141,14 @@
                         </div>
                       </div>
                     </td>
-                    <td><span class="formation">{{ nomLangue(e.langueId) }} {{ e.niveau }}</span></td>
+                    <td>
+                      @if (estVente(e)) {
+                        <span class="encaissement__document">{{ libelleVente(e) }}</span>
+                        <span class="encaissement__reference">Document, {{ nomLangue(e.langueId) }} {{ e.niveau }}</span>
+                      } @else {
+                        <span class="formation">{{ nomLangue(e.langueId) }} {{ e.niveau }}</span>
+                      }
+                    </td>
                     <td class="encaissement__mode">
                       <span>{{ libelleMode(e.mode) }}</span>
                       @if (e.reference) {
@@ -150,7 +157,9 @@
                     </td>
                     <td class="nombre"><shwo-montant [valeur]="e.montant" /></td>
                     <td class="nombre">
-                      @if (e.soldeApres > 0) {
+                      @if (e.soldeApres === null || e.soldeApres === undefined) {
+                        <span class="encaissement__solde encaissement__solde--vente">Vente</span>
+                      } @else if (e.soldeApres > 0) {
                         <shwo-montant [valeur]="e.soldeApres" ton="du" />
                       } @else {
                         <span class="encaissement__solde">Soldé</span>
@@ -158,7 +167,7 @@
                     </td>
                     <td class="liste__menu">
                       <shwo-menu-ligne [libelle]="'Actions pour le reçu ' + e.numeroRecu">
-                        <a role="menuitem" class="menu-ligne__choix" [routerLink]="['/inscriptions', e.inscriptionId, 'paiements', e.paiementId, 'recu']">
+                        <a role="menuitem" class="menu-ligne__choix" [routerLink]="lienRecu(e)">
                           <shwo-icone [icone]="icones.recu" taille="1.1em" />
                           Imprimer le reçu
                         </a>
