@@ -41,6 +41,8 @@ public sealed record VenteDocumentDto(
 /// <summary>
 /// La fiche d'une inscription : ce qui est dû, ce qui est payé, et la répartition par échéance.
 /// </summary>
+/// <param name="SessionId">Null pour une inscription d'avant les sessions.</param>
+/// <param name="Examen">Pour une préparation : le nom de l'examen. Null pour un cours.</param>
 public sealed record InscriptionDto(
     Guid Id,
     Guid ApprenantId,
@@ -61,7 +63,9 @@ public sealed record InscriptionDto(
     IReadOnlyList<PaiementDto> Paiements,
     IReadOnlyList<VenteDocumentDto> Ventes,
     Niveau? NiveauSuivant = null,
-    bool PretePourNiveauSuivant = false)
+    bool PretePourNiveauSuivant = false,
+    Guid? SessionId = null,
+    string? Examen = null)
 {
     /// <param name="aujourdHui">Sert à repérer les échéances en retard (au-delà du délai de grâce).</param>
     public static InscriptionDto Depuis(Inscription inscription, DateOnly aujourdHui)
@@ -107,7 +111,9 @@ public sealed record InscriptionDto(
                     v.Id, ObtenirRecu.FormaterNumero(v.NumeroRecu), v.DocumentId, v.Titre, v.Quantite, v.PrixUnitaire.Valeur,
                     v.Montant.Valeur, v.Mode, v.Reference, v.DateVente, v.EstAnnulee, v.MotifAnnulation))
                 .ToList(),
-            inscription.Niveau.Suivant(),
-            inscription.EstPretePourLeNiveauSuivant(aujourdHui));
+            inscription.Examen is null ? inscription.Niveau.Suivant() : null,
+            inscription.EstPretePourLeNiveauSuivant(aujourdHui),
+            inscription.SessionId,
+            inscription.Examen);
     }
 }

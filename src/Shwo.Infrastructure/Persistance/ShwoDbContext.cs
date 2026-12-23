@@ -5,9 +5,11 @@ using Shwo.Application.Abstractions;
 using Shwo.Domain.Apprenants;
 using Shwo.Domain.Centres;
 using Shwo.Domain.Documents;
+using Shwo.Domain.Examens;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Personnel;
 using Shwo.Domain.Referentiel;
+using Shwo.Domain.Sessions;
 using Shwo.Infrastructure.Identite;
 
 namespace Shwo.Infrastructure.Persistance;
@@ -37,6 +39,7 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
         typeof(Site), typeof(Langue), typeof(Tarif), typeof(Apprenant),
         typeof(Inscription), typeof(Echeance), typeof(Paiement), typeof(MembrePersonnel),
         typeof(Document), typeof(StockDocument), typeof(MouvementStock), typeof(VenteDocument),
+        typeof(Session), typeof(Creneau), typeof(Examen),
     ];
 
     /// <summary>
@@ -62,6 +65,12 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
     public DbSet<MembrePersonnel> MembresPersonnel => Set<MembrePersonnel>();
 
     public DbSet<Document> Documents => Set<Document>();
+
+    public DbSet<Session> Sessions => Set<Session>();
+
+    public DbSet<Creneau> Creneaux => Set<Creneau>();
+
+    public DbSet<Examen> Examens => Set<Examen>();
 
     public Task SauvegarderAsync(CancellationToken ct) => SaveChangesAsync(ct);
 
@@ -205,6 +214,9 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
         RattacherAuCentre<StockDocument>(modelBuilder);
         RattacherAuCentre<MouvementStock>(modelBuilder);
         RattacherAuCentre<VenteDocument>(modelBuilder);
+        RattacherAuCentre<Session>(modelBuilder);
+        RattacherAuCentre<Creneau>(modelBuilder);
+        RattacherAuCentre<Examen>(modelBuilder);
 
         // Applique toutes les classes IEntityTypeConfiguration de ce projet (dossier Configurations).
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ShwoDbContext).Assembly);

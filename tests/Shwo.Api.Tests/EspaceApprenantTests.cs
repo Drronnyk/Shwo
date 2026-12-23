@@ -43,8 +43,8 @@ public sealed class EspaceApprenantTests(ApiShwo api) : IClassFixture<ApiShwo>
             "/api/apprenants",
             new { nom = "Ngo", prenom = "Paul", telephone = "699 55 66 77", langueInterface = "Anglais", siteId },
             HttpStatusCode.Created)).Champ("apprenantId");
-        Guid inscriptionAicha = (await secretaire.PosterAsync("/api/inscriptions", new { apprenantId = aichaId, langueId, niveau = "A2" }, HttpStatusCode.Created)).EnGuid();
-        Guid inscriptionPaul = (await secretaire.PosterAsync("/api/inscriptions", new { apprenantId = paulId, langueId, niveau = "A2" }, HttpStatusCode.Created)).EnGuid();
+        Guid inscriptionAicha = (await secretaire.InscrireAsync(aichaId, siteId, langueId, "A2")).EnGuid();
+        Guid inscriptionPaul = (await secretaire.InscrireAsync(paulId, siteId, langueId, "A2")).EnGuid();
         Guid paiementAicha = (await secretaire.PosterAsync(
             $"/api/inscriptions/{inscriptionAicha}/paiements", new { montant = 10_000, mode = "Especes" }, HttpStatusCode.Created)).Champ("paiementId");
         Guid paiementPaul = (await secretaire.PosterAsync(

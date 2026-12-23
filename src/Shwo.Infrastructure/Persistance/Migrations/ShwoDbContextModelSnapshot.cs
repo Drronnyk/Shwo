@@ -370,6 +370,43 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Shwo.Domain.Examens.Examen", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Actif")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("CentreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("LangueId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Niveau")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Nom")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Organisme")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CentreId");
+
+                    b.HasIndex("LangueId");
+
+                    b.ToTable("examens", (string)null);
+                });
+
             modelBuilder.Entity("Shwo.Domain.Inscriptions.Echeance", b =>
                 {
                     b.Property<Guid>("Id")
@@ -426,6 +463,10 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<DateOnly>("DateFinNiveau")
                         .HasColumnType("date");
 
+                    b.Property<string>("Examen")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<decimal>("FraisInscription")
                         .HasPrecision(12)
                         .HasColumnType("numeric(12,0)");
@@ -442,6 +483,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasPrecision(12)
                         .HasColumnType("numeric(12,0)");
 
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("SiteId")
                         .HasColumnType("uuid");
 
@@ -457,6 +501,8 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.HasIndex("CentreId");
 
                     b.HasIndex("LangueId");
+
+                    b.HasIndex("SessionId");
 
                     b.HasIndex("SiteId", "Statut");
 
@@ -771,6 +817,108 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.ToTable("tarifs", (string)null);
                 });
 
+            modelBuilder.Entity("Shwo.Domain.Sessions.Creneau", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Actif")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("CentreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<TimeOnly>("HeureDebut")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<TimeOnly>("HeureFin")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<string>("Nom")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CentreId");
+
+                    b.ToTable("creneaux", (string)null);
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Sessions.Session", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CentreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CreneauId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("DateDebut")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("DateFin")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("EnseignantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ExamenId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("InscriptionsFermees")
+                        .HasColumnType("boolean");
+
+                    b.PrimitiveCollection<string[]>("Jours")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<int>("JoursRetardAdmis")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("LangueId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Niveau")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<int?>("Places")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("Prix")
+                        .HasPrecision(12)
+                        .HasColumnType("numeric(12,0)");
+
+                    b.Property<Guid>("SiteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CentreId");
+
+                    b.HasIndex("CreneauId");
+
+                    b.HasIndex("EnseignantId");
+
+                    b.HasIndex("ExamenId");
+
+                    b.HasIndex("LangueId");
+
+                    b.HasIndex("SiteId", "DateFin");
+
+                    b.ToTable("sessions", (string)null);
+                });
+
             modelBuilder.Entity("Shwo.Infrastructure.Identite.Utilisateur", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1051,6 +1199,21 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Shwo.Domain.Examens.Examen", b =>
+                {
+                    b.HasOne("Shwo.Domain.Centres.Centre", null)
+                        .WithMany()
+                        .HasForeignKey("CentreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Shwo.Domain.Referentiel.Langue", null)
+                        .WithMany()
+                        .HasForeignKey("LangueId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Shwo.Domain.Inscriptions.Echeance", b =>
                 {
                     b.HasOne("Shwo.Domain.Centres.Centre", null)
@@ -1085,6 +1248,11 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasForeignKey("LangueId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Shwo.Domain.Sessions.Session", null)
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Shwo.Domain.Referentiel.Site", null)
                         .WithMany()
@@ -1242,6 +1410,51 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasForeignKey("CentreId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Shwo.Domain.Referentiel.Langue", null)
+                        .WithMany()
+                        .HasForeignKey("LangueId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Shwo.Domain.Referentiel.Site", null)
+                        .WithMany()
+                        .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Sessions.Creneau", b =>
+                {
+                    b.HasOne("Shwo.Domain.Centres.Centre", null)
+                        .WithMany()
+                        .HasForeignKey("CentreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Sessions.Session", b =>
+                {
+                    b.HasOne("Shwo.Domain.Centres.Centre", null)
+                        .WithMany()
+                        .HasForeignKey("CentreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Shwo.Domain.Sessions.Creneau", null)
+                        .WithMany()
+                        .HasForeignKey("CreneauId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Shwo.Domain.Personnel.MembrePersonnel", null)
+                        .WithMany()
+                        .HasForeignKey("EnseignantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Shwo.Domain.Examens.Examen", null)
+                        .WithMany()
+                        .HasForeignKey("ExamenId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Shwo.Domain.Referentiel.Langue", null)
                         .WithMany()

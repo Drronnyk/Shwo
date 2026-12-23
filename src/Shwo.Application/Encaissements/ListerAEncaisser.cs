@@ -22,7 +22,8 @@ public sealed record ApprenantAEncaisserDto(
     decimal TotalPaye,
     decimal ResteAPayer,
     DateOnly DateFinNiveau,
-    bool EnRetard);
+    bool EnRetard,
+    string? Examen = null);
 
 /// <summary>
 /// L'assistant « Faire un encaissement » : pour une langue et un niveau, les apprenants du site qui doivent encore
@@ -70,7 +71,8 @@ public sealed class ListerAEncaisser(
                     i.TotalPaye.Valeur,
                     i.ResteAPayer.Valeur,
                     i.DateFinNiveau,
-                    i.Impayes(aujourdHui).Count > 0);
+                    i.Impayes(aujourdHui).Count > 0,
+                    i.Examen);
             })
             .OrderBy(a => a.Nom, Recherche.OrdreAlphabetique)
             .ThenBy(a => a.Prenom, Recherche.OrdreAlphabetique)

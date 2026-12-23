@@ -9,8 +9,8 @@ using Shwo.Domain.ValueObjects;
 namespace Shwo.Application.Inscriptions;
 
 /// <param name="InscriptionId">Le niveau fini et soldé.</param>
-/// <param name="DateDebut">Facultative : par défaut, aujourd'hui.</param>
-public sealed record PasserAuNiveauSuivantCommande(Guid InscriptionId, DateOnly? DateDebut);
+/// <param name="SessionId">La session du niveau d'après, dans la même langue et le même site.</param>
+public sealed record PasserAuNiveauSuivantCommande(Guid InscriptionId, Guid SessionId);
 
 /// <summary>
 /// « Débuter le niveau suivant » : quand un niveau est fini et entièrement payé, l'apprenant s'inscrit au niveau
@@ -18,7 +18,7 @@ public sealed record PasserAuNiveauSuivantCommande(Guid InscriptionId, DateOnly?
 /// </summary>
 /// <remarks>
 /// Les frais d'inscription ne se paient qu'une fois par langue : le niveau suivant ne coûte que son prix.
-/// Le prix, la durée et l'ouverture de la langue sur le site sont vérifiés comme pour une inscription ordinaire.
+/// La place, le prix et le délai des retardataires sont vérifiés comme pour une inscription ordinaire.
 /// </remarks>
 public sealed class PasserAuNiveauSuivant(
     IApprenantDepot apprenants,
@@ -30,7 +30,10 @@ public sealed class PasserAuNiveauSuivant(
 {
     private static readonly CultureInfo Francais = CultureInfo.GetCultureInfo("fr-FR");
 
-    public async Task<Resultat<Guid>> ExecuterAsync(PasserAuNiveauSuivantCommande commande, CancellationToken ct = default)
+    public Task<Resultat<Guid>> ExecuterAsync(PasserAuNiveauSuivantCommande commande, CancellationToken ct = default) =>
+        uniteDeTravail.EnTransactionAsync(() => PasserAsync(commande, ct), ct);
+
+    private async Task<Resultat<Guid>> PasserAsync(PasserAuNiveauSuivantCommande commande, CancellationToken ct)
     {
         Inscription? actuelle = await inscriptions.TrouverAsync(commande.InscriptionId, ct);
         if (actuelle is null || !perimetre.Autorise(actuelle.SiteId))
@@ -51,7 +54,7 @@ public sealed class PasserAuNiveauSuivant(
         }
 
         Resultat<Inscription> suivante = await inscrire.PreparerAsync(
-            apprenant, actuelle.LangueId, actuelle.Niveau.Suivant()!.Value, commande.DateDebut, Montant.Zero, ct);
+            apprenant, commande.SessionId, null, Montant.Zero, ct, (actuelle.LangueId, actuelle.Niveau.Suivant()!.Value));
         if (!suivante.EstSucces)
         {
             return suivante.Erreur!;
@@ -70,6 +73,11 @@ public sealed class PasserAuNiveauSuivant(
         if (inscription.Statut != StatutInscription.Active)
         {
             return "Seule une inscription en cours peut passer au niveau suivant.";
+        }
+
+        if (inscription.Examen is not null)
+        {
+            return "Une préparation d'examen n'a pas de niveau suivant.";
         }
 
         if (inscription.Niveau.Suivant() is null)

@@ -20,22 +20,30 @@ public sealed record VenteDocumentRequete(Guid DocumentId, int Quantite, ModePai
 /// <summary>Corps de la requête de fin d'inscription. Sans date, la fin est aujourd'hui.</summary>
 public sealed record FinRequete(DateOnly? DateFin);
 
-/// <param name="DateDebut">Facultative : par défaut, aujourd'hui.</param>
-public sealed record NiveauSuivantRequete(DateOnly? DateDebut);
+/// <summary>La session de cours du niveau d'après.</summary>
+public sealed record NiveauSuivantRequete(Guid SessionId);
+
+/// <summary>La session du même cours, à un autre créneau.</summary>
+public sealed record ChangementCreneauRequete(Guid SessionId);
 
 [ApiController]
 [Route("api/inscriptions")]
 [Produces("application/json")]
 public sealed class InscriptionsController : ControllerBase
 {
-    /// <summary>Inscrit un apprenant à une langue et un niveau (US-06).</summary>
+    /// <summary>Inscrit un apprenant à une session de cours ou de préparation (US-06).</summary>
     /// <response code="201">L'inscription est créée ; les frais sont dus le premier jour, le prix du niveau à sa fin.</response>
-    /// <response code="404">L'apprenant ou le tarif n'existe pas.</response>
+    /// <response code="400">Le niveau n'a pas de prix sur ce site.</response>
+    /// <response code="403">Seul le directeur peut dater l'arrivée d'un autre jour.</response>
+    /// <response code="404">L'apprenant ou la session n'existe pas sur ce site.</response>
+    /// <response code="409">Session complète, fermée ou trop avancée, ou cours déjà suivi.</response>
     [HttpPost]
     [Authorize(Policy = Politiques.Secretariat)]
     [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<Guid>> Inscrire(
         InscrireApprenantCommande commande,
         [FromServices] InscrireApprenant inscrire,
@@ -81,8 +89,8 @@ public sealed class InscriptionsController : ControllerBase
     /// et l'ancienne se termine à la fin de son niveau.
     /// </summary>
     /// <response code="201">La nouvelle inscription est créée.</response>
-    /// <response code="400">La langue ne propose pas le niveau suivant, ou il n'a pas de prix sur ce site.</response>
-    /// <response code="409">Le niveau n'est pas fini, ou pas soldé, ou l'inscription n'est pas en cours.</response>
+    /// <response code="400">La session n'est pas un cours du niveau suivant, ou ce niveau n'a pas de prix sur ce site.</response>
+    /// <response code="409">Le niveau n'est pas fini ou pas soldé, l'inscription n'est pas en cours, ou la session n'accepte plus d'inscription.</response>
     [HttpPost("{id:guid}/niveau-suivant")]
     [Authorize(Policy = Politiques.Secretariat)]
     [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
@@ -95,12 +103,26 @@ public sealed class InscriptionsController : ControllerBase
         [FromServices] PasserAuNiveauSuivant passer,
         CancellationToken ct)
     {
-        Resultat<Guid> resultat = await passer.ExecuterAsync(new PasserAuNiveauSuivantCommande(id, requete.DateDebut), ct);
+        Resultat<Guid> resultat = await passer.ExecuterAsync(new PasserAuNiveauSuivantCommande(id, requete.SessionId), ct);
 
         return resultat.EstSucces
             ? CreatedAtAction(nameof(Obtenir), new { id = resultat.Valeur }, resultat.Valeur)
             : this.VersProbleme(resultat.Erreur!);
     }
+
+    /// <summary>
+    /// Passe un inscrit à un autre créneau : une session du même cours, dans le même site et aux mêmes dates.
+    /// Ses paiements et ce qu'il doit ne changent pas.
+    /// </summary>
+    /// <response code="409">Ce n'est pas le même cours aux mêmes dates, ou la session est complète ou fermée.</response>
+    [HttpPost("{id:guid}/creneau")]
+    [Authorize(Policy = Politiques.Secretariat)]
+    [ProducesResponseType<InscriptionDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<InscriptionDto>> ChangerCreneau(
+        Guid id, ChangementCreneauRequete requete, [FromServices] ChangerDeCreneau changer, CancellationToken ct) =>
+        Repondre(await changer.ExecuterAsync(id, requete.SessionId, ct));
 
     /// <summary>Situation d'une inscription : échéances, paiements, reste à payer et retards (US-09).</summary>
     [HttpGet("{id:guid}")]

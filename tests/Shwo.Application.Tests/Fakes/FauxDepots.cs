@@ -118,6 +118,18 @@ public sealed class FauxInscriptionDepot : IInscriptionDepot
     public Task<IReadOnlyList<Inscription>> ListerParSiteAsync(Guid? siteId, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<Inscription>>(Inscriptions.Where(i => siteId is null || i.SiteId == siteId).ToList());
 
+    public Task<IReadOnlyList<Inscription>> ListerParSessionAsync(Guid sessionId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Inscription>>(Inscriptions.Where(i => i.SessionId == sessionId).ToList());
+
+    public Task<int> CompterPlacesPrisesAsync(Guid sessionId, CancellationToken ct) =>
+        Task.FromResult(Inscriptions.Count(i => i.SessionId == sessionId && i.Statut != StatutInscription.Terminee));
+
+    public Task<IReadOnlyDictionary<Guid, int>> PlacesPrisesAsync(Guid? siteId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, int>>(Inscriptions
+            .Where(i => i.SessionId is not null && i.Statut != StatutInscription.Terminee && (siteId is null || i.SiteId == siteId))
+            .GroupBy(i => i.SessionId!.Value)
+            .ToDictionary(g => g.Key, g => g.Count()));
+
     public void Ajouter(Inscription inscription) => Inscriptions.Add(inscription);
 }
 

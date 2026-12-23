@@ -47,6 +47,22 @@ internal static class Outils
         return string.IsNullOrEmpty(contenu) ? default : JsonDocument.Parse(contenu).RootElement.Clone();
     }
 
+    /// <summary>Aujourd'hui à Douala, comme l'API le calcule.</summary>
+    public static DateOnly AujourdHui => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(1));
+
+    /// <summary>Ouvre une session de cours, à partir d'aujourd'hui par défaut, et renvoie son identifiant.</summary>
+    public static async Task<Guid> OuvrirSessionAsync(this HttpClient client, Guid siteId, Guid langueId, string niveau, DateOnly? debut = null) =>
+        (await client.PosterAsync(
+            "/api/sessions",
+            new { siteId, langueId, niveau, reglages = new { dateDebut = debut ?? AujourdHui } },
+            HttpStatusCode.Created)).Champ("id");
+
+    /// <summary>Ouvre une session de cours pour l'apprenant et l'y inscrit.</summary>
+    public static async Task<JsonElement> InscrireAsync(
+        this HttpClient client, Guid apprenantId, Guid siteId, Guid langueId, string niveau, HttpStatusCode attendu = HttpStatusCode.Created) =>
+        await client.PosterAsync(
+            "/api/inscriptions", new { apprenantId, sessionId = await client.OuvrirSessionAsync(siteId, langueId, niveau) }, attendu);
+
     public static Guid EnGuid(this JsonElement element) => element.GetGuid();
 
     public static Guid Champ(this JsonElement element, string nom) => element.GetProperty(nom).GetGuid();

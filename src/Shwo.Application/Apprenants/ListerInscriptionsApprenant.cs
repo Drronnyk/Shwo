@@ -23,7 +23,8 @@ public sealed record InscriptionResumeDto(
     DateOnly DateFinNiveau,
     decimal TotalDu,
     Niveau? NiveauSuivant,
-    bool PretePourNiveauSuivant);
+    bool PretePourNiveauSuivant,
+    string? Examen = null);
 
 /// <summary>
 /// Les inscriptions d'un apprenant, de la plus récente à la plus ancienne.
@@ -61,7 +62,8 @@ public sealed class ListerInscriptionsApprenant(
                     fiche.DateFinNiveau,
                     fiche.TotalDu,
                     fiche.NiveauSuivant,
-                    fiche.PretePourNiveauSuivant);
+                    fiche.PretePourNiveauSuivant,
+                    fiche.Examen);
             })
             .OrderByDescending(r => r.DateDebut)
             .ToList();

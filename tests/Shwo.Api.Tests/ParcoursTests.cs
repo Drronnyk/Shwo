@@ -56,7 +56,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
             "/api/apprenants",
             new { nom = "Bassa", prenom = "Paul", telephone = "677 00 00 02", langueInterface = "Francais", siteId },
             HttpStatusCode.Created);
-        await secretaire.PosterAsync("/api/inscriptions", new { apprenantId = inscritId, langueId, niveau = "B1" }, HttpStatusCode.Created);
+        await secretaire.InscrireAsync(inscritId, siteId, langueId, "B1");
 
         JsonElement page = await secretaire.LireAsync($"/api/apprenants/liste?siteId={siteId}&taille=25&situation=SansInscription");
 
@@ -79,8 +79,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
             new { nom = "Mbarga", prenom = "Aïcha", telephone = "677 12 34 56", langueInterface = "Francais", siteId },
             HttpStatusCode.Created)).Champ("apprenantId");
 
-        Guid inscriptionId = (await secretaire.PosterAsync(
-            "/api/inscriptions", new { apprenantId, langueId, niveau = "B1" }, HttpStatusCode.Created)).EnGuid();
+        Guid inscriptionId = (await secretaire.InscrireAsync(apprenantId, siteId, langueId, "B1")).EnGuid();
 
         JsonElement paiement = await secretaire.PosterAsync(
             $"/api/inscriptions/{inscriptionId}/paiements",
@@ -135,7 +134,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
 
         // Le niveau n'est ni fini ni soldé : pas de niveau suivant, et le dossier le dit.
         Assert.False(fiche.GetProperty("pretePourNiveauSuivant").GetBoolean());
-        await secretaire.PosterAsync($"/api/inscriptions/{inscriptionId}/niveau-suivant", new { }, HttpStatusCode.Conflict);
+        await secretaire.PosterAsync($"/api/inscriptions/{inscriptionId}/niveau-suivant", new { sessionId = Guid.NewGuid() }, HttpStatusCode.Conflict);
     }
 
     [Fact]
@@ -164,8 +163,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
             "/api/apprenants",
             new { nom = "Ngo", prenom = "Paul", telephone = "699 00 11 22", langueInterface = "Francais", siteId },
             HttpStatusCode.Created)).Champ("apprenantId");
-        Guid inscriptionId = (await secretaire.PosterAsync(
-            "/api/inscriptions", new { apprenantId, langueId, niveau = "B1" }, HttpStatusCode.Created)).EnGuid();
+        Guid inscriptionId = (await secretaire.InscrireAsync(apprenantId, siteId, langueId, "B1")).EnGuid();
 
         JsonElement site = await directeur.ModifierAsync(
             $"/api/sites/{siteId}", new { nom = $"Bonapriso {n}", ville = "Douala" }, HttpStatusCode.OK);
@@ -204,8 +202,10 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
             HttpStatusCode.Created)).Champ("apprenantId");
         // Inscrit il y a 20 jours sans rien payer : les frais sont en retard, le niveau (12 semaines) n'est pas fini.
         DateOnly debut = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(1)).AddDays(-20);
-        Guid inscriptionId = (await secretaire.PosterAsync(
-            "/api/inscriptions", new { apprenantId, langueId, niveau = "B1", dateDebut = debut }, HttpStatusCode.Created)).EnGuid();
+        Guid sessionId = await directeur.OuvrirSessionAsync(siteId, langueId, "B1", debut);
+        await secretaire.PosterAsync("/api/inscriptions", new { apprenantId, sessionId, dateArrivee = debut }, HttpStatusCode.Forbidden);
+        Guid inscriptionId = (await directeur.PosterAsync(
+            "/api/inscriptions", new { apprenantId, sessionId, dateArrivee = debut }, HttpStatusCode.Created)).EnGuid();
 
         JsonElement liste = await secretaire.LireAsync($"/api/impayes?siteId={autreSiteId}");
         JsonElement dossier = Assert.Single(liste.GetProperty("dossiers").EnumerateArray());
@@ -295,8 +295,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
             "/api/apprenants",
             new { nom = "Manga", prenom = "Joël", telephone = "655443322", langueInterface = "Francais", siteId = siteA },
             HttpStatusCode.Created)).Champ("apprenantId");
-        Guid inscriptionId = (await directeur.PosterAsync(
-            "/api/inscriptions", new { apprenantId, langueId, niveau = "B1" }, HttpStatusCode.Created)).EnGuid();
+        Guid inscriptionId = (await directeur.InscrireAsync(apprenantId, siteA, langueId, "B1")).EnGuid();
 
         await secretaireB.LireAsync($"/api/inscriptions/{inscriptionId}", HttpStatusCode.NotFound);
         await secretaireB.PosterAsync(
@@ -319,8 +318,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
             "/api/apprenants",
             new { nom = "Ekane", prenom = "Joëlle", telephone = "655 44 33 22", langueInterface = "Francais", siteId },
             HttpStatusCode.Created)).Champ("apprenantId");
-        Guid inscriptionId = (await secretaire.PosterAsync(
-            "/api/inscriptions", new { apprenantId, langueId, niveau = "B1" }, HttpStatusCode.Created)).EnGuid();
+        Guid inscriptionId = (await secretaire.InscrireAsync(apprenantId, siteId, langueId, "B1")).EnGuid();
         await secretaire.PosterAsync(
             $"/api/inscriptions/{inscriptionId}/paiements",
             new { montant = 12_000, mode = "MtnMobileMoney", reference = "MOMO-77" },
@@ -367,14 +365,13 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
             "/api/apprenants",
             new { nom = "Tchoua", prenom = "Lina", telephone = $"677 {Outils.Unique():000000}", langueInterface = "Francais", siteId },
             HttpStatusCode.Created)).GetProperty("apprenantId").GetGuid();
-        await secretaire.PosterAsync("/api/inscriptions", new { apprenantId, langueId, niveau = "A1" }, HttpStatusCode.BadRequest);
+        await secretaire.InscrireAsync(apprenantId, siteId, langueId, "A1", HttpStatusCode.BadRequest);
         object grille = new { cases = new[] { new { siteId, niveau = "A1", prix = 18_000 } } };
         await secretaire.ModifierAsync($"/api/langues/{langueId}/tarifs", grille, HttpStatusCode.Forbidden);
 
         // Le directeur remplit la case : l'inscription passe, avec le prix du niveau et sa fin (10 semaines).
         await directeur.ModifierAsync($"/api/langues/{langueId}/tarifs", grille, HttpStatusCode.OK);
-        Guid inscriptionId = (await secretaire.PosterAsync(
-            "/api/inscriptions", new { apprenantId, langueId, niveau = "A1" }, HttpStatusCode.Created)).EnGuid();
+        Guid inscriptionId = (await secretaire.InscrireAsync(apprenantId, siteId, langueId, "A1")).EnGuid();
         JsonElement dossier = await secretaire.LireAsync($"/api/inscriptions/{inscriptionId}");
         Assert.Equal(18_000, dossier.GetProperty("prix").GetDecimal());
         Assert.Equal(

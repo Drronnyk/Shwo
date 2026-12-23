@@ -139,6 +139,19 @@ internal sealed class InscriptionDepot(ShwoDbContext db) : IInscriptionDepot
         return await requete.ToListAsync(ct);
     }
 
+    public async Task<IReadOnlyList<Inscription>> ListerParSessionAsync(Guid sessionId, CancellationToken ct) =>
+        await db.Inscriptions.Where(i => i.SessionId == sessionId).ToListAsync(ct);
+
+    public Task<int> CompterPlacesPrisesAsync(Guid sessionId, CancellationToken ct) =>
+        db.Inscriptions.CountAsync(i => i.SessionId == sessionId && i.Statut != StatutInscription.Terminee, ct);
+
+    public async Task<IReadOnlyDictionary<Guid, int>> PlacesPrisesAsync(Guid? siteId, CancellationToken ct) =>
+        await db.Inscriptions
+            .Where(i => i.SessionId != null && i.Statut != StatutInscription.Terminee && (siteId == null || i.SiteId == siteId))
+            .GroupBy(i => i.SessionId!.Value)
+            .Select(g => new { SessionId = g.Key, Places = g.Count() })
+            .ToDictionaryAsync(g => g.SessionId, g => g.Places, ct);
+
     public void Ajouter(Inscription inscription) => db.Inscriptions.Add(inscription);
 }
 

@@ -42,7 +42,7 @@ public sealed record ListerApprenantsRequete(
     int Taille = 15);
 
 /// <summary>Une inscription en cours : la langue et le niveau suivis.</summary>
-public sealed record FormationEnCoursDto(Guid InscriptionId, Guid LangueId, Niveau Niveau);
+public sealed record FormationEnCoursDto(Guid InscriptionId, Guid LangueId, Niveau Niveau, string? Examen = null);
 
 /// <summary>Une ligne de la liste : l'identité, les formations en cours et la situation de paiement.</summary>
 /// <param name="ResteAPayer">Tout ce qui reste dû, toutes inscriptions confondues.</param>
@@ -132,7 +132,7 @@ public sealed class ListerApprenants(
         List<FormationEnCoursDto> enCours = liste
             .Where(i => i.Statut != StatutInscription.Terminee)
             .OrderByDescending(i => i.DateDebut)
-            .Select(i => new FormationEnCoursDto(i.Id, i.LangueId, i.Niveau))
+            .Select(i => new FormationEnCoursDto(i.Id, i.LangueId, i.Niveau, i.Examen))
             .ToList();
 
         bool enRetard = liste.Any(i => i.Impayes(aujourdHui).Count > 0);
