@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
+using Shwo.Application.Securite;
 using Shwo.Domain.Centres;
 using Shwo.Infrastructure.Persistance;
 
@@ -194,6 +195,7 @@ internal sealed class ServiceIdentite(
         }
 
         utilisateur.PasswordHash = utilisateurs.PasswordHasher.HashPassword(utilisateur, nouveauMotDePasse);
+        EteindreReinitialisation(utilisateur);
         await utilisateurs.UpdateSecurityStampAsync(utilisateur); // enregistre aussi le hachage
 
         // Un compte bloqué après 5 échecs est débloqué : c'est souvent pour ça qu'on appelle le directeur.
@@ -215,6 +217,8 @@ internal sealed class ServiceIdentite(
         {
             return Erreur.Invalide("Le mot de passe actuel est incorrect.");
         }
+
+        EteindreReinitialisation(utilisateur); // enregistré avec le nouveau mot de passe
 
         // ChangePasswordAsync renouvelle aussi le SecurityStamp : les autres sessions sont coupées.
         IdentityResult resultat = await utilisateurs.ChangePasswordAsync(utilisateur, ancienMotDePasse, nouveauMotDePasse);
@@ -304,6 +308,7 @@ internal sealed class ServiceIdentite(
         Utilisateur utilisateur = await TrouverOuEchouerAsync(id);
         utilisateur.Email = email;
         utilisateur.UserName = email;
+        EteindreReinitialisation(utilisateur); // un lien déjà parti à l'ancienne adresse ne vaut plus rien
         IdentityResult resultat = await utilisateurs.UpdateAsync(utilisateur);
         return resultat.Succeeded ? Resultat<bool>.Succes(true) : Erreur.Invalide(Messages(resultat));
     }
@@ -312,10 +317,7 @@ internal sealed class ServiceIdentite(
     {
         Utilisateur utilisateur = await TrouverOuEchouerAsync(id);
 
-        // 32 octets aléatoires : impossible à deviner. Écrits en base64 « URL » pour passer tels quels dans un lien.
-        string jeton = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
-            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
-
+        string jeton = NouveauJeton();
         utilisateur.InvitationEmpreinte = Empreinte(jeton);
         utilisateur.InvitationEnvoyeeLe = envoyeeLe;
         utilisateur.InvitationExpireLe = expireLe;
@@ -367,6 +369,67 @@ internal sealed class ServiceIdentite(
                 && db.Centres.Any(c => c.Id == u.CentreId && c.Actif),
             ct);
     }
+
+    public async Task<DemandeReinitialisation?> PreparerReinitialisationAsync(
+        string email, DateTimeOffset demandeeLe, DateTimeOffset expireLe, DateTimeOffset dernierEnvoiAvant, CancellationToken ct)
+    {
+        // Un compte bloqué après 5 échecs y a droit : c'est souvent là qu'on se rend compte de l'oubli.
+        // Un compte invité sans mot de passe, non : c'est au directeur de renvoyer l'invitation.
+        Utilisateur? utilisateur = await utilisateurs.FindByEmailAsync(email);
+        if (utilisateur is not { Actif: true, PasswordHash: not null }
+            || utilisateur.ReinitialisationDemandeeLe > dernierEnvoiAvant
+            || !await db.Centres.AnyAsync(c => c.Id == utilisateur.CentreId && c.Actif, ct))
+        {
+            return null;
+        }
+
+        string jeton = NouveauJeton();
+        utilisateur.ReinitialisationEmpreinte = Empreinte(jeton);
+        utilisateur.ReinitialisationDemandeeLe = demandeeLe;
+        utilisateur.ReinitialisationExpireLe = expireLe;
+        IdentityResult resultat = await utilisateurs.UpdateAsync(utilisateur);
+        return resultat.Succeeded
+            ? new DemandeReinitialisation(utilisateur.Email!, jeton)
+            : throw new InvalidOperationException($"Impossible de préparer le lien de réinitialisation : {Messages(resultat)}");
+    }
+
+    public async Task<string?> EmailReinitialisationAsync(string jeton, CancellationToken ct) =>
+        (await CompteAReinitialiserAsync(jeton, ct))?.Email;
+
+    public async Task<Resultat<string>> ReinitialiserParLienAsync(string jeton, string motDePasse, CancellationToken ct)
+    {
+        Utilisateur? utilisateur = await CompteAReinitialiserAsync(jeton, ct);
+        if (utilisateur is null)
+        {
+            return ReinitialiserParLien.LienInvalide;
+        }
+
+        // Le même remplacement que celui du directeur : règles, sessions coupées, compte débloqué, lien éteint.
+        Resultat<bool> resultat = await ReinitialiserMotDePasseAsync(utilisateur.Id, motDePasse, ct);
+        return resultat.EstSucces ? Resultat<string>.Succes(utilisateur.Email!) : resultat.Erreur!;
+    }
+
+    /// <summary>Le compte qui porte ce jeton « mot de passe oublié », encore valable, actif et dans un centre actif.</summary>
+    private async Task<Utilisateur?> CompteAReinitialiserAsync(string jeton, CancellationToken ct)
+    {
+        string empreinte = Empreinte(jeton);
+        DateTimeOffset maintenant = horloge.GetUtcNow();
+        return await utilisateurs.Users.SingleOrDefaultAsync(
+            u => u.ReinitialisationEmpreinte == empreinte && u.ReinitialisationExpireLe > maintenant && u.Actif
+                && db.Centres.Any(c => c.Id == u.CentreId && c.Actif),
+            ct);
+    }
+
+    /// <summary>Le lien en cours ne vaut plus rien. L'appelant enregistre le compte.</summary>
+    private static void EteindreReinitialisation(Utilisateur utilisateur)
+    {
+        utilisateur.ReinitialisationEmpreinte = null;
+        utilisateur.ReinitialisationExpireLe = null;
+    }
+
+    /// <summary>32 octets aléatoires : impossible à deviner. En base64 « URL », pour passer tels quels dans un lien.</summary>
+    private static string NouveauJeton() =>
+        Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
     private static string Empreinte(string jeton) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(jeton)));
 

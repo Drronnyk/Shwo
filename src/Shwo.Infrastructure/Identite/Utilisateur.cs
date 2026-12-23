@@ -50,4 +50,12 @@ public sealed class Utilisateur : IdentityUser<Guid>
     public DateTimeOffset? InvitationEnvoyeeLe { get; set; }
 
     public DateTimeOffset? InvitationExpireLe { get; set; }
+
+    /// <summary>L'empreinte SHA-256 du jeton « mot de passe oublié » en cours. Null quand aucun lien n'attend.</summary>
+    public string? ReinitialisationEmpreinte { get; set; }
+
+    /// <summary>La dernière demande de lien : on n'en renvoie pas un autre tout de suite après.</summary>
+    public DateTimeOffset? ReinitialisationDemandeeLe { get; set; }
+
+    public DateTimeOffset? ReinitialisationExpireLe { get; set; }
 }

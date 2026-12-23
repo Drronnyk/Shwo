@@ -25,6 +25,8 @@ builder.Services.AddInfrastructure(builder.Configuration.GetConnectionString("Sh
 builder.Services.AddIdentite(builder.Configuration);
 builder.Services.AddEmails(builder.Configuration);
 builder.Services.AddSingleton<ILiensFront, LiensFront>();
+builder.Services.AddSingleton<FileMotsDePasseOublies>();
+builder.Services.AddHostedService<TraitementMotsDePasseOublies>();
 
 // Authentification : chaque requête présente un jeton JWT signé par l'API (voir POST /api/auth/connexion).
 OptionsJwt jwt = builder.Configuration.GetSection(OptionsJwt.Section).Get<OptionsJwt>()!;

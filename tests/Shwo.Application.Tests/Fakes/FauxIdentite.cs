@@ -26,6 +26,12 @@ public sealed class FauxServiceIdentite : IServiceIdentite
 
         public DateTimeOffset? InvitationExpireLe { get; set; }
 
+        public string? JetonReinitialisation { get; set; }
+
+        public DateTimeOffset? ReinitialisationDemandeeLe { get; set; }
+
+        public DateTimeOffset? ReinitialisationExpireLe { get; set; }
+
         /// <summary>L'identifiant du compte Google lié, après une première connexion avec Google.</summary>
         public string? GoogleSujet { get; set; }
 
@@ -231,6 +237,45 @@ public sealed class FauxServiceIdentite : IServiceIdentite
         compte.Renouveler();
         return Task.FromResult(Resultat<bool>.Succes(true));
     }
+
+    public Task<DemandeReinitialisation?> PreparerReinitialisationAsync(
+        string email, DateTimeOffset demandeeLe, DateTimeOffset expireLe, DateTimeOffset dernierEnvoiAvant, CancellationToken ct)
+    {
+        Compte? compte = Comptes.SingleOrDefault(c => string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase));
+        if (compte is not { Actif: true, MotDePasse.Length: > 0 } || compte.ReinitialisationDemandeeLe > dernierEnvoiAvant)
+        {
+            return Task.FromResult<DemandeReinitialisation?>(null);
+        }
+
+        compte.JetonReinitialisation = Guid.NewGuid().ToString("N");
+        compte.ReinitialisationDemandeeLe = demandeeLe;
+        compte.ReinitialisationExpireLe = expireLe;
+        return Task.FromResult<DemandeReinitialisation?>(new(compte.Email, compte.JetonReinitialisation));
+    }
+
+    private Compte? CompteAReinitialiser(string jeton) =>
+        Comptes.SingleOrDefault(c => c.JetonReinitialisation == jeton && c.ReinitialisationExpireLe > Maintenant && c.Actif);
+
+    public Task<string?> EmailReinitialisationAsync(string jeton, CancellationToken ct) =>
+        Task.FromResult(CompteAReinitialiser(jeton)?.Email);
+
+    public async Task<Resultat<string>> ReinitialiserParLienAsync(string jeton, string motDePasse, CancellationToken ct)
+    {
+        Compte? compte = CompteAReinitialiser(jeton);
+        if (compte is null)
+        {
+            return Securite.ReinitialiserParLien.LienInvalide;
+        }
+
+        Resultat<bool> resultat = await ReinitialiserMotDePasseAsync(compte.Id, motDePasse, ct);
+        if (!resultat.EstSucces)
+        {
+            return resultat.Erreur!;
+        }
+
+        compte.JetonReinitialisation = null;
+        return Resultat<string>.Succes(compte.Email);
+    }
 }
 
 /// <summary>Garde les e-mails au lieu de les envoyer ; peut aussi simuler une panne du fournisseur.</summary>
@@ -255,6 +300,8 @@ public sealed class FauxEnvoyeurEmail : IEnvoyeurEmail
 public sealed class FauxLiensFront : ILiensFront
 {
     public string CreerMotDePasse(string jeton) => $"https://shwo.test/creer-mot-de-passe?jeton={jeton}";
+
+    public string ReinitialiserMotDePasse(string jeton) => $"https://shwo.test/reinitialiser-mot-de-passe?jeton={jeton}";
 }
 
 /// <summary>Google simulé : seuls les jetons ajoutés sont reconnus, comme s'ils étaient bien signés.</summary>

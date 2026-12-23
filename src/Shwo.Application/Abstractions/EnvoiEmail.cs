@@ -22,4 +22,7 @@ public interface ILiensFront
 {
     /// <summary>La page « Créer mon mot de passe », avec le jeton de l'invitation.</summary>
     string CreerMotDePasse(string jeton);
+
+    /// <summary>La page « Choisir un nouveau mot de passe », avec le jeton du lien « mot de passe oublié ».</summary>
+    string ReinitialiserMotDePasse(string jeton);
 }
