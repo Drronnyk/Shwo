@@ -1,0 +1,122 @@
+<shwo-panneau-fiche [titre]="document().titre" [sousTitre]="rattachement() + ' · ' + (document().prix | fcfa)"
+                    [initiales]="document().titre.slice(0, 2).toUpperCase()" [drapeau]="langue()?.drapeau ?? null"
+                    [badge]="document().actif ? null : 'Retiré'" [onglets]="onglets()" [(onglet)]="onglet" (fermer)="fermer.emit()">
+  @if (estDirecteur() && !enEdition()) {
+    <button panneauAction shwoBouton variante="secondaire" type="button" (click)="modifier()">
+      <shwo-icone [icone]="icones.modifier" taille="1.1em" />
+      Modifier
+    </button>
+  }
+
+  @if (erreur(); as message) {
+    <p class="etat etat--erreur" role="alert">
+      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+      <span>{{ message }}</span>
+    </p>
+  }
+
+  @switch (onglet()) {
+    @case ('stock') {
+      <section class="stock-site" aria-labelledby="titre-stock-site">
+        <h3 id="titre-stock-site">Stock à {{ site()?.nom ?? '…' }}</h3>
+        <p class="stock-site__chiffre">
+          <span class="stock-site__nombre"><strong>{{ quantite() }}</strong> {{ quantite() > 1 ? 'exemplaires' : 'exemplaire' }}</span>
+          <shwo-pastille [ton]="etatStock(quantite()).ton">{{ etatStock(quantite()).libelle }}</shwo-pastille>
+        </p>
+
+        @if (peutMettreEnStock()) {
+          <form class="entree" (ngSubmit)="mettreEnStock()">
+            <shwo-champ libelle="Exemplaires reçus" pour="entree-quantite" aide="Ils s’ajoutent au stock de ce site.">
+              <input id="entree-quantite" name="quantite" type="number" inputmode="numeric" min="1" [max]="quantiteMax" step="1"
+                     [(ngModel)]="quantiteSaisie" placeholder="Ex. 20" aria-describedby="entree-quantite-message" />
+            </shwo-champ>
+            <button shwoBouton type="submit" [chargement]="envoi() === 'stock'">
+              <shwo-icone [icone]="icones.entree" taille="1.1em" />
+              Mettre en stock
+            </button>
+          </form>
+        } @else if (!document().actif) {
+          <p class="stock-site__note">Retiré du catalogue : il ne se met plus en stock.</p>
+        } @else if (site()?.actif === false) {
+          <p class="stock-site__note">Le site {{ site()!.nom }} est fermé : il ne reçoit plus de stock.</p>
+        }
+      </section>
+
+      @if (stocksParSite().length > 1) {
+        <section class="bloc" aria-labelledby="titre-par-site">
+          <h3 id="titre-par-site">Tous les sites</h3>
+          <ul class="par-site">
+            @for (s of stocksParSite(); track s.site.id) {
+              <li [class.par-site__courant]="s.site.id === site()?.id">
+                <span class="par-site__nom">{{ s.site.nom }}</span>
+                <span class="par-site__quantite">{{ exemplaires(s.quantite) }}</span>
+                <shwo-pastille [ton]="etatStock(s.quantite).ton">{{ etatStock(s.quantite).libelle }}</shwo-pastille>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section class="bloc" aria-labelledby="titre-historique">
+        <h3 id="titre-historique">Historique</h3>
+        @if (mouvements.hasValue() && mouvements.value().length > 0) {
+          <ul class="historique">
+            @for (m of mouvements.value(); track m.id) {
+              <li>
+                <span class="historique__quand">{{ m.le | date: 'd MMM y, HH:mm' }}</span>
+                <span class="historique__quoi">
+                  <strong>+{{ m.quantite }}</strong> reçu{{ m.quantite > 1 ? 's' : '' }}
+                  @if (estDirecteur()) {
+                    à {{ nomSite(m.siteId) }}
+                  }
+                </span>
+                <span class="historique__apres">stock : {{ m.stockApres }}</span>
+              </li>
+            }
+          </ul>
+        } @else if (mouvements.isLoading()) {
+          <p class="bloc__vide">Chargement…</p>
+        } @else {
+          <p class="bloc__vide">Aucun mouvement pour le moment.</p>
+        }
+      </section>
+    }
+
+    @case ('informations') {
+      @if (enEdition()) {
+        <shwo-formulaire-document [document]="document()" (enregistre)="enregistre($event)" (annuler)="enEdition.set(false)" />
+      } @else {
+        <dl class="infos-document">
+          <div>
+            <dt>Titre</dt>
+            <dd>{{ document().titre }}</dd>
+          </div>
+          <div>
+            <dt>Langue et niveau</dt>
+            <dd>{{ rattachement() }}</dd>
+          </div>
+          <div>
+            <dt>Prix d’un exemplaire</dt>
+            <dd>{{ document().prix | fcfa }}</dd>
+          </div>
+        </dl>
+
+        @if (estDirecteur()) {
+          <section class="catalogue" [class.catalogue--retire]="!document().actif" aria-labelledby="titre-catalogue">
+            <h3 id="titre-catalogue">{{ document().actif ? 'En vente' : 'Retiré du catalogue' }}</h3>
+            <p>
+              {{ document().actif
+                ? 'Il se met en stock et se vend sur tous les sites.'
+                : 'Il ne se met plus en stock et ne se vend plus. Son historique reste consultable.' }}
+            </p>
+            <button shwoBouton [variante]="document().actif ? 'secondaire' : 'principal'" type="button"
+                    [chargement]="envoi() === 'catalogue'" (click)="changerCatalogue()">
+              <shwo-icone [icone]="icones.etat" taille="1.1em" />
+              {{ document().actif ? 'Retirer du catalogue' : 'Remettre en vente' }}
+            </button>
+          </section>
+        }
+      }
+    }
+  }
+</shwo-panneau-fiche>

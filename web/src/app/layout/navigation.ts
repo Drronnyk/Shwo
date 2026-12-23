@@ -1,6 +1,6 @@
 import type { IconNode } from 'lucide';
 import {
-  Building2, ClipboardList, Globe, HandCoins, House, Languages, LayoutDashboard, Settings, UserCog, UsersRound, Wallet,
+  BookOpen, Building2, ClipboardList, Globe, HandCoins, House, Languages, LayoutDashboard, Settings, UserCog, UsersRound, Wallet,
 } from 'lucide';
 import { Role } from '../core/modeles';
 
@@ -26,7 +26,7 @@ const SECRETARIAT: readonly Role[] = ['Directeur', 'Secretaire'];
 const DIRECTION: readonly Role[] = ['Directeur'];
 
 /**
- * Les dix onglets de Shwo, décrits comme une donnée : un seul endroit à modifier quand un écran arrive,
+ * Les onze onglets de Shwo, décrits comme une donnée : un seul endroit à modifier quand un écran arrive,
  * et une règle testable pour savoir qui voit quoi. L'API reste la vraie protection.
  * Les nouveaux onglets sont réservés au directeur, en attendant de décider ce que voient
  * la secrétaire et l'enseignant.
@@ -50,6 +50,8 @@ const MENU: SectionMenu[] = [
       { libelle: 'Encaissements', icone: Wallet, lien: '/encaissements', roles: SECRETARIAT },
       // Ce qui reste à recevoir : la main tendue vers les pièces.
       { libelle: 'Impayés', icone: HandCoins, lien: '/impayes', roles: SECRETARIAT },
+      // Les manuels vendus au guichet : le catalogue (directeur) et le stock du site.
+      { libelle: 'Documents', icone: BookOpen, lien: '/documents', roles: SECRETARIAT },
     ],
   },
   {

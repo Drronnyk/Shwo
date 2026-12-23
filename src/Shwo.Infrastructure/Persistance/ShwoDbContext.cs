@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Shwo.Application.Abstractions;
 using Shwo.Domain.Apprenants;
 using Shwo.Domain.Centres;
+using Shwo.Domain.Documents;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Personnel;
 using Shwo.Domain.Referentiel;
@@ -35,6 +36,7 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
     [
         typeof(Site), typeof(Langue), typeof(Tarif), typeof(Apprenant),
         typeof(Inscription), typeof(Echeance), typeof(Paiement), typeof(MembrePersonnel),
+        typeof(Document), typeof(StockDocument), typeof(MouvementStock),
     ];
 
     /// <summary>
@@ -58,6 +60,8 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
     public DbSet<Inscription> Inscriptions => Set<Inscription>();
 
     public DbSet<MembrePersonnel> MembresPersonnel => Set<MembrePersonnel>();
+
+    public DbSet<Document> Documents => Set<Document>();
 
     public Task SauvegarderAsync(CancellationToken ct) => SaveChangesAsync(ct);
 
@@ -194,6 +198,9 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
         RattacherAuCentre<Echeance>(modelBuilder);
         RattacherAuCentre<Paiement>(modelBuilder);
         RattacherAuCentre<MembrePersonnel>(modelBuilder);
+        RattacherAuCentre<Document>(modelBuilder);
+        RattacherAuCentre<StockDocument>(modelBuilder);
+        RattacherAuCentre<MouvementStock>(modelBuilder);
 
         // Applique toutes les classes IEntityTypeConfiguration de ce projet (dossier Configurations).
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ShwoDbContext).Assembly);

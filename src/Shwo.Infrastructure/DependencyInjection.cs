@@ -39,6 +39,7 @@ public static class DependencyInjection
         services.AddScoped<IApprenantDepot, ApprenantDepot>();
         services.AddScoped<IInscriptionDepot, InscriptionDepot>();
         services.AddScoped<IMembrePersonnelDepot, MembrePersonnelDepot>();
+        services.AddScoped<IDocumentDepot, DocumentDepot>();
 
         // Les seules lectures par-dessus le filtre de centre : l'administration de la plateforme et l'unicité des e-mails.
         services.AddScoped<IPlateformeDepot, PlateformeDepot>();

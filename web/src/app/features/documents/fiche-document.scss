@@ -1,0 +1,150 @@
+.stock-site,
+.bloc,
+.catalogue {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+  margin-top: var(--e5);
+
+  &:first-child {
+    margin-top: 0;
+  }
+
+  h3 {
+    font-size: var(--taille-m);
+    font-weight: 650;
+    color: var(--encre);
+  }
+}
+
+.stock-site__chiffre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--e2) var(--e3);
+
+  strong {
+    font-size: var(--taille-xxl);
+    font-weight: 700;
+    line-height: 1;
+    color: var(--encre);
+  }
+
+  .stock-site__nombre {
+    color: var(--texte-doux);
+  }
+}
+
+.stock-site__note,
+.bloc__vide {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+// La quantité et son bouton, côte à côte ; empilés sur un écran étroit.
+.entree {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--e3);
+  padding: var(--e4);
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon-panneau);
+  background: color-mix(in srgb, var(--amethyste) 4%, var(--surface));
+
+  shwo-champ {
+    flex: 1 1 12rem;
+  }
+}
+
+.par-site,
+.historique {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon-panneau);
+  background: var(--surface);
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--e1) var(--e3);
+    padding: var(--e3) var(--e4);
+
+    & + li {
+      border-top: 1px solid var(--trait);
+    }
+  }
+}
+
+.par-site__courant {
+  background: color-mix(in srgb, var(--amethyste) 6%, var(--surface));
+}
+
+.par-site__nom {
+  flex: 1 1 8rem;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--encre);
+  overflow-wrap: anywhere;
+}
+
+.par-site__quantite,
+.historique__apres {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.historique__quand {
+  flex: 0 0 9.5rem;
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.historique__quoi {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  strong {
+    color: var(--vert);
+  }
+}
+
+.infos-document {
+  display: grid;
+  gap: var(--e4);
+  margin: 0;
+
+  dt {
+    font-size: var(--taille-s);
+    color: var(--texte-doux);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+    color: var(--encre);
+    overflow-wrap: anywhere;
+  }
+}
+
+.catalogue {
+  align-items: flex-start;
+  padding: var(--e4);
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon-panneau);
+
+  p {
+    font-size: var(--taille-s);
+    color: var(--texte-doux);
+  }
+}
+
+.catalogue--retire {
+  background: color-mix(in srgb, var(--ocre-fond) 50%, var(--surface));
+}

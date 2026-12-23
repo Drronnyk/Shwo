@@ -252,6 +252,119 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.ToTable("centres", (string)null);
                 });
 
+            modelBuilder.Entity("Shwo.Domain.Documents.Document", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Actif")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("CentreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("LangueId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Niveau")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<decimal>("Prix")
+                        .HasPrecision(12)
+                        .HasColumnType("numeric(12,0)");
+
+                    b.Property<string>("Titre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CentreId");
+
+                    b.HasIndex("LangueId");
+
+                    b.ToTable("documents", (string)null);
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Documents.MouvementStock", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CentreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Le")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Quantite")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("SiteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("StockApres")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CentreId");
+
+                    b.HasIndex("SiteId");
+
+                    b.HasIndex("DocumentId", "SiteId", "Le");
+
+                    b.ToTable("documents_mouvements", (string)null);
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Documents.StockDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CentreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Quantite")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("SiteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CentreId");
+
+                    b.HasIndex("SiteId");
+
+                    b.HasIndex("DocumentId", "SiteId")
+                        .IsUnique();
+
+                    b.ToTable("documents_stocks", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_documents_stocks_quantite", "\"Quantite\" >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Shwo.Domain.Inscriptions.Echeance", b =>
                 {
                     b.Property<Guid>("Id")
@@ -804,6 +917,62 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Navigation("Logo");
                 });
 
+            modelBuilder.Entity("Shwo.Domain.Documents.Document", b =>
+                {
+                    b.HasOne("Shwo.Domain.Centres.Centre", null)
+                        .WithMany()
+                        .HasForeignKey("CentreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Shwo.Domain.Referentiel.Langue", null)
+                        .WithMany()
+                        .HasForeignKey("LangueId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Documents.MouvementStock", b =>
+                {
+                    b.HasOne("Shwo.Domain.Centres.Centre", null)
+                        .WithMany()
+                        .HasForeignKey("CentreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Shwo.Domain.Documents.Document", null)
+                        .WithMany("Mouvements")
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Shwo.Domain.Referentiel.Site", null)
+                        .WithMany()
+                        .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Documents.StockDocument", b =>
+                {
+                    b.HasOne("Shwo.Domain.Centres.Centre", null)
+                        .WithMany()
+                        .HasForeignKey("CentreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Shwo.Domain.Documents.Document", null)
+                        .WithMany("Stocks")
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Shwo.Domain.Referentiel.Site", null)
+                        .WithMany()
+                        .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Shwo.Domain.Inscriptions.Echeance", b =>
                 {
                     b.HasOne("Shwo.Domain.Centres.Centre", null)
@@ -1010,6 +1179,13 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .WithMany()
                         .HasForeignKey("SiteId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Documents.Document", b =>
+                {
+                    b.Navigation("Mouvements");
+
+                    b.Navigation("Stocks");
                 });
 
             modelBuilder.Entity("Shwo.Domain.Inscriptions.Inscription", b =>

@@ -651,3 +651,44 @@ export interface CompteMembre {
   /** Après une invitation seulement : faux si l'e-mail n'est pas parti. */
   emailEnvoye?: boolean | null;
 }
+
+/** Le nombre d'exemplaires d'un document dans un site. */
+export interface StockSite {
+  siteId: string;
+  quantite: number;
+}
+
+/**
+ * Un document vendu par le centre : manuel, cahier, dictionnaire… La langue et le niveau sont facultatifs.
+ * La secrétaire ne reçoit que le stock de son site ; le directeur, celui de chaque site.
+ */
+export interface DocumentVendu {
+  id: string;
+  titre: string;
+  langueId: string | null;
+  niveau: Niveau | null;
+  prix: number;
+  /** Faux une fois retiré du catalogue : il ne se met plus en stock et ne se vend plus. */
+  actif: boolean;
+  stocks: StockSite[];
+}
+
+/** Ce que l'on envoie pour créer ou corriger un document. */
+export interface SaisieDocument {
+  titre: string;
+  langueId: string | null;
+  niveau: Niveau | null;
+  prix: number;
+}
+
+export type TypeMouvementStock = 'Entree';
+
+/** Une ligne de l'historique du stock. */
+export interface MouvementStock {
+  id: string;
+  siteId: string;
+  type: TypeMouvementStock;
+  quantite: number;
+  le: string;
+  stockApres: number;
+}

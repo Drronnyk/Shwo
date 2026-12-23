@@ -1,0 +1,93 @@
+<div class="page page--large">
+  <header class="page__entete">
+    <div>
+      <h1>Documents</h1>
+      <p>
+        Les manuels et documents vendus par le centre, et leur stock à {{ site()?.nom ?? '…' }}. {{ resume() }}
+      </p>
+    </div>
+  </header>
+
+  <div class="documents__barre">
+    @if (estDirecteur()) {
+      <button shwoBouton type="button" (click)="creation.set(true)">
+        <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
+        Nouveau document
+      </button>
+    }
+    <button shwoBouton variante="secondaire" type="button" (click)="actualiser()" [chargement]="catalogue.isLoading()">
+      <shwo-icone [icone]="icones.actualiser" taille="1.1em" />
+      Actualiser
+    </button>
+    <label class="documents__recherche">
+      <shwo-icone [icone]="icones.recherche" taille="1.1em" />
+      <span class="visuellement-cache">Rechercher un document</span>
+      <input type="search" placeholder="Titre ou langue" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+    </label>
+    @if (retires() > 0) {
+      <label class="documents__retires">
+        <input type="checkbox" [ngModel]="voirRetires()" (ngModelChange)="voirRetires.set($event)" />
+        Afficher les retirés ({{ retires() }})
+      </label>
+    }
+  </div>
+
+  @if (erreur(); as message) {
+    <p class="etat etat--erreur" role="alert">
+      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+      <span>{{ message }}</span>
+    </p>
+  }
+
+  <ul class="documents" aria-label="Documents du catalogue">
+    @for (c of cartes(); track c.document.id) {
+      <li>
+        <button type="button" class="document" [class.document--retire]="!c.document.actif" (click)="ouvert.set(c.document.id)">
+          <span class="document__entete">
+            @if (c.drapeau) {
+              <img [src]="'drapeaux/' + c.drapeau + '.svg'" alt="" width="28" height="20" />
+            }
+            <span class="document__titres">
+              <span class="document__titre">{{ c.document.titre }}</span>
+              <span class="document__rattachement">{{ c.rattachement }}</span>
+            </span>
+          </span>
+          <span class="document__pied">
+            <span class="document__prix">{{ c.document.prix | fcfa }}</span>
+            @if (c.document.actif) {
+              <span class="document__stock">
+                {{ exemplaires(c.quantite) }}
+                <shwo-pastille [ton]="c.etat.ton">{{ c.etat.libelle }}</shwo-pastille>
+              </span>
+            } @else {
+              <shwo-pastille ton="neutre">Retiré</shwo-pastille>
+            }
+          </span>
+        </button>
+      </li>
+    } @empty {
+      @if (!catalogue.isLoading()) {
+        <li class="documents__vide">
+          @if (recherche().trim()) {
+            Aucun document ne correspond à « {{ recherche().trim() }} ».
+          } @else if (estDirecteur()) {
+            Aucun document pour le moment : ajoutez le premier manuel au catalogue.
+          } @else {
+            Aucun document pour le moment : le directeur les ajoute au catalogue.
+          }
+        </li>
+      }
+    }
+  </ul>
+
+  @if (documentOuvert(); as d) {
+    <shwo-fiche-document [document]="d" (fermer)="ouvert.set(null)" (modifie)="retenir($event)" />
+  }
+
+  @if (creation()) {
+    <shwo-panneau-fiche titre="Nouveau document" sousTitre="Il est en vente dès sa création, sans stock." initiales="+"
+                        [onglets]="ongletsCreation" [(onglet)]="ongletCreation" (fermer)="creation.set(false)">
+      <shwo-formulaire-document (enregistre)="documentCree($event)" (annuler)="creation.set(false)" />
+    </shwo-panneau-fiche>
+  }
+</div>

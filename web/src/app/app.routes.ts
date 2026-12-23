@@ -156,6 +156,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/impayes/impayes').then((m) => m.ListeDesImpayes),
       },
       {
+        path: 'documents',
+        title: 'Documents · Shwo',
+        canActivate: [exigeRole('Directeur', 'Secretaire')],
+        loadComponent: () => import('./features/documents/liste-documents').then((m) => m.ListeDocuments),
+      },
+      {
         path: 'sites',
         title: 'Sites · Shwo',
         canActivate: [exigeRole('Directeur')],

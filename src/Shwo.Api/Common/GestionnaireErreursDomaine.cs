@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Shwo.Domain.Common;
 
 namespace Shwo.Api.Common;
@@ -9,7 +10,8 @@ namespace Shwo.Api.Common;
 /// <list type="bullet">
 /// <item>ArgumentException (saisie invalide, ex. téléphone « 123 ») → 400 Bad Request ;</item>
 /// <item>InvalidOperationException (action interdite dans l'état actuel, ex. suspendre une
-/// inscription terminée) → 409 Conflict.</item>
+/// inscription terminée) → 409 Conflict ;</item>
+/// <item>DbUpdateConcurrencyException (deux guichets ont modifié la même ligne en même temps, ex. un stock) → 409 Conflict.</item>
 /// </list>
 /// Seules les exceptions nées dans Shwo.Domain sont traduites : leurs messages sont écrits pour
 /// l'utilisateur. Toute autre exception reste une erreur 500, sans détail technique exposé.
@@ -18,13 +20,14 @@ public sealed class GestionnaireErreursDomaine(IProblemDetailsService problemDet
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext http, Exception exception, CancellationToken ct)
     {
-        if (!VientDuDomaine(exception))
+        if (exception is not DbUpdateConcurrencyException && !VientDuDomaine(exception))
         {
             return false;
         }
 
         (int statut, string titre) = exception switch
         {
+            DbUpdateConcurrencyException => (StatusCodes.Status409Conflict, "modification-simultanee"),
             ArgumentException => (StatusCodes.Status400BadRequest, "saisie-invalide"),
             InvalidOperationException => (StatusCodes.Status409Conflict, "operation-impossible"),
             _ => (0, string.Empty),
@@ -55,7 +58,9 @@ public sealed class GestionnaireErreursDomaine(IProblemDetailsService problemDet
 
     /// <summary>ArgumentException ajoute « (Parameter 'saisie') » au message : inutile pour l'utilisateur.</summary>
     private static string MessageSansNomDeParametre(Exception exception) =>
-        exception is ArgumentException { ParamName: not null } argument
+        exception is DbUpdateConcurrencyException
+            ? "Quelqu'un vient de modifier ces données en même temps que vous : actualisez la page, puis réessayez."
+            : exception is ArgumentException { ParamName: not null } argument
             ? argument.Message.Replace($" (Parameter '{argument.ParamName}')", string.Empty, StringComparison.Ordinal)
             : exception.Message;
 }
