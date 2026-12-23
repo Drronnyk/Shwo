@@ -59,6 +59,75 @@ public sealed class DocumentsTests(ApiShwo api) : IClassFixture<ApiShwo>
     }
 
     [Fact]
+    public async Task La_secretaire_vend_un_manuel_a_un_inscrit_remet_le_recu_et_peut_annuler_la_vente()
+    {
+        HttpClient directeur = await api.DirecteurAsync();
+        int n = Outils.Unique();
+        Guid siteId = (await directeur.PosterAsync("/api/sites", new { nom = $"Akwa ventes {n}", ville = "Douala" }, HttpStatusCode.Created)).EnGuid();
+        Guid langueId = (await directeur.PosterAsync(
+            "/api/langues",
+            new { nom = $"Allemand {n}", code = Outils.CodeLangue(), fraisInscription = 10_000, niveaux = new[] { new { niveau = "A1", dureeSemaines = 12 } }, sites = new[] { siteId } },
+            HttpStatusCode.Created)).EnGuid();
+        await directeur.PosterAsync("/api/tarifs", new { langueId, siteId, niveau = "A1", prix = 60_000 }, HttpStatusCode.Created);
+        string email = $"secretaire.ventes{n}@shwo.cm";
+        await directeur.PosterAsync(
+            "/api/utilisateurs", new { email, motDePasse = "Secretaire2026!", role = "Secretaire", siteId }, HttpStatusCode.Created);
+        HttpClient secretaire = await api.ClientConnecteAsync(email, "Secretaire2026!");
+
+        Guid documentId = (await directeur.PosterAsync(
+            "/api/documents", new { titre = $"Menschen A1 {n}", langueId, niveau = "A1", prix = 15000 }, HttpStatusCode.Created)).Champ("id");
+        await secretaire.PosterAsync($"/api/documents/{documentId}/stock", new { siteId, quantite = 3 }, HttpStatusCode.OK);
+
+        Guid apprenantId = (await secretaire.PosterAsync(
+            "/api/apprenants",
+            new { nom = "Ndongo", prenom = "Paul", telephone = "677 00 11 22", langueInterface = "Francais", siteId },
+            HttpStatusCode.Created)).Champ("apprenantId");
+        Guid inscriptionId = (await secretaire.PosterAsync(
+            "/api/inscriptions", new { apprenantId, langueId, niveau = "A1" }, HttpStatusCode.Created)).EnGuid();
+        JsonElement paiement = await secretaire.PosterAsync(
+            $"/api/inscriptions/{inscriptionId}/paiements", new { montant = 10_000, mode = "Especes" }, HttpStatusCode.Created);
+
+        // Trop d'exemplaires : refus, avec ce qu'il reste. Sans référence en Mobile Money : saisie invalide.
+        await secretaire.PosterAsync(
+            $"/api/inscriptions/{inscriptionId}/ventes", new { documentId, quantite = 4, mode = "Especes" }, HttpStatusCode.Conflict);
+        await secretaire.PosterAsync(
+            $"/api/inscriptions/{inscriptionId}/ventes", new { documentId, quantite = 1, mode = "OrangeMoney" }, HttpStatusCode.BadRequest);
+
+        JsonElement vente = await secretaire.PosterAsync(
+            $"/api/inscriptions/{inscriptionId}/ventes", new { documentId, quantite = 2, mode = "Especes" }, HttpStatusCode.Created);
+        Assert.Equal((30_000m, 1), (vente.GetProperty("montant").GetDecimal(), vente.GetProperty("stockRestant").GetInt32()));
+        // Un seul compteur de reçus dans le centre : la vente suit le paiement.
+        long numeroPaiement = long.Parse(paiement.GetProperty("numeroRecu").GetString()![4..]);
+        Assert.Equal($"REC-{numeroPaiement + 1:D6}", vente.GetProperty("numeroRecu").GetString());
+        Guid venteId = vente.Champ("venteId");
+
+        JsonElement recu = await secretaire.LireAsync($"/api/inscriptions/{inscriptionId}/ventes/{venteId}/recu");
+        Assert.Equal(("Paul Ndongo", $"Menschen A1 {n}", 2), (recu.GetProperty("apprenant").GetString(), recu.GetProperty("document").GetString(), recu.GetProperty("quantite").GetInt32()));
+
+        JsonElement fiche = await secretaire.LireAsync($"/api/inscriptions/{inscriptionId}");
+        Assert.Equal(1, fiche.GetProperty("ventes").GetArrayLength());
+        Assert.Equal(60_000m, fiche.GetProperty("resteAPayer").GetDecimal()); // la vente ne touche pas aux cours
+
+        JsonElement encaissements = await secretaire.LireAsync($"/api/encaissements?siteId={siteId}");
+        Assert.Equal(40_000m, encaissements.GetProperty("montantTotal").GetDecimal());
+
+        JsonElement historique = await secretaire.LireAsync($"/api/documents/{documentId}/mouvements");
+        Assert.Equal("Vente", historique[0].GetProperty("type").GetString());
+        Assert.Equal(venteId, historique[0].Champ("venteId"));
+
+        await secretaire.PosterAsync(
+            $"/api/inscriptions/{inscriptionId}/ventes/{venteId}/annulation", new { motif = "" }, HttpStatusCode.BadRequest);
+        JsonElement apresAnnulation = await secretaire.PosterAsync(
+            $"/api/inscriptions/{inscriptionId}/ventes/{venteId}/annulation", new { motif = "Manuel rendu" }, HttpStatusCode.OK);
+        Assert.True(apresAnnulation.GetProperty("ventes")[0].GetProperty("estAnnulee").GetBoolean());
+        await secretaire.PosterAsync(
+            $"/api/inscriptions/{inscriptionId}/ventes/{venteId}/annulation", new { motif = "Encore" }, HttpStatusCode.Conflict);
+
+        JsonElement document = (await secretaire.LireAsync("/api/documents")).EnumerateArray().Single(d => d.Champ("id") == documentId);
+        Assert.Equal(3, document.GetProperty("stocks")[0].GetProperty("quantite").GetInt32());
+    }
+
+    [Fact]
     public async Task Un_centre_ne_voit_pas_les_documents_d_un_autre()
     {
         HttpClient directeur = await api.DirecteurAsync();

@@ -80,6 +80,29 @@ public class EncaissementsTests
     }
 
     [Fact]
+    public async Task Une_vente_de_document_est_un_encaissement_sans_solde_et_une_vente_annulee_disparait()
+    {
+        Apprenant aicha = Apprenant("Mbarga", "Aïcha", Akwa);
+        Inscription inscription = Inscrire(aicha, new DateOnly(2027, 5, 3));
+        Payer(inscription, 50_000m, new DateOnly(2027, 5, 3));
+        VenteDocument manuel = inscription.VendreDocument(
+            Guid.NewGuid(), "Headway B1", Montant.Creer(12_000m), 2, ModePaiement.Especes, null, new DateOnly(2027, 5, 4));
+        VenteDocument annulee = inscription.VendreDocument(
+            Guid.NewGuid(), "Cahier", Montant.Creer(2_000m), 1, ModePaiement.Especes, null, new DateOnly(2027, 5, 4));
+        inscription.AnnulerVente(annulee.Id, "Erreur");
+
+        PageEncaissementsDto page = (await Lister().ExecuterAsync(new ListerEncaissementsRequete(Akwa))).Valeur!;
+
+        Assert.Equal(2, page.TotalFiltre);
+        LigneEncaissementDto vente = page.Lignes[0];
+        Assert.Equal((manuel.Id, 24_000m, "Headway B1", (int?)2, (decimal?)null),
+            (vente.PaiementId, vente.Montant, vente.Document, vente.Quantite, vente.SoldeApres));
+        Assert.Null(page.Lignes[1].Document);
+        Assert.Equal(85_000m, page.Lignes[1].SoldeApres); // la vente ne touche pas au solde des cours
+        Assert.Equal(74_000m, page.MontantTotal);
+    }
+
+    [Fact]
     public async Task Un_paiement_annule_n_apparait_pas_et_ne_compte_pas_dans_le_solde()
     {
         Apprenant aicha = Apprenant("Mbarga", "Aïcha", Akwa);

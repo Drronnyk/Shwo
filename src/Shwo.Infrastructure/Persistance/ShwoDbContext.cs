@@ -36,7 +36,7 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
     [
         typeof(Site), typeof(Langue), typeof(Tarif), typeof(Apprenant),
         typeof(Inscription), typeof(Echeance), typeof(Paiement), typeof(MembrePersonnel),
-        typeof(Document), typeof(StockDocument), typeof(MouvementStock),
+        typeof(Document), typeof(StockDocument), typeof(MouvementStock), typeof(VenteDocument),
     ];
 
     /// <summary>
@@ -96,8 +96,11 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
     {
         EtiqueterLesNouvellesLignes();
 
-        List<Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Paiement>> aNumeroter = ChangeTracker.Entries<Paiement>()
-            .Where(e => e.State == EntityState.Added && e.Entity.NumeroRecu == 0)
+        // Les paiements et les ventes de documents ont chacun leur reçu, numérotés avec le même compteur du centre.
+        List<Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry> aNumeroter = ChangeTracker.Entries()
+            .Where(e => e.State == EntityState.Added
+                && e.Entity is Paiement { NumeroRecu: 0 } or VenteDocument { NumeroRecu: 0 })
+            .OrderBy(e => e.Entity is Paiement ? 0 : 1)
             .ToList();
         if (aNumeroter.Count == 0)
         {
@@ -109,7 +112,7 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
         await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? transaction =
             Database.CurrentTransaction is null ? await Database.BeginTransactionAsync(cancellationToken) : null;
 
-        foreach (Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Paiement> entree in aNumeroter)
+        foreach (Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry entree in aNumeroter)
         {
             Guid centreId = (Guid)entree.Property(ColonneCentre).CurrentValue!;
             List<long> numero = await Database
@@ -119,7 +122,7 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
                     RETURNING "DernierNumeroRecu" AS "Value"
                     """)
                 .ToListAsync(cancellationToken);
-            entree.Property(p => p.NumeroRecu).CurrentValue = numero.Single();
+            entree.Property(nameof(Paiement.NumeroRecu)).CurrentValue = numero.Single();
         }
 
         int lignes = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
@@ -201,6 +204,7 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
         RattacherAuCentre<Document>(modelBuilder);
         RattacherAuCentre<StockDocument>(modelBuilder);
         RattacherAuCentre<MouvementStock>(modelBuilder);
+        RattacherAuCentre<VenteDocument>(modelBuilder);
 
         // Applique toutes les classes IEntityTypeConfiguration de ce projet (dossier Configurations).
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ShwoDbContext).Assembly);

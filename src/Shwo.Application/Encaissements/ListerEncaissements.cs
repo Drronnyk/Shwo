@@ -27,7 +27,12 @@ public sealed record ListerEncaissementsRequete(
 
 /// <summary>Un encaissement, comme une ligne de caisse : qui a payé, pour quel cours, combien, et ce qui restait dû ensuite.</summary>
 /// <param name="NumeroRecu">Le numéro imprimé sur le reçu, par exemple « REC-000042 ».</param>
-/// <param name="SoldeApres">Ce qui restait à payer sur l'inscription juste après ce paiement (jamais négatif).</param>
+/// <param name="PaiementId">Le paiement, ou la vente de document : c'est l'identifiant de son reçu.</param>
+/// <param name="SoldeApres">
+/// Ce qui restait à payer sur l'inscription juste après ce paiement (jamais négatif). Null pour une vente de document :
+/// payée comptant, elle ne touche pas à ce que l'apprenant doit pour ses cours.
+/// </param>
+/// <param name="Document">Pour une vente : le titre du document vendu. Null pour un paiement de cours.</param>
 public sealed record LigneEncaissementDto(
     Guid PaiementId,
     Guid InscriptionId,
@@ -43,7 +48,9 @@ public sealed record LigneEncaissementDto(
     ModePaiement Mode,
     string? Reference,
     string NumeroRecu,
-    decimal SoldeApres);
+    decimal? SoldeApres,
+    string? Document = null,
+    int? Quantite = null);
 
 /// <param name="MontantTotal">La somme de tous les encaissements qui répondent aux filtres, toutes pages confondues.</param>
 public sealed record PageEncaissementsDto(
@@ -56,7 +63,8 @@ public sealed record PageEncaissementsDto(
 
 /// <summary>
 /// La liste des encaissements d'un site, du plus récent au plus ancien, page par page, avec recherche et filtres.
-/// Les paiements annulés n'y figurent pas et ne comptent pas dans les soldes.
+/// Les ventes de documents y figurent aussi (sans solde). Les paiements et ventes annulés n'y figurent pas
+/// et ne comptent pas dans les soldes.
 /// </summary>
 /// <remarks>
 /// Le solde « après ce paiement » se calcule en rejouant les paiements valides de l'inscription dans l'ordre
@@ -88,7 +96,7 @@ public sealed class ListerEncaissements(
 
         List<LigneEncaissementDto> lignes = retenues
             .Where(i => parId.ContainsKey(i.ApprenantId))
-            .SelectMany(i => Releve(i, parId[i.ApprenantId]))
+            .SelectMany(i => Releve(i, parId[i.ApprenantId]).Concat(Ventes(i, parId[i.ApprenantId])))
             .Where(l => requete.Du is null || l.DatePaiement >= requete.Du)
             .Where(l => requete.Au is null || l.DatePaiement <= requete.Au)
             .Where(l => Recherche.Correspond(l.Nom, l.Prenom, l.Telephone, requete.Texte))
@@ -137,4 +145,27 @@ public sealed class ListerEncaissements(
                 Math.Max(0m, reste));
         }
     }
+
+    /// <summary>Les ventes de documents valides d'une inscription : de l'argent encaissé, mais hors des cours.</summary>
+    private static IEnumerable<LigneEncaissementDto> Ventes(Inscription inscription, Apprenant apprenant) =>
+        inscription.Ventes
+            .Where(v => !v.EstAnnulee)
+            .Select(v => new LigneEncaissementDto(
+                v.Id,
+                inscription.Id,
+                apprenant.Id,
+                apprenant.Nom,
+                apprenant.Prenom,
+                apprenant.Telephone.Valeur,
+                inscription.SiteId,
+                inscription.LangueId,
+                inscription.Niveau,
+                v.DateVente,
+                v.Montant.Valeur,
+                v.Mode,
+                v.Reference,
+                ObtenirRecu.FormaterNumero(v.NumeroRecu),
+                null,
+                v.Titre,
+                v.Quantite));
 }

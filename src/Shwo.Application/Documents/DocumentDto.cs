@@ -31,7 +31,8 @@ public sealed record DocumentDto(
 }
 
 /// <summary>Une ligne de l'historique du stock.</summary>
-public sealed record MouvementStockDto(Guid Id, Guid SiteId, TypeMouvementStock Type, int Quantite, DateTimeOffset Le, int StockApres)
+/// <param name="VenteId">Pour une vente ou son annulation : la vente concernée. Null pour une entrée en stock.</param>
+public sealed record MouvementStockDto(Guid Id, Guid SiteId, TypeMouvementStock Type, int Quantite, DateTimeOffset Le, int StockApres, Guid? VenteId = null)
 {
-    public static MouvementStockDto Depuis(MouvementStock m) => new(m.Id, m.SiteId, m.Type, m.Quantite, m.Le, m.StockApres);
+    public static MouvementStockDto Depuis(MouvementStock m) => new(m.Id, m.SiteId, m.Type, m.Quantite, m.Le, m.StockApres, m.VenteId);
 }

@@ -49,23 +49,12 @@ public sealed class Paiement : Entite
             throw new ArgumentException("Le montant d'un paiement doit être strictement positif.", nameof(montant));
         }
 
-        if (!Enum.IsDefined(mode))
-        {
-            throw new ArgumentException("Le mode de paiement est inconnu.", nameof(mode));
-        }
-
         if (datePaiement == default)
         {
             throw new ArgumentException("La date du paiement est obligatoire.", nameof(datePaiement));
         }
 
-        string? referenceNormalisee = mode == ModePaiement.Especes
-            ? null
-            : Garde.TexteObligatoire(
-                reference,
-                "La référence de la transaction Mobile Money",
-                LongueurMaxReference,
-                nameof(reference));
+        string? referenceNormalisee = ReferencePaiement.Verifier(mode, reference);
 
         return new Paiement(montant, mode, referenceNormalisee, datePaiement);
     }

@@ -109,6 +109,54 @@ public sealed class Document : Entite
         return mouvement;
     }
 
+    /// <summary>
+    /// Une vente : les exemplaires sortent tout de suite du stock du site. Refusée s'il n'en reste pas assez
+    /// dans ce site (le stock des autres sites ne compte pas), ou si le document est retiré du catalogue.
+    /// </summary>
+    public MouvementStock Destocker(Guid siteId, int quantite, Guid venteId, DateTimeOffset le)
+    {
+        Garde.IdObligatoire(siteId, "Le site", nameof(siteId));
+        Garde.IdObligatoire(venteId, "La vente", nameof(venteId));
+        VerifierQuantite(quantite);
+        if (!Actif)
+        {
+            throw new InvalidOperationException($"« {Titre} » est retiré du catalogue : il ne se vend plus.");
+        }
+
+        int disponible = QuantiteEnStock(siteId);
+        if (disponible < quantite)
+        {
+            throw new InvalidOperationException(disponible == 0
+                ? $"Il ne reste plus aucun exemplaire de « {Titre} » dans ce site."
+                : $"Il ne reste que {disponible} exemplaire{(disponible > 1 ? "s" : string.Empty)} de « {Titre} » dans ce site.");
+        }
+
+        StockDocument stock = StockDu(siteId);
+        stock.Retirer(quantite);
+
+        MouvementStock mouvement = MouvementStock.Creer(siteId, TypeMouvementStock.Vente, quantite, le, stock.Quantite, venteId);
+        _mouvements.Add(mouvement);
+        return mouvement;
+    }
+
+    /// <summary>
+    /// Une vente annulée : les exemplaires reviennent dans le stock du site où ils avaient été vendus,
+    /// même si le document a été retiré du catalogue entre-temps (ils sont bien sur l'étagère).
+    /// </summary>
+    public MouvementStock RemettreEnStock(Guid siteId, int quantite, Guid venteId, DateTimeOffset le)
+    {
+        Garde.IdObligatoire(siteId, "Le site", nameof(siteId));
+        Garde.IdObligatoire(venteId, "La vente", nameof(venteId));
+        VerifierQuantite(quantite);
+
+        StockDocument stock = StockDu(siteId);
+        stock.Ajouter(quantite);
+
+        MouvementStock mouvement = MouvementStock.Creer(siteId, TypeMouvementStock.RetourVente, quantite, le, stock.Quantite, venteId);
+        _mouvements.Add(mouvement);
+        return mouvement;
+    }
+
     private StockDocument StockDu(Guid siteId)
     {
         StockDocument? stock = _stocks.SingleOrDefault(s => s.SiteId == siteId);

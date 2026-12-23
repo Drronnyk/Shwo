@@ -316,11 +316,16 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<Guid?>("VenteId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CentreId");
 
                     b.HasIndex("SiteId");
+
+                    b.HasIndex("VenteId");
 
                     b.HasIndex("DocumentId", "SiteId", "Le");
 
@@ -507,6 +512,74 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .IsUnique();
 
                     b.ToTable("paiements", (string)null);
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Inscriptions.VenteDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CentreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("DateVente")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("EstAnnulee")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("InscriptionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<decimal>("Montant")
+                        .HasPrecision(12)
+                        .HasColumnType("numeric(12,0)");
+
+                    b.Property<string>("MotifAnnulation")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<long>("NumeroRecu")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("PrixUnitaire")
+                        .HasPrecision(12)
+                        .HasColumnType("numeric(12,0)");
+
+                    b.Property<int>("Quantite")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Titre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CentreId");
+
+                    b.HasIndex("DocumentId");
+
+                    b.HasIndex("InscriptionId");
+
+                    b.HasIndex("Reference");
+
+                    b.HasIndex("CentreId", "NumeroRecu")
+                        .IsUnique();
+
+                    b.ToTable("ventes_documents", (string)null);
                 });
 
             modelBuilder.Entity("Shwo.Domain.Personnel.MembrePersonnel", b =>
@@ -950,6 +1023,11 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasForeignKey("SiteId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Shwo.Domain.Inscriptions.VenteDocument", null)
+                        .WithMany()
+                        .HasForeignKey("VenteId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Shwo.Domain.Documents.StockDocument", b =>
@@ -1025,6 +1103,27 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
                     b.HasOne("Shwo.Domain.Inscriptions.Inscription", null)
                         .WithMany("Paiements")
+                        .HasForeignKey("InscriptionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Inscriptions.VenteDocument", b =>
+                {
+                    b.HasOne("Shwo.Domain.Centres.Centre", null)
+                        .WithMany()
+                        .HasForeignKey("CentreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Shwo.Domain.Documents.Document", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Shwo.Domain.Inscriptions.Inscription", null)
+                        .WithMany("Ventes")
                         .HasForeignKey("InscriptionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1193,6 +1292,8 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Navigation("Echeances");
 
                     b.Navigation("Paiements");
+
+                    b.Navigation("Ventes");
                 });
 #pragma warning restore 612, 618
         }

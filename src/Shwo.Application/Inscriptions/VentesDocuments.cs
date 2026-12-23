@@ -1,0 +1,200 @@
+using Microsoft.Extensions.Logging;
+using Shwo.Application.Abstractions;
+using Shwo.Application.Centres;
+using Shwo.Application.Common;
+using Shwo.Application.Sites;
+using Shwo.Domain.Apprenants;
+using Shwo.Domain.Documents;
+using Shwo.Domain.Inscriptions;
+using Shwo.Domain.Referentiel;
+using Shwo.Domain.ValueObjects;
+
+namespace Shwo.Application.Inscriptions;
+
+public sealed record VendreDocumentCommande(Guid InscriptionId, Guid DocumentId, int Quantite, ModePaiement Mode, string? Reference);
+
+/// <param name="NumeroRecu">Attribué par la base à l'enregistrement, avec le compteur des paiements : « REC-000043 ».</param>
+/// <param name="StockRestant">Les exemplaires qui restent dans le site après la vente.</param>
+public sealed record VenteEnregistree(Guid VenteId, string NumeroRecu, decimal Montant, int StockRestant);
+
+/// <summary>
+/// La secrétaire vend un manuel à l'apprenant d'une inscription, payé comptant. Les exemplaires sortent
+/// du stock du site de l'inscription dans le même enregistrement : la vente et le stock ne se contredisent jamais.
+/// </summary>
+public sealed class VendreDocument(
+    IInscriptionDepot inscriptions,
+    IDocumentDepot documents,
+    ISiteDepot sites,
+    IUniteDeTravail uniteDeTravail,
+    TimeProvider horloge,
+    IPerimetreUtilisateur perimetre,
+    ILogger<VendreDocument> journal)
+{
+    public async Task<Resultat<VenteEnregistree>> ExecuterAsync(VendreDocumentCommande commande, CancellationToken ct = default)
+    {
+        Inscription? inscription = await inscriptions.TrouverAsync(commande.InscriptionId, ct);
+        // Une inscription d'un autre site est traitée comme inexistante.
+        if (inscription is null || !perimetre.Autorise(inscription.SiteId))
+        {
+            return Erreur.Introuvable("L'inscription");
+        }
+
+        Document? document = await documents.TrouverAsync(commande.DocumentId, ct);
+        if (document is null)
+        {
+            return Erreur.Introuvable("Le document");
+        }
+
+        // Une inscription pointe toujours vers son site (clé étrangère).
+        Site site = (await sites.TrouverAsync(inscription.SiteId, ct))!;
+        if (SiteFerme.Refus(site, "ventes") is Erreur ferme)
+        {
+            return ferme;
+        }
+
+        if (inscription.Statut == StatutInscription.Terminee)
+        {
+            return Erreur.Conflit("Cette inscription est terminée : on n'y vend plus de documents.");
+        }
+
+        if (!document.Actif)
+        {
+            return Erreur.Conflit($"« {document.Titre} » est retiré du catalogue : il ne se vend plus.");
+        }
+
+        // Le message nomme le site : la secrétaire sait tout de suite où il en reste (ou pas).
+        int disponible = document.QuantiteEnStock(site.Id);
+        if (disponible < commande.Quantite)
+        {
+            return Erreur.Conflit(disponible == 0
+                ? $"Il n'y a plus aucun exemplaire de « {document.Titre} » à {site.Nom}."
+                : $"Il ne reste que {disponible} exemplaire{(disponible > 1 ? "s" : string.Empty)} de « {document.Titre} » à {site.Nom}.");
+        }
+
+        VenteDocument vente = inscription.VendreDocument(
+            document.Id, document.Titre, document.Prix, commande.Quantite, commande.Mode, commande.Reference, horloge.AujourdHui());
+        document.Destocker(site.Id, vente.Quantite, vente.Id, horloge.GetUtcNow());
+
+        await uniteDeTravail.SauvegarderAsync(ct);
+
+        // Une trace pour la caisse, comme pour les paiements.
+        journal.LogInformation(
+            "Vente {NumeroRecu} : {Quantite} × « {Titre} », {Montant} FCFA en {Mode} sur l'inscription {InscriptionId}",
+            ObtenirRecu.FormaterNumero(vente.NumeroRecu),
+            vente.Quantite,
+            vente.Titre,
+            vente.Montant.Valeur,
+            vente.Mode,
+            inscription.Id);
+
+        return Resultat<VenteEnregistree>.Succes(new VenteEnregistree(
+            vente.Id, ObtenirRecu.FormaterNumero(vente.NumeroRecu), vente.Montant.Valeur, document.QuantiteEnStock(site.Id)));
+    }
+}
+
+public sealed record AnnulerVenteDocumentCommande(Guid InscriptionId, Guid VenteId, string Motif);
+
+/// <summary>
+/// Annule une vente saisie par erreur ou un manuel rendu : la vente reste visible avec son motif,
+/// et les exemplaires reviennent dans le stock du site de l'inscription.
+/// </summary>
+public sealed class AnnulerVenteDocument(
+    IInscriptionDepot inscriptions,
+    IDocumentDepot documents,
+    IUniteDeTravail uniteDeTravail,
+    TimeProvider horloge,
+    IPerimetreUtilisateur perimetre,
+    ILogger<AnnulerVenteDocument> journal)
+{
+    public async Task<Resultat<InscriptionDto>> ExecuterAsync(AnnulerVenteDocumentCommande commande, CancellationToken ct = default)
+    {
+        Inscription? inscription = await inscriptions.TrouverAsync(commande.InscriptionId, ct);
+        if (inscription is null || !perimetre.Autorise(inscription.SiteId))
+        {
+            return Erreur.Introuvable("L'inscription");
+        }
+
+        if (inscription.Ventes.All(v => v.Id != commande.VenteId))
+        {
+            return Erreur.Introuvable("La vente");
+        }
+
+        VenteDocument vente = inscription.AnnulerVente(commande.VenteId, commande.Motif);
+
+        // Un document déjà vendu ne se supprime pas (clé étrangère) : il est toujours là.
+        Document document = (await documents.TrouverAsync(vente.DocumentId, ct))!;
+        document.RemettreEnStock(inscription.SiteId, vente.Quantite, vente.Id, horloge.GetUtcNow());
+
+        await uniteDeTravail.SauvegarderAsync(ct);
+
+        journal.LogWarning(
+            "Vente {VenteId} annulée sur l'inscription {InscriptionId} : {Motif}",
+            vente.Id,
+            inscription.Id,
+            commande.Motif);
+
+        return Resultat<InscriptionDto>.Succes(InscriptionDto.Depuis(inscription, horloge.AujourdHui()));
+    }
+}
+
+/// <summary>Le reçu remis à l'apprenant après l'achat d'un document.</summary>
+public sealed record RecuVenteDto(
+    string Numero,
+    DateOnly DateVente,
+    string Apprenant,
+    string Telephone,
+    string Site,
+    string Document,
+    int Quantite,
+    decimal PrixUnitaire,
+    decimal Montant,
+    ModePaiement Mode,
+    string? Reference,
+    bool EstAnnulee,
+    string? MotifAnnulation,
+    CentreDto? Centre = null);
+
+public sealed class ObtenirRecuVente(
+    IInscriptionDepot inscriptions,
+    IApprenantDepot apprenants,
+    ISiteDepot sites,
+    IPerimetreUtilisateur perimetre,
+    ICentreDepot centres,
+    ICentreCourant centreCourant)
+{
+    public async Task<Resultat<RecuVenteDto>> ExecuterAsync(Guid inscriptionId, Guid venteId, CancellationToken ct = default)
+    {
+        Inscription? inscription = await inscriptions.TrouverAsync(inscriptionId, ct);
+        // Comme pour les paiements : un apprenant connecté ne lit que ses propres reçus.
+        if (inscription is null || !perimetre.AutoriseApprenant(inscription.ApprenantId, inscription.SiteId))
+        {
+            return Erreur.Introuvable("L'inscription");
+        }
+
+        VenteDocument? vente = inscription.Ventes.SingleOrDefault(v => v.Id == venteId);
+        if (vente is null)
+        {
+            return Erreur.Introuvable("La vente");
+        }
+
+        Apprenant apprenant = (await apprenants.TrouverAsync(inscription.ApprenantId, ct))!;
+        Site site = (await sites.TrouverAsync(inscription.SiteId, ct))!;
+        Domain.Centres.Centre? centre = await CentreDeLaPersonne.TrouverAsync(centres, centreCourant, ct);
+
+        return Resultat<RecuVenteDto>.Succes(new RecuVenteDto(
+            ObtenirRecu.FormaterNumero(vente.NumeroRecu),
+            vente.DateVente,
+            $"{apprenant.Prenom} {apprenant.Nom}",
+            apprenant.Telephone.Valeur,
+            site.Nom,
+            vente.Titre,
+            vente.Quantite,
+            vente.PrixUnitaire.Valeur,
+            vente.Montant.Valeur,
+            vente.Mode,
+            vente.Reference,
+            vente.EstAnnulee,
+            vente.MotifAnnulation,
+            centre is null ? null : CentreDto.Depuis(centre)));
+    }
+}

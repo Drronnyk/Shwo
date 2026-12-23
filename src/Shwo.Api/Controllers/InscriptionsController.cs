@@ -14,6 +14,9 @@ public sealed record PaiementRequete(decimal Montant, ModePaiement Mode, string?
 /// <summary>Corps de la requête d'annulation d'un paiement.</summary>
 public sealed record AnnulationRequete(string Motif);
 
+/// <summary>Corps de la requête de vente d'un document à l'apprenant. La référence n'est demandée qu'en Mobile Money.</summary>
+public sealed record VenteDocumentRequete(Guid DocumentId, int Quantite, ModePaiement Mode, string? Reference);
+
 /// <summary>Corps de la requête de fin d'inscription. Sans date, la fin est aujourd'hui.</summary>
 public sealed record FinRequete(DateOnly? DateFin);
 
@@ -164,6 +167,63 @@ public sealed class InscriptionsController : ControllerBase
         [FromServices] AnnulerPaiement annuler,
         CancellationToken ct) =>
         Repondre(await annuler.ExecuterAsync(new AnnulerPaiementCommande(id, paiementId, requete.Motif), ct));
+
+    /// <summary>Vend un document à l'apprenant, payé comptant : les exemplaires sortent du stock du site de l'inscription.</summary>
+    /// <response code="201">La vente est enregistrée ; la réponse donne le numéro de reçu et le stock restant.
+    /// L'en-tête Location pointe vers le reçu.</response>
+    /// <response code="400">Quantité invalide, ou référence manquante pour un paiement mobile.</response>
+    /// <response code="409">Pas assez d'exemplaires dans le site, document retiré, inscription terminée ou site fermé.</response>
+    [HttpPost("{id:guid}/ventes")]
+    [Authorize(Policy = Politiques.Secretariat)]
+    [ProducesResponseType<VenteEnregistree>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<VenteEnregistree>> Vendre(
+        Guid id,
+        VenteDocumentRequete requete,
+        [FromServices] VendreDocument vendre,
+        CancellationToken ct)
+    {
+        Resultat<VenteEnregistree> resultat = await vendre.ExecuterAsync(
+            new VendreDocumentCommande(id, requete.DocumentId, requete.Quantite, requete.Mode, requete.Reference), ct);
+
+        return resultat.EstSucces
+            ? CreatedAtAction(nameof(RecuVente), new { id, venteId = resultat.Valeur!.VenteId }, resultat.Valeur)
+            : this.VersProbleme(resultat.Erreur!);
+    }
+
+    /// <summary>Le reçu numéroté d'une vente de document.</summary>
+    [HttpGet("{id:guid}/ventes/{venteId:guid}/recu")]
+    [Authorize(Policy = Politiques.Lecture)]
+    [ProducesResponseType<RecuVenteDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<RecuVenteDto>> RecuVente(
+        Guid id,
+        Guid venteId,
+        [FromServices] ObtenirRecuVente obtenirRecu,
+        CancellationToken ct)
+    {
+        Resultat<RecuVenteDto> resultat = await obtenirRecu.ExecuterAsync(id, venteId, ct);
+
+        return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
+    }
+
+    /// <summary>Annule une vente, avec un motif obligatoire : elle reste visible, et les exemplaires reviennent en stock.</summary>
+    /// <response code="409">La vente est déjà annulée.</response>
+    [HttpPost("{id:guid}/ventes/{venteId:guid}/annulation")]
+    [Authorize(Policy = Politiques.Secretariat)]
+    [ProducesResponseType<InscriptionDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<InscriptionDto>> AnnulerVente(
+        Guid id,
+        Guid venteId,
+        AnnulationRequete requete,
+        [FromServices] AnnulerVenteDocument annuler,
+        CancellationToken ct) =>
+        Repondre(await annuler.ExecuterAsync(new AnnulerVenteDocumentCommande(id, venteId, requete.Motif), ct));
 
     /// <summary>Suspend une inscription active (US-07) : une pause. Ce qui est dû ne change pas.</summary>
     /// <response code="409">L'inscription n'est pas active.</response>
