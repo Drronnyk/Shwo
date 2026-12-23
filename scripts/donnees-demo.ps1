@@ -4,10 +4,11 @@
 
 .DESCRIPTION
     Crée trois sites (Akwa et Bonapriso à Douala, Bastos à Yaoundé), deux langues (A1 à B1,
-    ouvertes sur les trois sites, avec leur grille de prix), les frais d'inscription du centre, une
-    secrétaire, un enseignant et 35 apprenants inscrits à des dates passées, avec des paiements
-    partiels, complets ou en avance : chaque écran (recherche, dossier, reçu, impayés) a ainsi
-    quelque chose à montrer, et les listes sont assez longues pour tester la recherche et le tri.
+    ouvertes sur les trois sites, avec leur grille de prix), les frais d'inscription du centre, trois
+    créneaux, des examens, une secrétaire, un enseignant et 35 apprenants inscrits à des sessions déjà
+    commencées, avec des paiements partiels, complets ou en avance : chaque écran (recherche, dossier,
+    reçu, impayés) a ainsi quelque chose à montrer, et les listes sont assez longues pour tester la
+    recherche et le tri. Des sessions à venir attendent de nouveaux inscrits sur le site Akwa.
 
     Le script appelle l'API comme le ferait le front : les règles métier s'appliquent, et rien de ce
     fichier n'existe en production. Les dates sont calculées à partir d'aujourd'hui, donc les retards
@@ -137,6 +138,35 @@ foreach ($compte in $comptes) {
     }
 }
 
+# ─── Créneaux, examens et enseignante ────────────────────────────────────────────────────────
+Write-Host 'Créneaux, examens et enseignante…'
+$creneaux = Liste '/creneaux'
+function Creneau([string] $Nom, [string] $Debut, [string] $Fin) {
+    $existant = $creneaux | Where-Object nom -eq $Nom
+    if ($existant) { return $existant.id }
+    (Appeler POST '/creneaux' @{ nom = $Nom; heureDebut = $Debut; heureFin = $Fin }).id
+}
+$matin = Creneau 'Matin' '08:00' '10:30'
+$apresMidi = Creneau 'Après-midi' '14:00' '16:30'
+$soir = Creneau 'Soir' '17:30' '20:00'
+
+$examens = Liste '/examens'
+function Examen([string] $Nom, [string] $Organisme, [string] $LangueId, [string] $Niveau) {
+    $existant = $examens | Where-Object { $_.nom -eq $Nom -and $_.niveau -eq $Niveau }
+    if ($existant) { return $existant.id }
+    (Appeler POST '/examens' @{ nom = $Nom; organisme = $Organisme; langueId = $LangueId; niveau = $Niveau }).id
+}
+$goetheA1 = Examen 'Goethe-Zertifikat A1' 'Goethe-Institut' $allemand 'A1'
+$goetheB1 = Examen 'Goethe-Zertifikat B1' 'Goethe-Institut' $allemand 'B1'
+$null = Examen 'IELTS' 'British Council' $anglais 'B1'
+
+$enseignante = Liste "/langues/$allemand/enseignants" | Where-Object { $_.nom -eq 'Ndi' -and $_.prenom -eq 'Rose' } | Select-Object -First 1
+$enseignanteId = if ($enseignante) { $enseignante.membreId } else {
+    (Appeler POST '/personnel' @{
+        nom = 'Ndi'; prenom = 'Rose'; telephone = '+237677300412'; role = 'Enseignant'; siteId = $akwa; languesEnseignees = @($allemand, $anglais)
+    }).id
+}
+
 # ─── Apprenants, inscriptions et paiements ───────────────────────────────────────────────────
 # Chaque ligne : qui, où, quel cours, il y a combien de jours, et les paiements déjà faits.
 $apprenants = @(
@@ -220,7 +250,17 @@ $apprenants = @(
        paiements = @(@{ montant = 55000; mode = 'Especes' }) }
 )
 
-Write-Host 'Apprenants, inscriptions et paiements…'
+# On s'inscrit toujours à une session. Celles du passé se déduisent de la liste ci-dessus : pour un même site et un
+# même cours, une session commence avec le premier arrivé et prend les retardataires des 30 jours suivants.
+foreach ($groupe in $apprenants | Group-Object { "$($_.site)|$($_.tarif.langueId)|$($_.tarif.niveau)" }) {
+    $rentree = $null
+    foreach ($a in $groupe.Group | Sort-Object { $_.debut } -Descending) {
+        if ($null -eq $rentree -or $rentree.debut - $a.debut -gt 30) { $rentree = @{ debut = $a.debut; id = $null } }
+        $a.rentree = $rentree
+    }
+}
+
+Write-Host 'Apprenants, sessions, inscriptions et paiements…'
 $crees = 0
 foreach ($a in $apprenants) {
     # Déjà connu (même numéro) : on ne le recrée pas, sinon chaque passage ajouterait des doublons.
@@ -234,14 +274,42 @@ foreach ($a in $apprenants) {
         nom = $a.nom; prenom = $a.prenom; telephone = $a.tel; email = $a.email
         langueInterface = $(if ($a.langue) { $a.langue } else { 'Francais' }); siteId = $a.site
     }
-    $inscription = Appeler POST '/inscriptions' @{
-        apprenantId = $enregistre.apprenantId; langueId = $a.tarif.langueId; niveau = $a.tarif.niveau; dateDebut = (IlYa $a.debut)
+    # Créée au premier inscrit qui en a besoin : relancer le script n'ajoute pas de sessions vides.
+    if ($null -eq $a.rentree.id) {
+        $a.rentree.id = (Appeler POST '/sessions' @{
+            siteId = $a.site; langueId = $a.tarif.langueId; niveau = $a.tarif.niveau
+            reglages = @{
+                dateDebut = (IlYa $a.rentree.debut); joursRetardAdmis = 30; creneauId = $(if ($a.tarif.langueId -eq $anglais) { $matin } else { $soir })
+                jours = @('Monday', 'Wednesday', 'Friday')
+            }
+        }).id
     }
+    # La date d'arrivée passée : le directeur seul peut la donner, pour reprendre l'existant.
+    $inscription = Appeler POST '/inscriptions' @{ apprenantId = $enregistre.apprenantId; sessionId = $a.rentree.id; dateArrivee = (IlYa $a.debut) }
     foreach ($p in $a.paiements) {
         $null = Appeler POST "/inscriptions/$inscription/paiements" @{ montant = $p.montant; mode = $p.mode; reference = $p.reference }
     }
     Write-Host "  $($a.prenom) $($a.nom)"
     $crees++
+}
+
+# ─── Sessions à venir, sur le site Akwa ───────────────────────────────────────────────────────
+# L'allemand A1 du matin et du soir ont les mêmes dates : un inscrit peut passer de l'un à l'autre.
+if (-not (Liste "/sessions?siteId=$akwa" | Where-Object etat -eq 'AVenir')) {
+    Write-Host 'Sessions à venir…'
+    $rentree = IlYa -14
+    $aVenir = @(
+        @{ langueId = $allemand; niveau = 'A1'; reglages = @{ places = 15; joursRetardAdmis = 7; creneauId = $matin; enseignantId = $enseignanteId; jours = @('Monday', 'Tuesday', 'Thursday') } },
+        @{ langueId = $allemand; niveau = 'A1'; reglages = @{ places = 12; joursRetardAdmis = 7; creneauId = $soir; jours = @('Monday', 'Tuesday', 'Thursday') } },
+        @{ langueId = $anglais; niveau = 'A2'; reglages = @{ joursRetardAdmis = 7; creneauId = $apresMidi; jours = @('Tuesday', 'Friday') } },
+        @{ examenId = $goetheB1; reglages = @{ dateFin = (IlYa -56); places = 10; prix = 45000; creneauId = $soir; enseignantId = $enseignanteId; jours = @('Saturday') } },
+        @{ examenId = $goetheA1; reglages = @{ dateFin = (IlYa -42); places = 10 } }
+    )
+    foreach ($session in $aVenir) {
+        $session.siteId = $akwa
+        $session.reglages.dateDebut = $rentree
+        $null = Appeler POST '/sessions' $session
+    }
 }
 
 # ─── Résumé ──────────────────────────────────────────────────────────────────────────────────
