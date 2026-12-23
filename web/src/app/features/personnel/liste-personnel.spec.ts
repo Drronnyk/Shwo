@@ -112,7 +112,10 @@ describe('Liste du personnel', () => {
     expect(lignes[2]).toContain('Désactivé');
     const colonnes = Array.from(vue.element.querySelectorAll('thead th')).map((t) => t.textContent!.trim());
     expect(colonnes).toEqual(['Membre', 'Téléphone', 'Poste', 'Statut', 'Actions']);
-    expect(vue.element.querySelector('a[href="/personnel/nouveau"]')!.textContent).toContain('Ajouter un membre du personnel');
+    const nouveau = vue.element.querySelector<HTMLButtonElement>('.actions button:last-child')!;
+    expect(nouveau.textContent).toContain('Nouveau membre');
+    nouveau.click();
+    expect(TestBed.inject(FicheOuverte).demande()).toEqual({ type: 'membre', id: null, edition: false });
   });
 
   it('envoie le poste et le statut lus dans l’adresse', async () => {
@@ -150,7 +153,7 @@ describe('Liste du personnel', () => {
     const { element, ouvrirLeMenu, attendre } = await ouvrirAvecLaListe();
     ouvrirLeMenu(0)[3].click();
     await attendre();
-    const dialogue = element.querySelector<HTMLDialogElement>('dialog.confirmation:not(.boite-poste)')!;
+    const dialogue = element.querySelector<HTMLDialogElement>('dialog.confirmation:not(.boite-poste, .alerte-saisie)')!;
     expect(dialogue.hasAttribute('open')).toBe(true);
     expect(dialogue.textContent).toContain('Désactiver Esther Ngo Bayiha ?');
 

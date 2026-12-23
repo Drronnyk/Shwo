@@ -1,4 +1,12 @@
-<form class="feuille formulaire" [formGroup]="formulaire" (ngSubmit)="inscrire()" novalidate>
+<ng-template shwoActionsPanneau>
+  <button shwoBouton variante="secondaire" type="button" (click)="annuler.emit()">{{ libelleAnnuler() }}</button>
+  <button shwoBouton type="submit" form="formulaire-inscription" [chargement]="envoi()"
+          [desactive]="suivant() ? suivantImpossible() : languesProposees().length === 0">
+    {{ suivant() ? 'Débuter le ' + suivant()!.niveau : 'Inscrire' }}
+  </button>
+</ng-template>
+
+<form id="formulaire-inscription" class="formulaire" [formGroup]="formulaire" [shwoSaisie]="formulaire" (ngSubmit)="inscrire()" novalidate>
   @if (titre()) {
     <h4>{{ titre() }}</h4>
   }
@@ -22,8 +30,8 @@
       <p class="etat etat--attention">
         <shwo-icone [icone]="icones.alerte" taille="1.15em" />
         <span>
-          {{ langue()?.nom }} {{ s.niveau }} n’est pas proposé ou n’a pas de prix sur ce site : le directeur doit le compléter
-          dans l’onglet Langues.
+          {{ langue()?.nom }} {{ s.niveau }} n’est pas proposé ou n’a pas de prix sur ce site. Ce réglage se fait
+          dans la page Langues.
         </span>
       </p>
     }
@@ -31,8 +39,8 @@
     <p class="etat etat--attention">
       <shwo-icone [icone]="icones.alerte" taille="1.15em" />
       <span>
-        Aucune langue n'est prête sur le site {{ referentiel.nomSite(siteId()) }}. Le directeur doit l'ouvrir sur ce site
-        et fixer un prix pour chacun de ses niveaux, dans l'onglet Langues.
+        Aucune langue n'est prête sur le site {{ referentiel.nomSite(siteId()) }}. Une langue est proposée dès
+        qu'elle est ouverte sur le site et que chacun de ses niveaux a un prix, dans la page Langues.
       </span>
     </p>
   } @else {
@@ -41,7 +49,7 @@
       <div class="formulaire__options">
         @for (l of languesProposees(); track l.id) {
           <label class="option option--langue" [style.--couleur-langue]="l.couleur">
-            <input type="radio" name="langue" [value]="l.id" [checked]="langueChoisie() === l.id" (change)="choisirLangue(l.id)" />
+            <input type="radio" name="langue" [value]="l.id" [checked]="langueChoisie() === l.id" (change)="choisirLangue(l.id); formulaire.markAsDirty()" />
             <img class="drapeau" [src]="'drapeaux/' + l.drapeau + '.svg'" alt="" width="20" height="15" />
             {{ l.nom }}
           </label>
@@ -58,7 +66,7 @@
         <div class="formulaire__options">
           @for (n of l.niveaux; track n.niveau) {
             <label class="option">
-              <input type="radio" name="niveau" [value]="n.niveau" [checked]="niveauChoisi() === n.niveau" (change)="choisirNiveau(n.niveau)" />
+              <input type="radio" name="niveau" [value]="n.niveau" [checked]="niveauChoisi() === n.niveau" (change)="choisirNiveau(n.niveau); formulaire.markAsDirty()" />
               {{ n.niveau }}
               <span class="option__detail">{{ semaines(n.dureeSemaines) }}</span>
             </label>
@@ -114,12 +122,4 @@
       </shwo-champ>
     </div>
   }
-
-  <div class="formulaire__actions">
-    <button shwoBouton type="submit" [chargement]="envoi()"
-            [desactive]="suivant() ? suivantImpossible() : languesProposees().length === 0">
-      {{ suivant() ? 'Débuter le ' + suivant()!.niveau : 'Inscrire' }}
-    </button>
-    <button shwoBouton variante="discret" type="button" (click)="annuler.emit()">{{ libelleAnnuler() }}</button>
-  </div>
 </form>

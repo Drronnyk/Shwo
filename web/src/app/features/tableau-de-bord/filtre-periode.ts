@@ -39,7 +39,7 @@ const PERIODES: { cle: PeriodeTableau; libelle: string }[] = [
   `,
   styles: `
     :host { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e3) var(--e4); }
-    .periodes { display: inline-flex; padding: 3px; border: 1.5px solid var(--trait); border-radius: 999px; background: var(--surface); }
+    .periodes { display: inline-flex; padding: 3px; border: var(--filet) solid var(--trait); border-radius: 999px; background: var(--surface); }
     .periode {
       padding: var(--e2) var(--e4); border: 0; border-radius: 999px; background: transparent;
       color: var(--texte-doux); font: inherit; font-size: var(--taille-s); font-weight: 600; cursor: pointer;
@@ -51,11 +51,11 @@ const PERIODES: { cle: PeriodeTableau; libelle: string }[] = [
     .navigation { display: inline-flex; align-items: center; gap: var(--e2); }
     .fleche {
       display: grid; place-items: center; width: 2.25rem; height: 2.25rem;
-      border: 1.5px solid var(--trait); border-radius: 50%; background: var(--surface); color: var(--encre); cursor: pointer;
+      border: var(--filet) solid var(--trait); border-radius: 50%; background: var(--surface); color: var(--encre); cursor: pointer;
     }
     .fleche:hover:not(:disabled) { border-color: var(--amethyste); color: var(--amethyste); }
     .fleche:disabled { opacity: 0.4; cursor: default; }
-    .libelle { min-width: 10.5rem; text-align: center; font-weight: 650; color: var(--encre); }
+    .libelle { min-width: 10.5rem; text-align: center; font-weight: 600; color: var(--encre); }
     .retour {
       padding: 0; border: 0; background: none; color: var(--amethyste); font: inherit; font-size: var(--taille-s);
       font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px;

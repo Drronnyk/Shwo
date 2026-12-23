@@ -2,56 +2,79 @@
 // Partagées ici plutôt que copiées dans chaque composant : une seule source, et les feuilles des
 // composants restent sous le budget de taille d'Angular.
 
-.liste__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--e3);
-}
-
 // ─── Les indicateurs ────────────────────────────────────────────────────────────────────────
+// En tête de la feuille, sur la même surface que les filtres et le tableau : un filet les sépare, pas des cadres.
 .indicateurs {
   display: grid;
   // Quatre de front sur grand écran, deux par ligne ailleurs : jamais trois et un orphelin.
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--e4);
   margin: 0;
   padding: 0;
+  border-bottom: 1px solid var(--trait);
   list-style: none;
+
+  > li {
+    position: relative;
+  }
+
+  > li + li::before {
+    content: '';
+    position: absolute;
+    top: 1.25rem;
+    bottom: 1.25rem;
+    left: 0;
+    width: 1px;
+    background: var(--trait);
+  }
 }
 
 .indicateur {
   --accent: var(--amethyste);
   --accent-fond: var(--lavande);
 
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: var(--e3);
   width: 100%;
   height: 100%;
-  padding: var(--e4) var(--e5);
-  border: 1px solid var(--trait);
-  border-radius: var(--rayon-panneau);
-  background: var(--surface);
+  padding: var(--e4) var(--e5) 1.125rem;
+  border: 0;
+  background: none;
   font: inherit;
   color: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color var(--duree), box-shadow var(--duree);
+  transition: background-color var(--duree);
 
   &:hover {
-    border-color: color-mix(in srgb, var(--accent) 45%, var(--trait));
+    background: var(--brume);
   }
 
   &:focus-visible {
     outline: none;
-    box-shadow: var(--focus);
+    box-shadow: inset var(--focus);
   }
 
-  // Le filtre en cours : un liseré de la couleur de l'indicateur.
-  &--actif {
-    border-color: var(--accent);
-    box-shadow: inset 0 0 0 1px var(--accent);
+  // Le filtre en cours : souligné de la couleur de l'indicateur.
+  &--actif::after {
+    content: '';
+    position: absolute;
+    right: var(--e5);
+    bottom: -1px;
+    left: var(--e5);
+    height: 2px;
+    background: var(--accent);
+  }
+
+  // Un chiffre qui ne filtre rien : pas de main ni de fond au survol.
+  &--fixe {
+    cursor: default;
+
+    &:hover {
+      background: none;
+    }
   }
 
   &--vert {
@@ -68,21 +91,21 @@
 .indicateur__textes {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0; // un texte long se resserre au lieu de pousser l'icône hors de la carte
 }
 
 .indicateur__libelle {
   font-size: var(--taille-s);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--texte-doux);
 }
 
 .indicateur__valeur {
   font-size: var(--taille-xxl);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.35;
   color: var(--encre);
 }
 
@@ -95,33 +118,46 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 50%;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--bulle);
   background: var(--accent-fond);
   color: var(--accent);
 }
 
-// ─── La feuille : filtres, tableau, pagination ──────────────────────────────────────────────
-.liste {
+// ─── La feuille : une seule surface pour les chiffres, les filtres, le tableau et la pagination ─
+.feuille.liste {
   display: flex;
   flex-direction: column;
-  gap: var(--e4);
-  padding: var(--e4);
+  padding: 0;
+  overflow: clip;
+
+  // Un message (erreur, liste vide) garde sa marge dans la feuille.
+  > .etat,
+  > [aria-live] > .etat {
+    margin: 0 var(--e5) var(--e5);
+  }
 }
 
 .filtres {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--e3);
+  align-items: center;
+  gap: var(--e2);
+  padding: var(--e3) var(--e5);
+}
 
+// Les mêmes champs compacts dans la recherche des assistants (inscription, encaissement).
+.filtres,
+.assistant__recherche {
   select,
   input {
-    min-height: 2.75rem;
-    border: 1.5px solid var(--trait);
+    min-height: 2.25rem;
+    border: var(--filet) solid var(--trait);
     border-radius: var(--rayon-controle);
     background: var(--surface);
     font: inherit;
+    font-size: var(--taille-s);
     color: var(--texte);
 
     &:focus {
@@ -131,14 +167,27 @@
     }
   }
 
+  // Notre chevron, plus fin que celui du navigateur.
   select {
-    padding: 0 var(--e3);
+    appearance: none;
+    padding: 0 1.75rem 0 var(--e3);
+    background: var(--surface) var(--chevron) no-repeat right 0.7rem center;
+    text-overflow: ellipsis;
+  }
+
+  @media (pointer: coarse) {
+    select,
+    input {
+      min-height: 2.75rem;
+    }
   }
 }
 
 .filtres__recherche {
   position: relative;
-  flex: 1 1 15rem;
+  flex: 1 1 14rem;
+  max-width: 22rem;
+  margin-right: auto; // les choix se rangent à droite
   color: var(--texte-doux);
 
   shwo-icone {
@@ -151,12 +200,12 @@
 
   input {
     width: 100%;
-    padding: 0 var(--e3) 0 2.5rem;
+    padding: 0 var(--e3) 0 2.25rem;
   }
 }
 
 .filtres__choix {
-  flex: 0 1 12.5rem;
+  flex: 0 1 11.5rem;
 
   select {
     width: 100%;
@@ -167,24 +216,19 @@
   display: inline-flex;
   align-items: center;
   gap: var(--e2);
-  min-height: 2.75rem;
-  padding: 0 var(--e4);
-  border: 1.5px solid var(--trait);
+  min-height: 2.25rem;
+  padding: 0 var(--e2);
+  border: 0;
   border-radius: var(--rayon-controle);
-  background: var(--surface);
+  background: none;
   font: inherit;
-  font-weight: 600;
+  font-size: var(--taille-s);
+  font-weight: 550;
   color: var(--amethyste);
   cursor: pointer;
 
-  &:hover:not(:disabled) {
-    border-color: var(--amethyste);
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    color: var(--texte-doux);
-    opacity: 0.6;
+  &:hover {
+    background: var(--lavande);
   }
 
   &:focus-visible {
@@ -198,24 +242,12 @@
   // dans le cadre qui défile, au lieu d'en sortir et d'élargir toute la page.
   position: relative;
   overflow-x: auto;
-  border: 1px solid var(--trait);
-  border-radius: var(--rayon-controle);
+  border-top: 1px solid var(--trait);
 }
 
 .liste__tableau {
   // Pas de largeur minimale : le tableau se resserre avec l'écran. Le cadre qui défile reste un filet de sécurité.
   min-width: 36rem;
-
-  th {
-    padding: var(--e3) var(--e4);
-    background: var(--brume);
-    font-size: var(--taille-xs);
-  }
-
-  td {
-    padding: var(--e3) var(--e4);
-    vertical-align: middle;
-  }
 
   tbody tr:last-child td {
     border-bottom: 0;
@@ -225,6 +257,30 @@
   &--chargement tbody {
     opacity: 0.5;
     transition: opacity var(--duree);
+  }
+}
+
+// « .tableau.liste__tableau » : plus précis que les styles globaux des tableaux, déclarés après cette feuille.
+.tableau.liste__tableau {
+  th {
+    padding: 0.625rem var(--e3);
+    border-bottom: 1px solid var(--trait);
+    background: var(--brume);
+    font-size: var(--taille-xs);
+    font-weight: 500;
+  }
+
+  td {
+    padding: 0.625rem var(--e3);
+    vertical-align: middle;
+  }
+
+  :is(th, td):first-child {
+    padding-left: var(--e5);
+  }
+
+  :is(th, td):last-child {
+    padding-right: var(--e4);
   }
 }
 
@@ -246,7 +302,7 @@
   border: 0;
   background: none;
   font: inherit;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--encre);
   text-align: left;
   text-decoration: none;
@@ -267,7 +323,7 @@
 .personne__email {
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: var(--taille-s);
+  font-size: var(--taille-xs);
   color: var(--texte-doux);
 }
 
@@ -343,7 +399,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--e3);
-  padding: var(--e6) var(--e4);
+  padding: var(--e6) var(--e5);
   color: var(--texte-doux);
 }
 
@@ -353,8 +409,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--e3) var(--e5);
-  padding: var(--e2) var(--e1) 0;
-  font-size: var(--taille-s);
+  padding: var(--e3) var(--e5);
+  border-top: 1px solid var(--trait);
+  font-size: var(--taille-xs);
   color: var(--texte-doux);
 }
 
@@ -364,9 +421,9 @@
   gap: var(--e2);
 
   select {
-    min-height: 2.25rem;
+    min-height: 1.875rem;
     padding: 0 var(--e2);
-    border: 1.5px solid var(--trait);
+    border: var(--filet) solid var(--trait);
     border-radius: var(--rayon-controle);
     background: var(--surface);
     font: inherit;
@@ -384,16 +441,21 @@
 .page-bouton {
   display: inline-grid;
   place-items: center;
-  min-width: 2.25rem;
-  height: 2.25rem;
+  min-width: 1.875rem;
+  height: 1.875rem;
   padding: 0 var(--e2);
   border: 1px solid transparent;
   border-radius: var(--rayon-controle);
   background: none;
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--texte);
   cursor: pointer;
+
+  @media (pointer: coarse) {
+    min-width: 2.75rem;
+    height: 2.75rem;
+  }
 
   &:hover:not(:disabled, .page-bouton--actif, .page-bouton--saut) {
     border-color: var(--trait);
@@ -411,6 +473,7 @@
   }
 
   &--actif {
+    border-radius: 50% 50% 50% 3px;
     background: var(--amethyste);
     color: var(--sur-action);
   }
@@ -424,6 +487,14 @@
 @media (max-width: 1100px) {
   .indicateurs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    > li:nth-child(odd)::before {
+      display: none;
+    }
+
+    > li:nth-child(n + 3) {
+      border-top: 1px solid var(--trait);
+    }
   }
 }
 
@@ -436,21 +507,7 @@
     box-shadow: none;
   }
 
-  // Les boutons de l'en-tête se partagent la largeur, sur une ligne.
-  .liste__actions {
-    width: 100%;
-
-    > * {
-      flex: 1 1 auto;
-      justify-content: center;
-    }
-  }
-
   // Les indicateurs, deux par ligne et plus compacts : on voit la liste sans faire défiler longtemps.
-  .indicateurs {
-    gap: var(--e3);
-  }
-
   .indicateur {
     padding: var(--e3) var(--e4);
   }
@@ -463,18 +520,14 @@
     display: none;
   }
 
-  .indicateur__icone {
-    width: 2.25rem;
-    height: 2.25rem;
-  }
-
-  .liste {
-    padding: var(--e3);
+  .filtres {
+    padding: var(--e3) var(--e4);
   }
 
   // La recherche sur toute la largeur, les filtres deux par ligne.
   .filtres__recherche,
   .filtres__reinitialiser {
+    max-width: none;
     flex: 1 1 100%;
     justify-content: center;
   }
@@ -486,7 +539,6 @@
   // Le tableau devient une pile de cartes : une par personne, sans défilement de côté.
   .liste__defilement {
     overflow: visible;
-    border: 0;
   }
 
   // « .tableau.liste__tableau » : plus précis que les styles globaux des tableaux, déclarés après cette feuille.
@@ -507,7 +559,6 @@
     tbody {
       display: flex;
       flex-direction: column;
-      gap: var(--e2);
     }
 
     // La personne et le menu ⋮ sur la première ligne ; téléphone, poste ou formations, et statut dessous.
@@ -516,13 +567,17 @@
       flex-wrap: wrap;
       align-items: center;
       gap: var(--e2) var(--e4);
-      padding: var(--e3) var(--e2) var(--e3) var(--e3);
-      border: 1px solid var(--trait);
-      border-radius: var(--rayon-panneau);
-      background: var(--surface);
+      padding: var(--e3) var(--e2) var(--e3) var(--e4);
+      border-bottom: 1px solid var(--trait);
     }
 
-    td {
+    tr:last-child {
+      border-bottom: 0;
+    }
+
+    td,
+    td:first-child,
+    td:last-child {
       display: block;
       padding: 0;
       border: 0;
@@ -566,4 +621,3 @@
     margin-left: 0;
   }
 }
-

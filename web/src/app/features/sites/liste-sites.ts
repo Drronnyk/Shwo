@@ -8,7 +8,7 @@ import { Referentiel } from '../../core/referentiel';
 import { TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
 import { Icone } from '../../shared/ui/icone';
-import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
+import { PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { Pastille } from '../../shared/ui/pastille';
 import { FicheSite } from './fiche-site';
 import { FormulaireSite } from './formulaire-site';
@@ -57,8 +57,6 @@ export class ListeSites {
   protected readonly ouvert = signal<string | null>(null);
   protected readonly siteOuvert = computed(() => this.cartes().find((c) => c.site.id === this.ouvert()) ?? null);
   protected readonly creation = signal(false);
-  protected readonly ongletCreation = signal('informations');
-  protected readonly ongletsCreation: OngletFiche[] = [{ cle: 'informations', libelle: 'Informations', icone: Building2 }];
 
   constructor() {
     void this.referentiel.charger().catch(() => undefined);

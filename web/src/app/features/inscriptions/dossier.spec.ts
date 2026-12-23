@@ -8,6 +8,7 @@ import { provideRouter } from '@angular/router';
 import { Inscription } from '../../core/modeles';
 import { Session } from '../../core/session';
 import { DossierInscription } from './dossier';
+import { imiterLesDialogues } from '../../shared/ui/dialogue-essais';
 
 const INSCRIPTION: Inscription = {
   id: 'i1',
@@ -49,6 +50,8 @@ const bouton = (element: HTMLElement, texte: string): HTMLButtonElement =>
   Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent?.includes(texte))!;
 
 describe('Dossier d’inscription', () => {
+  beforeAll(imiterLesDialogues);
+
   let serveur: HttpTestingController;
 
   async function ouvrir() {
@@ -92,9 +95,9 @@ describe('Dossier d’inscription', () => {
     bouton(element, 'Encaisser').click();
     await attendre();
 
-    element.querySelectorAll<HTMLInputElement>('form.encaissement input[type="radio"]')[2].click();
+    element.querySelectorAll<HTMLInputElement>('#formulaire-encaissement input[type="radio"]')[2].click();
     await attendre();
-    element.querySelector<HTMLFormElement>('form.encaissement')!.dispatchEvent(new Event('submit'));
+    element.querySelector<HTMLFormElement>('#formulaire-encaissement')!.dispatchEvent(new Event('submit'));
     await attendre();
 
     expect(element.textContent).toContain('Recopiez la référence du SMS');
@@ -108,7 +111,7 @@ describe('Dossier d’inscription', () => {
 
     // Le montant proposé est le reste à payer.
     expect(element.querySelector<HTMLInputElement>('#montant')!.value).toBe('55000');
-    element.querySelector<HTMLFormElement>('form.encaissement')!.dispatchEvent(new Event('submit'));
+    element.querySelector<HTMLFormElement>('#formulaire-encaissement')!.dispatchEvent(new Event('submit'));
     await attendre();
 
     const requete = serveur.expectOne('/api/inscriptions/i1/paiements');
@@ -183,6 +186,46 @@ describe('Dossier d’inscription', () => {
 
     expect(element.textContent).toContain('Il n’en reste que 4 dans le site.');
     serveur.expectNone('/api/inscriptions/i1/ventes');
+  });
+
+  it('ouvre la vente dans un panneau et prévient avant d’abandonner une saisie', async () => {
+    const { element, attendre } = await ouvrir();
+    bouton(element, 'Vendre un document').click();
+    await attendre();
+    serveur.expectOne('/api/documents').flush([
+      { id: 'd1', titre: 'Headway B1', langueId: 'l1', niveau: 'B1', prix: 12000, actif: true, stocks: [{ siteId: 's1', quantite: 4 }] },
+    ]);
+    await attendre();
+
+    const vendre = element.querySelector<HTMLButtonElement>('.panneau__actions button[type="submit"]')!;
+    expect(vendre.textContent).toContain('Vendre');
+    expect(vendre.getAttribute('form')).toBe(element.querySelector('form.vente')!.id);
+
+    // Le manuel choisi d'avance n'est pas une saisie ; la quantité tapée, si.
+    const quantite = element.querySelector<HTMLInputElement>('#quantite')!;
+    quantite.value = '2';
+    quantite.dispatchEvent(new Event('input', { bubbles: true }));
+    element.querySelector<HTMLButtonElement>('.panneau__fermer')!.click();
+    await attendre();
+    expect(element.querySelector('.alerte-saisie')!.hasAttribute('open')).toBe(true);
+
+    element.querySelector<HTMLButtonElement>('.alerte-saisie__abandonner')!.click();
+    await attendre();
+    expect(element.querySelector('form.vente')).toBeNull();
+  });
+
+  it('ferme la vente sans question quand rien n’a été saisi', async () => {
+    const { element, attendre } = await ouvrir();
+    bouton(element, 'Vendre un document').click();
+    await attendre();
+    serveur.expectOne('/api/documents').flush([
+      { id: 'd1', titre: 'Headway B1', langueId: 'l1', niveau: 'B1', prix: 12000, actif: true, stocks: [{ siteId: 's1', quantite: 4 }] },
+    ]);
+    await attendre();
+
+    element.querySelector<HTMLButtonElement>('.panneau__fermer')!.click();
+    await attendre();
+    expect(element.querySelector('form.vente')).toBeNull();
   });
 
   it('annule une vente avec un motif obligatoire', async () => {

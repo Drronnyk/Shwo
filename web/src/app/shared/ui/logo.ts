@@ -46,7 +46,7 @@ let prochainId = 0;
     .logo__nom {
       font-family: var(--police-marque);
       font-size: calc(var(--taille-logo) * 0.6);
-      font-weight: 800;
+      font-weight: var(--graisse-marque);
       letter-spacing: -0.03em;
     }
     .logo__sous-titre { margin-top: 5px; font-size: var(--taille-xs); font-weight: 500; opacity: 0.7; }
@@ -56,6 +56,6 @@ export class Logo {
   readonly avecNom = input(true);
   readonly sousTitre = input<string | null>('Centre de langues');
   /** Le côté de l'icône ; le nom et l'espace suivent la même mesure. */
-  readonly taille = input('2.5rem');
+  readonly taille = input('2rem');
   protected readonly idDegrade = `shwo-degrade-${prochainId++}`;
 }

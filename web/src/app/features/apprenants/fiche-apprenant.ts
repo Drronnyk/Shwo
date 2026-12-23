@@ -126,12 +126,10 @@ export class FicheApprenant {
   }
 
   /** Après l'enregistrement : la fiche se recharge, et la liste derrière aussi. */
-  protected modificationTerminee(enregistre: boolean): void {
+  protected modificationEnregistree(): void {
     this.enEdition.set(false);
-    if (enregistre) {
-      this.apprenant.reload();
-      this.ficheOuverte.signalerChangement();
-    }
+    this.apprenant.reload();
+    this.ficheOuverte.signalerChangement();
   }
 }
 

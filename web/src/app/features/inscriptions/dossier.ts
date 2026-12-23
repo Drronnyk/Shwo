@@ -20,6 +20,7 @@ import { Onglet, Onglets } from '../../shared/ui/onglets';
 import { Pastille } from '../../shared/ui/pastille';
 import { FormulaireEncaissement } from './formulaire-encaissement';
 import { FormulaireVente } from './formulaire-vente';
+import { PanneauFiche } from '../../shared/ui/panneau-fiche';
 
 /**
  * Le dossier d'une inscription, au guichet : ce qui est dû, ce qui est payé, et l'encaissement.
@@ -29,8 +30,8 @@ import { FormulaireVente } from './formulaire-vente';
   selector: 'shwo-dossier-inscription',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink, DatePipe, FcfaPipe, TelephonePipe, Bouton, Icone, Montant, Onglet, Onglets, Pastille, FormulaireEncaissement,
-    FormulaireVente,
+    Bouton, DatePipe, FcfaPipe, FormulaireEncaissement, FormulaireVente, Icone, Montant, Onglet, Onglets, PanneauFiche, Pastille,
+    RouterLink, TelephonePipe,
   ],
   templateUrl: './dossier.html',
   styleUrl: './dossier.scss',

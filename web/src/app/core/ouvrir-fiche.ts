@@ -5,7 +5,7 @@ import { Role } from './modeles';
 import { Session } from './session';
 
 /**
- * Pour les anciennes adresses d'une fiche (/apprenants/:id, …/modifier) : la fiche n'a plus de page à elle.
+ * Pour les anciennes adresses d'une fiche (/apprenants/:id, …/modifier, …/nouveau) : la fiche n'a plus de page à elle.
  * On affiche la liste, et la fiche s'ouvre par-dessus. Ainsi un lien vers un apprenant (depuis un dossier
  * d'inscription, après un enregistrement…) continue de fonctionner.
  * Le rôle est vérifié ici, avant d'ouvrir : les gardes d'une même route s'exécutent toutes, même si l'une refuse.
@@ -23,6 +23,9 @@ export function ouvrirFiche(
     const id = route.paramMap.get('id');
     if (id) {
       inject(FicheOuverte).ouvrir(type, id, { edition });
+    } else {
+      // /apprenants/nouveau, /personnel/nouveau : le formulaire vide, en panneau lui aussi.
+      inject(FicheOuverte).creer(type);
     }
     return router.createUrlTree([liste]);
   };

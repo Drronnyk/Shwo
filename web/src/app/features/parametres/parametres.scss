@@ -19,9 +19,7 @@
 
 .parametres__surtitre {
   font-size: var(--taille-xs);
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-weight: 600;
   color: var(--amethyste);
 }
 
@@ -42,7 +40,7 @@
   display: flex;
   flex-direction: column;
   padding: var(--e5) var(--e3);
-  border-right: 1.5px solid var(--trait);
+  border-right: var(--filet) solid var(--trait);
   background: color-mix(in srgb, var(--brume) 55%, var(--surface));
 
   ul {
@@ -58,9 +56,7 @@
 .parametres__groupe {
   padding: 0 var(--e3) var(--e2);
   font-size: var(--taille-xs);
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-weight: 600;
   color: var(--texte-doux);
 }
 
@@ -118,7 +114,7 @@
 }
 
 .entree__titre {
-  font-weight: 650;
+  font-weight: 600;
   color: var(--encre);
 }
 
@@ -149,7 +145,7 @@
     padding: var(--e3);
     overflow-x: auto;
     border-right: 0;
-    border-bottom: 1.5px solid var(--trait);
+    border-bottom: var(--filet) solid var(--trait);
 
     ul {
       flex-direction: row;

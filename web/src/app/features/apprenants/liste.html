@@ -4,19 +4,21 @@
       <h1>Apprenants</h1>
       <p>Les apprenants du site {{ nomDuSite() }} : leurs formations en cours et leur situation de paiement.</p>
     </div>
-    <div class="liste__actions">
-      <button shwoBouton variante="secondaire" type="button" (click)="actualiser()" [chargement]="liste.isLoading()">
-        <shwo-icone [icone]="icones.actualiser" taille="1.1em" />
-        Actualiser
+    <div class="actions">
+      <button shwoBouton class="bouton--icone" variante="secondaire" type="button" title="Actualiser" aria-label="Actualiser" (click)="actualiser()" [chargement]="liste.isLoading()">
+        <shwo-icone [icone]="icones.actualiser" taille="1.15em" />
       </button>
       @if (peutEnregistrer()) {
-        <a shwoBouton routerLink="/apprenants/nouveau">
+        <button shwoBouton type="button" (click)="creer()">
           <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
           Nouvel apprenant
-        </a>
+        </button>
       }
     </div>
   </header>
+
+  <section class="feuille liste" id="liste-apprenants" aria-labelledby="titre-liste">
+    <h2 id="titre-liste" class="visuellement-cache">Liste des apprenants</h2>
 
   <!-- Les indicateurs : les chiffres du site entier. Un clic filtre la liste sur cette situation. -->
   <ul class="indicateurs" aria-label="Indicateurs du site">
@@ -39,9 +41,6 @@
       </li>
     }
   </ul>
-
-  <section class="feuille liste" id="liste-apprenants" aria-labelledby="titre-liste">
-    <h2 id="titre-liste" class="visuellement-cache">Liste des apprenants</h2>
 
     <div class="filtres" role="search">
       <div class="filtres__recherche">
@@ -87,10 +86,12 @@
         </select>
       </label>
 
-      <button type="button" class="filtres__reinitialiser" [disabled]="!filtresActifs()" (click)="reinitialiser()">
+      @if (filtresActifs()) {
+      <button type="button" class="filtres__reinitialiser" (click)="reinitialiser()">
         <shwo-icone [icone]="icones.reinitialiser" taille="1.05em" />
         Réinitialiser
       </button>
+      }
     </div>
 
     <div aria-live="polite">
@@ -109,7 +110,7 @@
             } @else {
               <p>Aucun apprenant n'est encore enregistré sur le site {{ nomDuSite() }}.</p>
               @if (peutEnregistrer()) {
-                <a shwoBouton routerLink="/apprenants/nouveau">Enregistrer le premier apprenant</a>
+                <button shwoBouton type="button" (click)="creer()">Enregistrer le premier apprenant</button>
               }
             }
           </div>
@@ -131,7 +132,7 @@
                   <tr>
                     <td>
                       <div class="personne">
-                        <shwo-avatar [nom]="a.nom" [prenom]="a.prenom" taille="2.5rem" />
+                        <shwo-avatar [nom]="a.nom" [prenom]="a.prenom" taille="2rem" />
                         <div class="personne__textes">
                           <button type="button" class="personne__nom" (click)="voir(a.id)">{{ a.prenom }} {{ a.nom }}</button>
                           <span class="personne__email">{{ a.email ?? 'Pas d’e-mail' }}</span>
@@ -236,7 +237,7 @@
     @if (aArchiver(); as a) {
       <h2 id="confirmation-titre" class="confirmation__titre">Archiver {{ a.prenom }} {{ a.nom }} ?</h2>
       <p id="confirmation-texte" class="confirmation__texte">
-        La fiche sort de la liste et de la recherche. Rien n'est effacé : les inscriptions, les paiements et les reçus
+        La fiche n'apparaît plus dans la liste ni dans la recherche. Aucune donnée n'est effacée : les inscriptions, les paiements et les reçus
         restent conservés. L'accès à l'espace apprenant est fermé.
       </p>
       @if (erreurArchivage(); as message) {

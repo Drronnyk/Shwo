@@ -64,7 +64,7 @@ import { Icone } from '../../shared/ui/icone';
       background: color-mix(in srgb, var(--couleur-langue) 5%, var(--surface));
     }
     .site__textes { display: flex; flex-direction: column; flex: 1 1 10rem; min-width: 0; }
-    .site__nom { font-weight: 650; color: var(--encre); }
+    .site__nom { font-weight: 600; color: var(--encre); }
     .site__ville { font-size: var(--taille-s); color: var(--texte-doux); }
     .site__etat { font-size: var(--taille-s); font-weight: 600; color: var(--ocre); }
     .site__etat--prete { color: var(--vert); }

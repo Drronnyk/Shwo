@@ -2,6 +2,7 @@
 // connexion lente ou coupée. Plus Jakarta Sans, choix de Ronny, est géométrique et ronde comme les bulles
 // du logo : graisse 800 pour le nom « Shwo » et les grands titres, 400 à 650 pour le travail du guichet.
 @use '@fontsource-variable/plus-jakarta-sans';
+@use './styles/entree';
 @use './styles/listes';
 
 // ─── Jetons de design ───────────────────────────────────────────────────────────────────────
@@ -61,16 +62,17 @@
   --vert: #2f6e4c; // soldé, réussi
   --vert-fond: #e3f1e8;
 
-  // Typographie : échelle modulaire de rapport 1,25 (tierce majeure), base 16 px.
+  // Typographie : une échelle resserrée, sur une base de travail de 14 px. Des corps fins et des écarts
+  // mesurés : la hiérarchie vient de la graisse et de l'espace, pas de la grosseur.
   --police: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
   // Les grands titres et le nom de la marque : même famille, graisse 800, interlettrage serré.
   --police-marque: var(--police);
-  --taille-xs: 0.8rem;
-  --taille-s: 0.875rem;
-  --taille-m: 1rem;
-  --taille-l: 1.25rem;
-  --taille-xl: 1.563rem;
-  --taille-xxl: 1.953rem;
+  --taille-xs: 0.75rem;
+  --taille-s: 0.8125rem;
+  --taille-m: 0.875rem;
+  --taille-l: 1.0625rem;
+  --taille-xl: 1.25rem;
+  --taille-xxl: 1.625rem;
   --taille-titre: 3.052rem;
 
   // Espacements : multiples de 4 px.
@@ -85,12 +87,34 @@
   // Formes : petits rayons pour ce qu'on manipule, plus grands pour ce qui contient,
   // très grands pour les panneaux de marque (le même arrondi que l'icône, 23 % du côté).
   --rayon-controle: 8px;
-  --rayon-panneau: 14px;
+  --rayon-panneau: 12px;
   --rayon-scene: 22px;
   // Une seule ombre, pour ce qui flotte au-dessus de la page (menus, carte de connexion).
   --ombre-flottante: 0 1px 2px rgb(28 18 54 / 0.06), 0 12px 32px -8px rgb(28 18 54 / 0.2);
   --focus: 0 0 0 3px color-mix(in srgb, var(--amethyste) 35%, transparent);
   --duree: 160ms;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23615778' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
+
+  // Ce qu'on manipule : la mesure des boutons et des champs, le filet qui les entoure, le trait des icônes.
+  // Les pages d'entrée (connexion, verrouillage…) gardent leurs propres mesures : voir styles/_entree.scss.
+  --hauteur-bouton: 2.375rem;
+  --marge-bouton: var(--e4);
+  --graisse-bouton: 550;
+  --hauteur-champ: 2.5rem;
+  --graisse-libelle: 500;
+  --filet: 1px;
+  --trait-icone: 1.5;
+  --graisse-marque: 700;
+  --graisse-initiales: 600;
+  // La bulle du logo : un rond dont un coin reste presque carré. Elle revient sur les avatars, les pastilles
+  // et la page active, pour que l'interface parle la langue de la marque.
+  --bulle: 50% 50% 50% 16%;
+
+  // Au doigt, tout ce qu'on touche fait au moins 44 px.
+  @media (pointer: coarse) {
+    --hauteur-bouton: 2.75rem;
+    --hauteur-champ: 2.75rem;
+  }
 }
 
 // Le thème sombre : mêmes noms, autres valeurs. Le violet s'éclaircit pour rester lisible sur fond sombre,
@@ -123,6 +147,8 @@
   --vert: #7fcfa1;
   --vert-fond: #173226;
 
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23a99dc4' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
+
   --ombre-flottante: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -8px rgb(0 0 0 / 0.55);
 }
 
@@ -144,6 +170,7 @@ html {
 
 body {
   margin: 0;
+  font-size: var(--taille-m);
   line-height: 1.5;
 }
 
@@ -157,8 +184,8 @@ h3 {
 
 h1 {
   font-size: var(--taille-xxl);
-  font-weight: 650;
-  letter-spacing: -0.02em;
+  font-weight: 550;
+  letter-spacing: -0.025em;
 }
 
 h2 {
@@ -235,9 +262,9 @@ a {
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--e6);
+  gap: var(--e5);
   width: 100%;
-  max-width: 68rem;
+  max-width: 82rem;
   // Centrée dans la zone de travail : sur un très grand écran, pas de vide d'un seul côté.
   margin-inline: auto;
 }
@@ -256,14 +283,64 @@ a {
 
 .page__entete {
   display: flex;
-  flex-wrap: wrap;
   justify-content: space-between;
-  align-items: flex-end;
-  gap: var(--e4);
+  align-items: flex-start;
+  gap: var(--e4) var(--e6);
+
+  > :first-child {
+    min-width: 0;
+  }
 
   p {
-    margin-top: var(--e2);
+    margin-top: 6px;
+    max-width: 46rem;
     color: var(--texte-doux);
+  }
+
+  // Une icône seule tient à droite du titre ; un vrai bouton passe dessous.
+  @media (max-width: 640px) {
+    flex-wrap: wrap;
+
+    &:has(.actions > .bouton--icone:only-child) {
+      flex-wrap: nowrap;
+
+      .actions {
+        width: auto;
+      }
+    }
+  }
+}
+
+// La règle des actions : toujours en haut à droite, l'action principale au bout.
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--e2);
+
+  // Sur téléphone, elles passent sous le titre et l'action principale prend la largeur.
+  @media (max-width: 640px) {
+    width: 100%;
+
+    > :last-child:not(.bouton--icone) {
+      flex: 1;
+    }
+  }
+}
+
+// Dans l'en-tête d'un panneau, elles gardent leur largeur : sur téléphone, sans icône, elles tiennent sur la ligne.
+@media (max-width: 640px) {
+  .panneau__actions .actions {
+    width: auto;
+    gap: var(--e1);
+
+    > :last-child:not(.bouton--icone) {
+      flex: none;
+    }
+
+    > :not(.bouton--icone) shwo-icone {
+      display: none;
+    }
   }
 }
 
@@ -313,7 +390,7 @@ a {
 .dossier,
 .feuille {
   padding: var(--e5) var(--e5) var(--e6);
-  border: 1.5px solid var(--trait);
+  border: 1px solid var(--trait);
   border-radius: var(--rayon-panneau);
   background: var(--surface);
 }
@@ -361,7 +438,7 @@ a {
 
   th {
     padding: var(--e2) var(--e3);
-    border-bottom: 1.5px solid var(--trait);
+    border-bottom: var(--filet) solid var(--trait);
     font-size: var(--taille-s);
     font-weight: 600;
     color: var(--texte-doux);
@@ -482,22 +559,14 @@ a {
   }
 }
 
-.formulaire__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--e3);
-  padding-top: var(--e2);
-}
-
 // Une option à cocher qui a l'allure d'un bouton : toute la zone est cliquable.
 .option {
   display: inline-flex;
   align-items: center;
   gap: var(--e2);
-  min-height: 2.75rem;
+  min-height: var(--hauteur-champ);
   padding: 0 var(--e4);
-  border: 1.5px solid var(--trait);
+  border: var(--filet) solid var(--trait);
   border-radius: var(--rayon-controle);
   background: var(--surface);
   cursor: pointer;
@@ -528,7 +597,7 @@ a {
 .saisie-compacte {
   min-height: 2.25rem;
   padding: var(--e1) var(--e2);
-  border: 1.5px solid var(--trait);
+  border: var(--filet) solid var(--trait);
   border-radius: var(--rayon-controle);
   background: var(--surface);
   font: inherit;
@@ -576,31 +645,6 @@ a {
   @page {
     size: A5;
     margin: 12mm;
-  }
-}
-
-// Le pied facultatif du volet latéral (panneau-fiche) : l'action d'un assistant, toujours visible en bas.
-// Ici plutôt que dans le composant, qui reste ainsi sous son budget de styles.
-.panneau__pied {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: var(--e3);
-  padding: var(--e4) var(--e5);
-  border-top: 1px solid var(--trait);
-  background: var(--surface);
-
-  &:empty {
-    display: none;
-  }
-
-  > * {
-    display: contents;
-  }
-
-  @media (max-width: 600px) {
-    padding: var(--e3) var(--e4);
   }
 }
 
@@ -657,4 +701,38 @@ a {
 
 .interrupteur input:disabled + .interrupteur__piste {
   opacity: 0.6;
+}
+
+// ─── Un formulaire se lit par chapitres : le sujet à gauche, ses champs à droite ───────────
+// Dans un panneau étroit ou sur téléphone, le sujet passe au-dessus de ses champs.
+.chapitre {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: var(--e3) var(--e6);
+  padding: var(--e5) 0;
+  border-bottom: 1px solid var(--trait);
+
+  &:first-of-type {
+    padding-top: 0;
+  }
+
+  &:last-of-type {
+    border-bottom: 0;
+  }
+
+  @media (max-width: 700px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.chapitre__titre {
+  font-size: var(--taille-m);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.chapitre__aide {
+  margin-top: var(--e1);
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
 }

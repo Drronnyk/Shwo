@@ -6,7 +6,9 @@
 }
 
 .assistant__recherche {
+  flex: none;
   max-width: none;
+  margin-right: 0;
 }
 
 .assistant__aide {
@@ -36,7 +38,7 @@
   gap: var(--e3);
   width: 100%;
   padding: var(--e3) var(--e4);
-  border: 1.5px solid var(--trait);
+  border: var(--filet) solid var(--trait);
   border-radius: var(--rayon-controle);
   background: var(--surface);
   color: inherit;
@@ -69,7 +71,7 @@
 }
 
 .apprenant-du__nom {
-  font-weight: 650;
+  font-weight: 600;
   color: var(--encre);
   overflow-wrap: anywhere;
 }
@@ -96,9 +98,6 @@
   white-space: nowrap;
 }
 
-.assistant__nouveau {
-  align-self: flex-start;
-}
 
 .assistant__pour {
   color: var(--texte-doux);
@@ -108,10 +107,9 @@
   }
 }
 
-.assistant__choix {
-  margin-right: auto;
-  font-size: var(--taille-s);
-  color: var(--texte-doux);
+
+.assistant__suite {
+  align-self: flex-start;
 }
 
 @media (max-width: 600px) {
@@ -124,7 +122,4 @@
     justify-content: flex-start;
   }
 
-  .assistant__choix {
-    flex-basis: 100%;
-  }
 }

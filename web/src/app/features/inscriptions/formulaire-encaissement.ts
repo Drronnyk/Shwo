@@ -5,9 +5,11 @@ import { InscriptionsApi } from '../../core/api/inscriptions-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { ModePaiement, PaiementEnregistre } from '../../core/modeles';
 import { FcfaPipe } from '../../shared/format/pipes';
+import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
 import { Icone } from '../../shared/ui/icone';
+import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 
 /** Les modes de paiement du guichet, dans l'ordre où ils s'affichent. */
 export const MODES: { valeur: ModePaiement; libelle: string }[] = [
@@ -25,9 +27,14 @@ export const MODES: { valeur: ModePaiement; libelle: string }[] = [
 @Component({
   selector: 'shwo-formulaire-encaissement',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Bouton, Champ, Icone, FcfaPipe],
+  imports: [ActionsPanneau, Bouton, Champ, FcfaPipe, Icone, ReactiveFormsModule, SuiviSaisie],
   template: `
-    <form class="feuille formulaire encaissement" [formGroup]="formulaire" (ngSubmit)="encaisser()" novalidate>
+    <ng-template shwoActionsPanneau>
+      <button shwoBouton variante="secondaire" type="button" (click)="annuler.emit()">{{ libelleAnnuler() }}</button>
+      <button shwoBouton type="submit" form="formulaire-encaissement" [chargement]="envoi()">Encaisser</button>
+    </ng-template>
+
+    <form id="formulaire-encaissement" class="formulaire" [formGroup]="formulaire" [shwoSaisie]="formulaire" (ngSubmit)="encaisser()" novalidate>
       @if (titre()) {
         <h2>{{ titre() }}</h2>
       }
@@ -70,15 +77,9 @@ export const MODES: { valeur: ModePaiement; libelle: string }[] = [
           </shwo-champ>
         }
       </div>
-
-      <div class="formulaire__actions">
-        <button shwoBouton type="submit" [chargement]="envoi()">Encaisser</button>
-        <button shwoBouton variante="discret" type="button" (click)="annuler.emit()">{{ libelleAnnuler() }}</button>
-      </div>
     </form>
   `,
   styles: `
-    .encaissement { border-color: var(--amethyste); }
     h2 { font-size: var(--taille-l); }
   `,
 })
@@ -86,7 +87,7 @@ export class FormulaireEncaissement implements OnInit {
   readonly inscriptionId = input.required<string>();
   /** Ce qui reste dû : prérempli dans le montant, et rappelé sous le champ. */
   readonly resteAPayer = input.required<number>();
-  readonly titre = input<string | null>('Encaisser un paiement');
+  readonly titre = input<string | null>(null);
   readonly libelleAnnuler = input('Annuler');
   readonly encaisse = output<PaiementEnregistre>();
   readonly annuler = output<void>();

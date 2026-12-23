@@ -108,12 +108,12 @@ const RAYON = 4;
     .graphique__graduation, .graphique__mois {
       font-size: 0.72rem; fill: var(--texte-doux); font-variant-numeric: tabular-nums;
     }
-    .graphique__mois--periode { fill: var(--texte); font-weight: 650; }
+    .graphique__mois--periode { fill: var(--texte); font-weight: 600; }
     .graphique__ligne { fill: none; stroke: var(--couleur-serie); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
     .graphique__aire { fill: var(--couleur-serie); opacity: 0.1; }
     .graphique__repere { stroke: var(--texte-doux); stroke-width: 1; }
     .graphique__point { fill: var(--couleur-serie); stroke: var(--surface); stroke-width: 2; }
-    .graphique__valeur { font-size: 0.78rem; font-weight: 700; fill: var(--encre); }
+    .graphique__valeur { font-size: 0.78rem; font-weight: 600; fill: var(--encre); }
     .graphique__colonne { fill: var(--couleur-serie); transition: opacity var(--duree); }
     .graphique__colonne--contexte { fill: color-mix(in srgb, var(--couleur-serie) 30%, var(--surface)); }
     .graphique__colonne--active { opacity: 0.8; }

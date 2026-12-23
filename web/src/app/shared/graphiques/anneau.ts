@@ -76,7 +76,7 @@ const ECART = 2;
       position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
       gap: 2px; padding: 0 2.2rem; text-align: center; pointer-events: none;
     }
-    .anneau__centre strong { font-size: var(--taille-l); font-weight: 700; color: var(--encre); letter-spacing: -0.01em; line-height: 1.15; }
+    .anneau__centre strong { font-size: var(--taille-l); font-weight: 600; color: var(--encre); letter-spacing: -0.01em; line-height: 1.15; }
     .anneau__centre span { font-size: var(--taille-xs); color: var(--texte-doux); line-height: 1.3; }
 
     .anneau__legende { flex: 1 1 13rem; display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
@@ -89,7 +89,7 @@ const ECART = 2;
     .anneau__ligne:focus-visible { outline: none; box-shadow: var(--focus); }
     .anneau__pastille { width: 0.75rem; height: 0.75rem; border-radius: 3px; }
     .anneau__nom { color: var(--texte); font-weight: 550; min-width: 0; overflow-wrap: anywhere; }
-    .anneau__valeur { color: var(--encre); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .anneau__valeur { color: var(--encre); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .anneau__part-pourcent { min-width: 3.2em; text-align: right; color: var(--texte-doux); font-variant-numeric: tabular-nums; }
     .anneau__vide { flex: 1 1 13rem; color: var(--texte-doux); font-size: var(--taille-s); }
   `,

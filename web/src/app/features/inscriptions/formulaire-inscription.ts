@@ -7,10 +7,12 @@ import { lireProbleme } from '../../core/api/problemes';
 import { languesPretes, semaines, tarifDe } from '../../core/langues';
 import { Niveau } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
+import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
 import { Icone } from '../../shared/ui/icone';
 import { Montant } from '../../shared/ui/montant';
+import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 
 /** Le niveau suivant à ouvrir : la langue et le niveau sont déjà choisis. */
 export interface PassageAuNiveauSuivant {
@@ -44,7 +46,7 @@ export function finDuNiveau(debutIso: string, semainesDeCours: number): string |
 @Component({
   selector: 'shwo-formulaire-inscription',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, DatePipe, Bouton, Champ, Icone, Montant],
+  imports: [ActionsPanneau, Bouton, Champ, DatePipe, Icone, Montant, ReactiveFormsModule, SuiviSaisie],
   templateUrl: './formulaire-inscription.html',
   styleUrl: './formulaire-inscription.scss',
 })

@@ -36,7 +36,7 @@ public sealed class CreerCompteApprenant(
 
         if (await identite.CompteApprenantExisteAsync(apprenant.Id, ct))
         {
-            return Erreur.Conflit("Cet apprenant a déjà un compte. Pour un oubli, le directeur peut réinitialiser son mot de passe.");
+            return Erreur.Conflit("Cet apprenant a déjà un compte.");
         }
 
         string email = (string.IsNullOrWhiteSpace(commande.Email) ? apprenant.Email : commande.Email)?.Trim() ?? string.Empty;

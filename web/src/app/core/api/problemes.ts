@@ -20,7 +20,7 @@ export function lireProbleme(erreur: unknown): Probleme {
     return { title: 'Une erreur inattendue s’est produite.', status: -1 };
   }
   if (erreur.status === 0) {
-    return { title: 'Pas de connexion avec le serveur. Vérifiez internet puis réessayez.', status: 0 };
+    return { title: 'La connexion au serveur a échoué. Vérifiez votre accès à Internet, puis réessayez.', status: 0 };
   }
   const corps: unknown = erreur.error;
   if (estProbleme(corps)) {

@@ -1,4 +1,9 @@
-<form class="formulaire formulaire-site" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+<ng-template shwoActionsPanneau>
+  <button shwoBouton variante="secondaire" type="button" (click)="annuler.emit()">{{ libelleAnnuler() }}</button>
+  <button shwoBouton type="submit" form="formulaire-site" [chargement]="envoi()">{{ modification() ? 'Enregistrer' : 'Créer le site' }}</button>
+</ng-template>
+
+<form id="formulaire-site" class="formulaire formulaire-site" [formGroup]="formulaire" [shwoSaisie]="formulaire" (ngSubmit)="enregistrer()" novalidate>
   @if (erreur(); as message) {
     <p class="etat etat--erreur" role="alert">
       <shwo-icone [icone]="icones.alerte" taille="1.15em" />
@@ -80,9 +85,4 @@
       </button>
     }
   </fieldset>
-
-  <div class="formulaire__actions">
-    <button shwoBouton type="submit" [chargement]="envoi()">{{ modification() ? 'Enregistrer' : 'Créer le site' }}</button>
-    <button shwoBouton variante="discret" type="button" (click)="annuler.emit()">{{ libelleAnnuler() }}</button>
-  </div>
 </form>

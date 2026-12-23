@@ -1,9 +1,12 @@
 import {
-  ChangeDetectionStrategy, Component, ElementRef, afterNextRender, input, model, output, viewChild,
+  ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, input, model, output, viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import type { IconNode } from 'lucide';
 import { X } from 'lucide';
+import { EntetePanneau } from './actions-panneau';
 import { Icone } from './icone';
+import { AlerteSaisie, SaisieEnCours } from './saisie-en-cours';
 
 export interface OngletFiche {
   cle: string;
@@ -20,23 +23,27 @@ export interface OngletFiche {
 }
 
 /**
- * La fiche d'un apprenant, d'un membre du personnel ou d'une langue : un volet qui glisse depuis la droite,
+ * Une fiche (apprenant, membre du personnel, langue…) ou un formulaire : un volet qui glisse depuis la droite,
  * par-dessus l'application qui reste visible à gauche, estompée.
  *   <shwo-panneau-fiche titre="Aïcha Mbarga" sousTitre="Apprenante, site Akwa" initiales="AM"
  *                       [onglets]="onglets" [(onglet)]="onglet" (fermer)="…">
  *     <button panneauAction …>Modifier</button>
  *     … le contenu de l'onglet actif …
  *   </shwo-panneau-fiche>
- * En-tête (drapeau ou initiales, nom, description, actions, croix), onglets en bandeau, puis le contenu,
- * et un pied facultatif (éléments marqués panneauPied) pour l'action d'un assistant.
+ * En-tête (drapeau ou initiales, nom, description, actions, croix), onglets en bandeau s'il y en a, puis le contenu.
+ * Toutes les actions sont en haut à droite : celles du panneau (panneauAction) et celles du formulaire affiché
+ * (shwoActionsPanneau).
  * C'est une boîte modale native : le focus y reste, et la fiche se ferme par la croix, Échap ou un clic à côté.
+ * Si un formulaire marqué shwoSaisie a été modifié, une alerte demande d'abord s'il faut abandonner ou continuer.
  */
 @Component({
   selector: 'shwo-panneau-fiche',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icone],
+  imports: [AlerteSaisie, Icone, NgTemplateOutlet],
+  providers: [SaisieEnCours, EntetePanneau],
   template: `
-    <dialog #boite class="panneau" aria-labelledby="panneau-titre" (close)="fermer.emit()" (click)="clic($event)">
+    <dialog #boite class="panneau" aria-labelledby="panneau-titre" (cancel)="echap($event)"
+            (close)="fermee($event)" (click)="clic($event)">
       <div class="panneau__cadre" [style.--couleur-fiche]="couleur()">
         <header class="panneau__entete">
           @if (drapeau(); as d) {
@@ -57,48 +64,50 @@ export interface OngletFiche {
           </div>
           <div class="panneau__actions">
             <ng-content select="[panneauAction]" />
-            <button type="button" class="panneau__fermer" aria-label="Fermer la fiche" (click)="boite.close()">
+            <ng-container [ngTemplateOutlet]="entete.actions()" />
+            <button type="button" class="panneau__fermer" aria-label="Fermer" (click)="quitter()">
               <shwo-icone [icone]="iconeFermer" taille="1.25em" />
             </button>
           </div>
         </header>
 
-        <nav class="panneau__onglets" aria-label="Rubriques de la fiche">
-          <ul>
-            @for (o of onglets(); track o.cle) {
-              <li>
-                <button
-                  type="button"
-                  class="panneau__onglet"
-                  [class.panneau__onglet--actif]="o.cle === onglet()"
-                  [attr.aria-current]="o.cle === onglet() ? 'page' : null"
-                  [disabled]="o.bientot || o.desactive"
-                  (click)="onglet.set(o.cle)"
-                >
-                  <shwo-icone [icone]="o.icone" taille="1.1em" />
-                  <span class="panneau__libelle">{{ o.libelle }}</span>
-                  @if (o.compteur !== undefined && o.compteur !== null) {
-                    <span class="panneau__compteur">{{ o.compteur }}</span>
-                  }
-                  @if (o.alerte) {
-                    <span class="panneau__alerte" aria-hidden="true"></span>
-                    <span class="visuellement-cache">, demande votre attention</span>
-                  }
-                  @if (o.bientot) {
-                    <span class="panneau__bientot">Bientôt</span>
-                  }
-                </button>
-              </li>
-            }
-          </ul>
-        </nav>
+        @if (onglets().length > 0) {
+          <nav class="panneau__onglets" aria-label="Rubriques de la fiche">
+            <ul>
+              @for (o of onglets(); track o.cle) {
+                <li>
+                  <button
+                    type="button"
+                    class="panneau__onglet"
+                    [class.panneau__onglet--actif]="o.cle === onglet()"
+                    [attr.aria-current]="o.cle === onglet() ? 'page' : null"
+                    [disabled]="o.bientot || o.desactive"
+                    (click)="changerDOnglet(o.cle)"
+                  >
+                    <shwo-icone [icone]="o.icone" taille="1.1em" />
+                    <span class="panneau__libelle">{{ o.libelle }}</span>
+                    @if (o.compteur !== undefined && o.compteur !== null) {
+                      <span class="panneau__compteur">{{ o.compteur }}</span>
+                    }
+                    @if (o.alerte) {
+                      <span class="panneau__alerte" aria-hidden="true"></span>
+                      <span class="visuellement-cache">, demande votre attention</span>
+                    }
+                    @if (o.bientot) {
+                      <span class="panneau__bientot">Bientôt</span>
+                    }
+                  </button>
+                </li>
+              }
+            </ul>
+          </nav>
+        }
 
         <section class="panneau__contenu">
           <ng-content />
         </section>
-        <!-- Un pied fixe, facultatif : l'action qui fait passer à l'étape suivante reste toujours visible. -->
-        <footer class="panneau__pied"><ng-content select="[panneauPied]" /></footer>
       </div>
+      <shwo-alerte-saisie />
     </dialog>
   `,
   styles: `
@@ -150,14 +159,13 @@ export interface OngletFiche {
       display: grid;
       place-items: center;
       flex: none;
-      width: 3.5rem;
-      height: 3.5rem;
-      border-radius: 50%;
+      width: 3rem;
+      height: 3rem;
+      border-radius: var(--bulle);
       background: var(--degrade-marque);
       color: var(--blanc);
-      font-size: 1.3rem;
-      font-weight: 700;
-      letter-spacing: 0.02em;
+      font-size: 1.15rem;
+      font-weight: 600;
     }
     .panneau__titres { flex: 1; min-width: 0; }
     .panneau__titre {
@@ -173,8 +181,7 @@ export interface OngletFiche {
       background: var(--couleur-fiche, var(--amethyste));
       color: #fff;
       font-size: var(--taille-s);
-      font-weight: 700;
-      letter-spacing: 0.05em;
+      font-weight: 600;
     }
     .panneau__sous-titre { margin-top: 2px; color: var(--texte-doux); }
     .panneau__actions { display: flex; align-items: center; gap: var(--e2); flex: none; }
@@ -192,12 +199,15 @@ export interface OngletFiche {
     .panneau__fermer:hover { background: var(--lavande); color: var(--encre); }
     .panneau__fermer:focus-visible { outline: none; box-shadow: var(--focus); }
 
+    /* Sans onglets, un filet sépare quand même l'en-tête du formulaire. */
+    .panneau__entete:not(:has(+ .panneau__onglets)) { border-bottom: 1px solid var(--trait); }
+
     .panneau__onglets {
       position: relative;
       flex: none;
       overflow-x: auto;
       padding: 0 var(--e5);
-      border-bottom: 1.5px solid var(--trait);
+      border-bottom: var(--filet) solid var(--trait);
       scrollbar-width: thin;
     }
     .panneau__onglets ul { display: flex; gap: var(--e1); margin: 0; padding: 0; list-style: none; }
@@ -211,7 +221,7 @@ export interface OngletFiche {
       border-radius: var(--rayon-controle) var(--rayon-controle) 0 0;
       background: none;
       font: inherit;
-      font-weight: 600;
+      font-weight: 500;
       color: var(--texte-doux);
       white-space: nowrap;
       cursor: pointer;
@@ -219,7 +229,7 @@ export interface OngletFiche {
     }
     .panneau__onglet:hover:not(:disabled) { background: var(--lavande); color: var(--encre); }
     .panneau__onglet:focus-visible { outline: none; box-shadow: inset var(--focus); }
-    /* L'onglet actif est souligné d'un trait épais qui recouvre la bordure du bandeau. */
+    /* Le trait de l'onglet actif recouvre la bordure du bandeau. */
     .panneau__onglet::after {
       content: '';
       position: absolute;
@@ -260,11 +270,9 @@ export interface OngletFiche {
     }
 
     @media (max-width: 600px) {
-      .panneau__entete { flex-wrap: wrap; padding: var(--e4) var(--e4) var(--e3); }
-      .panneau__drapeau, .panneau__initiales { order: -2; }
-      .panneau__titres { flex-basis: 100%; }
-      .panneau__actions { order: -1; margin-left: auto; }
-      .panneau__initiales { width: 3rem; height: 3rem; font-size: 1.1rem; }
+      .panneau__entete { flex-wrap: wrap; gap: var(--e3) var(--e2); padding: var(--e4) var(--e4) var(--e3); }
+      .panneau__actions { order: -1; flex: 1 1 100%; justify-content: flex-end; gap: var(--e1); }
+      .panneau__initiales { width: 2.75rem; height: 2.75rem; font-size: 1rem; }
       .panneau__onglets { padding: 0 var(--e3); }
       .panneau__contenu { padding: var(--e4) var(--e4) var(--e6); }
     }
@@ -281,23 +289,65 @@ export class PanneauFiche {
   readonly badge = input<string | null>(null);
   /** La couleur du liseré et de l'onglet actif ; par défaut, le violet de Shwo. */
   readonly couleur = input<string | null>(null);
-  readonly onglets = input.required<OngletFiche[]>();
+  /** Vide pour un simple formulaire : pas de bandeau d'onglets. */
+  readonly onglets = input<OngletFiche[]>([]);
   /** La clé de l'onglet affiché ; lié dans les deux sens : [(onglet)]. */
-  readonly onglet = model.required<string>();
+  readonly onglet = model('');
   /** La croix, Échap ou un clic à côté du panneau. */
   readonly fermer = output<void>();
 
   protected readonly iconeFermer = X;
+  protected readonly entete = inject(EntetePanneau);
+  private readonly saisie = inject(SaisieEnCours);
   private readonly boite = viewChild.required<ElementRef<HTMLDialogElement>>('boite');
+
+  /** Vrai quand la fermeture a été acceptée : la saisie, s'il y en avait une, est abandonnée. */
+  private fermetureVoulue = false;
 
   constructor() {
     afterNextRender(() => this.boite().nativeElement.showModal());
   }
 
-  /** Un clic sur le voile, à côté du volet, arrive sur la boîte elle-même : on ferme. */
+  /** La croix, Échap et le clic à côté passent tous par ici : rien ne se perd sans qu'on l'ait demandé. */
+  protected quitter(): void {
+    this.saisie.quitter(() => {
+      this.fermetureVoulue = true;
+      this.boite().nativeElement.close();
+    });
+  }
+
+  /** Un clic sur le voile, à côté du volet, arrive sur la boîte elle-même. */
   protected clic(evenement: MouseEvent): void {
     if (evenement.target === this.boite().nativeElement) {
-      this.boite().nativeElement.close();
+      this.quitter();
+    }
+  }
+
+  protected echap(evenement: Event): void {
+    if (evenement.target === this.boite().nativeElement) {
+      evenement.preventDefault();
+      this.quitter();
+    }
+  }
+
+  protected fermee(evenement: Event): void {
+    const boite = this.boite().nativeElement;
+    if (evenement.target !== boite) {
+      return;
+    }
+    // Après deux Échap de suite, le navigateur ferme sans demander l'avis de la page : on rouvre et on pose la question.
+    if (!this.fermetureVoulue && this.saisie.modifiee()) {
+      boite.showModal();
+      this.quitter();
+      return;
+    }
+    this.fermer.emit();
+  }
+
+  /** Changer d'onglet retire le formulaire affiché : même question qu'à la fermeture. */
+  protected changerDOnglet(cle: string): void {
+    if (cle !== this.onglet()) {
+      this.saisie.quitter(() => this.onglet.set(cle));
     }
   }
 }

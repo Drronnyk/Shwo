@@ -94,14 +94,14 @@ const TAILLE = 50;
     .paiements { display: flex; flex-direction: column; gap: var(--e2); margin: 0; padding: 0; list-style: none; }
     .paiement {
       display: flex; flex-direction: column; gap: var(--e1); padding: var(--e3) var(--e4);
-      border: 1.5px solid var(--trait); border-radius: var(--rayon-controle); background: var(--surface);
+      border: var(--filet) solid var(--trait); border-radius: var(--rayon-controle); background: var(--surface);
     }
     .paiement__haut, .paiement__bas {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--e1) var(--e3);
     }
-    .paiement__date { font-weight: 650; color: var(--encre); }
+    .paiement__date { font-weight: 600; color: var(--encre); }
     .paiement__bas { font-size: var(--taille-s); color: var(--texte-doux); }
-    .solde { font-weight: 650; color: var(--vert); }
+    .solde { font-weight: 600; color: var(--vert); }
     .paiement__recu {
       display: inline-flex; align-items: center; gap: var(--e1); width: fit-content;
       font-size: var(--taille-xs); font-weight: 600; color: var(--amethyste);

@@ -6,9 +6,11 @@ import { SitesApi } from '../../core/api/sites-api';
 import { HoraireSite, MembrePersonnel, SaisieSite, Site } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
 import { INDICATIF_PAR_DEFAUT, decouperTelephone, numeroValide } from '../../shared/format/indicatifs';
+import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
 import { Icone } from '../../shared/ui/icone';
+import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 import { SelecteurIndicatif } from '../../shared/ui/selecteur-indicatif';
 import { JOURS } from './horaires';
 
@@ -41,7 +43,7 @@ const versApi = (heure: string): string => (heure.length === 5 ? `${heure}:00` :
 @Component({
   selector: 'shwo-formulaire-site',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Bouton, Champ, Icone, SelecteurIndicatif],
+  imports: [ActionsPanneau, Bouton, Champ, Icone, ReactiveFormsModule, SuiviSaisie, SelecteurIndicatif],
   templateUrl: './formulaire-site.html',
   styleUrl: './formulaire-site.scss',
 })

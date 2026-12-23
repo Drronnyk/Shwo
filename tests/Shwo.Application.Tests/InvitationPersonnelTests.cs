@@ -292,6 +292,6 @@ public class InvitationPersonnelTests
     {
         Resultat<InvitationDto> resultat = await new VerifierInvitation(_identite).ExecuterAsync(jeton);
 
-        Assert.Contains("Demandez au directeur", resultat.Erreur!.Message);
+        Assert.Contains("Une nouvelle invitation est nécessaire", resultat.Erreur!.Message);
     }
 }

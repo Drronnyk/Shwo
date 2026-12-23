@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, resource, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { ChevronRight, CircleAlert, CircleCheck } from 'lucide';
+import { ChevronRight, CircleAlert, CircleCheck, RefreshCw } from 'lucide';
 import { ImpayesApi } from '../../core/api/impayes-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { Referentiel } from '../../core/referentiel';
@@ -11,6 +11,8 @@ import { libelleStatut, tonStatut } from '../../shared/format/libelles';
 import { TelephonePipe } from '../../shared/format/pipes';
 import { Icone } from '../../shared/ui/icone';
 import { Montant } from '../../shared/ui/montant';
+import { Bouton } from '../../shared/ui/bouton';
+import { Avatar } from '../../shared/ui/avatar';
 import { Pastille } from '../../shared/ui/pastille';
 import { accordDu, CleTri, libelleRetard, motifRetard, tonRetard, trierImpayes } from './tri';
 
@@ -29,7 +31,7 @@ const TRIS: { cle: CleTri; libelle: string }[] = [
 @Component({
   selector: 'shwo-impayes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, DatePipe, TelephonePipe, Icone, Montant, Pastille],
+  imports: [Avatar, Bouton, RouterLink, DatePipe, TelephonePipe, Icone, Montant, Pastille],
   templateUrl: './impayes.html',
   styleUrl: './impayes.scss',
 })
@@ -42,7 +44,7 @@ export class ListeDesImpayes {
   private readonly siteCourant = inject(SiteCourant);
   protected readonly referentiel = inject(Referentiel);
 
-  protected readonly icones = { alerte: CircleAlert, ok: CircleCheck, ouvrir: ChevronRight };
+  protected readonly icones = { alerte: CircleAlert, ok: CircleCheck, ouvrir: ChevronRight, actualiser: RefreshCw };
   protected readonly tris = TRIS;
   protected readonly libelleRetard = libelleRetard;
   protected readonly motifRetard = motifRetard;

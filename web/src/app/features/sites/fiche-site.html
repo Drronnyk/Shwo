@@ -31,7 +31,7 @@
           </div>
           <div>
             <dt>Responsable</dt>
-            <dd>{{ responsable() ? responsable()!.prenom + ' ' + responsable()!.nom : 'Personne de désigné' }}</dd>
+            <dd>{{ responsable() ? responsable()!.prenom + ' ' + responsable()!.nom : 'Non désigné' }}</dd>
           </div>
         </dl>
 
@@ -57,14 +57,14 @@
           </p>
           @if (confirmerFermeture()) {
             <p class="etat-site__alerte" role="alert">
-              Fermer {{ site().nom }} ? Plus personne ne pourra s’y inscrire. Les cours en cours continuent, et vous pourrez le rouvrir.
+              Fermer {{ site().nom }} ? Les nouvelles inscriptions n’y seront plus possibles. Les cours en cours se poursuivent, et le site pourra être rouvert.
             </p>
           }
           <div class="etat-site__actions">
             <button shwoBouton [variante]="site().actif === false ? 'principal' : 'danger'" type="button"
                     [chargement]="envoi() === 'etat'" (click)="changerEtat()">
               <shwo-icone [icone]="icones.etat" taille="1.1em" />
-              {{ site().actif === false ? 'Rouvrir le site' : confirmerFermeture() ? 'Oui, fermer le site' : 'Fermer le site' }}
+              {{ site().actif === false ? 'Rouvrir le site' : confirmerFermeture() ? 'Confirmer la fermeture' : 'Fermer le site' }}
             </button>
             @if (confirmerFermeture()) {
               <button shwoBouton variante="discret" type="button" (click)="confirmerFermeture.set(false)">Annuler</button>
@@ -111,7 +111,7 @@
               </button>
             </li>
           } @empty {
-            <li class="aide">Personne n’est encore rattaché à ce site. Ajoutez du personnel dans l’onglet Personnel.</li>
+            <li class="aide">Aucun membre du personnel n’est rattaché à ce site. L’ajout se fait depuis la page Personnel.</li>
           }
         </ul>
       } @else {

@@ -9,10 +9,12 @@ import { ModePaiement, Niveau, VenteEnregistree } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
 import { aVendre, etatStock, exemplaires, rattachement } from '../documents/stock';
 import { FcfaPipe } from '../../shared/format/pipes';
+import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
 import { Icone } from '../../shared/ui/icone';
 import { Pastille } from '../../shared/ui/pastille';
+import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 import { MODES } from './formulaire-encaissement';
 
 /** Au-delà, ce n'est plus une vente au guichet (la même limite que le serveur). */
@@ -21,17 +23,22 @@ export const QUANTITE_MAX_VENTE = 20;
 /**
  * La vente comptant d'un document à l'apprenant d'une inscription : le manuel de son cours est proposé en premier,
  * avec le stock du site. Les exemplaires sortent du stock dès l'enregistrement, et la vente a son propre reçu.
+ * Ses boutons se placent dans l'en-tête du panneau, qui prévient aussi avant d'abandonner une saisie.
  * Le même formulaire dans le dossier d'une inscription et à la dernière étape de « Nouvelle inscription ».
  */
 @Component({
   selector: 'shwo-formulaire-vente',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Bouton, Champ, Icone, Pastille, FcfaPipe],
+  imports: [ActionsPanneau, Bouton, Champ, FcfaPipe, Icone, Pastille, ReactiveFormsModule, SuiviSaisie],
   template: `
-    <form class="feuille formulaire vente" [formGroup]="formulaire" (ngSubmit)="vendre()" novalidate>
-      @if (titre()) {
-        <h2>{{ titre() }}</h2>
+    <ng-template shwoActionsPanneau>
+      <button shwoBouton variante="secondaire" type="button" (click)="annuler.emit()">{{ libelleAnnuler() }}</button>
+      @if (proposes().length > 0) {
+        <button shwoBouton type="submit" form="formulaire-vente" [chargement]="envoi()" [desactive]="!choisi()">Vendre</button>
       }
+    </ng-template>
+
+    <form id="formulaire-vente" class="formulaire vente" [formGroup]="formulaire" [shwoSaisie]="formulaire" (ngSubmit)="vendre()" novalidate>
       @if (erreur(); as message) {
         <p class="etat etat--erreur" role="alert">
           <shwo-icone [icone]="icones.alerte" taille="1.15em" />
@@ -42,7 +49,7 @@ export const QUANTITE_MAX_VENTE = 20;
       @if (catalogue.isLoading() && !catalogue.hasValue()) {
         <p class="formulaire__aide">Chargement des documents…</p>
       } @else if (proposes().length === 0) {
-        <p class="formulaire__aide">Aucun document au catalogue. Le directeur les ajoute dans l’onglet Documents.</p>
+        <p class="formulaire__aide">Aucun document au catalogue. Les documents s’ajoutent depuis l’onglet Documents.</p>
       } @else {
         <fieldset class="formulaire__choix">
           <legend>Document</legend>
@@ -116,19 +123,9 @@ export const QUANTITE_MAX_VENTE = 20;
           <p class="vente__total">À encaisser : <strong>{{ t | fcfa }}</strong></p>
         }
       }
-
-      <div class="formulaire__actions">
-        @if (proposes().length > 0) {
-          <button shwoBouton type="submit" [chargement]="envoi()" [desactive]="!choisi()">Vendre</button>
-        }
-        <button shwoBouton variante="discret" type="button" (click)="annuler.emit()">{{ libelleAnnuler() }}</button>
-      </div>
     </form>
   `,
   styles: `
-    .vente { border-color: var(--amethyste); }
-    h2 { font-size: var(--taille-l); }
-
     .vente__documents {
       display: grid;
       gap: var(--e2);
@@ -143,7 +140,7 @@ export const QUANTITE_MAX_VENTE = 20;
       gap: var(--e3);
       min-height: 3rem;
       padding: var(--e2) var(--e3);
-      border: 1.5px solid var(--trait);
+      border: var(--filet) solid var(--trait);
       border-radius: var(--rayon-controle);
       background: var(--surface);
       cursor: pointer;
@@ -189,7 +186,6 @@ export class FormulaireVente {
   readonly siteId = input.required<string>();
   readonly langueId = input.required<string>();
   readonly niveau = input.required<Niveau>();
-  readonly titre = input<string | null>('Vendre un document');
   readonly libelleAnnuler = input('Annuler');
   readonly vendu = output<VenteEnregistree>();
   readonly annuler = output<void>();

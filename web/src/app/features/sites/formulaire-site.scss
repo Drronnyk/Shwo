@@ -14,7 +14,7 @@
 
   legend {
     padding: 0;
-    font-weight: 650;
+    font-weight: 600;
     color: var(--encre);
   }
 }
@@ -41,7 +41,7 @@
   gap: var(--e2) var(--e4);
   min-height: 3rem;
   padding: var(--e2) var(--e3);
-  border: 1.5px solid var(--trait);
+  border: var(--filet) solid var(--trait);
   border-radius: var(--rayon-controle);
   background: var(--surface);
 }

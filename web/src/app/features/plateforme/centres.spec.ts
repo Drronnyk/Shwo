@@ -7,6 +7,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { CentrePlateforme } from '../../core/modeles';
 import { CentresPlateforme } from './centres';
+import { imiterLesDialogues } from '../../shared/ui/dialogue-essais';
 
 registerLocaleData(localeFr);
 
@@ -17,6 +18,8 @@ const CENTRES: CentrePlateforme[] = [
 ];
 
 describe('Onglet Centres de la plateforme', () => {
+  beforeAll(imiterLesDialogues);
+
   let serveur: HttpTestingController;
 
   async function ouvrir() {
@@ -79,7 +82,7 @@ describe('Onglet Centres de la plateforme', () => {
   it('ouvre un centre puis recharge la liste', async () => {
     const { element, attendre } = await ouvrir();
 
-    Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.includes('Ouvrir un centre'))!.click();
+    Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.includes('Nouveau centre'))!.click();
     await attendre();
     const saisir = (id: string, valeur: string) => {
       const champ = element.querySelector<HTMLInputElement>(`#${id}`)!;
@@ -89,7 +92,7 @@ describe('Onglet Centres de la plateforme', () => {
     saisir('nomCentre', '  Lingua Douala ');
     saisir('emailDirecteur', 'directeur@lingua.cm');
     saisir('motDePasseDirecteur', 'provisoire-2026');
-    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    element.querySelector('#formulaire-centre-client')!.dispatchEvent(new Event('submit'));
 
     const creation = serveur.expectOne((r) => r.method === 'POST' && r.url === '/api/plateforme/centres');
     expect(creation.request.body).toEqual({
@@ -102,18 +105,18 @@ describe('Onglet Centres de la plateforme', () => {
     serveur.expectOne('/api/plateforme/centres').flush(CENTRES);
     await attendre();
 
-    expect(element.querySelector('form')).toBeNull();
+    expect(element.querySelector('#formulaire-centre-client')).toBeNull();
   });
 
   it('refuse un mot de passe provisoire trop court sans appeler le serveur', async () => {
     const { element, attendre } = await ouvrir();
 
-    Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.includes('Ouvrir un centre'))!.click();
+    Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.includes('Nouveau centre'))!.click();
     await attendre();
     const champ = element.querySelector<HTMLInputElement>('#motDePasseDirecteur')!;
     champ.value = 'court';
     champ.dispatchEvent(new Event('input'));
-    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    element.querySelector('#formulaire-centre-client')!.dispatchEvent(new Event('submit'));
     await attendre();
 
     expect(element.textContent).toContain('au moins 10 caractères');

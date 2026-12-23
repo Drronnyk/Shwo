@@ -25,7 +25,7 @@
         </p>
 
         @if (peutMettreEnStock()) {
-          <form class="entree" (ngSubmit)="mettreEnStock()">
+          <form class="entree" [shwoSaisie]="!!quantiteSaisie" (ngSubmit)="mettreEnStock()">
             <shwo-champ libelle="Exemplaires reçus" pour="entree-quantite" aide="Ils s’ajoutent au stock de ce site.">
               <input id="entree-quantite" name="quantite" type="number" inputmode="numeric" min="1" [max]="quantiteMax" step="1"
                      [(ngModel)]="quantiteSaisie" placeholder="Ex. 20" aria-describedby="entree-quantite-message" />

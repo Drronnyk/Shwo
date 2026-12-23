@@ -2,21 +2,21 @@
   <header class="page__entete">
     <div>
       <h1>Inscriptions</h1>
-      <p>Les cours du site {{ nomDuSite() }} : qui suit quoi, où il en est, et ce qu’il reste à faire.</p>
+      <p>Les cours suivis sur le site {{ nomDuSite() }} : leur progression, leur solde et la prochaine étape.</p>
+    </div>
+    <div class="actions">
+      <button shwoBouton class="bouton--icone" variante="secondaire" type="button" title="Actualiser" aria-label="Actualiser" (click)="actualiser()" [chargement]="liste.isLoading()">
+        <shwo-icone [icone]="icones.actualiser" taille="1.15em" />
+      </button>
+      <button shwoBouton type="button" [desactive]="!siteId()" (click)="nouvelleOuverte.set(true)">
+        <shwo-icone [icone]="icones.nouvelle" taille="1.1em" />
+        Nouvelle inscription
+      </button>
     </div>
   </header>
 
-  <!-- L'action principale en haut à gauche, comme « Faire un encaissement ». -->
-  <div class="registre__barre">
-    <button shwoBouton type="button" [desactive]="!siteId()" (click)="nouvelleOuverte.set(true)">
-      <shwo-icone [icone]="icones.nouvelle" taille="1.1em" />
-      Nouvelle inscription
-    </button>
-    <button shwoBouton variante="secondaire" type="button" (click)="actualiser()" [chargement]="liste.isLoading()">
-      <shwo-icone [icone]="icones.actualiser" taille="1.1em" />
-      Actualiser
-    </button>
-  </div>
+  <section class="feuille liste" id="registre-inscriptions" aria-labelledby="titre-registre">
+    <h2 id="titre-registre" class="visuellement-cache">Registre des inscriptions</h2>
 
   <!-- Les indicateurs : les chiffres du site entier. Un clic filtre le registre. -->
   <ul class="indicateurs" aria-label="Indicateurs des inscriptions">
@@ -34,9 +34,6 @@
       </li>
     }
   </ul>
-
-  <section class="feuille liste" id="registre-inscriptions" aria-labelledby="titre-registre">
-    <h2 id="titre-registre" class="visuellement-cache">Registre des inscriptions</h2>
 
     <div class="filtres" role="search">
       <div class="filtres__recherche">
@@ -76,10 +73,12 @@
         </select>
       </label>
 
-      <button type="button" class="filtres__reinitialiser" [disabled]="!filtresActifs()" (click)="reinitialiser()">
+      @if (filtresActifs()) {
+      <button type="button" class="filtres__reinitialiser" (click)="reinitialiser()">
         <shwo-icone [icone]="icones.reinitialiser" taille="1.05em" />
         Réinitialiser
       </button>
+      }
     </div>
 
     <div aria-live="polite">
@@ -120,7 +119,7 @@
                   <tr>
                     <td>
                       <div class="personne">
-                        <shwo-avatar [nom]="i.nom" [prenom]="i.prenom" taille="2.25rem" />
+                        <shwo-avatar [nom]="i.nom" [prenom]="i.prenom" taille="2rem" />
                         <div class="personne__textes">
                           <button type="button" class="personne__nom" (click)="voirApprenant(i.apprenantId)">{{ i.prenom }} {{ i.nom }}</button>
                           <span class="personne__email">{{ i.telephone | telephone }}</span>
@@ -281,7 +280,7 @@
 
   @if (suivant(); as s) {
     <shwo-panneau-fiche [titre]="s.ligne.prenom + ' ' + s.ligne.nom" [sousTitre]="nomLangue(s.ligne.langueId) + ' ' + s.ligne.niveau + ' fini et soldé'"
-                        [initiales]="s.ligne.prenom.charAt(0) + s.ligne.nom.charAt(0)" [onglets]="ongletsSuivant" [(onglet)]="ongletSuivant"
+                        [initiales]="s.ligne.prenom.charAt(0) + s.ligne.nom.charAt(0)"
                         (fermer)="suivant.set(null)">
       <shwo-formulaire-inscription [apprenantId]="s.ligne.apprenantId" [siteId]="siteId()!" [suivant]="s.passage" [titre]="null"
                                    (inscrite)="niveauSuivantDebute($event)" (annuler)="suivant.set(null)" />

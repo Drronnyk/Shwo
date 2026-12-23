@@ -1,18 +1,19 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import { ArrowLeft, CircleAlert } from 'lucide';
+import { CircleAlert } from 'lucide';
 import { ApprenantsApi } from '../../core/api/apprenants-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { LangueInterface } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
 import { SiteCourant } from '../../core/site-courant';
+import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
 import { INDICATIF_PAR_DEFAUT, decouperTelephone, numeroValide } from '../../shared/format/indicatifs';
 import { Notifications } from '../../core/notifications';
 import { Champ } from '../../shared/ui/champ';
 import { Icone } from '../../shared/ui/icone';
+import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 import { SelecteurIndicatif } from '../../shared/ui/selecteur-indicatif';
 
 /** Le numéro tapé, vérifié selon l'indicatif choisi : même règle que le serveur, qui fait la vérification finale. */
@@ -23,30 +24,29 @@ function telephoneValide(groupe: AbstractControl): ValidationErrors | null {
 
 /**
  * La fiche d'un apprenant, en saisie :
- * - /apprenants/nouveau : on l'enregistre dans le site affiché en haut de la page ;
- * - dans le panneau de la fiche (integre) : on la corrige sur place. Le site ne change pas ici.
+ * - sans identifiant : un nouvel apprenant, enregistré dans le site affiché en haut de la page ;
+ * - avec : on corrige sa fiche sur place. Le site ne change pas ici.
+ * Toujours dans un panneau, qui reçoit ses boutons en haut à droite et prévient si l'on part sans enregistrer.
  */
 @Component({
   selector: 'shwo-formulaire-apprenant',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, Bouton, Champ, Icone, SelecteurIndicatif],
+  imports: [ActionsPanneau, Bouton, Champ, Icone, ReactiveFormsModule, SuiviSaisie, SelecteurIndicatif],
   templateUrl: './formulaire-apprenant.html',
   styleUrl: './formulaire-apprenant.scss',
 })
 export class FormulaireApprenant implements OnInit {
   /** L'apprenant à corriger. Absent : c'est un nouvel apprenant. */
   readonly id = input<string>();
-  /** Dans le panneau de la fiche : ni titre de page, ni navigation, on prévient la fiche à la place. */
-  readonly integre = input(false);
-  /** En mode intégré : true après l'enregistrement, false si l'on annule. */
-  readonly termine = output<boolean>();
+  /** L'identifiant de la fiche enregistrée. */
+  readonly enregistre = output<string>();
+  readonly annuler = output<void>();
 
   private readonly api = inject(ApprenantsApi);
-  private readonly router = inject(Router);
   private readonly notifications = inject(Notifications);
   private readonly siteCourant = inject(SiteCourant);
   protected readonly referentiel = inject(Referentiel);
-  protected readonly icones = { retour: ArrowLeft, alerte: CircleAlert };
+  protected readonly icones = { alerte: CircleAlert };
 
   protected readonly enModification = computed(() => !!this.id());
 
@@ -85,7 +85,6 @@ export class FormulaireApprenant implements OnInit {
   /** En modification : la fiche se charge avant de s'afficher, et peut être introuvable. */
   protected readonly chargement = signal(false);
   protected readonly introuvable = signal(false);
-  protected readonly nomActuel = signal('');
 
   protected readonly tentee = signal(false);
   protected readonly envoi = signal(false);
@@ -114,7 +113,6 @@ export class FormulaireApprenant implements OnInit {
         langueInterface: apprenant.langueInterface,
       });
       this.siteFiche.set(apprenant.siteId);
-      this.nomActuel.set(`${apprenant.prenom} ${apprenant.nom}`);
     } catch {
       this.introuvable.set(true);
     } finally {
@@ -165,11 +163,7 @@ export class FormulaireApprenant implements OnInit {
       if (id) {
         await this.api.modifier(id, fiche);
         this.notifications.afficher(`Fiche de ${fiche.prenom} ${fiche.nom} mise à jour.`);
-        if (this.integre()) {
-          this.termine.emit(true);
-        } else {
-          await this.router.navigate(['/apprenants', id]);
-        }
+        this.enregistre.emit(id);
         return;
       }
 
@@ -179,11 +173,11 @@ export class FormulaireApprenant implements OnInit {
       );
       if (resultat.telephoneDejaConnu) {
         this.notifications.afficher(
-          'Un autre apprenant a déjà ce numéro. C’est normal pour des frères et sœurs ou un parent ; sinon, vérifiez le numéro.',
+          'Un autre apprenant a déjà ce numéro. C’est possible au sein d’une même famille ; sinon, vérifiez le numéro.',
           'attention',
         );
       }
-      await this.router.navigate(['/apprenants', resultat.apprenantId]);
+      this.enregistre.emit(resultat.apprenantId);
     } catch (e) {
       const probleme = lireProbleme(e);
       this.erreur.set(probleme.detail ?? probleme.title);

@@ -4,31 +4,30 @@
       <h1>Encaissements</h1>
       <p>Chaque paiement reçu sur le site {{ nomDuSite() }}, du plus récent au plus ancien, avec ce qui restait dû ensuite.</p>
     </div>
+    <div class="actions">
+      <button shwoBouton class="bouton--icone" variante="secondaire" type="button" title="Actualiser" aria-label="Actualiser" (click)="actualiser()" [chargement]="liste.isLoading()">
+        <shwo-icone [icone]="icones.actualiser" taille="1.15em" />
+      </button>
+      <button shwoBouton type="button" [desactive]="!siteId()" (click)="assistantOuvert.set(true)">
+        <shwo-icone [icone]="icones.encaisser" taille="1.1em" />
+        Nouvel encaissement
+      </button>
+    </div>
   </header>
-
-  <!-- L'action principale en haut à gauche ; le total des encaissements affichés en face. -->
-  <div class="encaissements__barre">
-    <button shwoBouton type="button" [desactive]="!siteId()" (click)="assistantOuvert.set(true)">
-      <shwo-icone [icone]="icones.encaisser" taille="1.1em" />
-      Faire un encaissement
-    </button>
-    <button shwoBouton variante="secondaire" type="button" (click)="actualiser()" [chargement]="liste.isLoading()">
-      <shwo-icone [icone]="icones.actualiser" taille="1.1em" />
-      Actualiser
-    </button>
-    @if (liste.hasValue()) {
-      <p class="encaissements__total" aria-live="polite">
-        <span>{{ filtresActifs() ? 'Total filtré' : 'Total encaissé' }}</span>
-        <shwo-montant [valeur]="liste.value().montantTotal" />
-        <span class="encaissements__nombre">
-          {{ liste.value().totalFiltre }} {{ liste.value().totalFiltre > 1 ? 'paiements' : 'paiement' }}
-        </span>
-      </p>
-    }
-  </div>
 
   <section class="feuille liste" id="liste-encaissements" aria-labelledby="titre-liste">
     <h2 id="titre-liste" class="visuellement-cache">Liste des encaissements</h2>
+
+    <ul class="indicateurs encaissements__chiffres" aria-live="polite">
+      <li><div class="indicateur indicateur--vert indicateur--fixe"><span class="indicateur__textes">
+        <span class="indicateur__libelle">{{ filtresActifs() ? 'Total filtré' : 'Total encaissé' }}</span>
+        <span class="indicateur__valeur">@if (liste.hasValue()) { <shwo-montant taille="grand" [valeur]="liste.value().montantTotal" /> } @else { – }</span>
+      </span></div></li>
+      <li><div class="indicateur indicateur--fixe"><span class="indicateur__textes">
+        <span class="indicateur__libelle">Paiements</span>
+        <span class="indicateur__valeur">{{ liste.hasValue() ? liste.value().totalFiltre : '–' }}</span>
+      </span></div></li>
+    </ul>
 
     <div class="filtres" role="search">
       <div class="filtres__recherche">
@@ -78,10 +77,12 @@
         </select>
       </label>
 
-      <button type="button" class="filtres__reinitialiser" [disabled]="!filtresActifs()" (click)="reinitialiser()">
+      @if (filtresActifs()) {
+      <button type="button" class="filtres__reinitialiser" (click)="reinitialiser()">
         <shwo-icone [icone]="icones.reinitialiser" taille="1.05em" />
         Réinitialiser
       </button>
+      }
     </div>
 
     <div aria-live="polite">
@@ -133,7 +134,7 @@
                     </td>
                     <td>
                       <div class="personne">
-                        <shwo-avatar [nom]="e.nom" [prenom]="e.prenom" taille="2.25rem" />
+                        <shwo-avatar [nom]="e.nom" [prenom]="e.prenom" taille="2rem" />
                         <div class="personne__textes">
                           <button type="button" class="personne__nom" (click)="voirApprenant(e.apprenantId)">{{ e.prenom }} {{ e.nom }}</button>
                           <span class="personne__email">{{ e.telephone | telephone }}</span>

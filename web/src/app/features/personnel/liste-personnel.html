@@ -2,44 +2,44 @@
   <header class="page__entete">
     <div>
       <h1>Personnel</h1>
-      <p>L'équipe du site {{ nomDuSite() }} : secrétaires et enseignants, avec les directeurs qui travaillent sur tous les sites.</p>
+      <p>L'équipe du site {{ nomDuSite() }} : secrétaires, enseignants et direction.</p>
     </div>
-    <div class="liste__actions">
-      <button shwoBouton variante="secondaire" type="button" (click)="actualiser()" [chargement]="liste.isLoading()">
-        <shwo-icone [icone]="icones.actualiser" taille="1.1em" />
-        Actualiser
+    <div class="actions">
+      <button shwoBouton class="bouton--icone" variante="secondaire" type="button" title="Actualiser" aria-label="Actualiser"
+              (click)="actualiser()" [chargement]="liste.isLoading()">
+        <shwo-icone [icone]="icones.actualiser" taille="1.15em" />
       </button>
-      <a shwoBouton routerLink="/personnel/nouveau">
+      <button shwoBouton type="button" (click)="creer()">
         <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
-        Ajouter un membre du personnel
-      </a>
+        Nouveau membre
+      </button>
     </div>
   </header>
 
-  <!-- Les indicateurs : les chiffres du site entier. Un clic filtre la liste. -->
-  <ul class="indicateurs" aria-label="Indicateurs du personnel">
-    @for (i of indicateurs; track i.cle) {
-      <li>
-        <button
-          type="button"
-          class="indicateur indicateur--{{ i.ton }}"
-          [attr.aria-pressed]="i.role !== null || i.statut !== null ? estActif(i) : null"
-          [class.indicateur--actif]="estActif(i)"
-          (click)="filtrerPar(i)"
-        >
-          <span class="indicateur__textes">
-            <span class="indicateur__libelle">{{ i.libelle }}</span>
-            <span class="indicateur__valeur">{{ liste.hasValue() ? liste.value().indicateurs[i.cle] : '–' }}</span>
-            <span class="indicateur__detail">{{ i.detail }}</span>
-          </span>
-          <span class="indicateur__icone"><shwo-icone [icone]="i.icone" /></span>
-        </button>
-      </li>
-    }
-  </ul>
-
   <section class="feuille liste" id="liste-personnel" aria-labelledby="titre-liste">
     <h2 id="titre-liste" class="visuellement-cache">Liste du personnel</h2>
+
+    <!-- Les indicateurs : les chiffres du site entier. Un clic filtre la liste. -->
+    <ul class="indicateurs" aria-label="Indicateurs du personnel">
+      @for (i of indicateurs; track i.cle) {
+        <li>
+          <button
+            type="button"
+            class="indicateur indicateur--{{ i.ton }}"
+            [attr.aria-pressed]="i.role !== null || i.statut !== null ? estActif(i) : null"
+            [class.indicateur--actif]="estActif(i)"
+            (click)="filtrerPar(i)"
+          >
+            <span class="indicateur__textes">
+              <span class="indicateur__libelle">{{ i.libelle }}</span>
+              <span class="indicateur__valeur">{{ liste.hasValue() ? liste.value().indicateurs[i.cle] : '–' }}</span>
+              <span class="indicateur__detail">{{ i.detail }}</span>
+            </span>
+            <span class="indicateur__icone"><shwo-icone [icone]="i.icone" /></span>
+          </button>
+        </li>
+      }
+    </ul>
 
     <div class="filtres" role="search">
       <div class="filtres__recherche">
@@ -76,10 +76,12 @@
         </select>
       </label>
 
-      <button type="button" class="filtres__reinitialiser" [disabled]="!filtresActifs()" (click)="reinitialiser()">
-        <shwo-icone [icone]="icones.reinitialiser" taille="1.05em" />
-        Réinitialiser
-      </button>
+      @if (filtresActifs()) {
+        <button type="button" class="filtres__reinitialiser" (click)="reinitialiser()">
+          <shwo-icone [icone]="icones.reinitialiser" taille="1.05em" />
+          Réinitialiser
+        </button>
+      }
     </div>
 
     <div aria-live="polite">
@@ -93,11 +95,11 @@
         @if (l.membres.length === 0) {
           <div class="liste__vide">
             @if (filtresActifs()) {
-              <p>Personne ne correspond à cette recherche. Vérifiez l'orthographe ou le numéro, ou retirez un filtre.</p>
+              <p>Aucun membre ne correspond à cette recherche. Vérifiez l'orthographe ou le numéro, ou retirez un filtre.</p>
               <button shwoBouton variante="secondaire" type="button" (click)="reinitialiser()">Réinitialiser les filtres</button>
             } @else {
               <p>Aucun membre du personnel n'est encore enregistré sur le site {{ nomDuSite() }}.</p>
-              <a shwoBouton routerLink="/personnel/nouveau">Enregistrer le premier membre</a>
+              <button shwoBouton type="button" (click)="creer()">Enregistrer le premier membre</button>
             }
           </div>
         } @else {
@@ -118,7 +120,7 @@
                   <tr [class.ligne--desactivee]="!m.actif">
                     <td>
                       <div class="personne">
-                        <shwo-avatar [nom]="m.nom" [prenom]="m.prenom" taille="2.5rem" />
+                        <shwo-avatar [nom]="m.nom" [prenom]="m.prenom" taille="2rem" />
                         <div class="personne__textes">
                           <button type="button" class="personne__nom" (click)="voir(m.id)">{{ m.prenom }} {{ m.nom }}</button>
                           <span class="personne__email">{{ m.email ?? 'Pas d’e-mail' }}</span>
@@ -239,8 +241,8 @@
     @if (aDesactiver(); as m) {
       <h2 id="confirmation-titre" class="confirmation__titre">Désactiver {{ m.prenom }} {{ m.nom }} ?</h2>
       <p id="confirmation-texte" class="confirmation__texte">
-        À faire quand la personne quitte le centre. Rien n'est effacé : sa fiche reste consultable, et vous pourrez la
-        réactiver à tout moment.
+        À utiliser lorsque la personne quitte le centre. Aucune donnée n'est effacée : la fiche reste consultable et peut
+        être réactivée à tout moment.
       </p>
       @if (erreurDesactivation(); as message) {
         <p class="etat etat--erreur" role="alert">

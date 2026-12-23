@@ -1,39 +1,31 @@
-<div [class.page]="!integre()">
-  @if (!integre()) {
-  <header>
-    <a class="page__retour" routerLink="/personnel">
-      <shwo-icone [icone]="icones.retour" taille="1em" />
-      Personnel
-    </a>
-    @if (enModification()) {
-      <h1>Modifier la fiche</h1>
-      @if (nomActuel()) {
-        <p>{{ nomActuel() }}</p>
-      }
-    } @else {
-      <h1>Nouveau membre du personnel</h1>
+@if (introuvable()) {
+  <p class="etat etat--erreur" role="alert">
+    <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+    <span>Cette fiche est introuvable.</span>
+  </p>
+} @else if (chargement()) {
+  <p class="etat">Chargement de la fiche…</p>
+} @else {
+  <ng-template shwoActionsPanneau>
+    <button shwoBouton variante="secondaire" type="button" (click)="annuler.emit()">Annuler</button>
+    <button shwoBouton type="submit" form="formulaire-membre" [chargement]="envoi()" [desactive]="formulaire.invalid">Enregistrer</button>
+  </ng-template>
+
+  <form id="formulaire-membre" [formGroup]="formulaire" [shwoSaisie]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+    @if (erreur(); as message) {
+      <p class="etat etat--erreur formulaire__erreur" role="alert">
+        <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+        <span>{{ message }}</span>
+      </p>
     }
-  </header>
-  }
 
-  @if (introuvable()) {
-    <p class="etat etat--erreur" role="alert">
-      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
-      <span>Cette fiche est introuvable.</span>
-    </p>
-  } @else if (chargement()) {
-    <p class="etat">Chargement de la fiche…</p>
-  } @else {
-    <form class="feuille formulaire" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
-      @if (erreur(); as message) {
-        <p class="etat etat--erreur" role="alert">
-          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
-          <span>{{ message }}</span>
-        </p>
-      }
+    <p class="formulaire__legende"><span aria-hidden="true">*</span> Champ obligatoire</p>
 
-      <p class="formulaire__legende"><span aria-hidden="true">*</span> Champ obligatoire</p>
-
+    <section class="chapitre" aria-labelledby="chapitre-identite">
+      <div>
+        <h3 id="chapitre-identite" class="chapitre__titre">Identité</h3>
+        <p class="chapitre__aide">Le nom affiché dans l’équipe et sur les encaissements.</p>
+      </div>
       <div class="formulaire__ligne">
         <shwo-champ libelle="Prénom" pour="prenom" [obligatoire]="true" [erreur]="erreurChamp('prenom')">
           <input id="prenom" formControlName="prenom" autocomplete="off" placeholder="Ex. Esther" aria-required="true" aria-describedby="prenom-message" />
@@ -42,8 +34,14 @@
           <input id="nom" formControlName="nom" autocomplete="off" placeholder="Ex. Ngo Bayiha" aria-required="true" aria-describedby="nom-message" />
         </shwo-champ>
       </div>
+    </section>
 
-      <div class="formulaire__ligne">
+    <section class="chapitre" aria-labelledby="chapitre-contact">
+      <div>
+        <h3 id="chapitre-contact" class="chapitre__titre">Contact</h3>
+        <p class="chapitre__aide">L’adresse e-mail reçoit l’invitation à créer un compte.</p>
+      </div>
+      <div class="formulaire__colonne">
         <shwo-champ libelle="Téléphone" pour="telephone" [obligatoire]="true" [erreur]="erreurChamp('telephone')">
           <div class="telephone">
             <shwo-selecteur-indicatif formControlName="indicatif" />
@@ -63,8 +61,20 @@
           <input id="email" type="email" inputmode="email" formControlName="email" placeholder="Ex. esther.ngo@gmail.com" aria-describedby="email-message" />
         </shwo-champ>
       </div>
+    </section>
 
-      <div class="formulaire__ligne">
+    <section class="chapitre" aria-labelledby="chapitre-poste">
+      <div>
+        <h3 id="chapitre-poste" class="chapitre__titre">Poste</h3>
+        <p class="chapitre__aide">
+          @if (enModification()) {
+            Le poste et le site se modifient dans l’onglet Poste de la fiche.
+          } @else {
+            Il détermine les écrans et les actions accessibles.
+          }
+        </p>
+      </div>
+      <div class="formulaire__colonne">
         <shwo-champ libelle="Poste" pour="role" [obligatoire]="!enModification()" [erreur]="erreurChamp('role')">
           <select id="role" formControlName="role" aria-required="true" aria-describedby="role-message">
             <option value="" disabled>Choisissez un poste</option>
@@ -73,40 +83,25 @@
             }
           </select>
         </shwo-champ>
-        <div class="formulaire__site">
-          @if (enModification()) {
-            <p class="formulaire__aide">
-              @if (siteFiche(); as siteId) {
-                Site : {{ referentiel.nomSite(siteId) }}.
-              } @else {
-                Tous les sites.
-              }
-              Le poste et le site se changent dans l’onglet Poste de la fiche.
-            </p>
-          } @else if (role() === 'Directeur') {
-            <p class="formulaire__aide">Un directeur travaille sur tous les sites.</p>
-          } @else if (siteCourantId(); as siteId) {
-            <p class="formulaire__aide">
-              Site : {{ referentiel.nomSite(siteId) }}, celui affiché en haut. Pour un autre site, changez-le d’abord en haut de la page.
-            </p>
-          }
-        </div>
-      </div>
-
-      @if (role() === 'Enseignant') {
-        <shwo-choix-langues formControlName="langues" [erreur]="erreurChamp('langues')" />
-      }
-
-      <div class="formulaire__actions">
-        <button shwoBouton type="submit" [chargement]="envoi()" [desactive]="formulaire.invalid">
-          {{ enModification() ? 'Enregistrer les modifications' : 'Enregistrer le membre' }}
-        </button>
-        @if (integre()) {
-          <button shwoBouton variante="discret" type="button" (click)="termine.emit(false)">Annuler</button>
-        } @else {
-          <a shwoBouton variante="discret" [routerLink]="enModification() ? ['/personnel', id()] : '/personnel'">Annuler</a>
+        @if (enModification()) {
+          <p class="formulaire__aide">
+            @if (siteFiche(); as siteId) {
+              Site : {{ referentiel.nomSite(siteId) }}.
+            } @else {
+              Tous les sites.
+            }
+          </p>
+        } @else if (role() === 'Directeur') {
+          <p class="formulaire__aide">Un directeur travaille sur tous les sites.</p>
+        } @else if (siteCourantId(); as siteId) {
+          <p class="formulaire__aide">
+            Rattachement au site {{ referentiel.nomSite(siteId) }}. Pour un autre site, sélectionnez-le d’abord en haut de l’écran.
+          </p>
+        }
+        @if (role() === 'Enseignant') {
+          <shwo-choix-langues formControlName="langues" [erreur]="erreurChamp('langues')" />
         }
       </div>
-    </form>
-  }
-</div>
+    </section>
+  </form>
+}

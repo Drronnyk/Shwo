@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, resource, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { BookOpen, CircleAlert, Plus, RefreshCw, Search } from 'lucide';
+import { CircleAlert, Plus, RefreshCw, Search } from 'lucide';
 import { DocumentsApi } from '../../core/api/documents-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { DocumentVendu } from '../../core/modeles';
@@ -11,7 +11,7 @@ import { SiteCourant } from '../../core/site-courant';
 import { FcfaPipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
 import { Icone } from '../../shared/ui/icone';
-import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
+import { PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { Pastille } from '../../shared/ui/pastille';
 import { FicheDocument } from './fiche-document';
 import { FormulaireDocument } from './formulaire-document';
@@ -95,8 +95,6 @@ export class ListeDocuments {
   protected readonly ouvert = signal<string | null>(null);
   protected readonly documentOuvert = computed(() => this.documents().find((d) => d.id === this.ouvert()) ?? null);
   protected readonly creation = signal(false);
-  protected readonly ongletCreation = signal('informations');
-  protected readonly ongletsCreation: OngletFiche[] = [{ cle: 'informations', libelle: 'Informations', icone: BookOpen }];
 
   constructor() {
     void this.referentiel.charger().catch(() => undefined);

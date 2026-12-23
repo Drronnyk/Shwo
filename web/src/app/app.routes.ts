@@ -52,12 +52,12 @@ export const routes: Routes = [
         title: 'Apprenants · Shwo',
         loadComponent: () => import('./features/apprenants/liste').then((m) => m.ListeApprenants),
       },
+      // Les fiches et leurs formulaires s'ouvrent en panneau par-dessus la liste : ces adresses y mènent.
       {
         path: 'apprenants/nouveau',
-        title: 'Nouvel apprenant · Shwo',
-        loadComponent: () => import('./features/apprenants/formulaire-apprenant').then((m) => m.FormulaireApprenant),
+        canActivate: [ouvrirFiche('apprenant', '/apprenants', { roles: ['Directeur', 'Secretaire'] })],
+        children: [],
       },
-      // Les fiches s'ouvrent en panneau par-dessus la liste : ces adresses y mènent.
       {
         path: 'apprenants/:id/modifier',
         canActivate: [ouvrirFiche('apprenant', '/apprenants', { edition: true, roles: ['Directeur', 'Secretaire'] })],
@@ -107,9 +107,8 @@ export const routes: Routes = [
       },
       {
         path: 'personnel/nouveau',
-        title: 'Nouveau membre du personnel · Shwo',
-        canActivate: [exigeRole('Directeur')],
-        loadComponent: () => import('./features/personnel/formulaire-membre').then((m) => m.FormulaireMembre),
+        canActivate: [ouvrirFiche('membre', '/personnel', { roles: ['Directeur'] })],
+        children: [],
       },
       {
         path: 'personnel/:id/modifier',

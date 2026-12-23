@@ -104,11 +104,11 @@ describe('Créer mon mot de passe (lien d’invitation)', () => {
     expect(element.querySelector('a[href="/connexion"]')).not.toBeNull();
   });
 
-  it('dit quoi faire quand le lien a expiré ou a déjà servi', async () => {
+  it('dit quoi faire quand le lien a expiré ou a déjà été utilisé', async () => {
     const { element } = await ouvrir('jeton-perime', false);
 
     expect(element.querySelector('h1')!.textContent).toContain('Lien plus valable');
-    expect(element.querySelector('[role="alert"]')!.textContent).toContain('renvoyer une invitation');
+    expect(element.querySelector('[role="alert"]')!.textContent).toContain('nouvelle invitation est nécessaire');
   });
 
   it('après un oubli, enregistre le nouveau mot de passe par le lien de réinitialisation', async () => {

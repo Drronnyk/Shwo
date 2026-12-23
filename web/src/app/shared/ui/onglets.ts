@@ -97,7 +97,7 @@ export class Onglet {
     .onglets__liste {
       display: flex;
       gap: var(--e1);
-      border-bottom: 1.5px solid var(--trait);
+      border-bottom: var(--filet) solid var(--trait);
       position: relative;
       overflow-x: auto;
       scrollbar-width: thin;

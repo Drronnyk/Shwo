@@ -15,6 +15,7 @@ import { Champ } from '../../shared/ui/champ';
 import { Icone } from '../../shared/ui/icone';
 import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { Pastille } from '../../shared/ui/pastille';
+import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 import { FormulaireDocument } from './formulaire-document';
 import { etatStock, exemplaires, libelleMouvement, quantiteDans, rattachement } from './stock';
 
@@ -28,7 +29,7 @@ const QUANTITE_MAX = 10_000;
 @Component({
   selector: 'shwo-fiche-document',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, FcfaPipe, Bouton, Champ, Icone, PanneauFiche, Pastille, FormulaireDocument],
+  imports: [Bouton, Champ, DatePipe, FcfaPipe, FormsModule, FormulaireDocument, Icone, PanneauFiche, Pastille, SuiviSaisie],
   templateUrl: './fiche-document.html',
   styleUrl: './fiche-document.scss',
 })

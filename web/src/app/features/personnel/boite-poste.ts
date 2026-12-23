@@ -10,6 +10,7 @@ import { libelleRole } from '../../shared/format/libelles';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
 import { Icone } from '../../shared/ui/icone';
+import { AlerteSaisie, SaisieEnCours, SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 import { ChoixLangues } from './choix-langues';
 import { ROLES } from './formulaire-membre';
 
@@ -29,11 +30,12 @@ function posteComplet(groupe: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'shwo-boite-poste',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Bouton, Champ, ChoixLangues, Icone],
+  imports: [AlerteSaisie, Bouton, Champ, ChoixLangues, Icone, ReactiveFormsModule, SuiviSaisie],
+  providers: [SaisieEnCours],
   template: `
-    <dialog #boite class="confirmation boite-poste" aria-labelledby="poste-titre" (close)="fermee()">
+    <dialog #boite class="confirmation boite-poste" aria-labelledby="poste-titre" (cancel)="echap($event)" (close)="fermee($event)" (click)="clic($event)">
       @if (membre(); as m) {
-        <form [formGroup]="formulaire" (ngSubmit)="enregistrer(m)" novalidate>
+        <form [formGroup]="formulaire" [shwoSaisie]="formulaire" (ngSubmit)="enregistrer(m)" novalidate>
           <h2 id="poste-titre" class="confirmation__titre">Poste de {{ m.prenom }} {{ m.nom }}</h2>
           <p class="confirmation__texte">Actuellement {{ libelleRole(m.role).toLowerCase() }}, {{ m.siteId ? 'site ' + referentiel.nomSite(m.siteId) : 'tous les sites' }}.</p>
 
@@ -80,6 +82,7 @@ function posteComplet(groupe: AbstractControl): ValidationErrors | null {
           </div>
         </form>
       }
+      <shwo-alerte-saisie />
     </dialog>
   `,
   styles: `
@@ -99,6 +102,7 @@ export class BoitePoste {
   readonly change = output<MembrePersonnel>();
 
   private readonly api = inject(PersonnelApi);
+  private readonly saisie = inject(SaisieEnCours);
   protected readonly referentiel = inject(Referentiel);
   protected readonly roles = ROLES;
   protected readonly libelleRole = libelleRole;
@@ -117,7 +121,7 @@ export class BoitePoste {
 
   ouvrir(membre: MembrePersonnel, siteParDefaut: string | null): void {
     this.erreur.set(null);
-    this.formulaire.setValue({
+    this.formulaire.reset({
       role: membre.role,
       // Un directeur qui redevient secrétaire : on propose le site affiché en haut.
       siteId: membre.siteId ?? siteParDefaut ?? '',
@@ -131,8 +135,28 @@ export class BoitePoste {
     this.boite().nativeElement.close();
   }
 
-  protected fermee(): void {
-    this.membre.set(null);
+  /** Échap ou un clic à côté : comme dans un panneau, on demande avant de perdre une saisie. */
+  protected quitter(): void {
+    this.saisie.quitter(() => this.fermer());
+  }
+
+  protected echap(evenement: Event): void {
+    if (evenement.target === this.boite().nativeElement) {
+      evenement.preventDefault();
+      this.quitter();
+    }
+  }
+
+  protected clic(evenement: MouseEvent): void {
+    if (evenement.target === this.boite().nativeElement) {
+      this.quitter();
+    }
+  }
+
+  protected fermee(evenement: Event): void {
+    if (evenement.target === this.boite().nativeElement) {
+      this.membre.set(null);
+    }
   }
 
   protected async enregistrer(membre: MembrePersonnel): Promise<void> {

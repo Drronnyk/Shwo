@@ -103,6 +103,11 @@
   padding-top: var(--e5);
   font-size: var(--taille-s);
   color: var(--texte-doux);
+
+  // Le texte se resserre pour garder la signature à droite ; elle ne passe dessous que sur un écran étroit.
+  > div {
+    flex: 1 1 16rem;
+  }
 }
 
 .recu__signature {

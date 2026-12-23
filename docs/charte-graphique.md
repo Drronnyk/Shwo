@@ -9,8 +9,7 @@ ombres) vivent dans `web/src/styles.scss` : un composant n'écrit jamais une cou
 ![Le logo sur fond clair](../web/public/marque/logo-clair.svg)
 
 Deux bulles de dialogue qui se répondent, dans un carré arrondi en dégradé violet. La bulle blanche parle,
-la bulle voilée lui répond : une langue, c'est d'abord une conversation. *Shwo* veut dire « langue » dans
-une langue bantoue.
+la bulle voilée lui répond : une langue, c'est d'abord une conversation.
 
 ### Construction
 
@@ -112,16 +111,22 @@ même douceur que les bulles du logo.
 | Usage | Graisse | Réglage |
 | --- | --- | --- |
 | Le nom « Shwo », les grands titres de scène (`.titre-scene`) | 800 | interlettrage −3 à −3,5 %, interligne 1,05 |
-| Titres de page (`h1`, `h2`) | 600 à 650 | interlettrage −1 à −2 % |
+| Titres de page et de section (`h1`, `h2`, `h3`) | 600 au plus | interlettrage −1 à −2 % |
+| Boutons | 550 | |
 | Texte de travail : menus, tableaux, formulaires | 400 à 500 | chiffres tabulaires |
 
-L'échelle est modulaire, de rapport 1,25, sur une base de 16 px (`--taille-xs` à `--taille-titre`).
+L'échelle est resserrée, sur une base de travail de 14 px (`--taille-xs` à `--taille-titre`) : la hiérarchie vient
+de la graisse et de l'espace, pas de la grosseur. Les pages d'entrée (connexion, verrouillage, mot de passe) gardent
+leurs propres mesures, plus grandes, dans `web/src/styles/_entree.scss`.
 Le jeton `--police-marque` porte la police des titres de marque : s'il faut un jour une police de titre
 distincte, c'est le seul endroit à changer.
 
 ## Formes et images
 
-- Rayons : 8 px pour ce qu'on manipule, 14 px pour ce qui contient, 22 px pour les panneaux de marque.
+- Rayons : 8 px pour ce qu'on manipule, 12 px pour ce qui contient, 22 px pour les panneaux de marque.
+- La bulle du logo (`--bulle` : un rond dont le coin bas gauche est presque droit) habille les avatars et les
+  pictogrammes des indicateurs.
+- Les traits font 1 px (`--filet`), ceux des icônes 1,5 (`--trait-icone`).
 - Une seule ombre (`--ombre-flottante`), pour ce qui flotte : menus, carte de connexion.
 - Les photos de la connexion et de l'accueil (`docs/photos.md`) passent toujours sous un voile de nuit
   violet : le texte blanc reste lisible et les photos prennent la couleur de la marque.
@@ -144,4 +149,8 @@ l'icône à quatre tailles et la gamme violette.
 
 - Icônes Lucide uniquement, jamais d'emoji.
 - Les libellés en minuscules (casse de phrase), jamais en capitales espacées.
-- Toute cible cliquable fait au moins 44 px de haut.
+- Les actions sont toujours en haut à droite, dans la page (`.actions`) comme dans un panneau, l'action principale au bout.
+- Un formulaire ne prend jamais une page : il s'ouvre dans `shwo-panneau-fiche`. Il déclare `shwoSaisie`, pour que
+  quitter le panneau avec des modifications non enregistrées demande d'abord d'abandonner ou de continuer.
+- Les phrases sont courtes, neutres et professionnelles : dire ce qui se passe et où agir, sans renvoyer à une personne.
+- Toute cible cliquable fait au moins 44 px de haut au doigt (38 px à la souris).

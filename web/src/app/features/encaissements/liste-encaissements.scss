@@ -1,31 +1,18 @@
-// La barre sous le titre : l'action principale à gauche, le total des encaissements affichés à droite.
-.encaissements__barre {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--e3);
-}
+// Les deux chiffres en tête suivent les filtres : ils ne prennent que la place qu'il leur faut.
+.encaissements__chiffres {
+  grid-template-columns: repeat(2, max-content);
 
-.encaissements__total {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--e1) var(--e3);
-  margin-left: auto;
-  font-size: var(--taille-s);
-  color: var(--texte-doux);
-
-  shwo-montant {
-    font-size: var(--taille-l);
+  li {
+    min-width: 15rem;
   }
-}
 
-.encaissements__nombre {
-  padding: 1px var(--e2);
-  border-radius: 999px;
-  background: var(--lavande);
-  font-weight: 600;
-  color: var(--encre);
+  @media (max-width: 640px) {
+    grid-template-columns: 3fr 2fr;
+
+    li {
+      min-width: 0;
+    }
+  }
 }
 
 .filtres__date {
@@ -42,7 +29,7 @@
   border-radius: 6px;
   background: var(--lavande);
   font-size: var(--taille-s);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--encre);
   white-space: nowrap;
 }
@@ -66,11 +53,15 @@
 .encaissement__recu {
   display: inline-block;
   color: var(--amethyste);
-  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
 .encaissement__solde {
-  font-weight: 650;
+  font-weight: 550;
   color: var(--vert);
 }
 
@@ -82,18 +73,11 @@
 
 .encaissement__document {
   display: block;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--encre);
   overflow-wrap: anywhere;
 }
 
 .encaissement__document + .encaissement__reference {
   display: block;
-}
-
-@media (max-width: 600px) {
-  .encaissements__total {
-    margin-left: 0;
-    flex-basis: 100%;
-  }
 }

@@ -32,11 +32,11 @@ type BilanSite = NonNullable<TableauDeBord['parSite']>[number];
     }
     .site--courant { background: var(--lavande); }
     .nom { font-weight: 600; color: var(--texte); overflow-wrap: anywhere; }
-    .site--courant .nom { font-weight: 700; color: var(--encre); }
+    .site--courant .nom { font-weight: 600; color: var(--encre); }
     .barre { display: block; height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--amethyste) 10%, var(--surface)); }
     .barre span { display: block; height: 100%; border-radius: 999px; background: color-mix(in srgb, var(--amethyste) 45%, var(--surface)); }
     .site--courant .barre span { background: var(--amethyste); }
-    .apprenants { min-width: 7.5rem; text-align: right; font-weight: 700; color: var(--encre); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .apprenants { min-width: 7.5rem; text-align: right; font-weight: 600; color: var(--encre); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .apprenants small { font-weight: 500; color: var(--texte-doux); }
     .recettes { min-width: 7.5rem; text-align: right; }
     @media (max-width: 600px) {

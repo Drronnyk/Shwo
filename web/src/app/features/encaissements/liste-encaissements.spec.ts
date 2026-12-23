@@ -98,8 +98,9 @@ describe('Encaissements', () => {
     expect(lignes[0]).toContain('Anglais B1');
     expect(lignes[0]).toContain('OM-77');
     expect(lignes[1]).toContain('Soldé');
-    expect(texte()).toContain('2 paiements');
-    expect(element.querySelector('button')!.textContent).toContain('Faire un encaissement');
+    expect(element.querySelector('.encaissements__chiffres')!.textContent).toMatch(/Paiements\s*2/);
+    // Les actions sont en haut à droite, la principale au bout.
+    expect(element.querySelector('.page__entete .actions button:last-child')!.textContent).toContain('Nouvel encaissement');
   });
 
   it('envoie les bornes du mois quand on filtre sur « Ce mois »', async () => {
@@ -120,7 +121,7 @@ describe('Encaissements', () => {
     serveur.expectOne((r) => r.url === '/api/encaissements').flush(PAGE);
     await attendre();
 
-    element.querySelector<HTMLButtonElement>('.encaissements__barre button')!.click();
+    element.querySelector<HTMLButtonElement>('.actions button:last-child')!.click();
     await attendre();
     expect(element.querySelector('dialog[open]')).not.toBeNull();
     const passer = () =>
@@ -135,7 +136,7 @@ describe('Encaissements', () => {
     expect(aEncaisser.request.params.get('niveau')).toBe('B1');
     aEncaisser.flush([AICHA]);
     await attendre();
-    expect(texte()).toContain('Doivent encore payer en Anglais B1');
+    expect(texte()).toContain('Soldes à régler en Anglais B1');
 
     element.querySelector<HTMLButtonElement>('.apprenant-du')!.click();
     await attendre();
@@ -145,7 +146,7 @@ describe('Encaissements', () => {
 
     expect(texte()).toContain('Reste à payer');
     expect(element.querySelector<HTMLInputElement>('#montant')!.value).toBe('55000');
-    element.querySelector<HTMLFormElement>('form.encaissement')!.dispatchEvent(new Event('submit'));
+    element.querySelector<HTMLFormElement>('#formulaire-encaissement')!.dispatchEvent(new Event('submit'));
     await attendre();
     const paiement = serveur.expectOne('/api/inscriptions/i1/paiements');
     expect(paiement.request.body).toEqual({ montant: 55000, mode: 'Especes', reference: null });

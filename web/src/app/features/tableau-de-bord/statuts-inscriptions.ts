@@ -41,8 +41,8 @@ import { Icone } from '../../shared/ui/icone';
     }
     .statut--actives { border-top-color: var(--vert); }
     .statut--suspendues { border-top-color: var(--ocre); }
-    .valeur { font-size: var(--taille-xl); font-weight: 700; line-height: 1.1; color: var(--encre); }
-    .nom { font-weight: 650; color: var(--texte); }
+    .valeur { font-size: var(--taille-xl); font-weight: 600; line-height: 1.1; color: var(--encre); }
+    .nom { font-weight: 600; color: var(--texte); }
     .detail { font-size: var(--taille-xs); color: var(--texte-doux); }
     .rappel {
       display: flex; align-items: flex-start; gap: var(--e2); padding: var(--e3) var(--e4);
