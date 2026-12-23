@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { CreerMotDePasse } from './creer-mot-de-passe';
+import { CreerMotDePasse, ModeMotDePasse } from './creer-mot-de-passe';
 
 describe('Créer mon mot de passe (lien d’invitation)', () => {
   let serveur: HttpTestingController;
@@ -17,10 +17,11 @@ describe('Créer mon mot de passe (lien d’invitation)', () => {
     vi.unstubAllGlobals();
   });
 
-  async function ouvrir(jeton: string | undefined = 'jeton-1', valable = true) {
+  async function ouvrir(jeton: string | undefined = 'jeton-1', valable = true, mode: ModeMotDePasse = 'invitation') {
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     serveur = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(CreerMotDePasse);
+    fixture.componentRef.setInput('mode', mode);
     if (jeton) {
       fixture.componentRef.setInput('jeton', jeton);
     }
@@ -30,7 +31,9 @@ describe('Créer mon mot de passe (lien d’invitation)', () => {
     };
     await attendre();
     if (jeton) {
-      const verification = serveur.expectOne('/api/auth/invitation/verification');
+      const verification = serveur.expectOne(
+        mode === 'invitation' ? '/api/auth/invitation/verification' : '/api/auth/mot-de-passe-oublie/verification',
+      );
       expect(verification.request.body).toEqual({ jeton });
       if (valable) {
         verification.flush({ email: 'awa@shwo.cm' });
@@ -106,6 +109,31 @@ describe('Créer mon mot de passe (lien d’invitation)', () => {
 
     expect(element.querySelector('h1')!.textContent).toContain('Lien plus valable');
     expect(element.querySelector('[role="alert"]')!.textContent).toContain('renvoyer une invitation');
+  });
+
+  it('après un oubli, enregistre le nouveau mot de passe par le lien de réinitialisation', async () => {
+    const { element, saisir, attendre } = await ouvrir('jeton-2', true, 'reinitialisation');
+    expect(element.querySelector('h1')!.textContent).toContain('Nouveau mot de passe');
+
+    await saisir('mot-de-passe', 'Nouveau2027!');
+    await saisir('confirmation', 'Nouveau2027!');
+    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    await attendre();
+
+    const requete = serveur.expectOne('/api/auth/mot-de-passe-oublie/reinitialisation');
+    expect(requete.request.body).toEqual({ jeton: 'jeton-2', motDePasse: 'Nouveau2027!', confirmation: 'Nouveau2027!' });
+    requete.flush(null, { status: 204, statusText: 'No Content' });
+    await attendre();
+    await attendre();
+
+    expect(element.querySelector('h1')!.textContent).toContain('Mot de passe enregistré');
+  });
+
+  it('après un oubli, un lien expiré propose d’en demander un autre', async () => {
+    const { element } = await ouvrir('jeton-perime', false, 'reinitialisation');
+
+    expect(element.querySelector('a[href="/mot-de-passe-oublie"]')).not.toBeNull();
+    expect(element.textContent).not.toContain('invitation');
   });
 
   it('traite un lien sans jeton comme un lien plus valable', async () => {

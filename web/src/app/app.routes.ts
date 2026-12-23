@@ -15,6 +15,20 @@ export const routes: Routes = [
   {
     path: 'creer-mot-de-passe',
     title: 'Créer mon mot de passe · Shwo',
+    data: { mode: 'invitation' },
+    loadComponent: () => import('./features/creer-mot-de-passe/creer-mot-de-passe').then((m) => m.CreerMotDePasse),
+  },
+  // Sans garde : on y vient de la connexion comme de l'écran de verrouillage.
+  {
+    path: 'mot-de-passe-oublie',
+    title: 'Mot de passe oublié · Shwo',
+    loadComponent: () => import('./features/mot-de-passe-oublie/mot-de-passe-oublie').then((m) => m.MotDePasseOublie),
+  },
+  // Le lien de l'e-mail « mot de passe oublié » : la même page que l'invitation, avec d'autres textes.
+  {
+    path: 'reinitialiser-mot-de-passe',
+    title: 'Nouveau mot de passe · Shwo',
+    data: { mode: 'reinitialisation' },
     loadComponent: () => import('./features/creer-mot-de-passe/creer-mot-de-passe').then((m) => m.CreerMotDePasse),
   },
   {

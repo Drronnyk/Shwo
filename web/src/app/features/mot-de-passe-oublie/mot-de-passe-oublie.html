@@ -1,0 +1,78 @@
+<main class="connexion">
+  <section class="scene" aria-labelledby="accroche">
+    <div class="scene__lueur" aria-hidden="true"></div>
+    <shwo-carrousel-fond [photos]="photos" />
+
+    <shwo-logo class="scene__logo" />
+
+    <div class="scene__texte">
+      <h2 id="accroche" class="titre-scene scene__titre">
+        Un oubli, ça arrive.
+        <span class="scene__titre-accent">On vous envoie un lien.</span>
+      </h2>
+      <p class="scene__description">
+        Vous choisirez vous-même votre nouveau mot de passe, sans passer par le directeur du centre.
+      </p>
+    </div>
+
+    <p class="scene__sens">Shwo veut dire « langue » dans une langue bantoue.</p>
+  </section>
+
+  <section class="acces">
+    <div class="carte">
+      <div class="carte__embleme" aria-hidden="true">
+        <shwo-logo [avecNom]="false" taille="4.5rem" />
+      </div>
+
+      @if (demandePour(); as adresse) {
+        <h1 class="titre-scene carte__titre">Lien demandé</h1>
+        <p class="carte__intro" role="status">
+          Si un compte Shwo utilise l'adresse <strong class="oubli__adresse">{{ adresse }}</strong>, vous allez recevoir un lien
+          pour choisir un nouveau mot de passe. Il est valable une heure.
+        </p>
+        <p class="oubli__conseil">
+          Rien reçu après quelques minutes ? Regardez dans les indésirables et vérifiez l'adresse. Si vous n'avez pas encore
+          accepté votre invitation, demandez au directeur du centre de vous la renvoyer.
+        </p>
+        <button shwoBouton type="button" variante="secondaire" class="carte__envoyer" (click)="recommencer()">
+          <shwo-icone [icone]="icones.email" taille="1.15em" />
+          Essayer une autre adresse
+        </button>
+      } @else {
+        <form class="oubli" (ngSubmit)="demander()" novalidate>
+          <h1 class="titre-scene carte__titre">Mot de passe oublié</h1>
+          <p class="carte__intro">Saisissez l'adresse e-mail de votre compte.</p>
+
+          @if (erreur(); as message) {
+            <p class="carte__erreur" role="alert">
+              <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+              <span>{{ message }}</span>
+            </p>
+          }
+
+          <shwo-champ libelle="Adresse e-mail" pour="email" [erreur]="erreurEmail()">
+            <div class="saisie-icone">
+              <shwo-icone class="saisie-icone__icone" [icone]="icones.email" taille="1.15rem" />
+              <input
+                id="email"
+                type="email"
+                [formControl]="email"
+                autocomplete="username"
+                inputmode="email"
+                placeholder="prenom@shwo.cm"
+                aria-describedby="email-message"
+              />
+            </div>
+          </shwo-champ>
+
+          <button shwoBouton type="submit" class="carte__envoyer" [chargement]="envoi()">
+            <shwo-icone [icone]="icones.envoyer" taille="1.15em" />
+            Recevoir un lien
+          </button>
+        </form>
+      }
+
+      <a class="carte__lien oubli__retour" routerLink="/connexion">Revenir à la connexion</a>
+    </div>
+  </section>
+</main>

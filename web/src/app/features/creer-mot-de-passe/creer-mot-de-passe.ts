@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, resource, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Check, CircleAlert, CircleCheck, Circle, Eye, EyeOff, KeyRound, LockKeyhole, LogIn } from 'lucide';
+import { Check, CircleAlert, CircleCheck, Circle, Eye, EyeOff, KeyRound, LockKeyhole, LogIn, Mail } from 'lucide';
 import { AuthApi } from '../../core/api/auth-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { motDePasseConforme, reglesMotDePasse } from '../../shared/format/mot-de-passe';
@@ -12,9 +12,33 @@ import { Champ } from '../../shared/ui/champ';
 import { Icone } from '../../shared/ui/icone';
 import { Logo } from '../../shared/ui/logo';
 
+/** D'où vient le lien : l'invitation d'un membre du personnel, ou « mot de passe oublié ». */
+export type ModeMotDePasse = 'invitation' | 'reinitialisation';
+
+/** Ce que la page dit dans chaque cas ; le formulaire et les règles, eux, sont les mêmes. */
+const TEXTES = {
+  invitation: {
+    accroche: "Bienvenue dans l'équipe,",
+    accent: 'votre compte vous attend.',
+    description: "Choisissez votre mot de passe : personne d'autre ne le connaîtra, pas même le directeur du centre.",
+    titre: 'Créez votre mot de passe',
+    termine: 'Votre compte est prêt. Connectez-vous avec votre adresse e-mail et ce mot de passe.',
+    lienInvalide: "Ce lien d'invitation a expiré ou a déjà servi. Demandez au directeur du centre de vous renvoyer une invitation.",
+  },
+  reinitialisation: {
+    accroche: 'Un nouveau mot de passe,',
+    accent: 'et vous revoilà.',
+    description: "Choisissez-le vous-même : personne d'autre ne le connaîtra, pas même le directeur du centre.",
+    titre: 'Nouveau mot de passe',
+    termine: "L'ancien ne fonctionne plus, et vos autres appareils ont été déconnectés. Connectez-vous avec le nouveau.",
+    lienInvalide: 'Ce lien a expiré ou a déjà servi. Demandez-en un nouveau : il arrive par e-mail.',
+  },
+} as const;
+
 /**
- * La page ouverte depuis l'e-mail d'invitation (/creer-mot-de-passe?jeton=…) : le membre du personnel choisit son
- * mot de passe, en voyant les règles se cocher au fil de la saisie. Le lien ne sert qu'une fois.
+ * La page ouverte depuis un e-mail de Shwo : l'invitation (/creer-mot-de-passe?jeton=…) ou « mot de passe oublié »
+ * (/reinitialiser-mot-de-passe?jeton=…). La personne choisit son mot de passe, en voyant les règles se cocher au fil
+ * de la saisie. Le lien ne sert qu'une fois.
  */
 @Component({
   selector: 'shwo-creer-mot-de-passe',
@@ -27,21 +51,27 @@ export class CreerMotDePasse {
   /** Le jeton du lien de l'e-mail (?jeton=…). */
   readonly jeton = input<string>();
 
+  /** Donné par la route (data.mode). */
+  readonly mode = input<ModeMotDePasse>('invitation');
+
   private readonly api = inject(AuthApi);
   protected readonly photos = PHOTOS_CONNEXION;
   protected readonly icones = {
-    alerte: CircleAlert, afficher: Eye, masquer: EyeOff, cadenas: LockKeyhole, cle: KeyRound, entrer: LogIn,
+    alerte: CircleAlert, afficher: Eye, masquer: EyeOff, cadenas: LockKeyhole, cle: KeyRound, entrer: LogIn, email: Mail,
     regleOk: CircleCheck, regleAttente: Circle, succes: Check,
   };
 
+  protected readonly textes = computed(() => TEXTES[this.mode()]);
+
   /** L'adresse du compte, si le lien est encore valable. */
-  protected readonly invitation = resource({
+  protected readonly lien = resource({
     // Sans jeton, rien à vérifier : la page dit tout de suite que le lien n'est pas valable.
     params: () => this.jeton() || undefined,
-    loader: ({ params }) => this.api.verifierInvitation(params),
+    loader: ({ params }) =>
+      this.mode() === 'invitation' ? this.api.verifierInvitation(params) : this.api.verifierReinitialisation(params),
   });
 
-  protected readonly lienInvalide = computed(() => !this.jeton() || !!this.invitation.error());
+  protected readonly lienInvalide = computed(() => !this.jeton() || !!this.lien.error());
 
   protected readonly motDePasse = signal('');
   protected readonly confirmation = signal('');
@@ -76,7 +106,8 @@ export class CreerMotDePasse {
 
     this.envoi.set(true);
     try {
-      await this.api.accepterInvitation(this.jeton() ?? '', this.motDePasse(), this.confirmation());
+      const saisie = [this.jeton() ?? '', this.motDePasse(), this.confirmation()] as const;
+      await (this.mode() === 'invitation' ? this.api.accepterInvitation(...saisie) : this.api.reinitialiserParLien(...saisie));
       this.termine.set(true);
     } catch (e) {
       const probleme = lireProbleme(e);
