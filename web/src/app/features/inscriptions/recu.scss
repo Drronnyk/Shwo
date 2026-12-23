@@ -96,6 +96,7 @@
 
 .recu__pied {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-end;
   gap: var(--e5);

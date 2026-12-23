@@ -1,7 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { FiltresInscriptions, Inscription, Niveau, NouveauPaiement, PageInscriptions, PaiementEnregistre, Recu } from '../modeles';
+import {
+  FiltresInscriptions, Inscription, Niveau, NouveauPaiement, NouvelleVente, PageInscriptions, PaiementEnregistre, Recu, RecuVente,
+  VenteEnregistree,
+} from '../modeles';
 import { URL_API } from './configuration';
 
 /** Les appels de /api/inscriptions : le registre, le dossier, les paiements, les reçus et le cycle de vie. */
@@ -58,5 +61,19 @@ export class InscriptionsApi {
 
   recu(id: string, paiementId: string): Promise<Recu> {
     return firstValueFrom(this.http.get<Recu>(`${this.url}/${id}/paiements/${paiementId}/recu`));
+  }
+
+  /** Vend un document payé comptant : les exemplaires sortent aussitôt du stock du site de l'inscription. */
+  vendre(id: string, vente: NouvelleVente): Promise<VenteEnregistree> {
+    return firstValueFrom(this.http.post<VenteEnregistree>(`${this.url}/${id}/ventes`, vente));
+  }
+
+  /** La vente reste visible avec son motif ; les exemplaires reviennent en stock. */
+  annulerVente(id: string, venteId: string, motif: string): Promise<Inscription> {
+    return firstValueFrom(this.http.post<Inscription>(`${this.url}/${id}/ventes/${venteId}/annulation`, { motif }));
+  }
+
+  recuVente(id: string, venteId: string): Promise<RecuVente> {
+    return firstValueFrom(this.http.get<RecuVente>(`${this.url}/${id}/ventes/${venteId}/recu`));
   }
 }

@@ -2,12 +2,12 @@ import { ChangeDetectionStrategy, Component, LOCALE_ID, computed, inject, input,
 import { DatePipe, formatDate } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import {
-  ArrowLeft, CalendarClock, CircleAlert, CircleCheck, ClipboardList, Printer, Receipt, UserRound, Wallet,
+  ArrowLeft, BookOpen, CalendarClock, CircleAlert, CircleCheck, ClipboardList, Printer, Receipt, UserRound, Wallet,
 } from 'lucide';
 import { ApprenantsApi } from '../../core/api/apprenants-api';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
 import { lireProbleme } from '../../core/api/problemes';
-import { Echeance, PaiementEnregistre } from '../../core/modeles';
+import { Echeance, PaiementEnregistre, VenteDocument, VenteEnregistree } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
 import { Session } from '../../core/session';
 import { formaterFcfa } from '../../shared/format/fcfa';
@@ -19,6 +19,7 @@ import { Montant } from '../../shared/ui/montant';
 import { Onglet, Onglets } from '../../shared/ui/onglets';
 import { Pastille } from '../../shared/ui/pastille';
 import { FormulaireEncaissement } from './formulaire-encaissement';
+import { FormulaireVente } from './formulaire-vente';
 
 /**
  * Le dossier d'une inscription, au guichet : ce qui est dû, ce qui est payé, et l'encaissement.
@@ -29,6 +30,7 @@ import { FormulaireEncaissement } from './formulaire-encaissement';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink, DatePipe, FcfaPipe, TelephonePipe, Bouton, Icone, Montant, Onglet, Onglets, Pastille, FormulaireEncaissement,
+    FormulaireVente,
   ],
   templateUrl: './dossier.html',
   styleUrl: './dossier.scss',
@@ -44,7 +46,7 @@ export class DossierInscription {
 
   protected readonly icones = {
     retour: ArrowLeft, alerte: CircleAlert, ok: CircleCheck, encaisser: Wallet, imprimer: Printer,
-    situation: ClipboardList, echeances: CalendarClock, paiements: Receipt, apprenant: UserRound,
+    situation: ClipboardList, echeances: CalendarClock, paiements: Receipt, apprenant: UserRound, documents: BookOpen,
   };
   protected readonly libelleEcheance = libelleEcheance;
   protected readonly libelleMode = libelleMode;
@@ -74,6 +76,15 @@ export class DossierInscription {
   // ─── Lignes de détail des onglets ────────────────────────────────────────────────────────
   protected readonly retards = computed(() => this.inscription.value()?.echeances.filter((e) => e.enRetard) ?? []);
   protected readonly paiementsValides = computed(() => this.inscription.value()?.paiements.filter((p) => !p.estAnnule) ?? []);
+
+  protected readonly ventesValides = computed(() => this.inscription.value()?.ventes.filter((v) => !v.estAnnulee) ?? []);
+
+  protected readonly detailDocuments = computed(() => {
+    const valides = this.ventesValides();
+    if (valides.length === 0) return 'Aucun document acheté';
+    const exemplaires = valides.reduce((total, v) => total + v.quantite, 0);
+    return exemplaires === 1 ? `${valides[0].titre}` : `${exemplaires} exemplaires achetés`;
+  });
 
   protected readonly detailSituation = computed(() => {
     const i = this.inscription.value();
@@ -105,6 +116,15 @@ export class DossierInscription {
   protected readonly encaissementOuvert = signal(false);
   protected readonly dernierPaiement = signal<PaiementEnregistre | null>(null);
 
+  // ─── Vente de documents ──────────────────────────────────────────────────────────────────
+  protected readonly venteOuverte = signal(false);
+  protected readonly derniereVente = signal<VenteEnregistree | null>(null);
+  /** La vente dont on saisit le motif d'annulation. */
+  protected readonly venteAAnnuler = signal<VenteDocument | null>(null);
+  protected readonly motifAnnulation = signal('');
+  protected readonly annulationEnCours = signal(false);
+  protected readonly erreurAnnulation = signal<string | null>(null);
+
   constructor() {
     void this.referentiel.charger().catch(() => undefined);
   }
@@ -115,7 +135,55 @@ export class DossierInscription {
 
   protected ouvrirEncaissement(): void {
     this.dernierPaiement.set(null);
+    this.venteOuverte.set(false);
     this.encaissementOuvert.set(true);
+  }
+
+  protected ouvrirVente(): void {
+    this.derniereVente.set(null);
+    this.encaissementOuvert.set(false);
+    this.venteOuverte.set(true);
+  }
+
+  protected venteEnregistree(resultat: VenteEnregistree): void {
+    this.derniereVente.set(resultat);
+    this.venteOuverte.set(false);
+    this.ongletActif.set(3);
+    this.inscription.reload();
+  }
+
+  protected demanderAnnulation(vente: VenteDocument): void {
+    this.venteAAnnuler.set(vente);
+    this.motifAnnulation.set('');
+    this.erreurAnnulation.set(null);
+  }
+
+  protected saisirMotif(evenement: Event): void {
+    this.motifAnnulation.set((evenement.target as HTMLInputElement).value);
+  }
+
+  protected async annulerVente(): Promise<void> {
+    const vente = this.venteAAnnuler();
+    const motif = this.motifAnnulation().trim();
+    if (!vente) return;
+    if (!motif) {
+      this.erreurAnnulation.set('Indiquez le motif : il reste dans l’historique de la vente.');
+      return;
+    }
+
+    this.annulationEnCours.set(true);
+    this.erreurAnnulation.set(null);
+    try {
+      const inscription = await this.inscriptionsApi.annulerVente(this.id(), vente.id, motif);
+      this.inscription.set(inscription);
+      this.venteAAnnuler.set(null);
+      this.derniereVente.set(null);
+    } catch (e) {
+      const probleme = lireProbleme(e);
+      this.erreurAnnulation.set(probleme.detail ?? probleme.title);
+    } finally {
+      this.annulationEnCours.set(false);
+    }
   }
 
   protected paiementEnregistre(resultat: PaiementEnregistre): void {

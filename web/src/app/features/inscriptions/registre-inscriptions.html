@@ -270,7 +270,7 @@
   </dialog>
 
   @if (nouvelleOuverte() && siteId(); as site) {
-    <shwo-assistant-inscription [siteId]="site" [nomSite]="nomDuSite()" (fermer)="nouvelleOuverte.set(false)" (change)="actualiser()" />
+    <shwo-assistant-inscription [siteId]="site" [nomSite]="nomDuSite()" (fermer)="nouvelleOuverte.set(false)" (modifie)="actualiser()" />
   }
 
   @if (aEncaisser(); as e) {

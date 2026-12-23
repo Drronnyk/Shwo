@@ -74,6 +74,23 @@
   color: var(--vert);
 }
 
+// Une vente de document, payée comptant : elle ne touche pas au solde des cours.
+.encaissement__solde--vente {
+  font-weight: 500;
+  color: var(--texte-doux);
+}
+
+.encaissement__document {
+  display: block;
+  font-weight: 600;
+  color: var(--encre);
+  overflow-wrap: anywhere;
+}
+
+.encaissement__document + .encaissement__reference {
+  display: block;
+}
+
 @media (max-width: 600px) {
   .encaissements__total {
     margin-left: 0;

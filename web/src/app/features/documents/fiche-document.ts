@@ -16,7 +16,7 @@ import { Icone } from '../../shared/ui/icone';
 import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { Pastille } from '../../shared/ui/pastille';
 import { FormulaireDocument } from './formulaire-document';
-import { etatStock, exemplaires, quantiteDans, rattachement } from './stock';
+import { etatStock, exemplaires, libelleMouvement, quantiteDans, rattachement } from './stock';
 
 /** Au-delà, c'est sûrement une faute de frappe (même limite que l'API). */
 const QUANTITE_MAX = 10_000;
@@ -49,6 +49,7 @@ export class FicheDocument {
   protected readonly icones = { alerte: CircleAlert, modifier: Pencil, entree: PackagePlus, etat: Power };
   protected readonly etatStock = etatStock;
   protected readonly exemplaires = exemplaires;
+  protected readonly libelleMouvement = libelleMouvement;
   protected readonly quantiteMax = QUANTITE_MAX;
 
   protected readonly estDirecteur = computed(() => this.session.utilisateur()?.role === 'Directeur');

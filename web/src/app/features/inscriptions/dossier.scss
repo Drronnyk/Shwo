@@ -1,7 +1,8 @@
 .dossier__actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--e4);
+  gap: var(--e3) var(--e4);
 }
 
 .dossier__vide {
@@ -21,3 +22,94 @@
 h2 {
   font-size: var(--taille-l);
 }
+
+// Les documents achetés : le mode de paiement sous le titre, et l'annulation saisie sur une ligne à part.
+.vente__mode {
+  display: block;
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.vente__action {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.annulation {
+  display: grid;
+  gap: var(--e2);
+
+  label {
+    font-size: var(--taille-s);
+    font-weight: 600;
+    color: var(--encre);
+  }
+
+  input {
+    flex: 1 1 14rem;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0 var(--e3);
+    border: 1.5px solid var(--trait);
+    border-radius: var(--rayon-controle);
+    background: var(--surface);
+    font: inherit;
+    color: var(--texte);
+  }
+}
+
+.annulation__ligne {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e2);
+}
+
+.annulation__erreur {
+  font-size: var(--taille-s);
+  color: var(--rouge);
+}
+
+// Sur un téléphone, chaque vente devient une petite carte : le reçu et le montant en haut,
+// le document au milieu, la date et l'action en bas. Aucun défilement horizontal.
+@media (max-width: 600px) {
+  .ventes {
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      grid-template-areas:
+        'recu montant'
+        'document document'
+        'date action';
+      gap: var(--e1) var(--e3);
+      padding: var(--e3) 0;
+      border-bottom: 1px solid var(--trait);
+    }
+
+    td {
+      display: block;
+      padding: 0;
+      border: 0;
+    }
+
+    td:nth-child(1) { grid-area: recu; }
+    td:nth-child(2) { grid-area: document; }
+    td:nth-child(3) { grid-area: date; align-self: center; }
+    td:nth-child(4) { grid-area: montant; }
+    td:nth-child(5) { grid-area: action; }
+
+    .vente__annulation {
+      display: block;
+
+      td { display: block; }
+    }
+  }
+}
+

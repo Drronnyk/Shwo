@@ -32,11 +32,21 @@ const INSCRIPTION: Inscription = {
   paiements: [
     { id: 'p1', numeroRecu: 'REC-000041', montant: 30000, mode: 'OrangeMoney', reference: 'OM-1', datePaiement: '2027-01-10', estAnnule: false, motifAnnulation: null },
   ],
+  ventes: [
+    {
+      id: 'v1', numeroRecu: 'REC-000040', documentId: 'd1', titre: 'Headway B1', quantite: 1, prixUnitaire: 12000, montant: 12000,
+      mode: 'Especes', reference: null, dateVente: '2027-01-10', estAnnulee: false, motifAnnulation: null,
+    },
+  ],
   niveauSuivant: 'B2',
   pretePourNiveauSuivant: false,
 };
 
 registerLocaleData(localeFr);
+
+/** Un bouton du dossier, par son texte. */
+const bouton = (element: HTMLElement, texte: string): HTMLButtonElement =>
+  Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent?.includes(texte))!;
 
 describe('Dossier d’inscription', () => {
   let serveur: HttpTestingController;
@@ -73,12 +83,13 @@ describe('Dossier d’inscription', () => {
     expect(onglets[0]).toContain('Reste 55\u202f000 FCFA');
     expect(onglets[1]).toContain('1 en retard depuis le 4 avril');
     expect(onglets[2]).toContain('Dernier : 30\u202f000 FCFA en Orange Money');
-    expect(onglets[3]).toContain('6 77 12 34 56');
+    expect(onglets[3]).toContain('Headway B1');
+    expect(onglets[4]).toContain('6 77 12 34 56');
   });
 
   it('exige la référence pour un paiement Mobile Money, sans appeler l’API', async () => {
     const { element, attendre } = await ouvrir();
-    element.querySelector<HTMLButtonElement>('.dossier__actions button')!.click();
+    bouton(element, 'Encaisser').click();
     await attendre();
 
     element.querySelectorAll<HTMLInputElement>('form.encaissement input[type="radio"]')[2].click();
@@ -92,7 +103,7 @@ describe('Dossier d’inscription', () => {
 
   it('encaisse, recharge le dossier et propose d’imprimer le reçu', async () => {
     const { element, attendre } = await ouvrir();
-    element.querySelector<HTMLButtonElement>('.dossier__actions button')!.click();
+    bouton(element, 'Encaisser').click();
     await attendre();
 
     // Le montant proposé est le reste à payer.
@@ -109,5 +120,94 @@ describe('Dossier d’inscription', () => {
 
     expect(element.textContent).toContain('reçu REC-000042');
     expect(element.querySelector('a[href="/inscriptions/i1/paiements/p2/recu"]')).not.toBeNull();
+  });
+
+  it('vend le manuel du cours, choisi d’avance, puis propose le reçu de la vente', async () => {
+    const { element, attendre } = await ouvrir();
+    bouton(element, 'Vendre un document').click();
+    await attendre();
+    serveur.expectOne('/api/documents').flush([
+      { id: 'd0', titre: 'Dictionnaire', langueId: null, niveau: null, prix: 8000, actif: true, stocks: [{ siteId: 's1', quantite: 9 }] },
+      { id: 'd1', titre: 'Headway B1', langueId: 'l1', niveau: 'B1', prix: 12000, actif: true, stocks: [{ siteId: 's1', quantite: 4 }] },
+      { id: 'd2', titre: 'Headway B2', langueId: 'l1', niveau: 'B2', prix: 12000, actif: true, stocks: [] },
+      { id: 'd3', titre: 'Menschen A1', langueId: 'l2', niveau: 'A1', prix: 15000, actif: true, stocks: [{ siteId: 's1', quantite: 5 }] },
+    ]);
+    await attendre();
+
+    // Les documents d'une autre langue attendent qu'on les demande.
+    expect(element.querySelectorAll('.document-a-vendre').length).toBe(3);
+    bouton(element, 'Autres langues (1)').click();
+    await attendre();
+    expect(element.querySelectorAll('.document-a-vendre').length).toBe(4);
+
+    const titres = Array.from(element.querySelectorAll('.document-a-vendre__titre')).map((t) => t.textContent);
+    expect(titres).toEqual(['Headway B1', 'Headway B2', 'Dictionnaire', 'Menschen A1']);
+    expect(Array.from(element.querySelectorAll<HTMLInputElement>('.document-a-vendre input')).map((r) => r.checked)).toEqual([true, false, false, false]);
+    // Épuisé dans le site : on le voit, mais on ne peut pas le choisir.
+    expect(element.querySelectorAll<HTMLInputElement>('.document-a-vendre input')[1].disabled).toBe(true);
+
+    const quantite = element.querySelector<HTMLInputElement>('#quantite')!;
+    quantite.value = '2';
+    quantite.dispatchEvent(new Event('input', { bubbles: true }));
+    await attendre();
+    expect(element.querySelector('.vente__total')!.textContent).toContain('24 000');
+
+    element.querySelector<HTMLFormElement>('form.vente')!.dispatchEvent(new Event('submit'));
+    await attendre();
+    const requete = serveur.expectOne('/api/inscriptions/i1/ventes');
+    expect(requete.request.body).toEqual({ documentId: 'd1', quantite: 2, mode: 'Especes', reference: null });
+    requete.flush({ venteId: 'v2', numeroRecu: 'REC-000043', montant: 24000, stockRestant: 2 });
+    await attendre();
+    serveur.expectOne('/api/inscriptions/i1').flush(INSCRIPTION);
+    await attendre();
+
+    expect(element.textContent).toContain('reçu REC-000043');
+    expect(element.textContent).toContain('Il en reste 2 dans le site');
+    expect(element.querySelector('a[href="/inscriptions/i1/ventes/v2/recu"]')).not.toBeNull();
+  });
+
+  it('refuse plus d’exemplaires qu’il n’en reste, sans appeler l’API', async () => {
+    const { element, attendre } = await ouvrir();
+    bouton(element, 'Vendre un document').click();
+    await attendre();
+    serveur.expectOne('/api/documents').flush([
+      { id: 'd1', titre: 'Headway B1', langueId: 'l1', niveau: 'B1', prix: 12000, actif: true, stocks: [{ siteId: 's1', quantite: 4 }] },
+    ]);
+    await attendre();
+
+    const quantite = element.querySelector<HTMLInputElement>('#quantite')!;
+    quantite.value = '5';
+    quantite.dispatchEvent(new Event('input', { bubbles: true }));
+    element.querySelector<HTMLFormElement>('form.vente')!.dispatchEvent(new Event('submit'));
+    await attendre();
+
+    expect(element.textContent).toContain('Il n’en reste que 4 dans le site.');
+    serveur.expectNone('/api/inscriptions/i1/ventes');
+  });
+
+  it('annule une vente avec un motif obligatoire', async () => {
+    const { fixture, element, attendre } = await ouvrir();
+    fixture.componentInstance['ongletActif'].set(3);
+    await attendre();
+    bouton(element, 'Annuler').click();
+    await attendre();
+
+    element.querySelector<HTMLFormElement>('form.annulation')!.dispatchEvent(new Event('submit'));
+    await attendre();
+    expect(element.textContent).toContain('Indiquez le motif');
+    serveur.expectNone('/api/inscriptions/i1/ventes/v1/annulation');
+
+    const motif = element.querySelector<HTMLInputElement>('form.annulation input')!;
+    motif.value = 'Manuel rendu';
+    motif.dispatchEvent(new Event('input', { bubbles: true }));
+    element.querySelector<HTMLFormElement>('form.annulation')!.dispatchEvent(new Event('submit'));
+    await attendre();
+    const requete = serveur.expectOne('/api/inscriptions/i1/ventes/v1/annulation');
+    expect(requete.request.body).toEqual({ motif: 'Manuel rendu' });
+    requete.flush({ ...INSCRIPTION, ventes: [{ ...INSCRIPTION.ventes[0], estAnnulee: true, motifAnnulation: 'Manuel rendu' }] });
+    await attendre();
+
+    expect(element.textContent).toContain('annulée : Manuel rendu');
+    expect(element.querySelector('form.annulation')).toBeNull();
   });
 });

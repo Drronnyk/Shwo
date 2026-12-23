@@ -330,6 +330,55 @@ export interface Paiement {
   motifAnnulation: string | null;
 }
 
+/** Un document vendu à l'apprenant : payé comptant, avec son propre reçu, hors de ce qu'il doit pour ses cours. */
+export interface VenteDocument {
+  id: string;
+  numeroRecu: string;
+  documentId: string;
+  /** Le titre au jour de la vente. */
+  titre: string;
+  quantite: number;
+  prixUnitaire: number;
+  montant: number;
+  mode: ModePaiement;
+  reference: string | null;
+  dateVente: string;
+  estAnnulee: boolean;
+  motifAnnulation: string | null;
+}
+
+export interface NouvelleVente {
+  documentId: string;
+  quantite: number;
+  mode: ModePaiement;
+  reference: string | null;
+}
+
+export interface VenteEnregistree {
+  venteId: string;
+  numeroRecu: string;
+  montant: number;
+  /** Les exemplaires qui restent dans le site. */
+  stockRestant: number;
+}
+
+export interface RecuVente {
+  numero: string;
+  dateVente: string;
+  apprenant: string;
+  telephone: string;
+  site: string;
+  document: string;
+  quantite: number;
+  prixUnitaire: number;
+  montant: number;
+  mode: ModePaiement;
+  reference: string | null;
+  estAnnulee: boolean;
+  motifAnnulation: string | null;
+  centre: ParametresCentre | null;
+}
+
 export interface Inscription {
   id: string;
   apprenantId: string;
@@ -350,6 +399,7 @@ export interface Inscription {
   avance: number;
   echeances: Echeance[];
   paiements: Paiement[];
+  ventes: VenteDocument[];
   niveauSuivant: Niveau | null;
   pretePourNiveauSuivant: boolean;
 }
@@ -530,8 +580,12 @@ export interface TableauDeBord {
   }[] | null;
 }
 
-/** Un encaissement de l'onglet Encaissements : une ligne de caisse. Les paiements annulés n'y figurent pas. */
+/**
+ * Un encaissement de l'onglet Encaissements : une ligne de caisse, paiement de cours ou vente de document.
+ * Les paiements et ventes annulés n'y figurent pas.
+ */
 export interface LigneEncaissement {
+  /** Le paiement, ou la vente quand document est renseigné : c'est l'identifiant de son reçu. */
   paiementId: string;
   inscriptionId: string;
   apprenantId: string;
@@ -547,8 +601,11 @@ export interface LigneEncaissement {
   reference: string | null;
   /** « REC-000042 ». */
   numeroRecu: string;
-  /** Ce qui restait à payer sur l'inscription juste après ce paiement. */
-  soldeApres: number;
+  /** Ce qui restait à payer sur l'inscription juste après ce paiement. Null pour une vente de document. */
+  soldeApres: number | null;
+  /** Pour une vente : le titre du document vendu. */
+  document?: string | null;
+  quantite?: number | null;
 }
 
 export interface PageEncaissements {
@@ -681,7 +738,7 @@ export interface SaisieDocument {
   prix: number;
 }
 
-export type TypeMouvementStock = 'Entree';
+export type TypeMouvementStock = 'Entree' | 'Vente' | 'RetourVente';
 
 /** Une ligne de l'historique du stock. */
 export interface MouvementStock {
@@ -691,4 +748,6 @@ export interface MouvementStock {
   quantite: number;
   le: string;
   stockApres: number;
+  /** Pour une vente ou son annulation : la vente concernée. */
+  venteId?: string | null;
 }

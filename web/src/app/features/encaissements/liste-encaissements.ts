@@ -22,6 +22,7 @@ import { MenuLigne } from '../../shared/ui/menu-ligne';
 import { Montant } from '../../shared/ui/montant';
 import { pagesAffichees, plageAffichee } from '../apprenants/pagination';
 import { AssistantEncaissement } from './assistant-encaissement';
+import { estVente, libelleVente, lienRecu } from './lien-recu';
 import { ClePeriode, PERIODES, bornesPeriode } from './periodes';
 
 const TAILLES = [15, 25, 50] as const;
@@ -64,6 +65,9 @@ export class ListeEncaissements implements OnInit {
   protected readonly tailles = TAILLES;
   protected readonly periodes = PERIODES;
   protected readonly libelleMode = libelleMode;
+  protected readonly estVente = estVente;
+  protected readonly libelleVente = libelleVente;
+  protected readonly lienRecu = lienRecu;
 
   protected readonly siteId = computed(() => this.site.id());
   protected readonly nomDuSite = computed(() => {
