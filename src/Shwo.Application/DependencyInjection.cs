@@ -90,6 +90,14 @@ public static class DependencyInjection
         services.AddScoped<VerifierReinitialisation>();
         services.AddScoped<ReinitialiserParLien>();
 
+        // L'onglet Documents : le catalogue et le stock des sites.
+        services.AddScoped<Documents.CreerDocument>();
+        services.AddScoped<Documents.ModifierDocument>();
+        services.AddScoped<Documents.ChangerCatalogueDocument>();
+        services.AddScoped<Documents.ListerDocuments>();
+        services.AddScoped<Documents.MettreDocumentEnStock>();
+        services.AddScoped<Documents.ListerMouvementsStock>();
+
         return services;
     }
 }

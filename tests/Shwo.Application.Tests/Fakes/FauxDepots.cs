@@ -163,3 +163,28 @@ public sealed class FausseUniteDeTravail : IUniteDeTravail
         return resultat;
     }
 }
+
+public sealed class FauxDocumentDepot : IDocumentDepot
+{
+    public List<Shwo.Domain.Documents.Document> Documents { get; } = [];
+
+    public Task<Shwo.Domain.Documents.Document?> TrouverAsync(Guid id, CancellationToken ct) =>
+        Task.FromResult(Documents.SingleOrDefault(d => d.Id == id));
+
+    public Task<IReadOnlyList<Shwo.Domain.Documents.Document>> ListerAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Shwo.Domain.Documents.Document>>(Documents.ToList());
+
+    public Task<bool> TitreExisteAsync(string titre, Guid? sauf, CancellationToken ct) =>
+        Task.FromResult(Documents.Any(d => d.Id != sauf && string.Equals(d.Titre, titre.Trim(), StringComparison.OrdinalIgnoreCase)));
+
+    public Task<IReadOnlyList<Shwo.Domain.Documents.MouvementStock>> ListerMouvementsAsync(
+        Guid documentId, Guid? siteId, int limite, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Shwo.Domain.Documents.MouvementStock>>(Documents
+            .Single(d => d.Id == documentId).Mouvements
+            .Where(m => siteId is null || m.SiteId == siteId)
+            .OrderByDescending(m => m.Le)
+            .Take(limite)
+            .ToList());
+
+    public void Ajouter(Shwo.Domain.Documents.Document document) => Documents.Add(document);
+}

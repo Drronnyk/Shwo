@@ -1,0 +1,37 @@
+using Shwo.Domain.Documents;
+using Shwo.Domain.Referentiel;
+
+namespace Shwo.Application.Documents;
+
+/// <summary>Le nombre d'exemplaires d'un document dans un site.</summary>
+public sealed record StockSiteDto(Guid SiteId, int Quantite);
+
+/// <summary>Une ligne du catalogue, avec les stocks que la personne connectée a le droit de voir.</summary>
+public sealed record DocumentDto(
+    Guid Id,
+    string Titre,
+    Guid? LangueId,
+    Niveau? Niveau,
+    decimal Prix,
+    bool Actif,
+    IReadOnlyList<StockSiteDto> Stocks)
+{
+    /// <param name="siteVisible">Null : tous les sites (le directeur). Sinon, le seul site dont on montre le stock.</param>
+    public static DocumentDto Depuis(Document document, Guid? siteVisible = null) => new(
+        document.Id,
+        document.Titre,
+        document.LangueId,
+        document.Niveau,
+        document.Prix.Valeur,
+        document.Actif,
+        document.Stocks
+            .Where(s => siteVisible is null || s.SiteId == siteVisible)
+            .Select(s => new StockSiteDto(s.SiteId, s.Quantite))
+            .ToList());
+}
+
+/// <summary>Une ligne de l'historique du stock.</summary>
+public sealed record MouvementStockDto(Guid Id, Guid SiteId, TypeMouvementStock Type, int Quantite, DateTimeOffset Le, int StockApres)
+{
+    public static MouvementStockDto Depuis(MouvementStock m) => new(m.Id, m.SiteId, m.Type, m.Quantite, m.Le, m.StockApres);
+}
