@@ -22,7 +22,6 @@ import type { IconNode } from 'lucide';
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      [attr.stroke-width]="epaisseur()"
       stroke-linecap="round"
       stroke-linejoin="round"
       [attr.role]="libelle() ? 'img' : null"
@@ -64,7 +63,8 @@ import type { IconNode } from 'lucide';
   `,
   styles: `
     :host { display: inline-flex; flex-shrink: 0; width: var(--taille-icone); height: var(--taille-icone); }
-    svg { width: 100%; height: 100%; }
+    /* Un trait plus fin que le 2 de Lucide, plus calme à côté du texte. */
+    svg { width: 100%; height: 100%; stroke-width: var(--trait-icone, 1.5); }
   `,
 })
 export class Icone {
@@ -72,6 +72,4 @@ export class Icone {
   /** Laisser vide quand le texte à côté dit déjà la même chose : l'icône est alors décorative. */
   readonly libelle = input<string>();
   readonly taille = input('1.25em');
-  /** 1.75 : un trait un peu plus fin que le 2 par défaut de Lucide, plus calme à côté du texte. */
-  readonly epaisseur = input(1.75);
 }

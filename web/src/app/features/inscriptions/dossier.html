@@ -24,9 +24,9 @@
           {{ i.dateDebut | date: 'd MMMM y' }}
         </p>
       </div>
-      <div class="dossier__actions">
+      <div class="actions dossier__actions">
         <shwo-pastille [ton]="tonStatut(i.statut)">{{ libelleStatut(i.statut) }}</shwo-pastille>
-        @if (peutEncaisser() && !encaissementOuvert()) {
+        @if (peutEncaisser()) {
           <button shwoBouton type="button" (click)="ouvrirEncaissement()">
             <shwo-icone [icone]="icones.encaisser" taille="1.1em" />
             Encaisser
@@ -50,8 +50,11 @@
     }
 
     @if (encaissementOuvert()) {
-      <shwo-formulaire-encaissement [inscriptionId]="i.id" [resteAPayer]="i.resteAPayer"
-                                    (encaisse)="paiementEnregistre($event)" (annuler)="encaissementOuvert.set(false)" />
+      <shwo-panneau-fiche titre="Encaisser un paiement" initiales="EP" (fermer)="encaissementOuvert.set(false)"
+                          [sousTitre]="(apprenant.value() ? nomComplet(apprenant.value()!) + ', ' : '') + referentiel.nomLangue(i.langueId) + ' ' + i.niveau">
+        <shwo-formulaire-encaissement [inscriptionId]="i.id" [resteAPayer]="i.resteAPayer"
+                                      (encaisse)="paiementEnregistre($event)" (annuler)="encaissementOuvert.set(false)" />
+      </shwo-panneau-fiche>
     }
 
     <div class="dossier">

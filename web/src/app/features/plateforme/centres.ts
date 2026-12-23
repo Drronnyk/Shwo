@@ -7,10 +7,13 @@ import { lireProbleme } from '../../core/api/problemes';
 import { Session } from '../../core/session';
 import { CentrePlateforme } from '../../core/modeles';
 import { Notifications } from '../../core/notifications';
+import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
 import { Icone } from '../../shared/ui/icone';
 import { Pastille } from '../../shared/ui/pastille';
+import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
+import { PanneauFiche } from '../../shared/ui/panneau-fiche';
 
 /** La même règle que le serveur pour un mot de passe : 10 caractères au moins. */
 export const LONGUEUR_MIN_MOT_DE_PASSE = 10;
@@ -23,7 +26,7 @@ export const LONGUEUR_MIN_MOT_DE_PASSE = 10;
 @Component({
   selector: 'shwo-centres-plateforme',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, DatePipe, Bouton, Champ, Icone, Pastille],
+  imports: [ActionsPanneau, Bouton, Champ, DatePipe, Icone, PanneauFiche, Pastille, ReactiveFormsModule, SuiviSaisie],
   templateUrl: './centres.html',
   styleUrl: './centres.scss',
 })

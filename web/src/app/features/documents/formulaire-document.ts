@@ -6,9 +6,11 @@ import { DocumentsApi } from '../../core/api/documents-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { DocumentVendu, Niveau, SaisieDocument } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
+import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
 import { Icone } from '../../shared/ui/icone';
+import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 
 /**
  * Le formulaire d'un document du catalogue, pour le créer ou le corriger : titre, prix,
@@ -17,9 +19,14 @@ import { Icone } from '../../shared/ui/icone';
 @Component({
   selector: 'shwo-formulaire-document',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Bouton, Champ, Icone],
+  imports: [ActionsPanneau, Bouton, Champ, Icone, ReactiveFormsModule, SuiviSaisie],
   template: `
-    <form class="formulaire" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+    <ng-template shwoActionsPanneau>
+      <button shwoBouton variante="secondaire" type="button" (click)="annuler.emit()">Annuler</button>
+      <button shwoBouton type="submit" form="formulaire-document" [chargement]="envoi()">{{ document() ? 'Enregistrer' : 'Ajouter au catalogue' }}</button>
+    </ng-template>
+
+    <form id="formulaire-document" class="formulaire" [formGroup]="formulaire" [shwoSaisie]="formulaire" (ngSubmit)="enregistrer()" novalidate>
       @if (erreur(); as message) {
         <p class="etat etat--erreur" role="alert">
           <shwo-icone [icone]="icones.alerte" taille="1.15em" />
@@ -57,11 +64,6 @@ import { Icone } from '../../shared/ui/icone';
             }
           </select>
         </shwo-champ>
-      </div>
-
-      <div class="formulaire__actions">
-        <button shwoBouton type="submit" [chargement]="envoi()">{{ document() ? 'Enregistrer' : 'Ajouter au catalogue' }}</button>
-        <button shwoBouton variante="discret" type="button" (click)="annuler.emit()">Annuler</button>
       </div>
     </form>
   `,

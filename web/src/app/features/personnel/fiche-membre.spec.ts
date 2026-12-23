@@ -82,17 +82,17 @@ describe('Fiche d’un membre du personnel', () => {
     expect(contenu).toContain('Changer le rôle ou le site');
   });
 
-  it('modifie sur place : le formulaire s’ouvre dans le panneau, sans titre de page', async () => {
+  it('modifie sur place : le formulaire s’ouvre dans le panneau, ses boutons en haut à droite', async () => {
     const { element, attendre } = await ouvrir(true);
     serveur.expectOne('/api/personnel/m1').flush(ESTHER);
     await attendre();
     await attendre();
 
     expect(element.querySelector('shwo-formulaire-membre form')).not.toBeNull();
-    expect(element.querySelector('shwo-formulaire-membre h1')).toBeNull();
+    expect(element.querySelector('.panneau__actions button[type="submit"]')!.textContent).toContain('Enregistrer');
 
     // Annuler referme le formulaire et revient aux informations.
-    element.querySelector<HTMLButtonElement>('shwo-formulaire-membre .formulaire__actions button[type="button"]')!.click();
+    element.querySelector<HTMLButtonElement>('.panneau__actions button[type="button"]:not(.panneau__fermer)')!.click();
     await attendre();
     expect(element.querySelector('shwo-formulaire-membre')).toBeNull();
   });

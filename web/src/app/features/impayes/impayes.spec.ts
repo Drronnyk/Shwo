@@ -76,8 +76,10 @@ describe('Liste des impayés', () => {
     requete.flush(LISTE);
     await attendre();
 
-    expect(element.querySelector('.impayes__total')!.textContent).toContain('75 000');
-    expect(element.textContent).toContain('2 dossiers en retard');
+    const chiffres = Array.from(element.querySelectorAll('.impayes__chiffres .indicateur')).map((c) => c.textContent!.trim());
+    expect(chiffres[0]).toContain('75 000');
+    expect(chiffres[1]).toMatch(/Dossiers en retard\s*2/);
+    expect(chiffres[2]).toMatch(/Plus ancien retard\s*50 jours/);
     expect(lignes()[0]).toContain('Aïcha Mbarga');
     expect(lignes()[0]).toContain('50 jours');
     expect(lignes()[0]).toContain('Frais et solde du niveau');

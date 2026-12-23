@@ -32,7 +32,7 @@
             </li>
           } @empty {
             <li class="assistant__aide">
-              {{ saisie() ? 'Aucun apprenant ne correspond. S’il est nouveau, enregistrez-le d’abord.' : 'Aucun apprenant sur ce site.' }}
+              {{ saisie() ? 'Aucun apprenant ne correspond. Enregistrez-le s’il s’agit d’un nouvel apprenant.' : 'Aucun apprenant sur ce site.' }}
             </li>
           }
         </ul>
@@ -45,11 +45,6 @@
         <p class="assistant__aide">Recherche des apprenants…</p>
       }
     </section>
-
-    <a shwoBouton variante="secondaire" routerLink="/apprenants/nouveau" class="assistant__nouveau" (click)="fermer.emit()">
-      <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
-      Enregistrer un nouvel apprenant
-    </a>
   }
 
   @if (onglet() === 'cours' && choisi(); as a) {
@@ -71,8 +66,8 @@
       <div class="etat etat--succes" role="status">
         <shwo-icone [icone]="icones.ok" taille="1.3em" />
         <p>
-          <strong>Inscription enregistrée.</strong> Encaissez maintenant les frais d’inscription et un premier versement,
-          ou plus tard depuis l’onglet Encaissements.
+          <strong>Inscription enregistrée.</strong> Vous pouvez encaisser dès à présent les frais d’inscription et un premier
+          versement, ou y revenir depuis <a [routerLink]="['/inscriptions', inscription.value().id]">le dossier</a>.
         </p>
       </div>
       <shwo-formulaire-encaissement [inscriptionId]="inscription.value().id" [resteAPayer]="inscription.value().resteAPayer"
@@ -83,26 +78,23 @@
     }
   }
 
-  <!-- Le pied du volet : un seul élément par bloc, pour qu'Angular le projette bien en bas. -->
+  <!-- Les actions de l'étape, en haut à droite : un seul élément par bloc, pour qu'Angular le projette bien. -->
   @if (onglet() === 'apprenant') {
-    <div panneauPied>
-      @if (choisi(); as c) {
-        <span class="assistant__choix">{{ c.prenom }} {{ c.nom }}</span>
-      }
+    <div panneauAction class="actions">
+      <button shwoBouton variante="secondaire" type="button" (click)="nouvelApprenant()">
+        <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
+        Nouvel apprenant
+      </button>
       <button shwoBouton type="button" [desactive]="!choisi()" (click)="passerAuCours()">Choisir le cours</button>
     </div>
   }
-  @if (onglet() === 'paiement' && inscriptionId(); as id) {
-    <div panneauPied>
-      <button shwoBouton variante="discret" type="button" (click)="recommencer()">Inscrire un autre apprenant</button>
-      @if (paiement(); as p) {
-        <a shwoBouton [routerLink]="['/inscriptions', id, 'paiements', p.paiementId, 'recu']">
-          <shwo-icone [icone]="icones.imprimer" taille="1.1em" />
-          Imprimer le reçu
-        </a>
-      } @else {
-        <a shwoBouton variante="secondaire" [routerLink]="['/inscriptions', id]">Voir le dossier</a>
-      }
+  @if (onglet() === 'paiement' && paiement(); as p) {
+    <div panneauAction class="actions">
+      <button shwoBouton variante="secondaire" type="button" (click)="recommencer()">Nouvelle inscription</button>
+      <a shwoBouton [routerLink]="['/inscriptions', inscriptionId(), 'paiements', p.paiementId, 'recu']">
+        <shwo-icone [icone]="icones.imprimer" taille="1.1em" />
+        Imprimer le reçu
+      </a>
     </div>
   }
 </shwo-panneau-fiche>

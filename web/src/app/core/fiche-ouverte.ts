@@ -4,7 +4,8 @@ export type TypeFiche = 'apprenant' | 'membre';
 
 export interface DemandeFiche {
   type: TypeFiche;
-  id: string;
+  /** Null : un nouvel apprenant, un nouveau membre. Le panneau s'ouvre sur un formulaire vide. */
+  id: string | null;
   /** Ouvre directement l'onglet Informations en modification (le « Modifier » du menu ⋮). */
   edition: boolean;
 }
@@ -26,6 +27,10 @@ export class FicheOuverte {
 
   ouvrir(type: TypeFiche, id: string, { edition = false } = {}): void {
     this.demande.set({ type, id, edition });
+  }
+
+  creer(type: TypeFiche): void {
+    this.demande.set({ type, id: null, edition: false });
   }
 
   fermer(): void {

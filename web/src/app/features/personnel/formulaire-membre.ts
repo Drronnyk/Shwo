@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import { ArrowLeft, CircleAlert } from 'lucide';
+import { CircleAlert } from 'lucide';
 import { PersonnelApi } from '../../core/api/personnel-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { Role } from '../../core/modeles';
@@ -11,9 +10,11 @@ import { Referentiel } from '../../core/referentiel';
 import { SiteCourant } from '../../core/site-courant';
 import { INDICATIF_PAR_DEFAUT, decouperTelephone, numeroValide } from '../../shared/format/indicatifs';
 import { libelleRole } from '../../shared/format/libelles';
+import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
 import { Icone } from '../../shared/ui/icone';
+import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 import { SelecteurIndicatif } from '../../shared/ui/selecteur-indicatif';
 import { ChoixLangues } from './choix-langues';
 
@@ -36,30 +37,28 @@ function languesValides(groupe: AbstractControl): ValidationErrors | null {
 
 /**
  * La fiche d'un membre du personnel, en saisie, sur le modèle de celle d'un apprenant :
- * - /personnel/nouveau : on choisit son poste ; il rejoint le site affiché en haut (un directeur, tous les sites) ;
- * - /personnel/:id/modifier : on corrige l'identité, les coordonnées et les langues. Le poste et le site
+ * - sans identifiant : on choisit son poste ; il rejoint le site affiché en haut (un directeur, tous les sites) ;
+ * - avec : on corrige l'identité, les coordonnées et les langues. Le poste et le site
  *   se changent depuis le menu de la liste (« Changer le rôle ou le site ») : c'est une décision, pas une correction.
  */
 @Component({
   selector: 'shwo-formulaire-membre',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, Bouton, Champ, ChoixLangues, Icone, SelecteurIndicatif],
+  imports: [ActionsPanneau, Bouton, Champ, ChoixLangues, Icone, ReactiveFormsModule, SuiviSaisie, SelecteurIndicatif],
   templateUrl: './formulaire-membre.html',
   styleUrl: './formulaire-membre.scss',
 })
 export class FormulaireMembre implements OnInit {
   /** Le membre à corriger. Absent : c'est un nouveau membre. */
   readonly id = input<string>();
-  /** Dans le panneau de la fiche : ni titre de page, ni navigation, on prévient la fiche à la place. */
-  readonly integre = input(false);
-  /** En mode intégré : true après l'enregistrement, false si l'on annule. */
-  readonly termine = output<boolean>();
+  /** L'identifiant de la fiche enregistrée. */
+  readonly enregistre = output<string>();
+  readonly annuler = output<void>();
 
   private readonly api = inject(PersonnelApi);
-  private readonly router = inject(Router);
   private readonly notifications = inject(Notifications);
   protected readonly referentiel = inject(Referentiel);
-  protected readonly icones = { retour: ArrowLeft, alerte: CircleAlert };
+  protected readonly icones = { alerte: CircleAlert };
   protected readonly roles = ROLES;
   protected readonly libelleRole = libelleRole;
 
@@ -92,7 +91,6 @@ export class FormulaireMembre implements OnInit {
 
   protected readonly chargement = signal(false);
   protected readonly introuvable = signal(false);
-  protected readonly nomActuel = signal('');
   /** En modification : le site de la fiche, affiché sans pouvoir le changer. Null pour un directeur. */
   protected readonly siteFiche = signal<string | null>(null);
 
@@ -126,7 +124,6 @@ export class FormulaireMembre implements OnInit {
       // Le poste se change ailleurs : ici il sert seulement à afficher ou non les langues.
       this.formulaire.controls.role.disable();
       this.siteFiche.set(membre.siteId);
-      this.nomActuel.set(`${membre.prenom} ${membre.nom}`);
     } catch {
       this.introuvable.set(true);
     } finally {
@@ -179,17 +176,13 @@ export class FormulaireMembre implements OnInit {
       if (id) {
         await this.api.modifier(id, fiche);
         this.notifications.afficher(`Fiche de ${fiche.prenom} ${fiche.nom} mise à jour.`);
-        if (this.integre()) {
-          this.termine.emit(true);
-        } else {
-          await this.router.navigate(['/personnel', id]);
-        }
+        this.enregistre.emit(id);
         return;
       }
 
       const membre = await this.api.enregistrer({ ...fiche, role: v.role, siteId });
       this.notifications.afficher(`${fiche.prenom} ${fiche.nom} fait maintenant partie du personnel (${libelleRole(v.role).toLowerCase()}).`);
-      await this.router.navigate(['/personnel', membre.id]);
+      this.enregistre.emit(membre.id);
     } catch (e) {
       const probleme = lireProbleme(e);
       this.erreur.set(probleme.detail ?? probleme.title);

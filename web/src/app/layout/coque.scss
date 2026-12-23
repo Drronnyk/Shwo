@@ -1,6 +1,6 @@
 // ─── La coque ──────────────────────────────────────────────────────────────────────────────
 .coque {
-  --largeur-menu: 17rem;
+  --largeur-menu: 15.5rem;
 
   display: grid;
   grid-template-columns: var(--largeur-menu) minmax(0, 1fr);
@@ -20,7 +20,7 @@
   padding: var(--e2) var(--e4);
   border-radius: var(--rayon-controle);
   background: var(--surface);
-  font-weight: 700;
+  font-weight: 600;
 
   &:focus {
     top: var(--e3);
@@ -63,7 +63,7 @@
 .menu__marque {
   display: flex;
   align-items: center;
-  min-height: 4.5rem;
+  min-height: 3.75rem;
   padding: 0 var(--e5);
   color: var(--blanc);
   text-decoration: none;
@@ -90,8 +90,7 @@
 .menu__titre {
   padding: 0 var(--e3) var(--e2);
   font-size: var(--taille-xs);
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-weight: 500;
   color: color-mix(in srgb, var(--nuit-texte) 70%, transparent);
   white-space: nowrap;
 }
@@ -101,12 +100,12 @@
   display: flex;
   align-items: center;
   gap: var(--e3);
-  min-height: 2.75rem;
+  min-height: 2.375rem;
   padding: 0 var(--e3);
   border-radius: var(--rayon-controle);
   color: var(--nuit-texte);
-  font-size: 0.9375rem;
-  font-weight: 500;
+  font-size: var(--taille-m);
+  font-weight: 450;
   text-decoration: none;
   white-space: nowrap;
   transition: background-color var(--duree), color var(--duree);
@@ -127,8 +126,9 @@
   // La page ouverte : fond relevé, texte blanc, et un filet lilas sur le bord gauche, comme un marque-page.
   &--actif {
     background: color-mix(in srgb, var(--lilas) 14%, var(--nuit));
+    border-radius: 12px 12px 12px 3px; // une bulle, comme dans le logo
     color: var(--blanc);
-    font-weight: 600;
+    font-weight: 550;
 
     &::before {
       content: '';

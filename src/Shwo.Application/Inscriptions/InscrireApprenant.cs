@@ -80,7 +80,7 @@ public sealed class InscrireApprenant(
         if (tarif is null)
         {
             return Erreur.Invalide(
-                $"{langue.Nom} {niveau} n'a pas encore de prix sur ce site : le directeur doit le fixer dans l'onglet Langues.");
+                $"{langue.Nom} {niveau} n'a pas encore de prix sur ce site. Il se fixe dans la page Langues.");
         }
 
         int dureeSemaines = langue.DureeEnSemaines(niveau)!.Value;

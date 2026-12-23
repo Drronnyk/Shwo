@@ -3,61 +3,61 @@
     <div>
       <h1>Langues</h1>
       <p>
-        Les langues du centre, leurs niveaux et leurs prix site par site. Une langue n'est proposée à l'inscription que
+        Les langues du centre, leurs niveaux et leurs prix par site. Une langue n'est proposée à l'inscription que
         sur les sites où elle est ouverte et où chacun de ses niveaux a un prix.
       </p>
     </div>
-    <div class="liste__actions">
-      <button shwoBouton variante="secondaire" type="button" (click)="actualiser()" [chargement]="apercu.isLoading()">
-        <shwo-icone [icone]="icones.actualiser" taille="1.1em" />
-        Actualiser
+    <div class="actions">
+      <button shwoBouton class="bouton--icone" variante="secondaire" type="button" title="Actualiser" aria-label="Actualiser"
+              (click)="actualiser()" [chargement]="apercu.isLoading()">
+        <shwo-icone [icone]="icones.actualiser" taille="1.15em" />
       </button>
       @if (estDirecteur()) {
         <button shwoBouton type="button" (click)="ajouter()">
           <shwo-icone [icone]="icones.ajouter" taille="1.1em" />
-          Ajouter une langue
+          Nouvelle langue
         </button>
       }
     </div>
   </header>
 
-  <ul class="indicateurs indicateurs--langues" aria-label="Indicateurs des langues">
-    <li class="indicateur indicateur--fixe">
-      <span class="indicateur__textes">
-        <span class="indicateur__libelle">Langues</span>
-        <span class="indicateur__valeur">{{ totaux().langues }}</span>
-        <span class="indicateur__detail">{{ totaux().pretes }} prête{{ totaux().pretes > 1 ? 's' : '' }} à l'inscription</span>
-      </span>
-      <span class="indicateur__icone"><shwo-icone [icone]="icones.prete" /></span>
-    </li>
-    <li class="indicateur indicateur--fixe" [class.indicateur--alerte]="totaux().aCompleter > 0">
-      <span class="indicateur__textes">
-        <span class="indicateur__libelle">À compléter</span>
-        <span class="indicateur__valeur">{{ totaux().aCompleter }}</span>
-        <span class="indicateur__detail">Un prix ou un niveau manque</span>
-      </span>
-      <span class="indicateur__icone"><shwo-icone [icone]="icones.aCompleter" /></span>
-    </li>
-    <li class="indicateur indicateur--fixe">
-      <span class="indicateur__textes">
-        <span class="indicateur__libelle">Inscrits en cours</span>
-        <span class="indicateur__valeur">{{ apercu.hasValue() ? totaux().inscrits : '–' }}</span>
-        <span class="indicateur__detail">Toutes langues confondues</span>
-      </span>
-      <span class="indicateur__icone"><shwo-icone [icone]="icones.inscrits" /></span>
-    </li>
-    <li class="indicateur indicateur--fixe">
-      <span class="indicateur__textes">
-        <span class="indicateur__libelle">Encaissé</span>
-        <span class="indicateur__valeur indicateur__valeur--montant">{{ apercu.hasValue() ? fcfa(totaux().encaisse) : '–' }}<small> FCFA</small></span>
-        <span class="indicateur__detail">Depuis le début, paiements annulés exclus</span>
-      </span>
-      <span class="indicateur__icone"><shwo-icone [icone]="icones.encaisse" /></span>
-    </li>
-  </ul>
-
   <section class="feuille liste" aria-labelledby="titre-langues">
     <h2 id="titre-langues" class="visuellement-cache">Liste des langues</h2>
+
+    <ul class="indicateurs" aria-label="Indicateurs des langues">
+      <li class="indicateur indicateur--fixe">
+        <span class="indicateur__textes">
+          <span class="indicateur__libelle">Langues</span>
+          <span class="indicateur__valeur">{{ totaux().langues }}</span>
+          <span class="indicateur__detail">{{ totaux().pretes }} prête{{ totaux().pretes > 1 ? 's' : '' }} à l'inscription</span>
+        </span>
+        <span class="indicateur__icone"><shwo-icone [icone]="icones.prete" /></span>
+      </li>
+      <li class="indicateur indicateur--fixe" [class.indicateur--alerte]="totaux().aCompleter > 0">
+        <span class="indicateur__textes">
+          <span class="indicateur__libelle">À compléter</span>
+          <span class="indicateur__valeur">{{ totaux().aCompleter }}</span>
+          <span class="indicateur__detail">Un prix ou un niveau manque</span>
+        </span>
+        <span class="indicateur__icone"><shwo-icone [icone]="icones.aCompleter" /></span>
+      </li>
+      <li class="indicateur indicateur--fixe">
+        <span class="indicateur__textes">
+          <span class="indicateur__libelle">Inscrits en cours</span>
+          <span class="indicateur__valeur">{{ apercu.hasValue() ? totaux().inscrits : '–' }}</span>
+          <span class="indicateur__detail">Toutes langues confondues</span>
+        </span>
+        <span class="indicateur__icone"><shwo-icone [icone]="icones.inscrits" /></span>
+      </li>
+      <li class="indicateur indicateur--fixe">
+        <span class="indicateur__textes">
+          <span class="indicateur__libelle">Encaissé</span>
+          <span class="indicateur__valeur indicateur__valeur--montant">{{ apercu.hasValue() ? fcfa(totaux().encaisse) : '–' }}<small> FCFA</small></span>
+          <span class="indicateur__detail">Depuis le début, paiements annulés exclus</span>
+        </span>
+        <span class="indicateur__icone"><shwo-icone [icone]="icones.encaisse" /></span>
+      </li>
+    </ul>
 
     <div class="filtres">
       @if (estDirecteur()) {

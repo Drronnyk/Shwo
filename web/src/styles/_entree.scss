@@ -1,0 +1,23 @@
+// Les pages d'entrée ont leur propre échelle, plus ample que celle de l'application : on y lit de loin,
+// une fois par jour. Elles la redéfinissent ici, au lieu de suivre les jetons de travail de styles.scss.
+.connexion {
+  --taille-xs: 0.8rem;
+  --taille-s: 0.875rem;
+  --taille-m: 1rem;
+  --taille-l: 1.25rem;
+  --taille-xl: 1.563rem;
+  --taille-xxl: 1.953rem;
+  --rayon-panneau: 14px;
+  --hauteur-bouton: 2.75rem;
+  --marge-bouton: var(--e5);
+  --graisse-bouton: 600;
+  --hauteur-champ: 2.75rem;
+  --graisse-libelle: 600;
+  --filet: 1.5px;
+  --trait-icone: 1.75;
+  --graisse-marque: 800;
+  --graisse-initiales: 700;
+  --bulle: 50%;
+
+  font-size: var(--taille-m);
+}

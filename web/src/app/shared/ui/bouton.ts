@@ -31,12 +31,13 @@ export type VarianteBouton = 'principal' | 'secondaire' | 'discret' | 'danger';
       align-items: center;
       justify-content: center;
       gap: var(--e2);
-      min-height: 2.75rem; /* 44 px : une cible confortable au doigt comme à la souris */
-      padding: 0 var(--e5);
-      border: 1.5px solid transparent;
+      min-height: var(--hauteur-bouton);
+      padding: 0 var(--marge-bouton);
+      white-space: nowrap;
+      border: var(--filet) solid transparent;
       border-radius: var(--rayon-controle);
       font: inherit;
-      font-weight: 600;
+      font-weight: var(--graisse-bouton);
       font-size: var(--taille-m);
       text-decoration: none;
       cursor: pointer;
@@ -57,6 +58,8 @@ export type VarianteBouton = 'principal' | 'secondaire' | 'discret' | 'danger';
     :host(.bouton--danger) { background: var(--surface); color: var(--rouge); border-color: color-mix(in srgb, var(--rouge) 40%, transparent); }
     :host(.bouton--danger:hover:not([disabled])) { background: var(--rouge-fond); }
 
+    /* Une icône seule, carrée : pour une action secondaire connue (Actualiser). Toujours avec un aria-label. */
+    :host(.bouton--icone) { width: var(--hauteur-bouton); padding: 0; }
     .bouton__texte { display: inline-flex; align-items: center; gap: var(--e2); }
     :host(.bouton--chargement) .bouton__texte { visibility: hidden; }
     .bouton__points { position: absolute; display: flex; gap: 4px; }

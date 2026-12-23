@@ -25,7 +25,7 @@ public sealed class AccepterInvitation(IServiceIdentite identite)
 {
     /// <summary>Même message pour un lien inconnu, expiré ou déjà utilisé : on ne dit pas lequel.</summary>
     internal static readonly Erreur LienInvalide = Erreur.Invalide(
-        "Ce lien d'invitation n'est plus valable. Demandez au directeur de vous renvoyer une invitation.");
+        "Ce lien d'invitation n'est plus valable. Une nouvelle invitation est nécessaire pour activer le compte.");
 
     public async Task<Resultat<bool>> ExecuterAsync(AccepterInvitationCommande commande, CancellationToken ct = default)
     {

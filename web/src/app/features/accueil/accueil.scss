@@ -1,37 +1,41 @@
 .accueil {
-  display: flex;
-  flex-direction: column;
-  gap: var(--e7);
-  max-width: 76rem;
+  gap: var(--e5);
 }
 
 // ─── La bannière de bienvenue ───────────────────────────────────────────────────────────────
 .bienvenue {
   position: relative;
   isolation: isolate;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(12rem, 20rem);
-  gap: var(--e6);
-  padding: clamp(var(--e5), 4vw, 3.5rem);
+  display: flex;
+  justify-content: space-between;
+  gap: var(--e5);
+  min-height: 17rem;
+  padding: var(--e5) var(--e5) var(--e5) var(--e6);
   overflow: hidden;
-  border-radius: var(--rayon-scene);
+  border-radius: 28px 28px 28px 6px; // la bulle du logo, en grand
   background:
     radial-gradient(ellipse 60% 90% at 0% 100%, var(--lueur-marque), transparent 70%),
     var(--nuit);
   // Un filet clair : en thème sombre, la bannière se détache quand même du fond de page.
   box-shadow: inset 0 0 0 1px var(--nuit-trait);
   color: var(--nuit-texte);
+
+  @media (max-width: 760px) {
+    flex-direction: column-reverse;
+    padding: var(--e5) var(--e4);
+  }
 }
 
 .bienvenue__texte {
   display: flex;
   flex-direction: column;
-  gap: var(--e3);
+  justify-content: flex-end;
+  padding-bottom: var(--e2);
 }
 
 .bienvenue__date {
   font-size: var(--taille-s);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--lilas);
 
   &::first-letter {
@@ -40,151 +44,122 @@
 }
 
 .bienvenue__titre {
-  font-size: clamp(2.5rem, 5vw, 4rem);
+  margin-top: var(--e1);
+  font-size: 2.25rem;
+  font-weight: 650;
+  letter-spacing: -0.035em;
   color: var(--blanc);
 }
 
 .bienvenue__mission {
-  max-width: 34rem;
-  font-size: var(--taille-l);
-  line-height: 1.5;
+  max-width: 30rem;
+  margin-top: var(--e2);
+  font-size: 0.9375rem;
   color: color-mix(in srgb, var(--nuit-texte) 90%, white);
 }
 
-// Les cartes de contexte : où l'on est, avec quel rôle.
-.contexte {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--e3);
-  margin: var(--e4) 0 0;
-}
+.bienvenue__actions {
+  align-self: flex-start;
 
-.contexte__carte {
-  display: flex;
-  align-items: center;
-  gap: var(--e3);
-  padding: var(--e3) var(--e5) var(--e3) var(--e4);
-  border: 1px solid rgb(255 255 255 / 0.1);
-  border-radius: var(--rayon-panneau);
-  background: rgb(255 255 255 / 0.05);
-  color: var(--lilas);
+  @media (max-width: 760px) {
+    width: 100%;
 
-  dt {
-    font-size: var(--taille-xs);
-    font-weight: 500;
-    color: var(--nuit-texte);
-  }
-
-  dd {
-    margin: 0;
-    font-weight: 650;
-    color: var(--blanc);
-  }
-}
-
-.contexte__detail {
-  margin-left: var(--e2);
-  font-weight: 400;
-  color: var(--nuit-texte);
-}
-
-// L'emblème : l'icône de Shwo en grand, à droite de la bannière, dans sa lueur.
-.embleme {
-  display: grid;
-  place-items: center;
-  min-height: 15rem;
-  background: radial-gradient(circle at center, var(--lueur-marque), transparent 65%);
-}
-
-.embleme__icone {
-  transform: rotate(-6deg);
-  filter: drop-shadow(0 24px 40px rgb(0 0 0 / 0.35));
-}
-
-// ─── Les raccourcis ─────────────────────────────────────────────────────────────────────────
-.raccourcis {
-  display: flex;
-  flex-direction: column;
-  gap: var(--e4);
-
-  ul {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
-    gap: var(--e4);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-}
-
-.raccourci {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--e4);
-  height: 100%;
-  padding: var(--e5);
-  border: 1px solid var(--trait);
-  border-radius: var(--rayon-panneau);
-  background: var(--surface);
-  color: inherit;
-  text-decoration: none;
-  transition: border-color var(--duree);
-
-  &:hover {
-    border-color: color-mix(in srgb, var(--amethyste) 50%, var(--trait));
-
-    .raccourci__fleche {
-      color: var(--amethyste);
-      transform: translateX(3px);
+    > * {
+      flex: 1;
+      padding-inline: var(--e2);
     }
   }
+}
 
-  &:focus-visible {
-    outline: none;
-    box-shadow: var(--focus);
+// ─── La journée : ce qui attend, et ce qui vient d'arriver ──────────────────────────────────
+.journee {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--e5);
+}
+
+.journee__entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--e3);
+  padding: var(--e4) var(--e5) var(--e3);
+  border-bottom: 1px solid var(--trait);
+
+  h2 {
+    font-size: 0.9375rem;
+  }
+
+  a {
+    font-size: var(--taille-s);
+    font-weight: 500;
+    white-space: nowrap;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }
 
-.raccourci__icone {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: var(--rayon-controle);
-  background: var(--lavande);
-  color: var(--amethyste);
+.journee__message {
+  padding: var(--e5);
+  color: var(--texte-doux);
 }
 
-.raccourci__textes {
+.lignes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li + li {
+    border-top: 1px solid var(--lavande);
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: var(--e3);
+    padding: 0.625rem var(--e5);
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      background: var(--brume);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: inset var(--focus);
+    }
+  }
+}
+
+.lignes__textes {
   display: flex;
-  flex-direction: column;
-  gap: var(--e1);
   flex: 1;
+  flex-direction: column;
+  min-width: 0;
 }
 
-.raccourci__titre {
-  font-weight: 650;
+.lignes__nom {
+  font-weight: 550;
   color: var(--encre);
 }
 
-.raccourci__description {
-  font-size: var(--taille-s);
+.lignes__detail {
+  font-size: var(--taille-xs);
   color: var(--texte-doux);
 }
 
-.raccourci__fleche {
-  margin-top: 0.15em;
-  color: var(--texte-doux);
-  transition: transform var(--duree), color var(--duree);
-}
-
-@media (max-width: 760px) {
-  .bienvenue {
-    grid-template-columns: 1fr;
-  }
-
-  .etoffe {
-    display: none;
-  }
+// ─── Les raccourcis, pour qui ne suit pas les paiements ─────────────────────────────────────
+.raccourci__icone {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--bulle);
+  background: var(--lavande);
+  color: var(--amethyste);
 }

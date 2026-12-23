@@ -1,4 +1,4 @@
-<shwo-panneau-fiche titre="Faire un encaissement" [sousTitre]="nomSite() ? 'Site ' + nomSite() : ''" initiales="FC"
+<shwo-panneau-fiche titre="Nouvel encaissement" [sousTitre]="nomSite() ? 'Site ' + nomSite() : ''" initiales="NE"
                     [onglets]="onglets()" [(onglet)]="onglet" (fermer)="fermer.emit()">
 
   @if (onglet() === 'apprenant') {
@@ -35,7 +35,7 @@
     @if (niveau()) {
       <section class="assistant__liste" aria-labelledby="titre-a-encaisser" aria-live="polite">
         <div class="assistant__entete">
-          <h3 id="titre-a-encaisser">Doivent encore payer en {{ cours() }}</h3>
+          <h3 id="titre-a-encaisser">Soldes à régler en {{ cours() }}</h3>
           @if (aEncaisser.hasValue() && aEncaisser.value().length > 0) {
             <span class="assistant__compte">{{ aEncaisser.value().length }}</span>
           }
@@ -78,7 +78,7 @@
               </li>
             } @empty {
               <li class="assistant__aide">
-                {{ filtre() ? 'Personne ne correspond à ce filtre.' : 'Personne ne doit encore payer en ' + cours() + ' : tout est réglé.' }}
+                {{ filtre() ? 'Aucun apprenant ne correspond à ce filtre.' : 'Aucun solde à régler en ' + cours() + '.' }}
               </li>
             }
           </ul>
@@ -87,7 +87,7 @@
         }
       </section>
     } @else if (langue()) {
-      <p class="assistant__aide">Choisissez le niveau : la liste ne gardera que les apprenants qui doivent encore payer.</p>
+      <p class="assistant__aide">Choisissez le niveau : la liste affichera les apprenants qui ont un solde à régler.</p>
     } @else {
       <p class="assistant__aide">Choisissez la langue puis le niveau du cours.</p>
     }
@@ -129,20 +129,15 @@
     }
   }
 
-  <!-- Le pied du volet : un seul élément par bloc, pour qu'Angular le projette bien en bas. -->
+  <!-- Les actions de l'étape, en haut à droite : un seul élément par bloc, pour qu'Angular le projette bien. -->
   @if (onglet() === 'apprenant') {
-    <div panneauPied class="assistant__pied">
-      @if (choisi(); as c) {
-        <span class="assistant__choix">{{ c.prenom }} {{ c.nom }} · reste {{ c.resteAPayer | fcfa }}</span>
-      }
-      <button shwoBouton type="button" [desactive]="!choisi()" (click)="passerALEncaissement()">
-        Passer à l’encaissement
-      </button>
-    </div>
+    <button panneauAction shwoBouton type="button" [desactive]="!choisi()" (click)="passerALEncaissement()">
+      Passer à l’encaissement
+    </button>
   }
   @if (onglet() === 'encaissement' && paiement(); as p) {
-    <div panneauPied class="assistant__pied">
-      <button shwoBouton variante="discret" type="button" (click)="encaisserUnAutre()">Encaisser pour un autre apprenant</button>
+    <div panneauAction class="actions">
+      <button shwoBouton variante="secondaire" type="button" (click)="encaisserUnAutre()">Nouvel encaissement</button>
       <a shwoBouton [routerLink]="['/inscriptions', choisi()!.inscriptionId, 'paiements', p.paiementId, 'recu']">
         <shwo-icone [icone]="icones.imprimer" taille="1.1em" />
         Imprimer le reçu

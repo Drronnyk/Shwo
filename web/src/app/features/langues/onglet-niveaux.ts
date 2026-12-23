@@ -6,6 +6,7 @@ import { LIBELLES_NIVEAUX, NIVEAUX, semaines } from '../../core/langues';
 import { Langue, Niveau } from '../../core/modeles';
 import { Bouton } from '../../shared/ui/bouton';
 import { Icone } from '../../shared/ui/icone';
+import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 
 interface LigneNiveau {
   niveau: Niveau;
@@ -20,7 +21,7 @@ interface LigneNiveau {
 @Component({
   selector: 'shwo-onglet-niveaux',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Bouton, Icone],
+  imports: [Bouton, Icone, SuiviSaisie],
   template: `
     @if (erreur(); as message) {
       <p class="etat etat--erreur" role="alert">
@@ -29,7 +30,19 @@ interface LigneNiveau {
       </p>
     }
 
-    <ul class="niveaux" [style.--couleur-langue]="langue().couleur">
+    @if (peutModifier()) {
+      <div class="niveaux__actions">
+        <p class="formulaire__aide">
+          Un niveau retiré n'est plus proposé à l'inscription. Les apprenants qui le suivent déjà ne sont pas concernés.
+        </p>
+        <button shwoBouton type="button" [chargement]="envoi()" [desactive]="!modifie()" (click)="enregistrer()">
+          <shwo-icone [icone]="icones.enregistrer" taille="1.1em" />
+          Enregistrer les niveaux
+        </button>
+      </div>
+    }
+
+    <ul class="niveaux" [shwoSaisie]="modifie()" [style.--couleur-langue]="langue().couleur">
       @for (l of lignes(); track l.niveau; let i = $index) {
         <li class="niveau" [class.niveau--propose]="l.propose">
           @if (peutModifier()) {
@@ -53,24 +66,12 @@ interface LigneNiveau {
         </li>
       }
     </ul>
-
-    @if (peutModifier()) {
-      <div class="niveaux__actions">
-        <p class="formulaire__aide">
-          Un niveau retiré n'est plus proposé à l'inscription. Les apprenants qui le suivent déjà ne sont pas touchés.
-        </p>
-        <button shwoBouton type="button" [chargement]="envoi()" [desactive]="!modifie()" (click)="enregistrer()">
-          <shwo-icone [icone]="icones.enregistrer" taille="1.1em" />
-          Enregistrer les niveaux
-        </button>
-      </div>
-    }
   `,
   styles: `
     .niveaux { display: flex; flex-direction: column; gap: var(--e2); margin: 0; padding: 0; list-style: none; }
     .niveau {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--e2) var(--e4);
-      padding: var(--e3) var(--e4); border: 1.5px solid var(--trait); border-radius: var(--rayon-controle);
+      padding: var(--e3) var(--e4); border: var(--filet) solid var(--trait); border-radius: var(--rayon-controle);
       background: var(--surface); color: var(--texte-doux);
     }
     .niveau--propose {
@@ -82,13 +83,13 @@ interface LigneNiveau {
     .niveau__case input { width: 1.1rem; height: 1.1rem; accent-color: var(--couleur-langue); }
     .niveau__code {
       display: inline-grid; place-items: center; min-width: 2.5rem; padding: 2px var(--e2);
-      border-radius: 6px; background: var(--lavande); font-weight: 700; color: var(--encre);
+      border-radius: 6px; background: var(--lavande); font-weight: 600; color: var(--encre);
     }
     .niveau--propose .niveau__code { background: var(--couleur-langue); color: #fff; }
     .niveau__libelle { font-weight: 550; }
     .niveau__duree { display: flex; align-items: center; gap: var(--e2); margin-left: auto; font-size: var(--taille-s); }
     .niveau__duree input { width: 4.5rem; text-align: right; }
-    .niveaux__actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--e3); margin-top: var(--e4); }
+    .niveaux__actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--e3); margin-bottom: var(--e4); }
     .niveaux__actions p { flex: 1 1 16rem; }
   `,
 })

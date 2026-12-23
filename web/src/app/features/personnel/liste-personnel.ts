@@ -1,7 +1,7 @@
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, inject, input, resource, signal, viewChild,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import {
   BriefcaseBusiness, ChevronLeft, ChevronRight, CircleAlert, Eye, GraduationCap, Pencil, Phone, Power, PowerOff, RefreshCw,
   RotateCcw, Search, UserCog, UserRoundPlus, UsersRound,
@@ -45,7 +45,7 @@ interface Indicateur {
 
 const INDICATEURS: Indicateur[] = [
   { cle: 'total', libelle: 'Personnel', detail: 'Sur ce site, directeurs compris', icone: UsersRound, role: null, statut: null, ton: 'neutre' },
-  { cle: 'secretaires', libelle: 'Secrétaires', detail: 'Au guichet du site', icone: BriefcaseBusiness, role: 'Secretaire', statut: null, ton: 'neutre' },
+  { cle: 'secretaires', libelle: 'Secrétaires', detail: 'Accueil et encaissements', icone: BriefcaseBusiness, role: 'Secretaire', statut: null, ton: 'neutre' },
   { cle: 'enseignants', libelle: 'Enseignants', detail: 'Donnent des cours sur ce site', icone: GraduationCap, role: 'Enseignant', statut: null, ton: 'vert' },
   { cle: 'desactives', libelle: 'Désactivés', detail: 'Ont quitté le centre', icone: PowerOff, role: null, statut: 'Desactive', ton: 'rouge' },
 ];
@@ -59,7 +59,7 @@ const DELAI_DE_FRAPPE = 300;
 @Component({
   selector: 'shwo-liste-personnel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Avatar, BoitePoste, Bouton, Icone, MenuLigne, Pastille, TelephonePipe],
+  imports: [Avatar, BoitePoste, Bouton, Icone, MenuLigne, Pastille, TelephonePipe],
   templateUrl: './liste-personnel.html',
   styleUrl: './liste-personnel.scss',
 })
@@ -201,6 +201,11 @@ export class ListePersonnel implements OnInit {
   }
 
   /** Ouvre la fiche en panneau par-dessus la liste ; « Modifier » l'ouvre directement en modification. */
+  /** Le formulaire vide, en panneau : la liste et ses filtres restent derrière. */
+  protected creer(): void {
+    this.fiche.creer('membre');
+  }
+
   protected voir(id: string, edition = false): void {
     this.fiche.ouvrir('membre', id, { edition });
   }

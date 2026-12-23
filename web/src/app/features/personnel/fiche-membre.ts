@@ -61,7 +61,7 @@ const ONGLETS: OngletFiche[] = [
               }
             </div>
             @if (enEdition()) {
-              <shwo-formulaire-membre [id]="m.id" [integre]="true" (termine)="modificationTerminee($event)" />
+              <shwo-formulaire-membre [id]="m.id" (enregistre)="modificationEnregistree()" (annuler)="enEdition.set(false)" />
             } @else {
               <section class="feuille" aria-label="Coordonnées">
                 <dl class="fiche">
@@ -176,12 +176,10 @@ export class FicheMembre {
     this.ficheOuverte.fermer();
   }
 
-  protected modificationTerminee(enregistre: boolean): void {
+  protected modificationEnregistree(): void {
     this.enEdition.set(false);
-    if (enregistre) {
-      this.membre.reload();
-      this.ficheOuverte.signalerChangement();
-    }
+    this.membre.reload();
+    this.ficheOuverte.signalerChangement();
   }
 
   /** L'invitation a pu changer l'adresse de la fiche : on la relit, et la liste aussi. */
