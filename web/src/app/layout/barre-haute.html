@@ -103,7 +103,7 @@
     @if (session.utilisateur(); as utilisateur) {
       <shwo-deroulant #menuCompte libelle="Votre compte">
         <button declencheur type="button" class="barre__compte" [attr.aria-expanded]="menuCompte.ouvert()" (click)="menuCompte.basculer()">
-          <shwo-avatar [email]="utilisateur.email" />
+          <shwo-avatar [email]="utilisateur.email" taille="2rem" />
           <span class="barre__compte-textes">
             <span class="barre__compte-nom">{{ nomAffiche() }}</span>
             <span class="barre__compte-role">{{ nomDuRole() }}</span>

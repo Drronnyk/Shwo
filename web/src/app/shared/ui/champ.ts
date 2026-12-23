@@ -30,7 +30,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   `,
   styles: `
     :host { display: flex; flex-direction: column; gap: var(--e1); }
-    .champ__libelle { font-weight: 600; font-size: var(--taille-s); color: var(--encre); }
+    .champ__libelle { font-weight: var(--graisse-libelle); font-size: var(--taille-s); color: var(--encre); }
     .champ__obligatoire { margin-left: 2px; color: var(--rouge); font-size: 0.85em; font-weight: 700; }
     .champ__facultatif { font-weight: 400; color: var(--texte-doux); margin-left: var(--e1); }
     .champ__message { font-size: var(--taille-s); color: var(--texte-doux); }
@@ -39,9 +39,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     /* Le style s'applique à l'input projeté : il reste un input natif, mais à l'allure de Shwo. */
     .champ__saisie ::ng-deep :is(input, select, textarea) {
       width: 100%;
-      min-height: 2.75rem;
+      min-height: var(--hauteur-champ);
       padding: var(--e2) var(--e3);
-      border: 1.5px solid var(--trait);
+      border: var(--filet) solid var(--trait);
       border-radius: var(--rayon-controle);
       background: var(--surface);
       font: inherit;

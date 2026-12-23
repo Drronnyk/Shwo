@@ -1,60 +1,105 @@
-// Le choix du site, pour le directeur : un menu déroulant à l'allure des champs de formulaire.
-.impayes {
-  display: flex;
-  flex-direction: column;
-  gap: var(--e5);
-}
+// Le reste de la liste vient de styles/_listes.scss, commun à toutes les listes.
 
-.impayes__resume {
-  padding-bottom: var(--e5);
-  border-bottom: 1px solid var(--lavande);
-}
+.impayes__chiffres {
+  grid-template-columns: repeat(3, max-content);
 
-// Sur un petit écran, le tableau défile de côté plutôt que d'écraser les colonnes.
-.impayes__defilement {
-  // relative : le titre caché du tableau (en position absolue) reste dans la zone qui défile.
-  position: relative;
-  position: relative; // garde dans le cadre les textes cachés en position absolue
-  overflow-x: auto;
-}
+  li {
+    min-width: 15rem;
+  }
 
-.tableau {
-  // En dessous de cette largeur, le tableau défile au lieu de couper les noms et les numéros.
-  min-width: 46rem;
+  // Sur téléphone : le montant sur toute la largeur, les deux autres chiffres dessous.
+  @media (max-width: 640px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 
-  td {
-    vertical-align: top;
+    li {
+      min-width: 0;
+    }
+
+    li:first-child {
+      grid-column: 1 / -1;
+    }
+
+    li:nth-child(2) {
+      border-top: 1px solid var(--trait);
+
+      &::before {
+        display: none;
+      }
+    }
+
+    li:nth-child(3)::before {
+      display: block;
+    }
   }
 }
 
-.impayes__telephone,
-shwo-pastille {
-  white-space: nowrap;
+// Le tri, à droite au-dessus du tableau, comme les filtres des autres listes.
+.impayes__tri {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  margin: 0;
+  padding: var(--e2) var(--e5);
+  border: 0;
+  font-size: var(--taille-s);
+
+  @media (max-width: 640px) {
+    justify-content: flex-start;
+    padding-inline: var(--e2);
+  }
 }
 
-.impayes__nom {
-  display: block;
-  font-weight: 600;
-  color: var(--encre);
-  text-decoration: none;
+.impayes__tri-titre {
+  margin-right: var(--e2);
+  color: var(--texte-doux);
+
+  // Le nom du groupe reste annoncé par la légende ; à l'écran, les trois choix se comprennent seuls.
+  @media (max-width: 640px) {
+    display: none;
+  }
+}
+
+.impayes__tri-choix {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0 var(--e3);
+  border: 1px solid transparent;
+  border-radius: var(--rayon-controle);
+  font-weight: 500;
+  color: var(--texte-doux);
+  cursor: pointer;
 
   &:hover {
     color: var(--amethyste);
-    text-decoration: underline;
+  }
+
+  &:has(input:checked) {
+    border-color: var(--amethyste);
+    background: var(--lavande);
+    color: var(--encre);
+  }
+
+  &:has(input:focus-visible) {
+    box-shadow: var(--focus);
+  }
+
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
   }
 }
 
-.impayes__telephone,
+.impayes__cours,
 .impayes__depuis {
   display: block;
-  margin-top: var(--e1);
-  font-size: var(--taille-s);
-  color: var(--texte-doux);
 }
 
-.impayes__cours {
-  display: block;
-  margin-bottom: var(--e1);
+.impayes__depuis {
+  margin-top: 1px;
+  font-size: var(--taille-xs);
+  color: var(--texte-doux);
 }
 
 .impayes__ouvrir {
@@ -63,6 +108,14 @@ shwo-pastille {
   a {
     display: inline-flex;
     color: var(--texte-doux);
+  }
+
+}
+
+// Sur téléphone, le nom ouvre déjà le dossier.
+@media (max-width: 640px) {
+  .tableau.liste__tableau td.impayes__ouvrir {
+    display: none;
   }
 }
 

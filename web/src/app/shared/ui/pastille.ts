@@ -16,10 +16,10 @@ export type TonPastille = 'actif' | 'attente' | 'alerte' | 'neutre';
       display: inline-flex; align-items: center; gap: var(--e2);
       padding: 2px var(--e3) 2px var(--e2);
       border-radius: 999px;
-      font-size: var(--taille-s); font-weight: 550;
+      font-size: var(--taille-s); font-weight: 500; white-space: nowrap;
       background: var(--lavande); color: var(--encre);
     }
-    .pastille__point { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .pastille__point { width: 7px; height: 7px; border-radius: 50% 50% 50% 1px; background: currentColor; }
     :host(.pastille--actif) { background: var(--vert-fond); color: var(--vert); }
     :host(.pastille--attente) { background: var(--ocre-fond); color: var(--ocre); }
     :host(.pastille--alerte) { background: var(--rouge-fond); color: var(--rouge); }

@@ -10,8 +10,8 @@
   display: flex;
   align-items: center;
   gap: var(--e3);
-  min-height: 4.5rem;
-  padding: var(--e3) clamp(var(--e4), 3vw, var(--e6));
+  min-height: 3.75rem;
+  padding: var(--e2) clamp(var(--e4), 3vw, var(--e6));
   border-bottom: 1px solid var(--trait);
   background: color-mix(in srgb, var(--brume) 85%, transparent);
   backdrop-filter: blur(10px);
@@ -22,8 +22,8 @@
   position: relative;
   display: inline-grid;
   place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: var(--hauteur-bouton);
+  height: var(--hauteur-bouton);
   flex-shrink: 0;
   border: 1px solid var(--trait);
   border-radius: var(--rayon-controle);
@@ -55,7 +55,7 @@
   background: var(--rouge);
   color: var(--blanc);
   font-size: 0.6875rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1rem;
   text-align: center;
 
@@ -76,7 +76,7 @@
   display: flex;
   align-items: center;
   gap: var(--e2);
-  height: 2.75rem;
+  height: var(--hauteur-bouton);
   margin: 0;
   padding: 0 var(--e3);
   border: 1px solid var(--trait);
@@ -120,14 +120,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--taille-s);
-  font-weight: 600;
+  font-weight: 550;
   color: var(--encre);
 }
 
 .barre__compte {
   display: flex;
   align-items: center;
-  gap: var(--e3);
+  gap: var(--e2);
   height: 2.75rem;
   margin-left: var(--e2);
   padding: 0 var(--e2) 0 0;
@@ -151,7 +151,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--taille-s);
-  font-weight: 700;
+  font-weight: 550;
   color: var(--encre);
 }
 
@@ -222,7 +222,7 @@
 }
 
 .relances__titre {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--encre);
 }
 

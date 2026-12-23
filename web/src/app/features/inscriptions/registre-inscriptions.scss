@@ -1,17 +1,10 @@
-.registre__barre {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--e3);
-}
-
 .formation {
   display: inline-block;
   padding: 2px var(--e2);
   border-radius: 6px;
   background: var(--lavande);
   font-size: var(--taille-s);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--encre);
   white-space: nowrap;
 }
@@ -20,13 +13,13 @@
 .jauge {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   min-width: 9rem;
 }
 
 .jauge__texte {
   font-size: var(--taille-s);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--encre);
   white-space: nowrap;
 }
@@ -39,7 +32,7 @@
 
 .jauge__barre {
   display: block;
-  height: 6px;
+  height: 3px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--amethyste) 12%, var(--surface));
 

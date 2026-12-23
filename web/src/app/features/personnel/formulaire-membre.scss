@@ -1,10 +1,10 @@
-.formulaire {
-  max-width: 44rem;
+.formulaire__erreur {
+  margin-bottom: var(--e4);
 }
 
-// L'aide sur le site, alignée sur le bas du choix du poste.
-.formulaire__site {
+// Les champs d'un même chapitre, l'un sous l'autre.
+.formulaire__colonne {
   display: flex;
-  align-items: flex-end;
-  padding-bottom: var(--e2);
+  flex-direction: column;
+  gap: var(--e4);
 }

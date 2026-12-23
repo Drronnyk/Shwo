@@ -55,13 +55,13 @@ const LANGUES: LangueEnseignee[] = [
     }
     .drapeaux__piste { display: flex; width: max-content; animation: drapeaux-defilement 14s linear infinite; }
     .drapeaux:hover .drapeaux__piste { animation-play-state: paused; }
-    .drapeaux__serie { display: flex; gap: var(--e3); padding-right: var(--e3); }
+    .drapeaux__serie { display: flex; gap: var(--e2); padding-right: var(--e2); }
     .drapeaux__drapeau {
       display: block;
-      width: 1.5rem;
+      width: 1.125rem;
       height: auto;
       aspect-ratio: 4 / 3;
-      border-radius: 3px;
+      border-radius: 2px;
       box-shadow: 0 0 0 1px var(--trait);
     }
     @keyframes drapeaux-defilement { to { transform: translateX(-50%); } }
