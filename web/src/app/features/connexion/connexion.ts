@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { lireProbleme } from '../../core/api/problemes';
 import { Session } from '../../core/session';
 import { Bouton } from '../../shared/ui/bouton';
@@ -11,13 +11,13 @@ import { CarrouselFond } from '../../shared/ui/carrousel-fond';
 import { PHOTOS_CONNEXION } from '../../shared/photos-fond';
 import { Icone } from '../../shared/ui/icone';
 import {
-  BellRing, Building2, CircleAlert, CircleHelp, Eye, EyeOff, LockKeyhole, LogIn, Mail, ReceiptText, UserPlus,
+  BellRing, Building2, CircleAlert, Eye, EyeOff, LockKeyhole, LogIn, Mail, ReceiptText, UserPlus,
 } from 'lucide';
 
 @Component({
   selector: 'shwo-connexion',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Bouton, BoutonGoogle, CarrouselFond, Champ, Logo, Icone],
+  imports: [ReactiveFormsModule, Bouton, BoutonGoogle, CarrouselFond, Champ, Logo, Icone, RouterLink],
   templateUrl: './connexion.html',
   styleUrl: './connexion.scss',
 })
@@ -27,7 +27,7 @@ export class Connexion {
 
   protected readonly icones = {
     alerte: CircleAlert, afficher: Eye, masquer: EyeOff, email: Mail, cadenas: LockKeyhole,
-    entrer: LogIn, aide: CircleHelp,
+    entrer: LogIn,
   };
 
   protected readonly photos = PHOTOS_CONNEXION;

@@ -27,6 +27,9 @@ public sealed record CompteDto(Guid Id, string Email, string Role, Guid? SiteId,
 public sealed record CompteMembre(
     Guid Id, string Email, bool MotDePasseDefini, bool Actif, DateTimeOffset? InvitationEnvoyeeLe, DateTimeOffset? InvitationExpireLe);
 
+/// <summary>Un lien « mot de passe oublié » prêt à partir : l'adresse du compte et le jeton en clair.</summary>
+public sealed record DemandeReinitialisation(string Email, string Jeton);
+
 /// <summary>
 /// Les comptes utilisateurs. L'implémentation (ASP.NET Core Identity) est dans l'Infrastructure :
 /// l'Application ne sait pas comment les mots de passe sont hachés ni stockés.
@@ -120,6 +123,23 @@ public interface IServiceIdentite
     /// n'est plus valable ou que le mot de passe ne respecte pas les règles.
     /// </summary>
     Task<Resultat<bool>> AccepterInvitationAsync(string jeton, string motDePasse, CancellationToken ct);
+
+    /// <summary>
+    /// Fabrique un jeton « mot de passe oublié » pour le compte de cette adresse ; seule son empreinte est gardée.
+    /// Null si aucun compte actif avec un mot de passe ne la porte, si son centre est suspendu, ou si un lien a déjà
+    /// été demandé après <paramref name="dernierEnvoiAvant"/>.
+    /// </summary>
+    Task<DemandeReinitialisation?> PreparerReinitialisationAsync(
+        string email, DateTimeOffset demandeeLe, DateTimeOffset expireLe, DateTimeOffset dernierEnvoiAvant, CancellationToken ct);
+
+    /// <summary>L'adresse du compte, si le jeton « mot de passe oublié » est encore valable. Sinon null.</summary>
+    Task<string?> EmailReinitialisationAsync(string jeton, CancellationToken ct);
+
+    /// <summary>
+    /// Remplace le mot de passe, débloque le compte, coupe ses sessions et éteint le jeton. Renvoie l'adresse du compte.
+    /// Échoue avec « saisie-invalide » si le jeton n'est plus valable ou que le mot de passe ne respecte pas les règles.
+    /// </summary>
+    Task<Resultat<string>> ReinitialiserParLienAsync(string jeton, string motDePasse, CancellationToken ct);
 }
 
 public sealed record Jeton(string Valeur, DateTimeOffset Expiration);

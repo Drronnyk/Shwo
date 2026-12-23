@@ -31,6 +31,7 @@ Toutes les commandes se lancent à la racine du dépôt, sauf mention contraire.
    dotnet user-secrets set "Email:ExpediteurEmail" "noreply@votre-domaine" --project src/Shwo.Api
    ```
    Sans clé, aucun e-mail ne part : l'API écrit chaque e-mail (destinataire, objet, texte) dans sa console.
+   C'est là qu'on trouve le lien d'une invitation ou d'un « mot de passe oublié ».
 5. **Les dépendances du front** : `cd web; npm install; cd ..`
 
 ## Après chaque fusion

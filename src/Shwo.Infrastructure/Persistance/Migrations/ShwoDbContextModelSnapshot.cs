@@ -657,6 +657,16 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("boolean");
 
+                    b.Property<DateTimeOffset?>("ReinitialisationDemandeeLe")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReinitialisationEmpreinte")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset?>("ReinitialisationExpireLe")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");
 
@@ -692,6 +702,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.HasIndex("NormalizedUserName")
                         .IsUnique()
                         .HasDatabaseName("UserNameIndex");
+
+                    b.HasIndex("ReinitialisationEmpreinte")
+                        .IsUnique();
 
                     b.HasIndex("SiteId");
 

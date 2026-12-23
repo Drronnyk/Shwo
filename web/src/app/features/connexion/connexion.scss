@@ -220,6 +220,30 @@
   font-size: 1.0625rem;
 }
 
+.carte__lien {
+  border-radius: var(--rayon-controle);
+  color: var(--amethyste);
+  font-size: var(--taille-s);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+
+  &:hover {
+    color: var(--texte);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+}
+
+// Juste sous le champ du mot de passe, aligné à droite.
+.carte__oubli {
+  align-self: flex-end;
+  margin-top: calc(var(--e3) * -1);
+}
+
 .carte__aide {
   display: flex;
   gap: var(--e2);

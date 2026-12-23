@@ -11,4 +11,7 @@ public sealed class LiensFront(IConfiguration configuration) : ILiensFront
     private readonly string _base = (configuration["Front:Url"] ?? "http://localhost:4200").TrimEnd('/');
 
     public string CreerMotDePasse(string jeton) => $"{_base}/creer-mot-de-passe?jeton={Uri.EscapeDataString(jeton)}";
+
+    public string ReinitialiserMotDePasse(string jeton) =>
+        $"{_base}/reinitialiser-mot-de-passe?jeton={Uri.EscapeDataString(jeton)}";
 }

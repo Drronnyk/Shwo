@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { CircleAlert, Eye, EyeOff, LockKeyhole, LockKeyholeOpen, UserRound } from 'lucide';
 import { lireProbleme } from '../../core/api/problemes';
 import { Session } from '../../core/session';
@@ -21,7 +21,7 @@ import { Logo } from '../../shared/ui/logo';
 @Component({
   selector: 'shwo-verrouillage',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Avatar, Bouton, CarrouselFond, Champ, Icone, Logo],
+  imports: [ReactiveFormsModule, Avatar, Bouton, CarrouselFond, Champ, Icone, Logo, RouterLink],
   templateUrl: './verrouillage.html',
   styleUrls: ['../connexion/connexion.scss', './verrouillage.scss'],
 })

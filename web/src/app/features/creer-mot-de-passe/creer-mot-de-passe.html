@@ -7,11 +7,11 @@
 
     <div class="scene__texte">
       <h2 id="accroche" class="titre-scene scene__titre">
-        Bienvenue dans l'équipe,
-        <span class="scene__titre-accent">votre compte vous attend.</span>
+        {{ textes().accroche }}
+        <span class="scene__titre-accent">{{ textes().accent }}</span>
       </h2>
       <p class="scene__description">
-        Choisissez votre mot de passe : personne d'autre ne le connaîtra, pas même le directeur du centre.
+        {{ textes().description }}
       </p>
     </div>
 
@@ -26,7 +26,7 @@
 
       @if (termine()) {
         <h1 class="titre-scene carte__titre">Mot de passe enregistré</h1>
-        <p class="carte__intro">Votre compte est prêt. Connectez-vous avec votre adresse e-mail et ce mot de passe.</p>
+        <p class="carte__intro">{{ textes().termine }}</p>
         <a shwoBouton class="carte__envoyer" routerLink="/connexion">
           <shwo-icone [icone]="icones.entrer" taille="1.15em" />
           Se connecter
@@ -35,18 +35,22 @@
         <h1 class="titre-scene carte__titre">Lien plus valable</h1>
         <p class="carte__erreur" role="alert">
           <shwo-icone [icone]="icones.alerte" taille="1.15em" />
-          <span>
-            Ce lien d'invitation a expiré ou a déjà servi. Demandez au directeur du centre de vous renvoyer une invitation.
-          </span>
+          <span>{{ textes().lienInvalide }}</span>
         </p>
+        @if (mode() === 'reinitialisation') {
+          <a shwoBouton class="carte__envoyer" routerLink="/mot-de-passe-oublie">
+            <shwo-icone [icone]="icones.email" taille="1.15em" />
+            Demander un nouveau lien
+          </a>
+        }
         <a shwoBouton variante="secondaire" class="carte__envoyer" routerLink="/connexion">
           <shwo-icone [icone]="icones.entrer" taille="1.15em" />
           Aller à la connexion
         </a>
-      } @else if (invitation.value(); as i) {
+      } @else if (lien.value(); as l) {
         <form class="creer" (ngSubmit)="valider()" novalidate>
-          <h1 class="titre-scene carte__titre">Créez votre mot de passe</h1>
-          <p class="carte__intro">Pour le compte <strong>{{ i.email }}</strong>.</p>
+          <h1 class="titre-scene carte__titre">{{ textes().titre }}</h1>
+          <p class="carte__intro">Pour le compte <strong>{{ l.email }}</strong>.</p>
 
           @if (erreur(); as message) {
             <p class="carte__erreur" role="alert">

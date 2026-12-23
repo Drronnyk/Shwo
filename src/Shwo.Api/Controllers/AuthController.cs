@@ -18,6 +18,12 @@ public sealed record ConfigurationGoogle(string? ClientId);
 /// <summary>Le jeton reçu dans le lien de l'e-mail d'invitation.</summary>
 public sealed record VerifierInvitationRequete(string? Jeton);
 
+/// <summary>L'adresse du compte dont le mot de passe est oublié.</summary>
+public sealed record MotDePasseOublieRequete(string? Email);
+
+/// <summary>Le jeton reçu dans le lien de l'e-mail « mot de passe oublié ».</summary>
+public sealed record VerifierReinitialisationRequete(string? Jeton);
+
 [ApiController]
 [Route("api/auth")]
 [Produces("application/json")]
@@ -146,6 +152,63 @@ public sealed class AuthController : ControllerBase
         CancellationToken ct)
     {
         Resultat<bool> resultat = await accepter.ExecuterAsync(commande, ct);
+
+        return resultat.EstSucces ? NoContent() : this.VersProbleme(resultat.Erreur!);
+    }
+
+    /// <summary>Mot de passe oublié : envoie un lien de réinitialisation, si l'adresse est celle d'un compte.</summary>
+    /// <remarks>
+    /// La réponse est la même, et aussi rapide, que l'adresse existe ou non : l'e-mail part en arrière-plan.
+    /// Le lien est valable une heure et ne sert qu'une fois.
+    /// </remarks>
+    /// <response code="202">Demande prise en compte, que l'adresse existe ou non.</response>
+    /// <response code="400">Adresse absente.</response>
+    [HttpPost("mot-de-passe-oublie")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public IActionResult MotDePasseOublie(MotDePasseOublieRequete requete, [FromServices] FileMotsDePasseOublies file)
+    {
+        // 254 caractères : la longueur maximale d'une adresse e-mail.
+        if (string.IsNullOrWhiteSpace(requete.Email) || requete.Email.Length > 254)
+        {
+            return this.VersProbleme(Erreur.Invalide("Saisissez l'adresse e-mail de votre compte."));
+        }
+
+        file.Ajouter(requete.Email);
+        return Accepted();
+    }
+
+    /// <summary>À l'ouverture du lien « mot de passe oublié » : est-il encore valable, et pour quelle adresse ?</summary>
+    /// <response code="200">Le lien est valable.</response>
+    /// <response code="400">Lien inconnu, expiré ou déjà utilisé.</response>
+    [HttpPost("mot-de-passe-oublie/verification")]
+    [AllowAnonymous]
+    [ProducesResponseType<LienReinitialisationDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<LienReinitialisationDto>> VerifierReinitialisation(
+        VerifierReinitialisationRequete requete,
+        [FromServices] VerifierReinitialisation verifier,
+        CancellationToken ct)
+    {
+        Resultat<LienReinitialisationDto> resultat = await verifier.ExecuterAsync(requete.Jeton, ct);
+
+        return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
+    }
+
+    /// <summary>Choisir un nouveau mot de passe depuis le lien reçu. Les sessions déjà ouvertes sont coupées.</summary>
+    /// <response code="204">Mot de passe enregistré.</response>
+    /// <response code="400">Lien plus valable, mots de passe différents, ou règles non respectées.</response>
+    [HttpPost("mot-de-passe-oublie/reinitialisation")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ReinitialiserParLien(
+        ReinitialiserParLienCommande commande,
+        [FromServices] ReinitialiserParLien reinitialiser,
+        CancellationToken ct)
+    {
+        Resultat<bool> resultat = await reinitialiser.ExecuterAsync(commande, ct);
 
         return resultat.EstSucces ? NoContent() : this.VersProbleme(resultat.Erreur!);
     }

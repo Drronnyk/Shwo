@@ -44,4 +44,21 @@ export class AuthApi {
   accepterInvitation(jeton: string, motDePasse: string, confirmation: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.url}/invitation/acceptation`, { jeton, motDePasse, confirmation }));
   }
+
+  /** Demande un lien « mot de passe oublié ». La réponse ne dit pas si l'adresse a un compte. */
+  demanderReinitialisation(email: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.url}/mot-de-passe-oublie`, { email }));
+  }
+
+  /** Le lien « mot de passe oublié » est-il encore valable ? Renvoie l'adresse du compte ; 400 sinon. */
+  verifierReinitialisation(jeton: string): Promise<{ email: string }> {
+    return firstValueFrom(this.http.post<{ email: string }>(`${this.url}/mot-de-passe-oublie/verification`, { jeton }));
+  }
+
+  /** Choisit le nouveau mot de passe ; les sessions déjà ouvertes sont coupées. */
+  reinitialiserParLien(jeton: string, motDePasse: string, confirmation: string): Promise<void> {
+    return firstValueFrom(
+      this.http.post<void>(`${this.url}/mot-de-passe-oublie/reinitialisation`, { jeton, motDePasse, confirmation }),
+    );
+  }
 }

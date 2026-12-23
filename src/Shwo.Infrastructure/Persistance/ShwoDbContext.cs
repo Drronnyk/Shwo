@@ -182,6 +182,8 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
         // L'empreinte SHA-256 en hexadécimal (64 caractères), cherchée à l'ouverture du lien d'invitation.
         modelBuilder.Entity<Utilisateur>().Property(u => u.InvitationEmpreinte).HasMaxLength(64);
         modelBuilder.Entity<Utilisateur>().HasIndex(u => u.InvitationEmpreinte).IsUnique();
+        modelBuilder.Entity<Utilisateur>().Property(u => u.ReinitialisationEmpreinte).HasMaxLength(64);
+        modelBuilder.Entity<Utilisateur>().HasIndex(u => u.ReinitialisationEmpreinte).IsUnique();
 
         // D'abord la colonne cachée du centre : les configurations peuvent s'en servir (index d'une langue).
         RattacherAuCentre<Site>(modelBuilder);

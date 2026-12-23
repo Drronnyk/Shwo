@@ -31,28 +31,72 @@ public static class ModelesEmail
             L'équipe Shwo
             """;
 
-        string html = $"""
-            <!DOCTYPE html>
-            <html lang="fr">
-            <body style="margin:0;padding:24px;background:#f7f5fd;font-family:Arial,Helvetica,sans-serif;color:#1c1236;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;">
-                <tr><td style="padding:32px;">
-                  <p style="margin:0 0 24px;font-size:20px;font-weight:bold;color:#6439d2;">Shwo</p>
-                  <p style="margin:0 0 16px;">Bonjour {E(prenom)},</p>
-                  <p style="margin:0 0 16px;"><strong>{E(centre)}</strong> vous a créé un compte sur Shwo. Pour l'activer, choisissez votre mot de passe.</p>
-                  <p style="margin:24px 0;">
-                    <a href="{E(lien)}" style="display:inline-block;padding:12px 24px;background:#6439d2;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold;">Créer mon mot de passe</a>
-                  </p>
-                  <p style="margin:0 0 16px;font-size:14px;color:#5b5370;">Ce lien ne sert qu'une fois et reste valable jusqu'au {E(echeance)}.</p>
-                  <p style="margin:0;font-size:14px;color:#5b5370;">Si vous n'attendiez pas cette invitation, ignorez simplement ce message.</p>
-                </td></tr>
-              </table>
-            </body>
-            </html>
-            """;
+        string html = Html(
+            $"""
+            <p style="margin:0 0 16px;">Bonjour {E(prenom)},</p>
+            <p style="margin:0 0 16px;"><strong>{E(centre)}</strong> vous a créé un compte sur Shwo. Pour l'activer, choisissez votre mot de passe.</p>
+            """,
+            "Créer mon mot de passe",
+            lien,
+            $"Ce lien ne sert qu'une fois et reste valable jusqu'au {echeance}.",
+            "Si vous n'attendiez pas cette invitation, ignorez simplement ce message.");
 
         return new MessageEmail(destinataire, "Créez votre mot de passe Shwo", html, texte);
     }
+
+    /// <summary>Le lien « mot de passe oublié », pour choisir un nouveau mot de passe.</summary>
+    public static MessageEmail Reinitialisation(string destinataire, string lien)
+    {
+        const string validite = "Ce lien ne sert qu'une fois et reste valable une heure.";
+        const string sinon = "Si vous n'avez rien demandé, ignorez ce message : votre mot de passe actuel reste valable.";
+
+        string texte = $"""
+            Bonjour,
+
+            Vous avez demandé à changer le mot de passe de votre compte Shwo.
+            Choisissez-en un nouveau en ouvrant ce lien :
+
+            {lien}
+
+            {validite}
+            {sinon}
+
+            L'équipe Shwo
+            """;
+
+        string html = Html(
+            """
+            <p style="margin:0 0 16px;">Bonjour,</p>
+            <p style="margin:0 0 16px;">Vous avez demandé à changer le mot de passe de votre compte Shwo. Choisissez-en un nouveau.</p>
+            """,
+            "Choisir un nouveau mot de passe",
+            lien,
+            validite,
+            sinon);
+
+        return new MessageEmail(destinataire, "Choisissez un nouveau mot de passe Shwo", html, texte);
+    }
+
+    /// <summary>La mise en page commune : un message, un bouton, puis la durée du lien et quoi faire en cas d'erreur.</summary>
+    /// <param name="introduction">Déjà en HTML : les noms saisis y sont échappés par l'appelant.</param>
+    private static string Html(string introduction, string bouton, string lien, string validite, string sinon) => $"""
+        <!DOCTYPE html>
+        <html lang="fr">
+        <body style="margin:0;padding:24px;background:#f7f5fd;font-family:Arial,Helvetica,sans-serif;color:#1c1236;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;">
+            <tr><td style="padding:32px;">
+              <p style="margin:0 0 24px;font-size:20px;font-weight:bold;color:#6439d2;">Shwo</p>
+              {introduction}
+              <p style="margin:24px 0;">
+                <a href="{E(lien)}" style="display:inline-block;padding:12px 24px;background:#6439d2;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold;">{E(bouton)}</a>
+              </p>
+              <p style="margin:0 0 16px;font-size:14px;color:#5b5370;">{E(validite)}</p>
+              <p style="margin:0;font-size:14px;color:#5b5370;">{E(sinon)}</p>
+            </td></tr>
+          </table>
+        </body>
+        </html>
+        """;
 
     private static string E(string texte) => WebUtility.HtmlEncode(texte);
 }

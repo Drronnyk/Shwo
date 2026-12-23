@@ -34,16 +34,11 @@ public sealed class AccepterInvitation(IServiceIdentite identite)
             return LienInvalide;
         }
 
-        if (string.IsNullOrEmpty(commande.MotDePasse))
+        if (SaisieMotDePasse.Verifier(commande.MotDePasse, commande.Confirmation) is Erreur erreur)
         {
-            return Erreur.Invalide("Saisissez votre nouveau mot de passe.");
+            return erreur;
         }
 
-        if (commande.MotDePasse != commande.Confirmation)
-        {
-            return Erreur.Invalide("Les deux mots de passe ne sont pas identiques.");
-        }
-
-        return await identite.AccepterInvitationAsync(commande.Jeton, commande.MotDePasse, ct);
+        return await identite.AccepterInvitationAsync(commande.Jeton, commande.MotDePasse!, ct);
     }
 }

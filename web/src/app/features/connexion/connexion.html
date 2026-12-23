@@ -83,17 +83,14 @@
         </div>
       </shwo-champ>
 
+      <a class="carte__lien carte__oubli" routerLink="/mot-de-passe-oublie">Mot de passe oublié ?</a>
+
       <button shwoBouton type="submit" class="carte__envoyer" [chargement]="envoi()">
         <shwo-icone [icone]="icones.entrer" taille="1.15em" />
         Se connecter
       </button>
 
       <shwo-bouton-google (connecte)="seConnecterAvecGoogle($event)" />
-
-      <p class="carte__aide">
-        <shwo-icone [icone]="icones.aide" taille="1.1em" />
-        Mot de passe oublié ? Le directeur du centre peut vous en donner un nouveau.
-      </p>
     </form>
   </section>
 </main>

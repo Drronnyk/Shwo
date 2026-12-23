@@ -1,0 +1,20 @@
+// La mise en page vient de la connexion (connexion.scss) : ici, seulement ce qui est propre à l'oubli.
+.oubli {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e5);
+}
+
+.oubli__adresse {
+  overflow-wrap: anywhere;
+}
+
+.oubli__conseil {
+  margin: 0;
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.oubli__retour {
+  align-self: center;
+}
