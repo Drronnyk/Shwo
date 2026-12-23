@@ -333,7 +333,7 @@ internal sealed class ServiceIdentite(
         Utilisateur? utilisateur = await CompteInviteAsync(jeton, ct);
         if (utilisateur is null)
         {
-            return Erreur.Invalide("Ce lien d'invitation n'est plus valable. Demandez au directeur de vous renvoyer une invitation.");
+            return Erreur.Invalide("Ce lien d'invitation n'est plus valable. Une nouvelle invitation est nécessaire pour activer le compte.");
         }
 
         // AddPasswordAsync vérifie les règles, pose le hachage et renouvelle le tampon de sécurité.

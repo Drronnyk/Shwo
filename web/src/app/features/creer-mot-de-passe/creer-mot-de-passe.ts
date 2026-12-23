@@ -20,18 +20,18 @@ const TEXTES = {
   invitation: {
     accroche: "Bienvenue dans l'équipe,",
     accent: 'votre compte vous attend.',
-    description: "Choisissez votre mot de passe : personne d'autre ne le connaîtra, pas même le directeur du centre.",
+    description: "Définissez votre mot de passe pour activer votre accès. Il est strictement personnel et confidentiel.",
     titre: 'Créez votre mot de passe',
     termine: 'Votre compte est prêt. Connectez-vous avec votre adresse e-mail et ce mot de passe.',
-    lienInvalide: "Ce lien d'invitation a expiré ou a déjà servi. Demandez au directeur du centre de vous renvoyer une invitation.",
+    lienInvalide: "Ce lien d'invitation a expiré ou a déjà été utilisé. Une nouvelle invitation est nécessaire pour activer votre compte.",
   },
   reinitialisation: {
     accroche: 'Un nouveau mot de passe,',
-    accent: 'et vous revoilà.',
-    description: "Choisissez-le vous-même : personne d'autre ne le connaîtra, pas même le directeur du centre.",
+    accent: 'et votre accès est rétabli.',
+    description: "Définissez votre nouveau mot de passe. Il est strictement personnel et confidentiel.",
     titre: 'Nouveau mot de passe',
-    termine: "L'ancien ne fonctionne plus, et vos autres appareils ont été déconnectés. Connectez-vous avec le nouveau.",
-    lienInvalide: 'Ce lien a expiré ou a déjà servi. Demandez-en un nouveau : il arrive par e-mail.',
+    termine: "L'ancien mot de passe n'est plus valable et vos autres appareils ont été déconnectés. Connectez-vous avec le nouveau.",
+    lienInvalide: 'Ce lien a expiré ou a déjà été utilisé. Vous pouvez en demander un nouveau par e-mail.',
   },
 } as const;
 

@@ -3,19 +3,19 @@
     <div class="scene__lueur" aria-hidden="true"></div>
     <shwo-carrousel-fond [photos]="photos" />
 
-    <shwo-logo class="scene__logo" />
+    <shwo-logo class="scene__logo" taille="2.5rem" />
 
     <div class="scene__texte">
       <h2 id="accroche" class="titre-scene scene__titre">
-        Un oubli, ça arrive.
-        <span class="scene__titre-accent">On vous envoie un lien.</span>
+        Retrouvez l’accès à votre compte
+        <span class="scene__titre-accent">en toute sécurité.</span>
       </h2>
       <p class="scene__description">
-        Vous choisirez vous-même votre nouveau mot de passe, sans passer par le directeur du centre.
+        Un lien personnel vous est envoyé par e-mail pour définir un nouveau mot de passe.
       </p>
     </div>
 
-    <p class="scene__sens">Shwo veut dire « langue » dans une langue bantoue.</p>
+    <p class="scene__sens">La plateforme de gestion des centres de langues.</p>
   </section>
 
   <section class="acces">
@@ -27,12 +27,12 @@
       @if (demandePour(); as adresse) {
         <h1 class="titre-scene carte__titre">Lien demandé</h1>
         <p class="carte__intro" role="status">
-          Si un compte Shwo utilise l'adresse <strong class="oubli__adresse">{{ adresse }}</strong>, vous allez recevoir un lien
-          pour choisir un nouveau mot de passe. Il est valable une heure.
+          Si un compte Shwo utilise l'adresse <strong class="oubli__adresse">{{ adresse }}</strong>, un lien
+          pour définir un nouveau mot de passe vient de lui être envoyé. Il est valable une heure.
         </p>
         <p class="oubli__conseil">
-          Rien reçu après quelques minutes ? Regardez dans les indésirables et vérifiez l'adresse. Si vous n'avez pas encore
-          accepté votre invitation, demandez au directeur du centre de vous la renvoyer.
+          Aucun e-mail après quelques minutes ? Vérifiez l'adresse saisie et le dossier des courriers indésirables. Si votre
+          compte n'est pas encore activé, utilisez le lien de votre e-mail d'invitation.
         </p>
         <button shwoBouton type="button" variante="secondaire" class="carte__envoyer" (click)="recommencer()">
           <shwo-icone [icone]="icones.email" taille="1.15em" />
