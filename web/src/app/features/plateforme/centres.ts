@@ -10,6 +10,7 @@ import { Notifications } from '../../core/notifications';
 import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { Pastille } from '../../shared/ui/pastille';
 import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
@@ -26,7 +27,7 @@ export const LONGUEUR_MIN_MOT_DE_PASSE = 10;
 @Component({
   selector: 'shwo-centres-plateforme',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActionsPanneau, Bouton, Champ, DatePipe, Icone, PanneauFiche, Pastille, ReactiveFormsModule, SuiviSaisie],
+  imports: [ActionsPanneau, Bouton, Champ, Chargement, DatePipe, Icone, PanneauFiche, Pastille, ReactiveFormsModule, SuiviSaisie],
   templateUrl: './centres.html',
   styleUrl: './centres.scss',
 })

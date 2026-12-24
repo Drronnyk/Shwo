@@ -100,6 +100,9 @@
           </div>
         } @else {
           <div class="liste__defilement">
+            @if (sessions.isLoading()) {
+              <shwo-chargement forme="superpose" libelle="Actualisation de la liste…" />
+            }
             <table class="tableau liste__tableau" [class.liste__tableau--chargement]="sessions.isLoading()">
               <caption class="visuellement-cache">Sessions, en cours puis à venir</caption>
               <thead>
@@ -184,7 +187,7 @@
           </footer>
         }
       } @else if (!erreur()) {
-        <p class="liste__chargement">Chargement des sessions…</p>
+        <shwo-chargement libelle="Chargement des sessions…" />
       }
     </div>
   </section>

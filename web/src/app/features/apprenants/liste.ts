@@ -17,6 +17,7 @@ import { Session } from '../../core/session';
 import { SiteCourant } from '../../core/site-courant';
 import { TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { MenuLigne } from '../../shared/ui/menu-ligne';
 import { Pastille, TonPastille } from '../../shared/ui/pastille';
@@ -65,7 +66,7 @@ const DELAI_DE_FRAPPE = 300;
 @Component({
   selector: 'shwo-liste-apprenants',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Bouton, Icone, MenuLigne, Pastille, TelephonePipe, Visage],
+  imports: [Bouton, Chargement, Icone, MenuLigne, Pastille, TelephonePipe, Visage],
   templateUrl: './liste.html',
   styleUrl: './liste.scss',
 })

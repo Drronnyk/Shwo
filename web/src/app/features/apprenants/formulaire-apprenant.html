@@ -4,7 +4,7 @@
     <span>Cette fiche est introuvable.</span>
   </p>
 } @else if (chargement()) {
-  <p class="etat">Chargement de la fiche…</p>
+  <shwo-chargement libelle="Chargement de la fiche…" />
 } @else {
   <ng-template shwoActionsPanneau>
     <button shwoBouton variante="secondaire" type="button" (click)="annuler.emit()">Annuler</button>

@@ -7,6 +7,7 @@ import { Logo } from './logo';
   template: `
     <shwo-logo id="complet" />
     <shwo-logo id="icone" [avecNom]="false" taille="4rem" />
+    <shwo-logo id="mono" [avecNom]="false" ton="mono" [tourne]="true" />
   `,
 })
 class Hote {}
@@ -37,5 +38,15 @@ describe('Logo', () => {
     expect(new Set(ids).size).toBe(2);
     const fond = fixture.nativeElement.querySelector('#complet rect') as SVGRectElement;
     expect(fond.getAttribute('fill')).toBe(`url(#${ids[0]})`);
+  });
+
+  it('tourne sur demande, et en une seule couleur il prend celle du texte', async () => {
+    const fixture = TestBed.createComponent(Hote);
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('#complet .logo__icone--tourne')).toBeNull();
+    expect(element.querySelector('#mono .logo__icone--tourne')).not.toBeNull();
+    expect(element.querySelector('#mono rect')).toBeNull();
+    expect(element.querySelector('#mono path:last-child')!.getAttribute('fill')).toBe('currentColor');
   });
 });

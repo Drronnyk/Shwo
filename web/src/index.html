@@ -17,8 +17,32 @@
     <script>
       document.documentElement.dataset.theme = localStorage.getItem('shwo.theme') === 'sombre' ? 'sombre' : 'clair';
     </script>
+    <!-- L'écran de démarrage : le logo tourne le temps que l'application se télécharge. Angular le remplace
+         en démarrant, puis ChargementPage prend la suite (même place, même taille, même délai de 300 ms). -->
+    <style>
+      .demarrage { position: fixed; inset: 0; display: grid; place-items: center; animation: demarrage-apparition 200ms ease-out 300ms backwards; }
+      .demarrage svg { width: 4rem; height: 4rem; overflow: visible; animation: demarrage-tour 1.4s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
+      @keyframes demarrage-apparition { from { opacity: 0; visibility: hidden; } }
+      @keyframes demarrage-tour { to { transform: rotate(1turn); } }
+      @media (prefers-reduced-motion: reduce) { .demarrage svg { animation: none; } }
+    </style>
   </head>
   <body>
-    <app-root></app-root>
+    <app-root>
+      <div class="demarrage" role="status" aria-label="Chargement de Shwo…">
+        <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="demarrage-degrade" x1="30" y1="0" x2="90" y2="120" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#3f1d82" />
+              <stop offset=".55" stop-color="#6439d2" />
+              <stop offset="1" stop-color="#ddd1f9" />
+            </linearGradient>
+          </defs>
+          <rect width="120" height="120" rx="28" fill="url(#demarrage-degrade)" />
+          <path d="M96 88V66a22 22 0 0 0-44 0a22 22 0 0 0 22 22Z" fill="#fff" fill-opacity=".6" />
+          <path d="M24 76V54a22 22 0 0 1 44 0a22 22 0 0 1-22 22Z" fill="#fff" />
+        </svg>
+      </div>
+    </app-root>
   </body>
 </html>

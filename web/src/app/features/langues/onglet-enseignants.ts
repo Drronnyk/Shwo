@@ -5,6 +5,7 @@ import { LanguesApi } from '../../core/api/langues-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { EnseignantLangue, Langue, Niveau } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { Pastille } from '../../shared/ui/pastille';
 import { Visage } from '../../shared/ui/visage';
@@ -17,7 +18,7 @@ import { Visage } from '../../shared/ui/visage';
 @Component({
   selector: 'shwo-onglet-enseignants',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icone, Pastille, Visage],
+  imports: [Chargement, RouterLink, Icone, Pastille, Visage],
   template: `
     @if (erreur(); as message) {
       <p class="etat etat--erreur" role="alert">
@@ -71,7 +72,7 @@ import { Visage } from '../../shared/ui/visage';
         }
       </ul>
     } @else {
-      <p class="etat">Chargement des enseignants…</p>
+      <shwo-chargement libelle="Chargement des enseignants…" />
     }
   `,
   styles: `

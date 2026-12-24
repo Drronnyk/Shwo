@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, resource }
 import { LanguesApi } from '../../core/api/langues-api';
 import { Langue } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
+import { Chargement } from '../../shared/ui/chargement';
 import { Montant } from '../../shared/ui/montant';
 
 /**
@@ -12,7 +13,7 @@ import { Montant } from '../../shared/ui/montant';
 @Component({
   selector: 'shwo-onglet-statistiques',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Montant],
+  imports: [Chargement, Montant],
   template: `
     @if (stats.error()) {
       <p class="etat etat--erreur" role="alert">Impossible de charger les statistiques.</p>
@@ -67,7 +68,7 @@ import { Montant } from '../../shared/ui/montant';
         </table>
       }
     } @else {
-      <p class="etat">Chargement des statistiques…</p>
+      <shwo-chargement libelle="Chargement des statistiques…" />
     }
   `,
   styles: `

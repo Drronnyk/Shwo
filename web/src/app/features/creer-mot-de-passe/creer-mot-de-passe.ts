@@ -9,6 +9,7 @@ import { PHOTOS_CONNEXION } from '../../shared/photos-fond';
 import { Bouton } from '../../shared/ui/bouton';
 import { CarrouselFond } from '../../shared/ui/carrousel-fond';
 import { Champ } from '../../shared/ui/champ';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { Logo } from '../../shared/ui/logo';
 
@@ -43,7 +44,7 @@ const TEXTES = {
 @Component({
   selector: 'shwo-creer-mot-de-passe',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, Bouton, CarrouselFond, Champ, Icone, Logo],
+  imports: [Chargement, FormsModule, RouterLink, Bouton, CarrouselFond, Champ, Icone, Logo],
   templateUrl: './creer-mot-de-passe.html',
   styleUrls: ['../connexion/connexion.scss', './creer-mot-de-passe.scss'],
 })

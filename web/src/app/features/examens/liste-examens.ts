@@ -15,6 +15,7 @@ import { Session } from '../../core/session';
 import { SiteCourant } from '../../core/site-courant';
 import { Recherche } from '../../shared/format/recherche';
 import { Bouton } from '../../shared/ui/bouton';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { PhotoFiche } from '../../shared/ui/photo-fiche';
 import { MenuLigne } from '../../shared/ui/menu-ligne';
@@ -48,7 +49,7 @@ const INDICATEURS: { vue: Vue; libelle: string; icone: IconNode; ton: 'neutre' |
 @Component({
   selector: 'shwo-liste-examens',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Bouton, DatePipe, FicheDeSession, FormsModule, FormulaireExamen, FormulaireSession, Icone, MenuLigne, PanneauFiche, Pastille, PhotoFiche],
+  imports: [Bouton, Chargement, DatePipe, FicheDeSession, FormsModule, FormulaireExamen, FormulaireSession, Icone, MenuLigne, PanneauFiche, Pastille, PhotoFiche],
   templateUrl: './liste-examens.html',
   styleUrl: './liste-examens.scss',
 })

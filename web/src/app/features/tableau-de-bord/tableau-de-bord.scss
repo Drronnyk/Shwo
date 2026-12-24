@@ -33,14 +33,18 @@
 // (l'écran moins la barre latérale), pas la largeur de l'écran.
 .tableau__contenu {
   container: contenu / inline-size;
+  position: relative; // repère du logo de chargement
   display: flex;
   flex-direction: column;
   gap: var(--e6);
-  transition: opacity var(--duree);
+
+  > * {
+    transition: opacity var(--duree);
+  }
 }
 
-// Un rechargement garde le cadre : les chiffres d'avant restent, estompés, sans saut.
-.tableau__contenu--recharge {
+// Un rechargement garde le cadre : les chiffres d'avant restent, estompés sous le logo, sans saut.
+.tableau__contenu--recharge > :not(shwo-chargement) {
   opacity: 0.55;
 }
 

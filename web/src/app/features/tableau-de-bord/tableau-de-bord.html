@@ -24,6 +24,9 @@
     </p>
   } @else if (donnees(); as d) {
     <div class="tableau__contenu" [class.tableau__contenu--recharge]="recharge()" [attr.aria-busy]="recharge()">
+      @if (recharge()) {
+        <shwo-chargement forme="superpose" libelle="Actualisation du tableau de bord…" />
+      }
 
       <!-- 1. Les chiffres-clés : ce qu'on lit en premier. -->
       <section class="cles" aria-label="Chiffres-clés">
@@ -156,6 +159,6 @@
       }
     </div>
   } @else {
-    <p class="etat" role="status">Chargement du tableau de bord…</p>
+    <shwo-chargement libelle="Chargement du tableau de bord…" />
   }
 </div>

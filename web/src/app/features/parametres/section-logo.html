@@ -25,7 +25,11 @@
       }
       <div class="logo__actions">
         <label class="logo__importer" [class.logo__importer--occupe]="envoi()">
-          <shwo-icone [icone]="icones.importer" taille="1.1em" />
+          @if (envoi()) {
+            <shwo-logo aria-hidden="true" ton="mono" taille="1.1em" [avecNom]="false" [tourne]="true" />
+          } @else {
+            <shwo-icone [icone]="icones.importer" taille="1.1em" />
+          }
           {{ etat.centre()?.aLogo ? 'Remplacer le logo' : 'Importer un logo' }}
           <input
             class="visuellement-cache"

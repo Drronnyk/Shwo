@@ -13,6 +13,7 @@ import { SiteCourant } from '../core/site-courant';
 import { Theme } from '../core/theme';
 import { prenomDepuisEmail } from '../shared/format/identite';
 import { Avatar } from '../shared/ui/avatar';
+import { Chargement } from '../shared/ui/chargement';
 import { Deroulant } from '../shared/ui/deroulant';
 import { DrapeauxLangues } from '../shared/ui/drapeaux-langues';
 import { Icone } from '../shared/ui/icone';
@@ -32,7 +33,7 @@ const NOMS_DES_ROLES: Record<Role, string> = {
 @Component({
   selector: 'shwo-barre-haute',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Avatar, Deroulant, DrapeauxLangues, Icone, Montant],
+  imports: [Chargement, RouterLink, Avatar, Deroulant, DrapeauxLangues, Icone, Montant],
   templateUrl: './barre-haute.html',
   styleUrl: './barre-haute.scss',
 })

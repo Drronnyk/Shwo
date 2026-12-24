@@ -17,6 +17,7 @@ import { SiteCourant } from '../../core/site-courant';
 import { libelleRole } from '../../shared/format/libelles';
 import { TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { MenuLigne } from '../../shared/ui/menu-ligne';
 import { Pastille } from '../../shared/ui/pastille';
@@ -59,7 +60,7 @@ const DELAI_DE_FRAPPE = 300;
 @Component({
   selector: 'shwo-liste-personnel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BoitePoste, Bouton, Icone, MenuLigne, Pastille, TelephonePipe, Visage],
+  imports: [BoitePoste, Bouton, Chargement, Icone, MenuLigne, Pastille, TelephonePipe, Visage],
   templateUrl: './liste-personnel.html',
   styleUrl: './liste-personnel.scss',
 })

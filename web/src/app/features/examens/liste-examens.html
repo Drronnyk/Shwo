@@ -95,6 +95,9 @@
           </div>
         } @else {
           <div class="liste__defilement">
+            @if (examens.isLoading()) {
+              <shwo-chargement forme="superpose" libelle="Actualisation de la liste…" />
+            }
             <table class="tableau liste__tableau" [class.liste__tableau--chargement]="examens.isLoading()">
               <caption class="visuellement-cache">Examens, par langue puis par niveau</caption>
               <thead>
@@ -164,7 +167,7 @@
           </footer>
         }
       } @else if (!erreur()) {
-        <p class="liste__chargement">Chargement des examens…</p>
+        <shwo-chargement libelle="Chargement des examens…" />
       }
     </div>
   </section>

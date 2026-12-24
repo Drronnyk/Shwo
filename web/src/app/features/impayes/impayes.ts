@@ -9,6 +9,7 @@ import { Session } from '../../core/session';
 import { SiteCourant } from '../../core/site-courant';
 import { libelleStatut, tonStatut } from '../../shared/format/libelles';
 import { TelephonePipe } from '../../shared/format/pipes';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { Montant } from '../../shared/ui/montant';
 import { Bouton } from '../../shared/ui/bouton';
@@ -31,7 +32,7 @@ const TRIS: { cle: CleTri; libelle: string }[] = [
 @Component({
   selector: 'shwo-impayes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Bouton, RouterLink, DatePipe, TelephonePipe, Icone, Montant, Pastille, Visage],
+  imports: [Bouton, Chargement, RouterLink, DatePipe, TelephonePipe, Icone, Montant, Pastille, Visage],
   templateUrl: './impayes.html',
   styleUrl: './impayes.scss',
 })

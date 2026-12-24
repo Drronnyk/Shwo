@@ -9,6 +9,7 @@ import { Referentiel } from '../../core/referentiel';
 import { FcfaPipe, TelephonePipe } from '../../shared/format/pipes';
 import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { Visage } from '../../shared/ui/visage';
@@ -28,7 +29,7 @@ const DELAI_DE_FRAPPE = 250;
 @Component({
   selector: 'shwo-assistant-inscription',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FcfaPipe, TelephonePipe, ActionsPanneau, Bouton, Icone, PanneauFiche, FormulaireInscription, FormulaireEncaissement,
+  imports: [Chargement, RouterLink, FcfaPipe, TelephonePipe, ActionsPanneau, Bouton, Icone, PanneauFiche, FormulaireInscription, FormulaireEncaissement,
     FormulaireVente, Visage],
   templateUrl: './assistant-inscription.html',
   styleUrl: './assistant-inscription.scss',

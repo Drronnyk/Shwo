@@ -8,6 +8,7 @@ import { LogoCentre } from '../../core/logo-centre';
 import { libelleMode } from '../../shared/format/libelles';
 import { FcfaPipe, TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { Logo } from '../../shared/ui/logo';
 import { Montant } from '../../shared/ui/montant';
@@ -19,7 +20,7 @@ import { Montant } from '../../shared/ui/montant';
 @Component({
   selector: 'shwo-recu-vente',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, DatePipe, FcfaPipe, TelephonePipe, Bouton, Icone, Logo, Montant],
+  imports: [Chargement, RouterLink, DatePipe, FcfaPipe, TelephonePipe, Bouton, Icone, Logo, Montant],
   templateUrl: './recu-vente.html',
   styleUrl: './recu.scss',
 })

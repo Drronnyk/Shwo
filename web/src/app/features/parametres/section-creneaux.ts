@@ -8,6 +8,7 @@ import { Creneau } from '../../core/modeles';
 import { Notifications } from '../../core/notifications';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { MenuLigne } from '../../shared/ui/menu-ligne';
 import { Pastille } from '../../shared/ui/pastille';
@@ -27,7 +28,7 @@ function finApresDebut(groupe: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'shwo-section-creneaux',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, ReactiveFormsModule, Bouton, Champ, Icone, MenuLigne, PanneauSection, Pastille],
+  imports: [Chargement, NgTemplateOutlet, ReactiveFormsModule, Bouton, Champ, Icone, MenuLigne, PanneauSection, Pastille],
   templateUrl: './section-creneaux.html',
   styleUrl: './section-creneaux.scss',
 })

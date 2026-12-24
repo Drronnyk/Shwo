@@ -5,6 +5,7 @@ import { lireProbleme } from '../../core/api/problemes';
 import { COTE_MIN_IMAGE, ImageRefusee, TYPES_IMAGE, preparerPhoto } from '../../core/images';
 import { Notifications } from '../../core/notifications';
 import { Icone } from './icone';
+import { Logo } from './logo';
 import { PhotoFiche } from './photo-fiche';
 import { SuiviSaisie } from './saisie-en-cours';
 
@@ -23,7 +24,7 @@ const LIBELLES: Record<SujetPhoto, string> = {
 @Component({
   selector: 'shwo-champ-photo',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icone, PhotoFiche, SuiviSaisie],
+  imports: [Icone, Logo, PhotoFiche, SuiviSaisie],
   template: `
     <div class="champ-photo" role="group" aria-labelledby="champ-photo-libelle" [shwoSaisie]="modifiee()">
       <div class="champ-photo__vignette champ-photo__vignette--{{ sujet() }}">
@@ -39,7 +40,11 @@ const LIBELLES: Record<SujetPhoto, string> = {
         <span id="champ-photo-libelle" class="champ-photo__libelle">{{ libelle() }}</span>
         <div class="champ-photo__actions">
           <label class="champ-photo__bouton" [class.champ-photo__bouton--occupe]="preparation()">
-            <shwo-icone [icone]="icones.importer" taille="1.1em" />
+            @if (preparation()) {
+              <shwo-logo aria-hidden="true" ton="mono" taille="1.1em" [avecNom]="false" [tourne]="true" />
+            } @else {
+              <shwo-icone [icone]="icones.importer" taille="1.1em" />
+            }
             {{ presente() ? 'Remplacer' : 'Choisir une image' }}
             <input class="visuellement-cache" type="file" [accept]="types" [disabled]="preparation()"
                    aria-describedby="champ-photo-message" (change)="choisir($event)" />

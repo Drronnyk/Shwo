@@ -71,8 +71,10 @@
             </li>
           }
         </ul>
+      } @else if (mouvements.isLoading()) {
+        <shwo-chargement forme="ligne" libelle="Chargement des mouvements…" />
       } @else {
-        <p class="rubrique__aide">{{ mouvements.isLoading() ? 'Chargement…' : 'Aucun mouvement.' }}</p>
+        <p class="rubrique__aide">Aucun mouvement.</p>
       }
     }
 

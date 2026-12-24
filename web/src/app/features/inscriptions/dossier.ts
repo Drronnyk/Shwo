@@ -15,6 +15,7 @@ import { formaterFcfa } from '../../shared/format/fcfa';
 import { libelleEcheance, libelleMode, libelleStatut, nomComplet, tonStatut } from '../../shared/format/libelles';
 import { FcfaPipe, TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { Montant } from '../../shared/ui/montant';
 import { Onglet, Onglets } from '../../shared/ui/onglets';
@@ -34,7 +35,7 @@ import { PanneauFiche } from '../../shared/ui/panneau-fiche';
   selector: 'shwo-dossier-inscription',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    Bouton, ChangementCreneau, DatePipe, FcfaPipe, FormulaireEncaissement, FormulaireVente, Icone, Montant, Onglet, Onglets, PanneauFiche, Pastille,
+    Bouton, ChangementCreneau, Chargement, DatePipe, FcfaPipe, FormulaireEncaissement, FormulaireVente, Icone, Montant, Onglet, Onglets, PanneauFiche, Pastille,
     RouterLink, TelephonePipe, Visage,
   ],
   templateUrl: './dossier.html',

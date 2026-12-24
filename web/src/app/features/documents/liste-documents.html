@@ -95,6 +95,9 @@
           </div>
         } @else {
           <div class="liste__defilement">
+            @if (catalogue.isLoading()) {
+              <shwo-chargement forme="superpose" libelle="Actualisation de la liste…" />
+            }
             <table class="tableau liste__tableau" [class.liste__tableau--chargement]="catalogue.isLoading()">
               <caption class="visuellement-cache">Documents, par ordre alphabétique</caption>
               <thead>
@@ -155,7 +158,7 @@
           </footer>
         }
       } @else if (!erreur()) {
-        <p class="liste__chargement">Chargement des documents…</p>
+        <shwo-chargement libelle="Chargement des documents…" />
       }
     </div>
   </section>

@@ -512,8 +512,7 @@
   margin-top: var(--e4);
 }
 
-.liste__vide,
-.liste__chargement {
+.liste__vide {
   display: flex;
   flex-direction: column;
   align-items: flex-start;

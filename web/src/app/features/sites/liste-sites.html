@@ -39,7 +39,9 @@
     </div>
   </div>
 
-  @if (cartes().length === 0) {
+  @if (cartes().length === 0 && referentiel.enChargement()) {
+    <shwo-chargement libelle="Chargement des sites…" />
+  } @else if (cartes().length === 0) {
     <p class="sites__vide">Aucun site pour le moment : créez le premier.</p>
   } @else if (vueDemandee() === 'cartes') {
     <ul class="cartes" aria-label="Sites du centre">
@@ -94,6 +96,9 @@
   } @else {
     <section class="feuille liste sites__tableau" aria-label="Sites du centre">
       <div class="liste__defilement">
+        @if (apercu.isLoading()) {
+          <shwo-chargement forme="superpose" libelle="Actualisation de la liste…" />
+        }
         <table class="tableau liste__tableau" [class.liste__tableau--chargement]="apercu.isLoading()">
           <caption class="visuellement-cache">Sites du centre</caption>
           <thead>

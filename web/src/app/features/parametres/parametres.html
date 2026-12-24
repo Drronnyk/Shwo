@@ -38,7 +38,7 @@
 
     <div class="parametres__contenu">
       @if (etat.chargement()) {
-        <p class="etat" role="status">Chargement des paramètres…</p>
+        <shwo-chargement libelle="Chargement des paramètres…" />
       } @else if (etat.echecChargement(); as message) {
         <p class="etat etat--erreur" role="alert">
           <shwo-icone [icone]="icones.alerte" taille="1.15em" />
