@@ -36,7 +36,7 @@ public sealed class JournalTests(ApiShwo api) : IClassFixture<ApiShwo>
             "/api/documents", new { titre = "Menschen A1", langueId, niveau = "A1", prix = 15_000 }, HttpStatusCode.Created)).Champ("id");
         await secretaire.PosterAsync($"/api/documents/{documentId}/stock", new { siteId, quantite = 3 }, HttpStatusCode.OK);
         Guid apprenantId = (await secretaire.PosterAsync(
-            "/api/apprenants", new { nom = "Ngono", prenom = "Paul", telephone = "677 00 11 22", langueInterface = "Francais", siteId },
+            "/api/apprenants", new { nom = "Ngono", prenom = "Paul", telephone = "677 00 11 22", langueInterface = "Francais", siteId, profil = Outils.Profil() },
             HttpStatusCode.Created)).Champ("apprenantId");
         string inscription = $"/api/inscriptions/{(await secretaire.InscrireAsync(apprenantId, siteId, langueId, "A1")).EnGuid()}";
 

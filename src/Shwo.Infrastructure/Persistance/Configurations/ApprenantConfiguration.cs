@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Shwo.Domain.Apprenants;
 using Shwo.Domain.Referentiel;
+using Shwo.Domain.ValueObjects;
 
 namespace Shwo.Infrastructure.Persistance.Configurations;
 
@@ -19,6 +20,30 @@ internal sealed class ApprenantConfiguration : IEntityTypeConfiguration<Apprenan
         // Une adresse ne sert qu'une fois sur la plateforme : la base le garantit aussi, même entre deux centres.
         // Partiel : plusieurs apprenants sans adresse (NULL) restent possibles. Le domaine range les adresses en minuscules.
         builder.HasIndex(a => a.Email).IsUnique().HasFilter("\"Email\" IS NOT NULL");
+
+        // Rangés dans la table des apprenants. Tout est null sur une fiche créée avant ces champs.
+        builder.ComplexProperty(a => a.Piece, piece =>
+        {
+            piece.Property(p => p.Type).HasColumnName("PieceType");
+            piece.Property(p => p.Numero).HasColumnName("PieceNumero").HasMaxLength(PieceIdentite.LongueurMaxNumero);
+            piece.Property(p => p.ExpireLe).HasColumnName("PieceExpireLe");
+        });
+        builder.ComplexProperty(a => a.EtatCivil, etatCivil =>
+        {
+            etatCivil.Property(e => e.DateNaissance).HasColumnName("DateNaissance");
+            etatCivil.Property(e => e.LieuNaissance).HasColumnName("LieuNaissance").HasMaxLength(EtatCivil.LongueurMaxTexte);
+            etatCivil.Property(e => e.Sexe).HasColumnName("Sexe");
+            etatCivil.Property(e => e.Nationalite).HasColumnName("Nationalite").HasMaxLength(2);
+            etatCivil.Property(e => e.Ville).HasColumnName("Ville").HasMaxLength(EtatCivil.LongueurMaxTexte);
+            etatCivil.Property(e => e.Quartier).HasColumnName("Quartier").HasMaxLength(EtatCivil.LongueurMaxTexte);
+        });
+        builder.Property(a => a.Profession).HasMaxLength(ProfilApprenant.LongueurMaxProfession);
+        builder.ComplexProperty(a => a.Responsable, responsable =>
+        {
+            responsable.Property(r => r.Nom).HasColumnName("ResponsableNom").HasMaxLength(Responsable.LongueurMaxNom);
+            responsable.Property(r => r.Filiation).HasColumnName("ResponsableFiliation");
+            responsable.Property(r => r.Telephone).HasColumnName("ResponsableTelephone");
+        });
 
         builder.HasOne<Site>().WithMany().HasForeignKey(a => a.SiteId).OnDelete(DeleteBehavior.Restrict);
 

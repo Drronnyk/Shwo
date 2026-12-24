@@ -36,13 +36,13 @@ public class ModifierArchiverApprenantTests
     }
 
     private ModifierApprenant Modifier(Guid? siteImpose = null) =>
-        new(_apprenants, _uniteDeTravail, new FauxPerimetre(siteImpose), new FausseUniciteEmail());
+        new(_apprenants, _uniteDeTravail, new FauxPerimetre(siteImpose), new FausseUniciteEmail(), _horloge);
 
     private ArchiverApprenant Archiver(Guid? siteImpose = null) =>
         new(_apprenants, _inscriptions, _identite, _uniteDeTravail, _horloge, new FauxPerimetre(siteImpose));
 
-    private ModifierApprenantCommande Commande(Guid? id = null, string telephone = "699 00 11 22") =>
-        new(id ?? _aicha.Id, "Mbarga Ndzi", "Aïcha Laure", telephone, "aicha@exemple.cm", LangueInterface.Anglais);
+    private ModifierApprenantCommande Commande(Guid? id = null, string telephone = "699 00 11 22", ProfilApprenantDto? profil = null) =>
+        new(id ?? _aicha.Id, "Mbarga Ndzi", "Aïcha Laure", telephone, "aicha@exemple.cm", LangueInterface.Anglais, profil ?? Profils.Majeur);
 
     private Inscription Inscrire(DateOnly debut, decimal paye)
     {
@@ -102,6 +102,27 @@ public class ModifierArchiverApprenantTests
     {
         await Assert.ThrowsAsync<ArgumentException>(() => Modifier().ExecuterAsync(Commande(telephone: "123")));
 
+        Assert.Equal(0, _uniteDeTravail.NombreDeSauvegardes);
+    }
+
+    [Fact]
+    public async Task Modifier_complete_une_fiche_ancienne_qui_n_avait_pas_de_piece()
+    {
+        Assert.Null(_aicha.Piece);
+
+        Resultat<ApprenantDto> resultat = await Modifier().ExecuterAsync(Commande());
+
+        Assert.Equal("123456789", resultat.Valeur!.Profil.Piece!.Numero);
+        Assert.Equal(new DateOnly(1998, 4, 12), _aicha.EtatCivil!.DateNaissance);
+    }
+
+    [Fact]
+    public async Task Un_profil_refuse_ne_change_rien_a_la_fiche()
+    {
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => Modifier().ExecuterAsync(Commande(profil: Profils.Majeur with { Piece = null })));
+
+        Assert.Equal("Mbarga", _aicha.Nom);
         Assert.Equal(0, _uniteDeTravail.NombreDeSauvegardes);
     }
 

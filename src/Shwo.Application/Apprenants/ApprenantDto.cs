@@ -14,9 +14,14 @@ public sealed record ApprenantDto(
     string? Email,
     LangueInterface LangueInterface,
     Guid SiteId,
-    DateTimeOffset? PhotoModifieeLe)
+    DateTimeOffset? PhotoModifieeLe,
+    ProfilApprenantDto Profil)
 {
-    public static ApprenantDto Depuis(Apprenant apprenant) => new(
+    /// <param name="avecPiece">
+    /// Vrai pour le secrétariat et l'apprenant lui-même. Le numéro de la pièce est une donnée sensible :
+    /// ni la recherche ni l'enseignant n'en ont besoin.
+    /// </param>
+    public static ApprenantDto Depuis(Apprenant apprenant, bool avecPiece = false) => new(
         apprenant.Id,
         apprenant.Nom,
         apprenant.Prenom,
@@ -24,5 +29,6 @@ public sealed record ApprenantDto(
         apprenant.Email,
         apprenant.LangueInterface,
         apprenant.SiteId,
-        apprenant.PhotoModifieeLe);
+        apprenant.PhotoModifieeLe,
+        ProfilApprenantDto.Depuis(apprenant, avecPiece));
 }

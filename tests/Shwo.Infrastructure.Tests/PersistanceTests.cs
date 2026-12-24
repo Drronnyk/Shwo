@@ -55,6 +55,41 @@ public class PersistanceTests(BaseDeTestPostgres postgres) : IClassFixture<BaseD
     }
 
     [Fact]
+    public async Task Une_fiche_ancienne_se_relit_sans_profil_puis_se_complete()
+    {
+        (_, _, _, Apprenant ancien) = await ReferentielAsync();
+        DateOnly aujourdHui = new(2027, 5, 20);
+        ProfilApprenant profil = ProfilApprenant.Creer(
+            PieceIdentite.Creer(TypePiece.ActeNaissance, "2010/123", null),
+            EtatCivil.Creer(new DateOnly(2010, 6, 1), "Bafoussam", Sexe.Feminin, "CM", "Douala", "Makepe", aujourdHui),
+            NiveauEtudes.Bepc,
+            "Élève",
+            Objectif.RegroupementFamilial,
+            Responsable.Creer("Rose Mbarga", Filiation.OncleOuTante, Telephone.Creer("+33612345678")),
+            aujourdHui);
+
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            Apprenant relu = await db.Apprenants.SingleAsync(a => a.Id == ancien.Id);
+            Assert.Null(relu.Piece);
+            Assert.Null(relu.EtatCivil);
+            Assert.Null(relu.Responsable);
+
+            relu.Renseigner(profil);
+            await db.SaveChangesAsync();
+        }
+
+        await using ShwoDbContext lecture = postgres.NouveauContexte();
+        Apprenant complet = await lecture.Apprenants.SingleAsync(a => a.Id == ancien.Id);
+        Assert.Equal(profil.Piece, complet.Piece);
+        Assert.Equal(profil.EtatCivil, complet.EtatCivil);
+        Assert.Equal(NiveauEtudes.Bepc, complet.NiveauEtudes);
+        Assert.Equal("Élève", complet.Profession);
+        Assert.Equal(Objectif.RegroupementFamilial, complet.Objectif);
+        Assert.Equal(profil.Responsable, complet.Responsable);
+    }
+
+    [Fact]
     public async Task Une_inscription_est_relue_complete_avec_ses_echeances_et_ses_paiements()
     {
         (Site site, _, Tarif tarif, Apprenant apprenant) = await ReferentielAsync();

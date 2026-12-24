@@ -37,11 +37,11 @@ public sealed class EspaceApprenantTests(ApiShwo api) : IClassFixture<ApiShwo>
         string emailAicha = $"aicha{n}@mail.cm";
         Guid aichaId = (await secretaire.PosterAsync(
             "/api/apprenants",
-            new { nom = "Mbarga", prenom = "Aïcha", telephone = "677 55 66 77", email = emailAicha, langueInterface = "Francais", siteId },
+            new { nom = "Mbarga", prenom = "Aïcha", telephone = "677 55 66 77", email = emailAicha, langueInterface = "Francais", siteId, profil = Outils.Profil() },
             HttpStatusCode.Created)).Champ("apprenantId");
         Guid paulId = (await secretaire.PosterAsync(
             "/api/apprenants",
-            new { nom = "Ngo", prenom = "Paul", telephone = "699 55 66 77", langueInterface = "Anglais", siteId },
+            new { nom = "Ngo", prenom = "Paul", telephone = "699 55 66 77", langueInterface = "Anglais", siteId, profil = Outils.Profil() },
             HttpStatusCode.Created)).Champ("apprenantId");
         Guid inscriptionAicha = (await secretaire.InscrireAsync(aichaId, siteId, langueId, "A2")).EnGuid();
         Guid inscriptionPaul = (await secretaire.InscrireAsync(paulId, siteId, langueId, "A2")).EnGuid();

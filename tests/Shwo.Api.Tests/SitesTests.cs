@@ -67,7 +67,7 @@ public sealed class SitesTests(ApiShwo api) : IClassFixture<ApiShwo>
         await directeur.PosterAsync("/api/sites", new { nom = $"Ouvert {Outils.Unique()}", ville = "Douala" }, HttpStatusCode.Created);
         Guid site = (await directeur.PosterAsync(
             "/api/sites", new { nom = $"Bastos {Outils.Unique()}", ville = "Yaoundé" }, HttpStatusCode.Created)).EnGuid();
-        object apprenant = new { nom = "Eto", prenom = "Paul", telephone = "699 00 11 22", langueInterface = "Francais", siteId = site };
+        object apprenant = new { nom = "Eto", prenom = "Paul", telephone = "699 00 11 22", langueInterface = "Francais", siteId = site, profil = Outils.Profil() };
 
         JsonElement ferme = await directeur.PosterAsync($"/api/sites/{site}/fermeture", new { }, HttpStatusCode.OK);
         Assert.False(ferme.GetProperty("actif").GetBoolean());

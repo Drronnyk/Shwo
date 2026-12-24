@@ -50,11 +50,11 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
 
         Guid inscritId = (await secretaire.PosterAsync(
             "/api/apprenants",
-            new { nom = "Abena", prenom = "Marie", telephone = "677 00 00 01", langueInterface = "Francais", siteId },
+            new { nom = "Abena", prenom = "Marie", telephone = "677 00 00 01", langueInterface = "Francais", siteId, profil = Outils.Profil() },
             HttpStatusCode.Created)).Champ("apprenantId");
         await secretaire.PosterAsync(
             "/api/apprenants",
-            new { nom = "Bassa", prenom = "Paul", telephone = "677 00 00 02", langueInterface = "Francais", siteId },
+            new { nom = "Bassa", prenom = "Paul", telephone = "677 00 00 02", langueInterface = "Francais", siteId, profil = Outils.Profil() },
             HttpStatusCode.Created);
         await secretaire.InscrireAsync(inscritId, siteId, langueId, "B1");
 
@@ -76,7 +76,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
 
         Guid apprenantId = (await secretaire.PosterAsync(
             "/api/apprenants",
-            new { nom = "Mbarga", prenom = "Aïcha", telephone = "677 12 34 56", langueInterface = "Francais", siteId },
+            new { nom = "Mbarga", prenom = "Aïcha", telephone = "677 12 34 56", langueInterface = "Francais", siteId, profil = Outils.Profil() },
             HttpStatusCode.Created)).Champ("apprenantId");
 
         Guid inscriptionId = (await secretaire.InscrireAsync(apprenantId, siteId, langueId, "B1")).EnGuid();
@@ -168,7 +168,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
 
         Guid apprenantId = (await secretaire.PosterAsync(
             "/api/apprenants",
-            new { nom = "Ngo", prenom = "Paul", telephone = "699 00 11 22", langueInterface = "Francais", siteId },
+            new { nom = "Ngo", prenom = "Paul", telephone = "699 00 11 22", langueInterface = "Francais", siteId, profil = Outils.Profil() },
             HttpStatusCode.Created)).Champ("apprenantId");
         Guid inscriptionId = (await secretaire.InscrireAsync(apprenantId, siteId, langueId, "B1")).EnGuid();
 
@@ -205,7 +205,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
 
         Guid apprenantId = (await secretaire.PosterAsync(
             "/api/apprenants",
-            new { nom = "Ngono", prenom = "Paul", telephone = $"699 {Outils.Unique():000000}", langueInterface = "Francais", siteId },
+            new { nom = "Ngono", prenom = "Paul", telephone = $"699 {Outils.Unique():000000}", langueInterface = "Francais", siteId, profil = Outils.Profil() },
             HttpStatusCode.Created)).Champ("apprenantId");
         // Inscrit il y a 20 jours sans rien payer : les frais sont en retard, le niveau (12 semaines) n'est pas fini.
         DateOnly debut = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(1)).AddDays(-20);
@@ -240,7 +240,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
         string email = $"relance{Outils.Unique()}@tests.cm";
         Guid apprenantId = (await secretaire.PosterAsync(
             "/api/apprenants",
-            new { nom = "Ngono", prenom = "Paul", telephone = $"699 {Outils.Unique():000000}", email, langueInterface = "Francais", siteId },
+            new { nom = "Ngono", prenom = "Paul", telephone = $"699 {Outils.Unique():000000}", email, langueInterface = "Francais", siteId, profil = Outils.Profil() },
             HttpStatusCode.Created)).Champ("apprenantId");
         DateOnly debut = Outils.AujourdHui.AddDays(-20);
         Guid sessionId = await directeur.OuvrirSessionAsync(siteId, langueId, "B1", debut);
@@ -269,7 +269,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
 
         JsonElement probleme = await secretaire.PosterAsync(
             "/api/apprenants",
-            new { nom = "Eto", prenom = "Paul", telephone = "123", langueInterface = "Anglais", siteId },
+            new { nom = "Eto", prenom = "Paul", telephone = "123", langueInterface = "Anglais", siteId, profil = Outils.Profil() },
             HttpStatusCode.BadRequest);
 
         Assert.Equal("saisie-invalide", probleme.GetProperty("title").GetString());
@@ -317,7 +317,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
         await enseignant.LireAsync("/api/apprenants?q=Mbarga");
         await enseignant.PosterAsync(
             "/api/apprenants",
-            new { nom = "X", prenom = "Y", telephone = "699001122", langueInterface = "Anglais", siteId },
+            new { nom = "X", prenom = "Y", telephone = "699001122", langueInterface = "Anglais", siteId, profil = Outils.Profil() },
             HttpStatusCode.Forbidden);
     }
 
@@ -330,7 +330,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
 
         Guid apprenantId = (await directeur.PosterAsync(
             "/api/apprenants",
-            new { nom = "Manga", prenom = "Joël", telephone = "655443322", langueInterface = "Francais", siteId = siteA },
+            new { nom = "Manga", prenom = "Joël", telephone = "655443322", langueInterface = "Francais", siteId = siteA, profil = Outils.Profil() },
             HttpStatusCode.Created)).Champ("apprenantId");
         Guid inscriptionId = (await directeur.InscrireAsync(apprenantId, siteA, langueId, "B1")).EnGuid();
 
@@ -339,7 +339,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
             $"/api/inscriptions/{inscriptionId}/paiements", new { montant = 1_000, mode = "Especes" }, HttpStatusCode.NotFound);
         await secretaireB.PosterAsync(
             "/api/apprenants",
-            new { nom = "X", prenom = "Y", telephone = "699001122", langueInterface = "Anglais", siteId = siteA },
+            new { nom = "X", prenom = "Y", telephone = "699001122", langueInterface = "Anglais", siteId = siteA, profil = Outils.Profil() },
             HttpStatusCode.Forbidden);
 
         await directeur.LireAsync($"/api/inscriptions/{inscriptionId}");
@@ -353,7 +353,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
 
         Guid apprenantId = (await secretaire.PosterAsync(
             "/api/apprenants",
-            new { nom = "Ekane", prenom = "Joëlle", telephone = "655 44 33 22", langueInterface = "Francais", siteId },
+            new { nom = "Ekane", prenom = "Joëlle", telephone = "655 44 33 22", langueInterface = "Francais", siteId, profil = Outils.Profil() },
             HttpStatusCode.Created)).Champ("apprenantId");
         Guid inscriptionId = (await secretaire.InscrireAsync(apprenantId, siteId, langueId, "B1")).EnGuid();
         await secretaire.PosterAsync(
@@ -402,7 +402,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
         // La secrétaire ne peut pas inscrire en A1 tant qu'il n'a pas de prix, ni toucher la grille.
         Guid apprenantId = (await secretaire.PosterAsync(
             "/api/apprenants",
-            new { nom = "Tchoua", prenom = "Lina", telephone = $"677 {Outils.Unique():000000}", langueInterface = "Francais", siteId },
+            new { nom = "Tchoua", prenom = "Lina", telephone = $"677 {Outils.Unique():000000}", langueInterface = "Francais", siteId, profil = Outils.Profil() },
             HttpStatusCode.Created)).GetProperty("apprenantId").GetGuid();
         await secretaire.InscrireAsync(apprenantId, siteId, langueId, "A1", HttpStatusCode.BadRequest);
         object grille = new { cases = new[] { new { siteId, niveau = "A1", prix = 18_000 } } };

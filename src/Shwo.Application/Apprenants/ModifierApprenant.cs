@@ -10,7 +10,8 @@ public sealed record ModifierApprenantCommande(
     string Prenom,
     string Telephone,
     string? Email,
-    LangueInterface LangueInterface);
+    LangueInterface LangueInterface,
+    ProfilApprenantDto Profil);
 
 /// <summary>
 /// Le crayon du menu de la liste : le secrétariat corrige la fiche d'un apprenant de son site
@@ -20,7 +21,8 @@ public sealed class ModifierApprenant(
     IApprenantDepot apprenants,
     IUniteDeTravail uniteDeTravail,
     IPerimetreUtilisateur perimetre,
-    IUniciteEmail unicite)
+    IUniciteEmail unicite,
+    TimeProvider horloge)
 {
     public async Task<Resultat<ApprenantDto>> ExecuterAsync(ModifierApprenantCommande commande, CancellationToken ct = default)
     {
@@ -38,15 +40,19 @@ public sealed class ModifierApprenant(
             return dejaUtilisee;
         }
 
+        // Vérifié avant de toucher à la fiche : une saisie refusée ne change rien.
+        ProfilApprenant profil = commande.Profil.VersDomaine(horloge.AujourdHui());
+
         apprenant.Modifier(
             commande.Nom,
             commande.Prenom,
             Domain.ValueObjects.Telephone.Creer(commande.Telephone),
             commande.Email,
             commande.LangueInterface);
+        apprenant.Renseigner(profil);
 
         await uniteDeTravail.SauvegarderAsync(ct);
 
-        return Resultat<ApprenantDto>.Succes(ApprenantDto.Depuis(apprenant));
+        return Resultat<ApprenantDto>.Succes(ApprenantDto.Depuis(apprenant, avecPiece: true));
     }
 }

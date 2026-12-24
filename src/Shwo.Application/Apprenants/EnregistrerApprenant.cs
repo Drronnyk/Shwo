@@ -13,7 +13,8 @@ public sealed record EnregistrerApprenantCommande(
     string Telephone,
     string? Email,
     LangueInterface LangueInterface,
-    Guid SiteId);
+    Guid SiteId,
+    ProfilApprenantDto Profil);
 
 /// <param name="ApprenantId">L'Id du nouvel apprenant.</param>
 /// <param name="TelephoneDejaConnu">
@@ -31,7 +32,8 @@ public sealed class EnregistrerApprenant(
     IUniteDeTravail uniteDeTravail,
     IPerimetreUtilisateur perimetre,
     IUniciteEmail unicite,
-    LimitesDuForfait limites)
+    LimitesDuForfait limites,
+    TimeProvider horloge)
 {
     public async Task<Resultat<ApprenantEnregistre>> ExecuterAsync(
         EnregistrerApprenantCommande commande,
@@ -73,6 +75,7 @@ public sealed class EnregistrerApprenant(
             commande.Email,
             commande.LangueInterface,
             site.Id);
+        apprenant.Renseigner(commande.Profil.VersDomaine(horloge.AujourdHui()));
 
         bool telephoneDejaConnu = await apprenants.TelephoneExisteAsync(telephone, ct);
 

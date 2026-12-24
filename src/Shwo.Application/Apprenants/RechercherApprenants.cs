@@ -32,6 +32,6 @@ public sealed class RechercherApprenants(IApprenantDepot apprenants, IPerimetreU
             NombreMaxResultats,
             ct);
 
-        return trouves.Select(ApprenantDto.Depuis).ToList();
+        return trouves.Select(a => ApprenantDto.Depuis(a)).ToList();
     }
 }

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Shwo.Api.Common;
 using Shwo.Application.Apprenants;
 using Shwo.Application.Common;
+using Shwo.Application.Securite;
 using Shwo.Domain.Apprenants;
 
 namespace Shwo.Api.Controllers;
@@ -16,7 +17,8 @@ public sealed record ModifierApprenantRequete(
     string Prenom,
     string Telephone,
     string? Email,
-    LangueInterface LangueInterface);
+    LangueInterface LangueInterface,
+    ProfilApprenantDto Profil);
 
 /// <summary>
 /// Le contrôleur ne contient aucune règle : il traduit HTTP en appel de cas d'usage, et le résultat en HTTP.
@@ -28,10 +30,12 @@ public sealed class ApprenantsController : ControllerBase
 {
     /// <summary>Enregistre un nouvel apprenant (US-04).</summary>
     /// <response code="201">L'apprenant est créé. telephoneDejaConnu signale un numéro déjà utilisé.</response>
+    /// <response code="400">Une saisie invalide, pas de pièce d'identité, ou un mineur sans parent ni tuteur.</response>
     /// <response code="404">Le site indiqué n'existe pas.</response>
     [HttpPost]
     [Authorize(Policy = Politiques.Secretariat)]
     [ProducesResponseType<ApprenantEnregistre>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ApprenantEnregistre>> Enregistrer(
         EnregistrerApprenantCommande commande,
@@ -71,7 +75,7 @@ public sealed class ApprenantsController : ControllerBase
             : this.VersProbleme(resultat.Erreur!);
     }
 
-    /// <summary>Renvoie un apprenant par son identifiant.</summary>
+    /// <summary>Renvoie un apprenant par son identifiant. L'enseignant ne reçoit pas la pièce d'identité.</summary>
     [HttpGet("{id:guid}")]
     [Authorize(Policy = Politiques.Lecture)]
     [ProducesResponseType<ApprenantDto>(StatusCodes.Status200OK)]
@@ -81,12 +85,12 @@ public sealed class ApprenantsController : ControllerBase
         [FromServices] ObtenirApprenant obtenirApprenant,
         CancellationToken ct)
     {
-        Resultat<ApprenantDto> resultat = await obtenirApprenant.ExecuterAsync(id, ct);
+        Resultat<ApprenantDto> resultat = await obtenirApprenant.ExecuterAsync(id, avecPiece: !User.IsInRole(Roles.Enseignant), ct);
 
         return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
     }
 
-    /// <summary>Corrige la fiche d'un apprenant : nom, prénom, téléphone, e-mail et langue d'interface.</summary>
+    /// <summary>Corrige la fiche d'un apprenant : nom, prénom, téléphone, e-mail, langue d'interface et profil.</summary>
     /// <response code="400">Une saisie invalide (téléphone, e-mail…).</response>
     /// <response code="404">L'apprenant n'existe pas, appartient à un autre site, ou est archivé.</response>
     [HttpPut("{id:guid}")]
@@ -101,7 +105,7 @@ public sealed class ApprenantsController : ControllerBase
         CancellationToken ct)
     {
         Resultat<ApprenantDto> resultat = await modifierApprenant.ExecuterAsync(
-            new ModifierApprenantCommande(id, requete.Nom, requete.Prenom, requete.Telephone, requete.Email, requete.LangueInterface), ct);
+            new ModifierApprenantCommande(id, requete.Nom, requete.Prenom, requete.Telephone, requete.Email, requete.LangueInterface, requete.Profil), ct);
 
         return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
     }

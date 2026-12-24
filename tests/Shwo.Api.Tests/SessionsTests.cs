@@ -25,7 +25,7 @@ public sealed class SessionsTests(ApiShwo api) : IClassFixture<ApiShwo>
     private static async Task<Guid> ApprenantAsync(HttpClient secretaire, Guid siteId, string prenom) =>
         (await secretaire.PosterAsync(
             "/api/apprenants",
-            new { nom = "Mbarga", prenom, telephone = "677 12 34 56", langueInterface = "Francais", siteId },
+            new { nom = "Mbarga", prenom, telephone = "677 12 34 56", langueInterface = "Francais", siteId, profil = Outils.Profil() },
             HttpStatusCode.Created)).Champ("apprenantId");
 
     [Fact]

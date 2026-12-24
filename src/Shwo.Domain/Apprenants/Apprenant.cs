@@ -24,6 +24,21 @@ public sealed class Apprenant : Entite, IAvecPhoto
 
     public Guid SiteId { get; private set; }
 
+    /// <summary>Null sur une fiche créée avant que la pièce soit demandée : elle se complète à la première modification.</summary>
+    public PieceIdentite? Piece { get; private set; }
+
+    /// <summary>Null, comme la pièce, sur une fiche ancienne.</summary>
+    public EtatCivil? EtatCivil { get; private set; }
+
+    public NiveauEtudes? NiveauEtudes { get; private set; }
+
+    public string? Profession { get; private set; }
+
+    public Objectif? Objectif { get; private set; }
+
+    /// <summary>Le parent ou tuteur. Toujours là pour un mineur dont la fiche est complète.</summary>
+    public Responsable? Responsable { get; private set; }
+
     /// <summary>
     /// Null tant que l'apprenant est actif. On archive au lieu de supprimer : ses inscriptions,
     /// ses paiements et les reçus déjà remis restent vérifiables.
@@ -88,6 +103,20 @@ public sealed class Apprenant : Entite, IAvecPhoto
         Telephone = telephone;
         Email = emailNormalise;
         LangueInterface = langueInterface;
+    }
+
+    /// <summary>Remplace tout le profil. Il a déjà été vérifié à sa création.</summary>
+    public void Renseigner(ProfilApprenant profil)
+    {
+        ExigerActif("modifier");
+        ArgumentNullException.ThrowIfNull(profil);
+
+        Piece = profil.Piece;
+        EtatCivil = profil.EtatCivil;
+        NiveauEtudes = profil.NiveauEtudes;
+        Profession = profil.Profession;
+        Objectif = profil.Objectif;
+        Responsable = profil.Responsable;
     }
 
     public void Archiver(DateTimeOffset maintenant)

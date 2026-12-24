@@ -173,16 +173,28 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<string>("NiveauEtudes")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
                     b.Property<string>("Nom")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Objectif")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.Property<DateTimeOffset?>("PhotoModifieeLe")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Prenom")
                         .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Profession")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
@@ -193,6 +205,78 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "EtatCivil", "Shwo.Domain.Apprenants.Apprenant.EtatCivil#EtatCivil", b1 =>
+                        {
+                            b1.Property<DateOnly>("DateNaissance")
+                                .HasColumnType("date")
+                                .HasColumnName("DateNaissance");
+
+                            b1.Property<string>("LieuNaissance")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("LieuNaissance");
+
+                            b1.Property<string>("Nationalite")
+                                .HasMaxLength(2)
+                                .HasColumnType("character varying(2)")
+                                .HasColumnName("Nationalite");
+
+                            b1.Property<string>("Quartier")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("Quartier");
+
+                            b1.Property<string>("Sexe")
+                                .HasMaxLength(30)
+                                .HasColumnType("character varying(30)")
+                                .HasColumnName("Sexe");
+
+                            b1.Property<string>("Ville")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("Ville");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Piece", "Shwo.Domain.Apprenants.Apprenant.Piece#PieceIdentite", b1 =>
+                        {
+                            b1.Property<DateOnly?>("ExpireLe")
+                                .HasColumnType("date")
+                                .HasColumnName("PieceExpireLe");
+
+                            b1.Property<string>("Numero")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)")
+                                .HasColumnName("PieceNumero");
+
+                            b1.Property<string>("Type")
+                                .IsRequired()
+                                .HasMaxLength(30)
+                                .HasColumnType("character varying(30)")
+                                .HasColumnName("PieceType");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Responsable", "Shwo.Domain.Apprenants.Apprenant.Responsable#Responsable", b1 =>
+                        {
+                            b1.Property<string>("Filiation")
+                                .IsRequired()
+                                .HasMaxLength(30)
+                                .HasColumnType("character varying(30)")
+                                .HasColumnName("ResponsableFiliation");
+
+                            b1.Property<string>("Nom")
+                                .IsRequired()
+                                .HasMaxLength(150)
+                                .HasColumnType("character varying(150)")
+                                .HasColumnName("ResponsableNom");
+
+                            b1.Property<string>("Telephone")
+                                .IsRequired()
+                                .HasMaxLength(16)
+                                .HasColumnType("character varying(16)")
+                                .HasColumnName("ResponsableTelephone");
+                        });
 
                     b.HasKey("Id");
 
