@@ -113,6 +113,7 @@ Si la connexion échoue avec « E-mail ou mot de passe incorrect » :
 2. Après 5 essais ratés, le compte est bloqué 15 minutes, même avec le bon mot de passe ensuite.
 
 Ces mots de passe ne servent qu'à une base de développement. Ils ne doivent jamais exister en production.
+Pour la version en ligne, voir [mettre-en-ligne.md](mettre-en-ligne.md).
 
 ## Les tests automatiques
 
