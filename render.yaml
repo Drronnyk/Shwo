@@ -1,0 +1,74 @@
+# La version de TEST de Shwo chez Render : données fictives seulement.
+# Render lit ce fichier et crée les deux services. Explications : docs/mettre-en-ligne.md.
+# Aucun secret ici, le dépôt est public : « sync: false » demande la valeur à l'écran, « generateValue » la tire au sort.
+services:
+  # ─── L'API .NET, dans son conteneur Docker ───────────────────────────────────────────────
+  - type: web
+    name: shwo-test-api
+    runtime: docker
+    plan: free
+    region: frankfurt # comme la base Neon : chaque requête SQL fait l'aller-retour entre les deux
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/sante
+    autoDeployTrigger: checksPass # seulement si les tests GitHub sont verts
+    buildFilter:
+      paths:
+        - src/**
+        - Dockerfile
+        - .dockerignore
+        - global.json
+        - Directory.Build.props
+    envVars:
+      - key: ConnectionStrings__Shwo
+        sync: false
+      - key: PremierDirecteur__Email
+        sync: false
+      - key: PremierDirecteur__MotDePasse
+        generateValue: true
+      - key: PremierDirecteur__Centre
+        value: Centre de démonstration
+      - key: Jwt__Cle
+        generateValue: true
+      - key: Base__MigrerAuDemarrage
+        value: "true"
+      - key: Front__Url
+        value: https://shwo-test.onrender.com
+      # Render reçoit le HTTPS et parle en HTTP à l'API : elle lit l'adresse d'origine dans les en-têtes.
+      - key: ASPNETCORE_FORWARDEDHEADERS_ENABLED
+        value: "true"
+
+  # ─── Le front Angular, en fichiers statiques ─────────────────────────────────────────────
+  - type: web
+    name: shwo-test
+    runtime: static
+    branch: main
+    rootDir: web
+    buildCommand: npm ci && npx ng build
+    staticPublishPath: dist/web/browser
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+    routes:
+      # L'ordre compte. D'abord l'API, relayée comme en local : le navigateur ne voit qu'une adresse, pas de CORS.
+      - type: rewrite
+        source: /api/*
+        destination: https://shwo-test-api.onrender.com/api/*
+      # Ensuite les écrans d'Angular : /apprenants n'est pas un fichier, c'est index.html qui sait l'afficher.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      # Une version de test n'a rien à faire dans les résultats de Google.
+      - path: /*
+        name: X-Robots-Tag
+        value: noindex, nofollow
+      # Personne ne peut afficher Shwo dans une page piégée.
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
