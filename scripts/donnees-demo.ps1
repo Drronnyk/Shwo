@@ -26,6 +26,7 @@
 .EXAMPLE
     ./scripts/donnees-demo.ps1
     ./scripts/donnees-demo.ps1 -Email directeur@shwo.cm -MotDePasse Directeur2026!
+    ./scripts/donnees-demo.ps1 -Api https://shwo-test-api.onrender.com/api -Email votre-adresse
 #>
 param(
     [string] $Api = 'http://localhost:5226/api',
@@ -34,6 +35,21 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+# ─── En ligne, jamais les mots de passe de ce fichier : le dépôt est public ──────────────────
+$enLigne = -not ([Uri] $Api).IsLoopback
+$motDePasseSecretaire = 'Secretaire2026!'
+$motDePasseEnseignant = 'Enseignant2026!'
+if ($enLigne) {
+    # Un identifiant au hasard, plus de quoi satisfaire la règle (majuscule et caractère spécial).
+    $motDePasseSecretaire = "S-$([Guid]::NewGuid())"
+    $motDePasseEnseignant = "E-$([Guid]::NewGuid())"
+    if (-not $PSBoundParameters.ContainsKey('MotDePasse')) {
+        # Demandé à l'écran plutôt qu'écrit dans la commande : PowerShell garde l'historique des commandes.
+        $saisie = Read-Host "Mot de passe de $Email" -AsSecureString
+        $MotDePasse = (New-Object System.Net.NetworkCredential('', $saisie)).Password
+    }
+}
 
 function Appeler([string] $Methode, [string] $Chemin, $Corps = $null) {
     $parametres = @{ Method = $Methode; Uri = "$Api$Chemin"; Headers = $script:entetes; ContentType = 'application/json; charset=utf-8' }
@@ -200,12 +216,14 @@ $allemandB1 = @{ langueId = $allemand; niveau = 'B1' }
 # ─── Comptes du personnel ────────────────────────────────────────────────────────────────────
 Write-Host 'Comptes de la secrétaire et de l''enseignant…'
 $comptes = @(
-    @{ email = 'secretaire@shwo.cm'; motDePasse = 'Secretaire2026!'; role = 'Secretaire'; siteId = $akwa },
-    @{ email = 'enseignant@shwo.cm'; motDePasse = 'Enseignant2026!'; role = 'Enseignant'; siteId = $akwa }
+    @{ email = 'secretaire@shwo.cm'; motDePasse = $motDePasseSecretaire; role = 'Secretaire'; siteId = $akwa },
+    @{ email = 'enseignant@shwo.cm'; motDePasse = $motDePasseEnseignant; role = 'Enseignant'; siteId = $akwa }
 )
+$comptesCrees = @()
 foreach ($compte in $comptes) {
     try {
         $null = Appeler POST '/utilisateurs' $compte
+        $comptesCrees += $compte
         Write-Host "  $($compte.email) créé."
     } catch {
         # Le plus souvent, le compte existe déjà : il garde alors son mot de passe d'origine.
@@ -433,7 +451,13 @@ $impayes = Appeler GET '/impayes'
 Write-Host ''
 Write-Host "Terminé : $crees apprenants ajoutés. En tout, $($impayes.dossiers.Count) dossiers en retard ($($impayes.montantTotal) FCFA à recouvrer)." -ForegroundColor Green
 Write-Host ''
-Write-Host 'Comptes pour se connecter sur http://localhost:4200 :'
-Write-Host "  Directeur   $Email (votre mot de passe des user-secrets), tous les sites"
-Write-Host '  Secrétaire  secretaire@shwo.cm / Secretaire2026!, site Akwa'
-Write-Host '  Enseignant  enseignant@shwo.cm / Enseignant2026!, site Akwa'
+Write-Host "Comptes pour se connecter$(if (-not $enLigne) { ' sur http://localhost:4200' }) :"
+Write-Host "  Directeur   $Email (le mot de passe utilisé pour ce script), tous les sites"
+if ($enLigne) {
+    # Un compte qui existait déjà garde son ancien mot de passe : on n'affiche que ceux créés à l'instant.
+    foreach ($compte in $comptesCrees) { Write-Host "  $($compte.role)  $($compte.email) / $($compte.motDePasse), site Akwa" }
+    Write-Host 'À noter maintenant : ces mots de passe tirés au sort ne seront plus affichés.' -ForegroundColor Yellow
+} else {
+    Write-Host "  Secrétaire  secretaire@shwo.cm / $motDePasseSecretaire, site Akwa"
+    Write-Host "  Enseignant  enseignant@shwo.cm / $motDePasseEnseignant, site Akwa"
+}
