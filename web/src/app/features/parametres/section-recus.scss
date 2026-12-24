@@ -1,9 +1,18 @@
-// Les mentions, puis l'aperçu dessous : un reçu a besoin de toute la largeur pour se lire comme sur papier.
+// Les mentions à gauche, l'aperçu à droite ; l'un sous l'autre dès que la place du panneau manque.
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
 .recus {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--e6);
-  max-width: 44rem;
+  align-items: start;
+
+  @container (max-width: 48rem) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .recus__legende {

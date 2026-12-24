@@ -10,7 +10,7 @@ import { GROUPES_PARAMETRES } from './sections';
  * L'onglet Paramètres du directeur : à gauche, les réglages rangés par groupes (Organisation, Guichet…) ;
  * à droite, la section choisie et son bouton « Enregistrer ». Chaque section a sa propre adresse
  * (/parametres/centre, /parametres/recus…) : on peut y revenir, la partager, et le bouton Précédent marche.
- * Sur grand écran, chaque côté défile seul : la liste reste sous la main quelle que soit la longueur de la section.
+ * La page occupe toute la zone de travail, sans feuille ni marge. Sur grand écran, chaque côté défile seul : la liste reste sous la main quelle que soit la longueur de la section.
  * La page grandira par l'ajout d'entrées dans sections.ts, sans retoucher cette mise en page.
  */
 @Component({

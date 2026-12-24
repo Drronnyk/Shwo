@@ -1,61 +1,57 @@
-// L'en-tête : la pastille violette de la page, un surtitre, le titre et la phrase qui dit ce qu'on y fait.
+// Les Paramètres occupent toute la zone de travail, bord à bord : pas de feuille posée sur un fond, juste un
+// filet sous le titre et un autre entre la liste des sections et la section ouverte.
+.page--parametres {
+  // La barre du haut : 3.75rem et son filet. La page remplit juste la place qui reste en dessous.
+  --barre-haute: calc(3.75rem + 1px);
+  --retrait: clamp(var(--e4), 2vw, var(--e6));
+
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--barre-haute));
+  min-height: 26rem; // fenêtre très basse : la page défile plutôt que d'écraser les deux colonnes
+  margin: calc(-1 * var(--marge-haut)) calc(-1 * var(--marge-cotes)) calc(-1 * var(--marge-bas));
+  background: var(--surface);
+}
+
 .parametres__entete {
   display: flex;
   align-items: center;
   gap: var(--e4);
+  padding: var(--e4) var(--retrait);
+  border-bottom: 1px solid var(--trait);
 }
 
 .parametres__pastille {
   display: grid;
   place-items: center;
   flex: none;
-  width: 3.5rem;
-  height: 3.5rem;
+  width: 3rem;
+  height: 3rem;
   border-radius: var(--rayon-panneau);
   background: var(--degrade-marque);
   color: var(--blanc);
-  box-shadow: 0 10px 24px -10px var(--lueur-marque);
-}
-
-.parametres__surtitre {
-  font-size: var(--taille-xs);
-  font-weight: 600;
-  color: var(--amethyste);
 }
 
 .parametres__phrase {
-  margin-top: var(--e1);
   color: var(--texte-doux);
 }
 
-// La barre du haut : 3.75rem et son filet. La page Paramètres remplit juste la place qui reste en dessous.
-.page--parametres {
-  --barre-haute: calc(3.75rem + 1px);
-
-  height: calc(100dvh - var(--barre-haute) - var(--e6) - var(--e7));
-  min-height: 26rem; // fenêtre très basse : la page défile plutôt que d'écraser les deux colonnes
-}
-
-// Une seule feuille coupée en deux : la liste des sections à gauche, la section ouverte à droite.
-.parametres.feuille {
+.parametres {
   display: grid;
-  grid-template-columns: 19rem minmax(0, 1fr);
+  grid-template-columns: 21rem minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   flex: 1;
   min-height: 0;
-  padding: 0;
-  overflow: hidden;
 }
 
 .parametres__navigation {
   display: flex;
   flex-direction: column;
-  padding: var(--e5) var(--e3);
+  padding: var(--e5) calc(var(--retrait) - var(--e3));
   overflow-y: auto; // la liste défile seule, sans entraîner la page
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  border-right: var(--filet) solid var(--trait);
-  background: color-mix(in srgb, var(--brume) 55%, var(--surface));
+  border-right: 1px solid var(--trait);
 
   ul {
     display: flex;
@@ -133,6 +129,9 @@
 }
 
 .entree__sous-titre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--taille-s);
   color: var(--texte-doux);
 }
@@ -145,7 +144,7 @@
 .parametres__contenu {
   min-width: 0;
   overflow-y: auto;
-  padding: var(--e6);
+  padding: var(--e5) var(--retrait) var(--e6);
 }
 
 // Sur tablette et téléphone, les sections passent au-dessus, en une bande qui défile de côté et reste collée
@@ -153,25 +152,25 @@
 @media (max-width: 860px) {
   .page--parametres {
     height: auto;
-    min-height: 0;
+    min-height: calc(100dvh - var(--barre-haute)); // une section courte garde le fond blanc jusqu'en bas
   }
 
-  .parametres.feuille {
+  .parametres {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
-    overflow: clip; // coupe les coins sans créer de zone de défilement, qui empêcherait la bande de coller
   }
 
   .parametres__navigation {
     flex-direction: row;
     gap: var(--e2);
     padding: var(--e3);
+    background: var(--surface);
     position: sticky;
     top: var(--barre-haute);
     z-index: 10;
     overflow: auto hidden;
     border-right: 0;
-    border-bottom: var(--filet) solid var(--trait);
+    border-bottom: 1px solid var(--trait);
 
     ul {
       flex-direction: row;
@@ -199,6 +198,6 @@
 
   .parametres__contenu {
     overflow-y: visible;
-    padding: var(--e5) var(--e4);
+    padding: var(--e5) var(--retrait);
   }
 }
