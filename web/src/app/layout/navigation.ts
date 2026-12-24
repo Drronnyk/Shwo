@@ -1,6 +1,6 @@
 import type { IconNode } from 'lucide';
 import {
-  Award, BookOpen, Building2, CalendarDays, ClipboardList, Globe, HandCoins, House, Languages, LayoutDashboard, Settings, Tag, UserCog, UsersRound, Wallet,
+  Award, BookOpen, Building2, CalendarDays, ClipboardList, Globe, HandCoins, House, Languages, LayoutDashboard, ReceiptText, Settings, Tag, UserCog, UsersRound, Wallet,
 } from 'lucide';
 import { Role } from '../core/modeles';
 
@@ -26,7 +26,7 @@ const SECRETARIAT: readonly Role[] = ['Directeur', 'Secretaire'];
 const DIRECTION: readonly Role[] = ['Directeur'];
 
 /**
- * Les treize onglets de Shwo, décrits comme une donnée : un seul endroit à modifier quand un écran arrive,
+ * Les onglets de Shwo, décrits comme une donnée : un seul endroit à modifier quand un écran arrive,
  * et une règle testable pour savoir qui voit quoi. L'API reste la vraie protection.
  * Les nouveaux onglets sont réservés au directeur, en attendant de décider ce que voient
  * la secrétaire et l'enseignant.
@@ -79,6 +79,8 @@ const MENU: SectionMenu[] = [
     entrees: [
       // Les centres de langues clients de Shwo : les ouvrir, les suspendre.
       { libelle: 'Centres', icone: Globe, lien: '/plateforme/centres', roles: TOUS, plateforme: true },
+      // Les abonnements facturés à chaque centre, et leur paiement.
+      { libelle: 'Factures', icone: ReceiptText, lien: '/plateforme/factures', roles: TOUS, plateforme: true },
       // Les abonnements à Shwo affichés sur la page d'accueil publique : prix, limites, ordre.
       { libelle: 'Forfaits et tarifs', icone: Tag, lien: '/plateforme/forfaits', roles: TOUS, plateforme: true },
     ],

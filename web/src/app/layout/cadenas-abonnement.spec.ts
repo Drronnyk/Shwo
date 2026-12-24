@@ -32,9 +32,10 @@ describe('Cadenas de l’abonnement terminé', () => {
       TestBed.inject(HttpTestingController)
         .expectOne('/api/sites')
         .flush({ title, status, detail: 'L’abonnement a pris fin le 31 janvier 2027.' }, { status, statusText: 'Refus' });
-      await fixture.whenStable();
+      await new Promise((r) => setTimeout(r));
+      fixture.detectChanges();
     };
-    return { dialogue, repondre, naviguer, session: TestBed.inject(Session) };
+    return { dialogue, repondre, naviguer, fixture, serveur: TestBed.inject(HttpTestingController), session: TestBed.inject(Session) };
   }
 
   it('s’ouvre dès que l’API répond que l’abonnement est terminé', async () => {
@@ -45,7 +46,22 @@ describe('Cadenas de l’abonnement terminé', () => {
 
     expect(dialogue.open).toBe(true);
     expect(dialogue.textContent).toContain('31 janvier 2027');
-    expect(dialogue.textContent).toContain('Contactez l’équipe Shwo');
+    expect(dialogue.textContent).toContain('Réglez la facture');
+  });
+
+  it('laisse le directeur télécharger la facture à régler, sans fermer le cadenas', async () => {
+    const { dialogue, repondre, fixture, serveur } = await ouvrir();
+    await repondre(402, 'abonnement-termine');
+    serveur.expectOne('/api/centre/factures').flush([
+      { id: 'f1', numero: 'FAC-000001', statut: 'Reglee', montantFcfa: 35_000 },
+      { id: 'f2', numero: 'FAC-000002', statut: 'APayer', montantFcfa: 35_000 },
+    ]);
+    await fixture.whenStable();
+
+    dialogue.querySelector('button')!.click();
+    expect(dialogue.querySelector('button')!.textContent).toContain('Télécharger la facture');
+    serveur.expectOne('/api/centre/factures/f2/pdf');
+    expect(dialogue.open).toBe(true);
   });
 
   it('déconnecte aussitôt quand on le ferme', async () => {
