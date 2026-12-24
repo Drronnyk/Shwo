@@ -75,6 +75,33 @@ export interface CentrePlateforme {
   nombreApprenants: number;
 }
 
+/** Ce que comprend un forfait. Null : sans limite. Zéro e-mail ou zéro SMS : non compris. */
+export interface LimitesForfait {
+  etudiants: number | null;
+  comptes: number | null;
+  emplacements: number | null;
+  emailsParMois: number | null;
+  smsParMois: number | null;
+}
+
+/** Un abonnement à Shwo : réglé par l'administrateur de la plateforme, affiché sur la page d'accueil publique. */
+export interface Forfait {
+  id: string;
+  nom: string;
+  pourQui: string;
+  /** Null : « Prix sur demande ». */
+  prixMensuelFcfa: number | null;
+  /** L'import des données, payé une seule fois. Null : sur demande ; zéro : offert. */
+  prixImportFcfa: number | null;
+  limites: LimitesForfait;
+  support: string;
+  misEnAvant: boolean;
+  /** Faux : seul l'administrateur le voit. */
+  publie: boolean;
+}
+
+export type SaisieForfait = Omit<Forfait, 'id'>;
+
 export interface NouveauCentre {
   nomCentre: string;
   emailDirecteur: string;

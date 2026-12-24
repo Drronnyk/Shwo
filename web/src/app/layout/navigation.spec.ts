@@ -50,6 +50,9 @@ describe('Navigation', () => {
     expect(navigationPour('Directeur').map((s) => s.titre)).not.toContain('Plateforme');
     const admin = navigationPour('Directeur', true);
     expect(admin.at(-1)?.titre).toBe('Plateforme');
-    expect(admin.at(-1)?.entrees.map((e) => [e.libelle, e.lien])).toEqual([['Centres', '/plateforme/centres']]);
+    expect(admin.at(-1)?.entrees.map((e) => [e.libelle, e.lien])).toEqual([
+      ['Centres', '/plateforme/centres'],
+      ['Forfaits et tarifs', '/plateforme/forfaits'],
+    ]);
   });
 });

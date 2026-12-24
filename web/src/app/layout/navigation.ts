@@ -1,6 +1,6 @@
 import type { IconNode } from 'lucide';
 import {
-  Award, BookOpen, Building2, CalendarDays, ClipboardList, Globe, HandCoins, House, Languages, LayoutDashboard, Settings, UserCog, UsersRound, Wallet,
+  Award, BookOpen, Building2, CalendarDays, ClipboardList, Globe, HandCoins, House, Languages, LayoutDashboard, Settings, Tag, UserCog, UsersRound, Wallet,
 } from 'lucide';
 import { Role } from '../core/modeles';
 
@@ -79,6 +79,8 @@ const MENU: SectionMenu[] = [
     entrees: [
       // Les centres de langues clients de Shwo : les ouvrir, les suspendre.
       { libelle: 'Centres', icone: Globe, lien: '/plateforme/centres', roles: TOUS, plateforme: true },
+      // Les abonnements à Shwo affichés sur la page d'accueil publique : prix, limites, ordre.
+      { libelle: 'Forfaits et tarifs', icone: Tag, lien: '/plateforme/forfaits', roles: TOUS, plateforme: true },
     ],
   },
 ];

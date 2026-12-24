@@ -1,0 +1,101 @@
+<div class="page">
+  <header class="page__entete">
+    <div>
+      <h1>Forfaits et tarifs</h1>
+      <p>Les abonnements à Shwo, tels que les visiteurs les lisent sur la page d’accueil. Un changement y est visible aussitôt.</p>
+    </div>
+    <div class="actions">
+      <button shwoBouton type="button" (click)="edition.set('nouveau')">
+        <shwo-icone [icone]="icones.ajouter" taille="1.1em" />
+        Nouveau forfait
+      </button>
+    </div>
+  </header>
+
+  @if (erreur(); as message) {
+    <p class="etat etat--erreur" role="alert">
+      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+      <span>{{ message }}</span>
+    </p>
+  }
+
+  @if (forfaits()) {
+    <ul class="forfaits" [attr.aria-busy]="envoi()">
+      @for (c of cartes(); track c.forfait.id; let i = $index, premier = $first, dernier = $last) {
+        <li class="feuille forfait" [class.forfait--avant]="c.forfait.misEnAvant" [class.forfait--masque]="!c.forfait.publie">
+          <div class="forfait__entete">
+            <h2 class="forfait__nom">{{ c.forfait.nom }}</h2>
+            <shwo-menu-ligne [libelle]="'Actions pour ' + c.forfait.nom">
+              <button type="button" role="menuitem" class="menu-ligne__choix" (click)="publier(c.forfait, !c.forfait.publie)">
+                <shwo-icone [icone]="c.forfait.publie ? icones.masquer : icones.publier" taille="1.1em" />
+                {{ c.forfait.publie ? 'Masquer' : 'Publier' }}
+              </button>
+              @if (!premier) {
+                <button type="button" role="menuitem" class="menu-ligne__choix" (click)="deplacer(i, -1)">
+                  <shwo-icone [icone]="icones.avancer" taille="1.1em" />
+                  Placer avant
+                </button>
+              }
+              @if (!dernier) {
+                <button type="button" role="menuitem" class="menu-ligne__choix" (click)="deplacer(i, 1)">
+                  <shwo-icone [icone]="icones.reculer" taille="1.1em" />
+                  Placer après
+                </button>
+              }
+              <button type="button" role="menuitem" class="menu-ligne__choix menu-ligne__choix--danger" (click)="demanderSuppression(c.forfait)">
+                <shwo-icone [icone]="icones.supprimer" taille="1.1em" />
+                Supprimer
+              </button>
+            </shwo-menu-ligne>
+          </div>
+          <p class="forfait__pour-qui">{{ c.forfait.pourQui }}</p>
+          <p class="forfait__etats">
+            <shwo-pastille [ton]="c.forfait.publie ? 'actif' : 'neutre'">{{ c.forfait.publie ? 'Publié' : 'Masqué' }}</shwo-pastille>
+            @if (c.forfait.misEnAvant) {
+              <shwo-pastille ton="attente">Mis en avant</shwo-pastille>
+            }
+          </p>
+          <p class="forfait__prix"><strong>{{ c.prix.montant }}</strong> {{ c.prix.suite }}</p>
+          <ul class="forfait__lignes">
+            @for (ligne of c.lignes; track ligne) {
+              <li><shwo-icone [icone]="icones.coche" taille="1.1em" />{{ ligne }}</li>
+            }
+          </ul>
+          <button shwoBouton variante="secondaire" type="button" [attr.aria-label]="'Modifier ' + c.forfait.nom" (click)="edition.set(c.forfait)">
+            <shwo-icone [icone]="icones.modifier" taille="1.1em" />
+            Modifier
+          </button>
+        </li>
+      } @empty {
+        <li class="feuille">Aucun forfait : la page d’accueil invite les visiteurs à demander une démo.</li>
+      }
+    </ul>
+  } @else if (envoi()) {
+    <shwo-chargement libelle="Chargement des forfaits…" />
+  }
+
+  @if (edition()) {
+    <shwo-panneau-fiche [titre]="enEdition()?.nom ?? 'Nouveau forfait'" [initiales]="enEdition()?.nom?.charAt(0) ?? '+'" (fermer)="edition.set(null)">
+      <shwo-formulaire-forfait [forfait]="enEdition()" (enregistre)="enregistre($event)" (annuler)="edition.set(null)" />
+    </shwo-panneau-fiche>
+  }
+</div>
+
+<dialog
+  #confirmation
+  class="confirmation"
+  aria-labelledby="suppression-titre"
+  aria-describedby="suppression-texte"
+  (close)="aSupprimer.set(null)"
+>
+  @if (aSupprimer(); as f) {
+    <h2 id="suppression-titre" class="confirmation__titre">Supprimer « {{ f.nom }} » ?</h2>
+    <p id="suppression-texte" class="confirmation__texte">
+      Ses prix et ses limites seront perdus. Pour le retirer seulement de la page d’accueil, choisissez plutôt « Masquer ».
+    </p>
+    <div class="confirmation__actions">
+      <button shwoBouton variante="discret" type="button" autofocus (click)="fermerConfirmation()">Annuler</button>
+      <button shwoBouton variante="danger" type="button" class="confirmation__valider" [chargement]="envoi()" (click)="supprimer(f)">Supprimer</button>
+    </div>
+  }
+</dialog>

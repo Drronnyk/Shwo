@@ -1,5 +1,6 @@
 using Shwo.Application.Abstractions;
 using Shwo.Domain.Centres;
+using Shwo.Domain.Plateforme;
 
 namespace Shwo.Application.Tests.Fakes;
 
@@ -68,4 +69,15 @@ public sealed class FauxCentreDepot : ICentreDepot
 
     public Task<Centre?> TrouverAsync(Guid id, CancellationToken ct) =>
         Task.FromResult(Centres.SingleOrDefault(c => c.Id == id));
+}
+
+public sealed class FauxForfaitDepot : IForfaitDepot
+{
+    private readonly List<Forfait> _forfaits = [];
+
+    public Task<List<Forfait>> ListerAsync(CancellationToken ct) => Task.FromResult(_forfaits.OrderBy(f => f.Ordre).ToList());
+
+    public void Ajouter(Forfait forfait) => _forfaits.Add(forfait);
+
+    public void Supprimer(Forfait forfait) => _forfaits.Remove(forfait);
 }
