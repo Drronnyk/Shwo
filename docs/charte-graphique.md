@@ -155,7 +155,8 @@ l'icône à quatre tailles et la gamme violette.
 - Les actions d'une ligne (Modifier, Retirer…) se rangent dans le menu ⋮ (`shwo-menu-ligne`), jamais en boutons exposés.
 - Un formulaire ne prend jamais une page : il s'ouvre dans `shwo-panneau-fiche`. Il déclare `shwoSaisie`, pour que
   quitter le panneau avec des modifications non enregistrées demande d'abord d'abandonner ou de continuer.
-- Une collection se présente en liste (`styles/_listes.scss`) : indicateurs cliquables, filtres, tableau, menu ⋮. Pas de cartes.
+- Une collection se présente en liste (`styles/_listes.scss`) : indicateurs cliquables, filtres, tableau, menu ⋮.
+  Sites et Langues, courtes et visuelles, s'ouvrent en cartes et proposent le tableau par une bascule (`.bascule-vue`).
 - Dans une fiche, les onglets sont à la verticale, à gauche (`styles/_panneaux.scss`). Ils ne passent en bande horizontale
   que sous 760 px, faute de place.
 - Un formulaire tient en peu de mots : un titre d'un ou deux mots par chapitre (« Identité », « Contact », « Site »), sans phrase

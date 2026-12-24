@@ -26,60 +26,158 @@
     </p>
   }
 
-  <ul class="cartes" aria-label="Sites du centre">
-    @for (c of cartes(); track c.site.id) {
-      <li>
-        <button type="button" class="carte" [class.carte--fermee]="c.site.actif === false" (click)="ouvert.set(c.site.id)">
-          <span class="carte__entete">
-            <span class="carte__titres">
-              <span class="carte__nom">{{ c.site.nom }}</span>
-              <span class="carte__ville">{{ c.site.ville }}</span>
+  <div class="sites__affichage">
+    <div class="bascule-vue" role="group" aria-label="Affichage">
+      <button type="button" [attr.aria-pressed]="vueDemandee() === 'cartes'" (click)="changerDeVue('cartes')">
+        <shwo-icone [icone]="icones.cartes" taille="1.05em" />
+        Cartes
+      </button>
+      <button type="button" [attr.aria-pressed]="vueDemandee() === 'tableau'" (click)="changerDeVue('tableau')">
+        <shwo-icone [icone]="icones.tableau" taille="1.05em" />
+        Tableau
+      </button>
+    </div>
+  </div>
+
+  @if (cartes().length === 0) {
+    <p class="sites__vide">Aucun site pour le moment : créez le premier.</p>
+  } @else if (vueDemandee() === 'cartes') {
+    <ul class="cartes" aria-label="Sites du centre">
+      @for (c of cartes(); track c.site.id) {
+        <li>
+          <button type="button" class="carte" [class.carte--fermee]="c.site.actif === false" (click)="voir(c.site.id)">
+            <span class="carte__entete">
+              <span class="carte__titres">
+                <span class="carte__nom">{{ c.site.nom }}</span>
+                <span class="carte__ville">{{ c.site.ville }}</span>
+              </span>
+              <shwo-pastille [ton]="c.site.actif === false ? 'attente' : 'actif'">{{ c.site.actif === false ? 'Fermé' : 'Ouvert' }}</shwo-pastille>
             </span>
-            <shwo-pastille [ton]="c.site.actif === false ? 'attente' : 'actif'">{{ c.site.actif === false ? 'Fermé' : 'Ouvert' }}</shwo-pastille>
-          </span>
 
-          <span class="carte__coordonnees">
-            @if (c.site.adresse) {
-              <span><shwo-icone [icone]="icones.adresse" taille="1em" />{{ c.site.adresse }}</span>
-            }
-            @if (c.site.telephone) {
-              <span><shwo-icone [icone]="icones.telephone" taille="1em" />{{ c.site.telephone | telephone }}</span>
-            }
-            <span class="carte__horaires">{{ c.horaires }}</span>
-          </span>
+            <span class="carte__coordonnees">
+              @if (c.site.adresse) {
+                <span><shwo-icone [icone]="icones.adresse" taille="1em" />{{ c.site.adresse }}</span>
+              }
+              @if (c.site.telephone) {
+                <span><shwo-icone [icone]="icones.telephone" taille="1em" />{{ c.site.telephone | telephone }}</span>
+              }
+              <span class="carte__horaires">{{ c.horaires }}</span>
+            </span>
 
-          <span class="carte__chiffres">
-            <span><strong>{{ c.apercu?.apprenantsActifs ?? '–' }}</strong> apprenants actifs</span>
-            <span><strong>{{ c.apercu?.inscriptionsEnCours ?? '–' }}</strong> cours en cours</span>
-          </span>
+            <span class="carte__chiffres">
+              <span><strong>{{ c.apercu?.apprenantsActifs ?? '–' }}</strong> apprenants actifs</span>
+              <span><strong>{{ c.apercu?.inscriptionsEnCours ?? '–' }}</strong> cours en cours</span>
+            </span>
 
-          <span class="carte__personnel">
-            {{ c.apercu?.secretaires ?? 0 }} {{ (c.apercu?.secretaires ?? 0) > 1 ? 'secrétaires' : 'secrétaire' }} ·
-            {{ c.apercu?.enseignants ?? 0 }} {{ (c.apercu?.enseignants ?? 0) > 1 ? 'enseignants' : 'enseignant' }}
-            @if (c.apercu?.responsable; as r) {
-              · responsable : {{ r }}
-            }
-          </span>
+            <span class="carte__personnel">
+              {{ c.apercu?.secretaires ?? 0 }} {{ (c.apercu?.secretaires ?? 0) > 1 ? 'secrétaires' : 'secrétaire' }} ·
+              {{ c.apercu?.enseignants ?? 0 }} {{ (c.apercu?.enseignants ?? 0) > 1 ? 'enseignants' : 'enseignant' }}
+              @if (c.apercu?.responsable; as r) {
+                · responsable : {{ r }}
+              }
+            </span>
 
-          <span class="carte__langues">
-            @for (l of c.languesPretes; track l.id) {
-              <img [src]="'drapeaux/' + l.drapeau + '.svg'" [alt]="l.nom" [title]="l.nom" width="22" height="16" />
-            } @empty {
-              <span class="carte__aucune">Aucune langue proposée</span>
+            <span class="carte__langues">
+              @for (l of c.languesPretes; track l.id) {
+                <img [src]="'drapeaux/' + l.drapeau + '.svg'" [alt]="l.nom" [title]="l.nom" width="22" height="16" />
+              } @empty {
+                <span class="carte__aucune">Aucune langue proposée</span>
+              }
+              @if (c.aCompleter > 0) {
+                <span class="carte__completer">{{ c.aCompleter }} à compléter</span>
+              }
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <section class="feuille liste sites__tableau" aria-label="Sites du centre">
+      <div class="liste__defilement">
+        <table class="tableau liste__tableau" [class.liste__tableau--chargement]="apercu.isLoading()">
+          <caption class="visuellement-cache">Sites du centre</caption>
+          <thead>
+            <tr>
+              <th scope="col">Site</th>
+              <th scope="col">Téléphone</th>
+              <th scope="col">Horaires</th>
+              <th scope="col">Apprenants</th>
+              <th scope="col">Personnel</th>
+              <th scope="col">Langues</th>
+              <th scope="col">État</th>
+              <th scope="col"><span class="visuellement-cache">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of cartes(); track c.site.id) {
+              <tr [class.ligne--retiree]="c.site.actif === false">
+                <td>
+                  <div class="personne__textes">
+                    <button type="button" class="personne__nom" (click)="voir(c.site.id)">{{ c.site.nom }}</button>
+                    <span class="personne__email">{{ c.site.ville }}</span>
+                  </div>
+                </td>
+                <td class="liste__telephone">
+                  @if (c.site.telephone) {
+                    <shwo-icone [icone]="icones.telephone" taille="1em" />{{ c.site.telephone | telephone }}
+                  } @else {
+                    <span class="liste__aucune">Sans téléphone</span>
+                  }
+                </td>
+                <td>
+                  <span class="cellule">
+                    @for (h of c.horaires.split(' · '); track h) {
+                      <span class="site__horaire">{{ h }}</span>
+                    }
+                  </span>
+                </td>
+                <td>
+                  <span class="cellule">
+                    <span>{{ c.apercu?.apprenantsActifs ?? '–' }} {{ (c.apercu?.apprenantsActifs ?? 0) > 1 ? 'actifs' : 'actif' }}</span>
+                    <span class="cellule__detail">{{ c.apercu?.inscriptionsEnCours ?? '–' }} cours</span>
+                  </span>
+                </td>
+                <td>
+                  <span class="cellule">
+                    <span>{{ effectif(c.apercu) }} {{ effectif(c.apercu) > 1 ? 'membres' : 'membre' }}</span>
+                    <span class="cellule__detail">{{ c.apercu?.responsable ?? 'Sans responsable' }}</span>
+                  </span>
+                </td>
+                <td>
+                  <span class="site__langues">
+                    @for (langue of c.languesPretes; track langue.id) {
+                      <img class="personne__drapeau" [src]="'drapeaux/' + langue.drapeau + '.svg'" [alt]="langue.nom" [title]="langue.nom" width="22" height="16" />
+                    } @empty {
+                      <span class="liste__aucune">Aucune langue</span>
+                    }
+                  </span>
+                  @if (c.aCompleter > 0) {
+                    <span class="cellule__detail site__completer">{{ c.aCompleter }} à compléter</span>
+                  }
+                </td>
+                <td><shwo-pastille [ton]="c.site.actif === false ? 'neutre' : 'actif'">{{ c.site.actif === false ? 'Fermé' : 'Ouvert' }}</shwo-pastille></td>
+                <td class="liste__menu">
+                  <shwo-menu-ligne [libelle]="'Actions pour ' + c.site.nom">
+                    <button type="button" role="menuitem" class="menu-ligne__choix" (click)="voir(c.site.id)">
+                      <shwo-icone [icone]="icones.voir" taille="1.1em" />
+                      Voir la fiche
+                    </button>
+                    <button type="button" role="menuitem" class="menu-ligne__choix" (click)="voir(c.site.id, true)">
+                      <shwo-icone [icone]="icones.modifier" taille="1.1em" />
+                      Modifier
+                    </button>
+                  </shwo-menu-ligne>
+                </td>
+              </tr>
             }
-            @if (c.aCompleter > 0) {
-              <span class="carte__completer">{{ c.aCompleter }} à compléter</span>
-            }
-          </span>
-        </button>
-      </li>
-    } @empty {
-      <li class="sites__vide">Aucun site pour le moment : créez le premier.</li>
-    }
-  </ul>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
 
   @if (siteOuvert(); as c) {
-    <shwo-fiche-site [site]="c.site" [apercu]="c.apercu" (fermer)="ouvert.set(null)" (change)="apercu.reload()" />
+    <shwo-fiche-site [site]="c.site" [apercu]="c.apercu" [edition]="edition()" (fermer)="ouvert.set(null)" (change)="apercu.reload()" />
   }
 
   @if (creation()) {
