@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, signal } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { InscriptionsApi, NatureRecu } from '../../core/api/inscriptions-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { enregistrerFichier } from '../../core/enregistrer-fichier';
@@ -16,7 +16,7 @@ import { Chargement } from '../../shared/ui/chargement';
   imports: [Chargement],
   template: `
     @if (image(); as url) {
-      <img class="feuille-recu" [src]="url" alt="" />
+      <img class="feuille-recu" [class.feuille-recu--a4]="a4()" [src]="url" alt="" />
     } @else if (!echec()) {
       <shwo-chargement libelle="Mise en page du reçu…" />
     }
@@ -31,8 +31,10 @@ import { Chargement } from '../../shared/ui/chargement';
       border: 1px solid var(--trait);
       border-radius: var(--rayon-controle);
     }
+    .feuille-recu--a4 { max-width: 210mm; }
     @media print {
       .feuille-recu { page: feuille; width: 148mm; max-width: none; border: 0; border-radius: 0; }
+      .feuille-recu--a4 { page: feuille-a4; width: 210mm; height: 297mm; }
       .visuellement-cache { display: none; }
     }
   `,
@@ -43,6 +45,8 @@ export class FeuilleRecu {
   readonly operationId = input.required<string>();
   /** « REC-000042 » : le nom du fichier téléchargé. */
   readonly numero = input.required<string>();
+  /** La facture A4 s'imprime sur sa propre feuille ; les autres styles tiennent sur un A5. */
+  readonly a4 = input(false, { transform: booleanAttribute });
 
   private readonly api = inject(InscriptionsApi);
   private readonly notifications = inject(Notifications);

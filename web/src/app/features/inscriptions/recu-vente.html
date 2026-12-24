@@ -7,7 +7,7 @@
       </a>
       <h1>Reçu de vente</h1>
     </div>
-    @if (recu.value()) {
+    @if (seule()) {
       <div class="actions">
         <button shwoBouton variante="secondaire" type="button" [chargement]="feuille()?.telechargement() ?? false" (click)="feuille()?.telecharger()">
           <shwo-icone [icone]="icones.telecharger" taille="1.1em" />
@@ -26,8 +26,8 @@
       <shwo-icone [icone]="icones.alerte" taille="1.15em" />
       <span>{{ lireProbleme(erreur).status === 404 ? "Ce reçu n'existe pas, ou il dépend d'un autre site." : lireProbleme(erreur).title }}</span>
     </p>
-  } @else if (recu.value(); as r) {
-    <shwo-feuille-recu [inscriptionId]="id()" nature="ventes" [operationId]="venteId()" [numero]="r.numero">
+  } @else if (seule(); as r) {
+    <shwo-feuille-recu [inscriptionId]="id()" nature="ventes" [operationId]="venteId()" [numero]="r.numero" [a4]="r.centre?.styleRecu === 'FactureA4'">
       <article class="recu" [class.recu--annule]="r.estAnnulee" aria-label="Reçu {{ r.numero }}">
         <header class="recu__entete">
           @if (r.centre; as c) {

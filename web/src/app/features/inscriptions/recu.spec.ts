@@ -25,6 +25,8 @@ const RECU: Recu = {
   motifAnnulation: null,
   resteAPayer: 0,
   avance: 0,
+  total: 37500,
+  ventes: [{ numero: 'REC-000043', document: 'Menschen A1', quantite: 1, prixUnitaire: 12500, montant: 12500 }],
   centre: {
     id: 'c1',
     nom: 'BingDeutsch',
@@ -69,6 +71,9 @@ describe('Reçu de paiement', () => {
     await new Promise((r) => setTimeout(r));
     fixture.detectChanges();
     expect(element.querySelector('shwo-feuille-recu .visuellement-cache')).toBeNull();
+    // Le livre réglé avec le cours est sur la même feuille, et compte dans le total.
+    expect(element.querySelector('.recu__lignes')!.textContent).toContain('Menschen A1');
+    expect(element.querySelector('.recu__montant')!.textContent).toMatch(/37\s500/);
     expect(element.textContent).toContain('Agrément n° 123/MINEFOP');
     expect(element.querySelector('.recu__nom-centre')!.textContent).toContain('BingDeutsch');
     expect(element.querySelector('.recu__coordonnees')!.textContent).toContain('Site de Akwa');

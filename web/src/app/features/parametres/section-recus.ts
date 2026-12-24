@@ -15,6 +15,8 @@ import { PanneauSection } from './panneau-section';
 
 /** Les styles que le serveur sait dessiner. En ajouter un, c'est une ligne ici et une classe côté serveur. */
 const STYLES: readonly { valeur: StyleRecu; nom: string; detail: string }[] = [
+  { valeur: 'FactureA5', nom: 'Facture A5', detail: 'Détaillée, feuille A5' },
+  { valeur: 'FactureA4', nom: 'Facture A4', detail: 'Détaillée, feuille A4' },
   { valeur: 'Classique', nom: 'Classique', detail: 'Sobre, feuille A5' },
   { valeur: 'Moderne', nom: 'Moderne', detail: 'En couleur, feuille A5' },
   { valeur: 'Compact', nom: 'Compact', detail: 'Court, économise le papier' },
@@ -43,12 +45,12 @@ export class SectionRecus implements OnInit {
   protected readonly mentionsMax = 500;
 
   protected readonly formulaire = inject(FormBuilder).nonNullable.group({
-    style: ['Classique' as StyleRecu],
+    style: ['FactureA5' as StyleRecu],
     mentionsRecu: ['', [Validators.maxLength(this.mentionsMax)]],
   });
   private readonly saisie = toSignal(this.formulaire.valueChanges, { initialValue: this.formulaire.getRawValue() });
 
-  protected readonly style = computed(() => this.saisie().style ?? 'Classique');
+  protected readonly style = computed(() => this.saisie().style ?? 'FactureA5');
   private readonly mentions = computed(() => this.saisie().mentionsRecu?.trim() || null);
   protected readonly longueurMentions = computed(() => (this.saisie().mentionsRecu ?? '').length);
 
@@ -114,7 +116,7 @@ export class SectionRecus implements OnInit {
 
   private remplir(): void {
     const centre = this.etat.centre();
-    this.formulaire.setValue({ style: centre?.styleRecu ?? 'Classique', mentionsRecu: centre?.mentionsRecu ?? '' });
+    this.formulaire.setValue({ style: centre?.styleRecu ?? 'FactureA5', mentionsRecu: centre?.mentionsRecu ?? '' });
   }
 
   private async dessiner(mentions: string | null, abandonne: () => boolean): Promise<void> {

@@ -225,21 +225,21 @@ describe('Onglet Paramètres', () => {
     };
     await attendre();
     expect(dessiner()).toEqual(
-      ['Classique', 'Moderne', 'Compact'].map((style) => ({ style, mentionsRecu: 'Aucun remboursement.' })),
+      ['FactureA5', 'FactureA4', 'Classique', 'Moderne', 'Compact'].map((style) => ({ style, mentionsRecu: 'Aucun remboursement.' })),
     );
     await attendre();
-    expect(element.querySelector('.apercu')!.getAttribute('src')).toBe('blob:apercu-1');
+    expect(element.querySelector('.apercu')!.getAttribute('src')).toBe('blob:apercu-3');
 
     saisir(element, '#mentionsRecu', '  Frais dus.  ');
     await attendre();
     expect(dessiner()).toEqual([]);
     await new Promise((r) => setTimeout(r, 450));
-    expect(dessiner().map((d) => d.mentionsRecu)).toEqual(['Frais dus.', 'Frais dus.', 'Frais dus.']);
+    expect(dessiner().map((d) => d.mentionsRecu)).toEqual(Array(5).fill('Frais dus.'));
     await attendre();
 
-    element.querySelectorAll<HTMLInputElement>('.style input')[1].click();
+    element.querySelectorAll<HTMLInputElement>('.style input')[3].click();
     await attendre();
-    expect(element.querySelector('.apercu')!.getAttribute('src')).toBe('blob:apercu-5');
+    expect(element.querySelector('.apercu')!.getAttribute('src')).toBe('blob:apercu-9');
 
     element.querySelector<HTMLButtonElement>('button[form="formulaire-recus"]')!.click();
     const requete = serveur.expectOne((r) => r.method === 'PUT' && r.url === '/api/centre');
@@ -256,7 +256,7 @@ describe('Onglet Paramètres', () => {
     expect(style.request.body).toEqual({ style: 'Moderne' });
     style.flush({ ...CENTRE, mentionsRecu: 'Frais dus.', styleRecu: 'Moderne' });
     await attendre();
-    expect(element.querySelectorAll<HTMLInputElement>('.style input')[1].checked).toBe(true);
+    expect(element.querySelectorAll<HTMLInputElement>('.style input')[3].checked).toBe(true);
   });
 
   it('ramène la section en haut quand on en change : la liste et la section défilent chacune de leur côté', async () => {

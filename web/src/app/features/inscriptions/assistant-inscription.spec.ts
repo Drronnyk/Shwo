@@ -41,6 +41,24 @@ describe('Nouvelle inscription : la vente du manuel', () => {
     Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.includes('Vendre un manuel'))!.click();
     await attendre();
     expect(element.querySelector('form.vente')).not.toBeNull();
+
+    // Réglé avec le cours : même moyen, même référence, et la vente rejoint la facture du paiement.
+    serveur.expectOne('/api/inscriptions/i1').flush({
+      id: 'i1', siteId: 's1', langueId: 'l1', niveau: 'B1', resteAPayer: 0, ventes: [],
+      paiements: [{ id: 'p1', numeroRecu: 'REC-000001', montant: 85000, mode: 'OrangeMoney', reference: 'OM-1', estAnnule: false }],
+    });
+    serveur.expectOne('/api/documents').flush([
+      { id: 'd1', titre: 'Headway B1', langueId: 'l1', niveau: 'B1', prix: 12000, actif: true, stocks: [{ siteId: 's1', quantite: 4 }] },
+    ]);
+    await attendre();
+    await attendre();
+    element.querySelector<HTMLFormElement>('form.vente')!.dispatchEvent(new Event('submit'));
+    await attendre();
+    serveur.expectOne('/api/inscriptions/i1').flush({ paiements: [], ventes: [] });
+    await attendre();
+    expect(serveur.expectOne('/api/inscriptions/i1/ventes').request.body).toEqual({
+      documentId: 'd1', quantite: 1, mode: 'OrangeMoney', reference: 'OM-1', paiementId: 'p1',
+    });
   });
 
   it('donne le reçu de la vente, même sans paiement du cours', async () => {
