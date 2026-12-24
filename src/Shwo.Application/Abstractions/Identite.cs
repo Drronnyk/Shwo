@@ -9,8 +9,12 @@ namespace Shwo.Application.Abstractions;
 /// Vrai pour qui administre la plateforme (créer, suspendre des centres). Ce n'est pas un rôle : le compte garde
 /// le sien (Directeur de son centre), et ce drapeau s'y ajoute.
 /// </param>
+/// <param name="Nom">
+/// Le nom que la personne a saisi en acceptant son invitation : c'est lui qu'on salue. Null pour les comptes qui n'en ont pas saisi.
+/// </param>
 public sealed record UtilisateurConnecte(
-    Guid Id, string Email, string Role, Guid? SiteId, Guid? ApprenantId = null, Guid? CentreId = null, bool EstAdministrateurPlateforme = false);
+    Guid Id, string Email, string Role, Guid? SiteId, Guid? ApprenantId = null, Guid? CentreId = null,
+    bool EstAdministrateurPlateforme = false, string? Nom = null);
 
 /// <summary>
 /// Un compte dont le mot de passe vient d'être vérifié, avec son tampon de sécurité.
@@ -31,6 +35,15 @@ public sealed record CompteDto(
 public sealed record CompteMembre(
     Guid Id, string Email, bool MotDePasseDefini, bool Actif, DateTimeOffset? InvitationEnvoyeeLe, DateTimeOffset? InvitationExpireLe);
 
+/// <summary>L'invitation que porte un lien encore valable.</summary>
+/// <param name="NomDemande">
+/// Vrai pour le premier directeur d'un centre : personne ne connaît encore son nom. Un membre du personnel l'a sur sa fiche.
+/// </param>
+public sealed record InvitationEnAttente(string Email, bool NomDemande);
+
+/// <summary>Le premier directeur d'un centre, tant qu'il n'a pas accepté son invitation.</summary>
+public sealed record DirecteurInvite(Guid Id, string Email);
+
 /// <summary>Un lien « mot de passe oublié » prêt à partir : l'adresse du compte et le jeton en clair.</summary>
 public sealed record DemandeReinitialisation(string Email, string Jeton);
 
@@ -50,9 +63,13 @@ public interface IServiceIdentite
 
     /// <summary>
     /// Crée le premier directeur d'un centre qui vient d'être ouvert par l'administrateur de la plateforme :
-    /// le compte rejoint ce centre-là, pas celui de la personne connectée. Sans le drapeau d'administrateur.
+    /// le compte rejoint ce centre-là, pas celui de la personne connectée. Sans mot de passe : il le choisit
+    /// lui-même en acceptant son invitation. Sans le drapeau d'administrateur.
     /// </summary>
-    Task<Resultat<Guid>> CreerDirecteurDeCentreAsync(string email, string motDePasse, Guid centreId, CancellationToken ct);
+    Task<Resultat<Guid>> CreerDirecteurInviteAsync(string email, Guid centreId, CancellationToken ct);
+
+    /// <summary>Le directeur de ce centre qui n'a pas encore accepté son invitation. Null si personne n'attend.</summary>
+    Task<DirecteurInvite?> TrouverDirecteurInviteAsync(Guid centreId, CancellationToken ct);
 
     /// <summary>Crée le compte d'un apprenant (rôle Apprenant), rattaché à son site.</summary>
     Task<Resultat<Guid>> CreerCompteApprenantAsync(string email, string motDePasse, Guid apprenantId, Guid siteId, CancellationToken ct);
@@ -119,14 +136,15 @@ public interface IServiceIdentite
     /// </summary>
     Task<string> PreparerInvitationAsync(Guid id, DateTimeOffset envoyeeLe, DateTimeOffset expireLe, CancellationToken ct);
 
-    /// <summary>L'adresse du compte invité, si le jeton est valable (connu, pas expiré, compte actif). Sinon null.</summary>
-    Task<string?> EmailInvitationAsync(string jeton, CancellationToken ct);
+    /// <summary>L'invitation de ce jeton, s'il est valable (connu, pas expiré, compte actif). Sinon null.</summary>
+    Task<InvitationEnAttente?> TrouverInvitationAsync(string jeton, CancellationToken ct);
 
     /// <summary>
     /// Pose le mot de passe du compte invité et éteint le jeton. Échoue avec « saisie-invalide » si le jeton
     /// n'est plus valable ou que le mot de passe ne respecte pas les règles.
     /// </summary>
-    Task<Resultat<bool>> AccepterInvitationAsync(string jeton, string motDePasse, CancellationToken ct);
+    /// <param name="nom">Le nom saisi par la personne ; null quand il n'est pas demandé.</param>
+    Task<Resultat<bool>> AccepterInvitationAsync(string jeton, string motDePasse, string? nom, CancellationToken ct);
 
     /// <summary>
     /// Fabrique un jeton « mot de passe oublié » pour le compte de cette adresse ; seule son empreinte est gardée.

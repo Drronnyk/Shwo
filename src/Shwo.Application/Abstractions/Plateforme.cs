@@ -5,8 +5,14 @@ namespace Shwo.Application.Abstractions;
 
 /// <summary>Un centre vu par l'administrateur de la plateforme : de quoi le reconnaître, rien de ses données.</summary>
 /// <param name="Abonnement">Null : un centre ouvert avant les abonnements. Rien ne lui est fermé.</param>
+/// <param name="InvitationDirecteur">Null dès que le directeur a activé son compte.</param>
 public sealed record CentrePlateformeDto(
-    Guid Id, string Nom, bool Actif, DateTimeOffset CreeLe, int NombreSites, int NombreApprenants, AbonnementDto? Abonnement);
+    Guid Id, string Nom, bool Actif, DateTimeOffset CreeLe, int NombreSites, int NombreApprenants, AbonnementDto? Abonnement,
+    InvitationDirecteurDto? InvitationDirecteur = null);
+
+/// <summary>L'invitation que le directeur d'un centre n'a pas encore acceptée.</summary>
+/// <param name="ExpireLe">Passé cette heure, le lien ne vaut plus rien : il faut renvoyer l'invitation.</param>
+public sealed record InvitationDirecteurDto(string Email, DateTimeOffset? EnvoyeeLe, DateTimeOffset? ExpireLe);
 
 /// <summary>Le forfait d'un centre et où il en est aujourd'hui.</summary>
 /// <param name="Forfait">Le nom du forfait.</param>

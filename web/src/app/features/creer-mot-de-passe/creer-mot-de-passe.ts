@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, resource, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Check, CircleAlert, CircleCheck, Circle, Eye, EyeOff, KeyRound, LockKeyhole, LogIn, Mail } from 'lucide';
+import { Check, CircleAlert, CircleCheck, Circle, Eye, EyeOff, KeyRound, LockKeyhole, LogIn, Mail, UserRound } from 'lucide';
 import { AuthApi } from '../../core/api/auth-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { motDePasseConforme, reglesMotDePasse } from '../../shared/format/mot-de-passe';
@@ -16,6 +16,9 @@ import { Logo } from '../../shared/ui/logo';
 /** D'où vient le lien : l'invitation d'un membre du personnel, ou « mot de passe oublié ». */
 export type ModeMotDePasse = 'invitation' | 'reinitialisation';
 
+/** La même limite que le serveur. */
+const LONGUEUR_MAX_NOM = 80;
+
 /** Ce que la page dit dans chaque cas ; le formulaire et les règles, eux, sont les mêmes. */
 const TEXTES = {
   invitation: {
@@ -25,6 +28,14 @@ const TEXTES = {
     titre: 'Créez votre mot de passe',
     termine: 'Votre compte est prêt. Connectez-vous avec votre adresse e-mail et ce mot de passe.',
     lienInvalide: "Ce lien d'invitation a expiré ou a déjà été utilisé. Une nouvelle invitation est nécessaire pour activer votre compte.",
+  },
+  directeur: {
+    accroche: 'Votre centre est ouvert,',
+    accent: 'il ne manque que vous.',
+    description: 'Indiquez votre nom et choisissez votre mot de passe. Il est strictement personnel et confidentiel.',
+    titre: 'Activez votre compte',
+    termine: 'Votre compte est prêt. Connectez-vous avec votre adresse e-mail et ce mot de passe.',
+    lienInvalide: '',
   },
   reinitialisation: {
     accroche: 'Un nouveau mot de passe,',
@@ -58,11 +69,17 @@ export class CreerMotDePasse {
   private readonly api = inject(AuthApi);
   protected readonly photos = PHOTOS_CONNEXION;
   protected readonly icones = {
-    alerte: CircleAlert, afficher: Eye, masquer: EyeOff, cadenas: LockKeyhole, cle: KeyRound, entrer: LogIn, email: Mail,
+    alerte: CircleAlert, afficher: Eye, masquer: EyeOff, cadenas: LockKeyhole, cle: KeyRound, entrer: LogIn, email: Mail, personne: UserRound,
     regleOk: CircleCheck, regleAttente: Circle, succes: Check,
   };
 
-  protected readonly textes = computed(() => TEXTES[this.mode()]);
+  /** Le premier directeur d'un centre donne aussi son nom : personne ne l'a encore saisi pour lui. */
+  protected readonly nomDemande = computed(() => {
+    const lien = this.lien.hasValue() ? this.lien.value() : undefined;
+    return !!lien && 'nomDemande' in lien && !!lien.nomDemande;
+  });
+
+  protected readonly textes = computed(() => (this.nomDemande() ? TEXTES.directeur : TEXTES[this.mode()]));
 
   /** L'adresse du compte, si le lien est encore valable. */
   protected readonly lien = resource({
@@ -74,6 +91,8 @@ export class CreerMotDePasse {
 
   protected readonly lienInvalide = computed(() => !this.jeton() || !!this.lien.error());
 
+  protected readonly longueurMaxNom = LONGUEUR_MAX_NOM;
+  protected readonly nom = signal('');
   protected readonly motDePasse = signal('');
   protected readonly confirmation = signal('');
   protected readonly visible = signal(false);
@@ -83,6 +102,10 @@ export class CreerMotDePasse {
   protected readonly termine = signal(false);
 
   protected readonly regles = computed(() => reglesMotDePasse(this.motDePasse()));
+
+  protected readonly erreurNom = computed(() =>
+    this.tentee() && this.nomDemande() && !this.nom().trim() ? 'Saisissez votre nom.' : null,
+  );
 
   protected readonly erreurMotDePasse = computed(() =>
     this.tentee() && !motDePasseConforme(this.motDePasse()) ? 'Le mot de passe ne respecte pas encore toutes les règles.' : null,
@@ -101,14 +124,15 @@ export class CreerMotDePasse {
   protected async valider(): Promise<void> {
     this.tentee.set(true);
     this.erreur.set(null);
-    if (this.erreurMotDePasse() || this.erreurConfirmation()) {
+    if (this.erreurNom() || this.erreurMotDePasse() || this.erreurConfirmation()) {
       return;
     }
 
     this.envoi.set(true);
     try {
       const saisie = [this.jeton() ?? '', this.motDePasse(), this.confirmation()] as const;
-      await (this.mode() === 'invitation' ? this.api.accepterInvitation(...saisie) : this.api.reinitialiserParLien(...saisie));
+      const nom = this.nomDemande() ? this.nom().trim() : null;
+      await (this.mode() === 'invitation' ? this.api.accepterInvitation(...saisie, nom) : this.api.reinitialiserParLien(...saisie));
       this.termine.set(true);
     } catch (e) {
       const probleme = lireProbleme(e);

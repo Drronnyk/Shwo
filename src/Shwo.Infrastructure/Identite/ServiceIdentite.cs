@@ -88,9 +88,25 @@ internal sealed class ServiceIdentite(
     public Task<Resultat<Guid>> CreerAsync(string email, string motDePasse, string role, Guid? siteId, CancellationToken ct) =>
         CreerAvecRoleAsync(email, motDePasse, role, siteId, apprenantId: null, CentreObligatoire());
 
-    /// <summary>Le premier directeur d'un centre ouvert par l'administrateur : il rejoint ce centre-là.</summary>
-    public Task<Resultat<Guid>> CreerDirecteurDeCentreAsync(string email, string motDePasse, Guid centreId, CancellationToken ct) =>
-        CreerAvecRoleAsync(email, motDePasse, Application.Securite.Roles.Directeur, siteId: null, apprenantId: null, centreId);
+    /// <summary>Le premier directeur d'un centre ouvert par l'administrateur : il rejoint ce centre-là, sans mot de passe.</summary>
+    public Task<Resultat<Guid>> CreerDirecteurInviteAsync(string email, Guid centreId, CancellationToken ct) =>
+        CreerInviteAsync(
+            new Utilisateur { Id = Guid.CreateVersion7(), UserName = email, Email = email, CentreId = centreId },
+            Application.Securite.Roles.Directeur);
+
+    public Task<DirecteurInvite?> TrouverDirecteurInviteAsync(Guid centreId, CancellationToken ct) =>
+        DirecteursInvites(utilisateurs.Users)
+            .Where(u => u.CentreId == centreId)
+            .Select(u => new DirecteurInvite(u.Id, u.Email!))
+            .FirstOrDefaultAsync(ct);
+
+    /// <summary>
+    /// Les premiers directeurs qui n'ont pas encore activé leur compte : invités sans fiche (le personnel en a une),
+    /// sans mot de passe, et jamais entrés avec Google non plus.
+    /// </summary>
+    internal static IQueryable<Utilisateur> DirecteursInvites(IQueryable<Utilisateur> comptes) =>
+        comptes.Where(u => u.PasswordHash == null && u.GoogleSujet == null && u.Actif
+            && u.MembrePersonnelId == null && u.ApprenantId == null);
 
     public Task<Resultat<Guid>> CreerCompteApprenantAsync(string email, string motDePasse, Guid apprenantId, Guid siteId, CancellationToken ct) =>
         CreerAvecRoleAsync(email, motDePasse, Application.Securite.Roles.Apprenant, siteId, apprenantId, CentreObligatoire());
@@ -282,15 +298,18 @@ internal sealed class ServiceIdentite(
                 utilisateur.InvitationEnvoyeeLe, utilisateur.InvitationExpireLe);
     }
 
-    public async Task<Resultat<Guid>> CreerCompteInviteAsync(string email, string role, Guid? siteId, Guid membreId, CancellationToken ct)
+    public Task<Resultat<Guid>> CreerCompteInviteAsync(string email, string role, Guid? siteId, Guid membreId, CancellationToken ct) =>
+        CreerInviteAsync(
+            new Utilisateur
+            {
+                Id = Guid.CreateVersion7(), UserName = email, Email = email, SiteId = siteId, CentreId = CentreObligatoire(),
+                MembrePersonnelId = membreId,
+            },
+            role);
+
+    private async Task<Resultat<Guid>> CreerInviteAsync(Utilisateur utilisateur, string role)
     {
         await CreerRoleSiBesoinAsync(role);
-
-        Utilisateur utilisateur = new()
-        {
-            Id = Guid.CreateVersion7(), UserName = email, Email = email, SiteId = siteId, CentreId = CentreObligatoire(),
-            MembrePersonnelId = membreId,
-        };
 
         // Sans mot de passe : CheckPasswordAsync refuse toute connexion tant que l'invitation n'est pas acceptée.
         IdentityResult creation = await utilisateurs.CreateAsync(utilisateur);
@@ -325,10 +344,10 @@ internal sealed class ServiceIdentite(
         return jeton;
     }
 
-    public async Task<string?> EmailInvitationAsync(string jeton, CancellationToken ct) =>
-        (await CompteInviteAsync(jeton, ct))?.Email;
+    public async Task<InvitationEnAttente?> TrouverInvitationAsync(string jeton, CancellationToken ct) =>
+        await CompteInviteAsync(jeton, ct) is Utilisateur u ? new InvitationEnAttente(u.Email!, u.MembrePersonnelId is null) : null;
 
-    public async Task<Resultat<bool>> AccepterInvitationAsync(string jeton, string motDePasse, CancellationToken ct)
+    public async Task<Resultat<bool>> AccepterInvitationAsync(string jeton, string motDePasse, string? nom, CancellationToken ct)
     {
         Utilisateur? utilisateur = await CompteInviteAsync(jeton, ct);
         if (utilisateur is null)
@@ -347,6 +366,7 @@ internal sealed class ServiceIdentite(
         utilisateur.InvitationEmpreinte = null;
         utilisateur.InvitationExpireLe = null;
         utilisateur.EmailConfirmed = true;
+        utilisateur.Nom = nom;
         await utilisateurs.UpdateAsync(utilisateur);
         return Resultat<bool>.Succes(true);
     }
@@ -452,7 +472,7 @@ internal sealed class ServiceIdentite(
         return new IdentiteVerifiee(
             new UtilisateurConnecte(
                 utilisateur.Id, utilisateur.Email!, role, utilisateur.SiteId, utilisateur.ApprenantId, utilisateur.CentreId,
-                utilisateur.EstAdministrateurPlateforme),
+                utilisateur.EstAdministrateurPlateforme, utilisateur.Nom),
             tampon);
     }
 

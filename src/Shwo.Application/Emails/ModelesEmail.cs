@@ -45,6 +45,38 @@ public static class ModelesEmail
         return new MessageEmail(destinataire, "Créez votre mot de passe Shwo", html, texte);
     }
 
+    /// <summary>L'invitation du premier directeur d'un centre qui vient d'ouvrir : on ne connaît pas encore son nom.</summary>
+    public static MessageEmail InvitationDirecteur(string destinataire, string centre, string lien, DateTimeOffset expireLe)
+    {
+        string echeance = expireLe.ToString("dddd d MMMM 'à' HH'h'mm", Francais) + " (UTC)";
+
+        string texte = $"""
+            Bonjour,
+
+            {centre} est ouvert sur Shwo et vous en êtes le directeur ou la directrice.
+            Pour activer votre compte, indiquez votre nom et choisissez votre mot de passe en ouvrant ce lien :
+
+            {lien}
+
+            Ce lien ne sert qu'une fois et reste valable jusqu'au {echeance}.
+            Si vous n'attendiez pas cette invitation, ignorez simplement ce message.
+
+            L'équipe Shwo
+            """;
+
+        string html = Html(
+            $"""
+            <p style="margin:0 0 16px;">Bonjour,</p>
+            <p style="margin:0 0 16px;"><strong>{E(centre)}</strong> est ouvert sur Shwo et vous en êtes le directeur ou la directrice. Pour activer votre compte, indiquez votre nom et choisissez votre mot de passe.</p>
+            """,
+            "Activer mon compte",
+            lien,
+            $"Ce lien ne sert qu'une fois et reste valable jusqu'au {echeance}.",
+            "Si vous n'attendiez pas cette invitation, ignorez simplement ce message.");
+
+        return new MessageEmail(destinataire, $"Activez votre compte Shwo pour {centre}", html, texte);
+    }
+
     /// <summary>Le lien « mot de passe oublié », pour choisir un nouveau mot de passe.</summary>
     public static MessageEmail Reinitialisation(string destinataire, string lien)
     {

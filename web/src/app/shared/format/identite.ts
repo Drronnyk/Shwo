@@ -1,5 +1,5 @@
 /**
- * Le compte ne porte que l'adresse e-mail : c'est d'elle qu'on tire de quoi saluer la personne
+ * Beaucoup de comptes ne portent que l'adresse e-mail : c'est d'elle qu'on tire de quoi saluer la personne
  * et dessiner son avatar. Une adresse de fonction (« directeur@… ») ne donne pas de prénom.
  */
 const ADRESSES_DE_FONCTION = ['directeur', 'direction', 'secretaire', 'secretariat', 'accueil', 'admin', 'contact', 'enseignant'];
@@ -18,6 +18,11 @@ export function prenomDepuisEmail(email: string): string | null {
     .split('-')
     .map((morceau) => morceau.charAt(0).toUpperCase() + morceau.slice(1))
     .join('-');
+}
+
+/** Le nom que la personne a saisi en activant son compte ; à défaut, le prénom tiré de son adresse. */
+export function nomASaluer(utilisateur: { nom?: string | null; email: string } | null | undefined): string | null {
+  return utilisateur?.nom || prenomDepuisEmail(utilisateur?.email ?? '');
 }
 
 /** « jean.essomba@… » → « JE », « awa@… » → « AW ». */

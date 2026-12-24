@@ -10,7 +10,7 @@ import { Role } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
 import { Session } from '../../core/session';
 import { SiteCourant } from '../../core/site-courant';
-import { prenomDepuisEmail } from '../../shared/format/identite';
+import { nomASaluer } from '../../shared/format/identite';
 import { libelleMode } from '../../shared/format/libelles';
 import { Bouton } from '../../shared/ui/bouton';
 import { Chargement } from '../../shared/ui/chargement';
@@ -83,8 +83,8 @@ export class Accueil {
 
   protected readonly salutation = computed(() => {
     const bonjour = this.aujourdhui.getHours() < 18 ? 'Bonjour' : 'Bonsoir';
-    const prenom = prenomDepuisEmail(this.session.utilisateur()?.email ?? '');
-    return prenom ? `${bonjour}, ${prenom}` : bonjour;
+    const nom = nomASaluer(this.session.utilisateur());
+    return nom ? `${bonjour}, ${nom}` : bonjour;
   });
   protected readonly mission = computed(() => MISSIONS[this.role()]);
 

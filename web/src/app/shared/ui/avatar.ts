@@ -33,12 +33,18 @@ import { initiales, initialesDuNom } from '../format/identite';
 })
 export class Avatar {
   readonly email = input<string>();
+  /** Le nom saisi par la personne pour son compte (« Awa Ndongo » → « AN »). Sans lui, l'adresse suffit. */
+  readonly nomComplet = input<string | null>();
   readonly nom = input<string>();
   readonly prenom = input<string>();
   readonly taille = input('2.5rem');
-  protected readonly lettres = computed(() =>
-    this.nom() !== undefined ? initialesDuNom(this.prenom() ?? '', this.nom() ?? '') : initiales(this.email() ?? ''),
-  );
+  protected readonly lettres = computed(() => {
+    const [prenom, ...suite] = this.nomComplet()?.trim().split(/\s+/) ?? [];
+    if (prenom) {
+      return initialesDuNom(prenom, suite.at(-1) ?? '');
+    }
+    return this.nom() !== undefined ? initialesDuNom(this.prenom() ?? '', this.nom() ?? '') : initiales(this.email() ?? '');
+  });
   /** Une teinte tirée des lettres du nom, dans une gamme de violets, prunes et indigos accordée à Shwo. */
   protected readonly teinte = computed(() => {
     const texte = `${this.prenom() ?? ''}${this.nom() ?? ''}${this.email() ?? ''}`;

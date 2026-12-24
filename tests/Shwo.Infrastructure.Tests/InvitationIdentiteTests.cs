@@ -95,14 +95,14 @@ public sealed class InvitationIdentiteTests(BaseDeTestPostgres postgres) : IClas
     public async Task Le_membre_pose_son_mot_de_passe_une_seule_fois_puis_se_connecte()
     {
         (_, string jeton, string email) = await InviterAsync();
-        Assert.Equal(email, await DansUneRequeteAsync(i => i.EmailInvitationAsync(jeton, default)));
+        Assert.Equal(new InvitationEnAttente(email, NomDemande: false), await DansUneRequeteAsync(i => i.TrouverInvitationAsync(jeton, default)));
 
-        Resultat<bool> acceptation = await DansUneRequeteAsync(i => i.AccepterInvitationAsync(jeton, "Bienvenue2027!", default));
+        Resultat<bool> acceptation = await DansUneRequeteAsync(i => i.AccepterInvitationAsync(jeton, "Bienvenue2027!", null, default));
 
         Assert.True(acceptation.EstSucces, acceptation.Erreur?.Message);
         Assert.NotNull(await DansUneRequeteAsync(i => i.VerifierAsync(email, "Bienvenue2027!", default)));
-        Assert.Null(await DansUneRequeteAsync(i => i.EmailInvitationAsync(jeton, default)));
-        Assert.False((await DansUneRequeteAsync(i => i.AccepterInvitationAsync(jeton, "Autre2027!!", default))).EstSucces);
+        Assert.Null(await DansUneRequeteAsync(i => i.TrouverInvitationAsync(jeton, default)));
+        Assert.False((await DansUneRequeteAsync(i => i.AccepterInvitationAsync(jeton, "Autre2027!!", null, default))).EstSucces);
     }
 
     [Fact]
@@ -110,8 +110,8 @@ public sealed class InvitationIdentiteTests(BaseDeTestPostgres postgres) : IClas
     {
         (_, string jeton, _) = await InviterAsync(expireLe: Maintenant.AddMinutes(-1));
 
-        Assert.Null(await DansUneRequeteAsync(i => i.EmailInvitationAsync(jeton, default)));
-        Assert.False((await DansUneRequeteAsync(i => i.AccepterInvitationAsync(jeton, "Bienvenue2027!", default))).EstSucces);
+        Assert.Null(await DansUneRequeteAsync(i => i.TrouverInvitationAsync(jeton, default)));
+        Assert.False((await DansUneRequeteAsync(i => i.AccepterInvitationAsync(jeton, "Bienvenue2027!", null, default))).EstSucces);
     }
 
     [Fact]
@@ -121,8 +121,8 @@ public sealed class InvitationIdentiteTests(BaseDeTestPostgres postgres) : IClas
 
         string nouveau = await DansUneRequeteAsync(i => i.PreparerInvitationAsync(compteId, Maintenant, Maintenant.AddHours(72), default));
 
-        Assert.Null(await DansUneRequeteAsync(i => i.EmailInvitationAsync(ancien, default)));
-        Assert.NotNull(await DansUneRequeteAsync(i => i.EmailInvitationAsync(nouveau, default)));
+        Assert.Null(await DansUneRequeteAsync(i => i.TrouverInvitationAsync(ancien, default)));
+        Assert.NotNull(await DansUneRequeteAsync(i => i.TrouverInvitationAsync(nouveau, default)));
     }
 
     [Theory]
@@ -135,11 +135,11 @@ public sealed class InvitationIdentiteTests(BaseDeTestPostgres postgres) : IClas
     {
         (_, string jeton, _) = await InviterAsync();
 
-        Resultat<bool> resultat = await DansUneRequeteAsync(i => i.AccepterInvitationAsync(jeton, motDePasse, default));
+        Resultat<bool> resultat = await DansUneRequeteAsync(i => i.AccepterInvitationAsync(jeton, motDePasse, null, default));
 
         Assert.Contains(attendu, resultat.Erreur!.Message);
         // Le lien reste valable : le membre corrige et recommence.
-        Assert.NotNull(await DansUneRequeteAsync(i => i.EmailInvitationAsync(jeton, default)));
+        Assert.NotNull(await DansUneRequeteAsync(i => i.TrouverInvitationAsync(jeton, default)));
     }
 
     [Fact]
@@ -161,8 +161,25 @@ public sealed class InvitationIdentiteTests(BaseDeTestPostgres postgres) : IClas
         string nouvelle = $"{Guid.NewGuid():N}@gmail.com";
 
         Assert.True((await DansUneRequeteAsync(i => i.ChangerEmailAsync(compteId, nouvelle, default))).EstSucces);
-        await DansUneRequeteAsync(i => i.AccepterInvitationAsync(jeton, "Bienvenue2027!", default));
+        await DansUneRequeteAsync(i => i.AccepterInvitationAsync(jeton, "Bienvenue2027!", null, default));
 
         Assert.NotNull(await DansUneRequeteAsync(i => i.VerifierAsync(nouvelle, "Bienvenue2027!", default)));
+    }
+
+    [Fact]
+    public async Task Le_directeur_invite_donne_son_nom_qui_le_suit_ensuite_a_chaque_connexion()
+    {
+        string email = $"{Guid.NewGuid():N}@goethe.cm";
+        Guid centreId = postgres.CentreDeTest;
+        Guid id = (await DansUneRequeteAsync(i => i.CreerDirecteurInviteAsync(email, centreId, default))).Valeur;
+        Assert.Equal(new DirecteurInvite(id, email), await DansUneRequeteAsync(i => i.TrouverDirecteurInviteAsync(centreId, default)));
+        string jeton = await DansUneRequeteAsync(i => i.PreparerInvitationAsync(id, Maintenant, Maintenant.AddHours(72), default));
+
+        Assert.True((await DansUneRequeteAsync(i => i.TrouverInvitationAsync(jeton, default)))!.NomDemande);
+        await DansUneRequeteAsync(i => i.AccepterInvitationAsync(jeton, "Bienvenue2027!", "Awa Ndongo", default));
+
+        IdentiteVerifiee? connexion = await DansUneRequeteAsync(i => i.VerifierAsync(email, "Bienvenue2027!", default));
+        Assert.Equal(("Awa Ndongo", Roles.Directeur), (connexion!.Utilisateur.Nom, connexion.Utilisateur.Role));
+        Assert.Null(await DansUneRequeteAsync(i => i.TrouverDirecteurInviteAsync(centreId, default)));
     }
 }

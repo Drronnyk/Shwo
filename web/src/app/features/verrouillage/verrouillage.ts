@@ -4,7 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { CircleAlert, Eye, EyeOff, LockKeyhole, LockKeyholeOpen, UserRound } from 'lucide';
 import { lireProbleme } from '../../core/api/problemes';
 import { Session } from '../../core/session';
-import { prenomDepuisEmail } from '../../shared/format/identite';
+import { nomASaluer } from '../../shared/format/identite';
 import { PHOTOS_CONNEXION } from '../../shared/photos-fond';
 import { Avatar } from '../../shared/ui/avatar';
 import { Bouton } from '../../shared/ui/bouton';
@@ -39,8 +39,8 @@ export class Verrouillage {
 
   protected readonly email = computed(() => this.session.utilisateur()?.email ?? '');
   protected readonly salutation = computed(() => {
-    const prenom = prenomDepuisEmail(this.email());
-    return prenom ? `Bon retour, ${prenom}.` : 'Bon retour.';
+    const nom = nomASaluer(this.session.utilisateur());
+    return nom ? `Bon retour, ${nom}.` : 'Bon retour.';
   });
 
   protected readonly formulaire = inject(FormBuilder).nonNullable.group({

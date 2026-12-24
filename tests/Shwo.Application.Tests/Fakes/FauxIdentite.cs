@@ -37,6 +37,8 @@ public sealed class FauxServiceIdentite : IServiceIdentite
 
         public string MotDePasse { get; set; } = MotDePasse;
 
+        public string? Nom { get; set; }
+
         public string Role { get; set; } = Role;
 
         public Guid? SiteId { get; set; } = SiteId;
@@ -49,7 +51,7 @@ public sealed class FauxServiceIdentite : IServiceIdentite
         public CompteDto VersDto() => new(
             Id, Email, Role, SiteId, Actif, ApprenantId, MembrePersonnelId, MotDePasse.Length > 0, InvitationExpireLe);
 
-        public IdentiteVerifiee VersIdentite() => new(new UtilisateurConnecte(Id, Email, Role, SiteId, ApprenantId, CentreId, EstAdministrateurPlateforme), Tampon);
+        public IdentiteVerifiee VersIdentite() => new(new UtilisateurConnecte(Id, Email, Role, SiteId, ApprenantId, CentreId, EstAdministrateurPlateforme, Nom), Tampon);
     }
 
     public List<Compte> Comptes { get; } = [];
@@ -71,17 +73,26 @@ public sealed class FauxServiceIdentite : IServiceIdentite
         return Task.FromResult(Resultat<Guid>.Succes(compte.Id));
     }
 
-    public Task<Resultat<Guid>> CreerDirecteurDeCentreAsync(string email, string motDePasse, Guid centreId, CancellationToken ct)
+    /// <summary>Simule un refus d'Identity à la création, pour vérifier que rien ne reste.</summary>
+    public bool RefuserLaCreation { get; set; }
+
+    public Task<Resultat<Guid>> CreerDirecteurInviteAsync(string email, Guid centreId, CancellationToken ct)
     {
-        if (Faible(motDePasse) is Erreur erreur)
+        if (RefuserLaCreation)
         {
-            return Task.FromResult<Resultat<Guid>>(erreur);
+            return Task.FromResult<Resultat<Guid>>(Erreur.Invalide("Compte refusé."));
         }
 
-        Compte compte = new(Guid.NewGuid(), email, motDePasse, Securite.Roles.Directeur, null) { CentreId = centreId };
+        Compte compte = new(Guid.NewGuid(), email, string.Empty, Securite.Roles.Directeur, null) { CentreId = centreId };
         Comptes.Add(compte);
         return Task.FromResult(Resultat<Guid>.Succes(compte.Id));
     }
+
+    public Task<DirecteurInvite?> TrouverDirecteurInviteAsync(Guid centreId, CancellationToken ct) =>
+        Task.FromResult(Comptes
+            .Where(c => c.CentreId == centreId && c.MotDePasse.Length == 0 && c.MembrePersonnelId is null)
+            .Select(c => new DirecteurInvite(c.Id, c.Email))
+            .FirstOrDefault());
 
     public Task<Resultat<Guid>> CreerCompteApprenantAsync(string email, string motDePasse, Guid apprenantId, Guid siteId, CancellationToken ct)
     {
@@ -217,9 +228,10 @@ public sealed class FauxServiceIdentite : IServiceIdentite
     private Compte? CompteInvite(string jeton) =>
         Comptes.SingleOrDefault(c => c.JetonInvitation == jeton && c.InvitationExpireLe > Maintenant && c.Actif);
 
-    public Task<string?> EmailInvitationAsync(string jeton, CancellationToken ct) => Task.FromResult(CompteInvite(jeton)?.Email);
+    public Task<InvitationEnAttente?> TrouverInvitationAsync(string jeton, CancellationToken ct) =>
+        Task.FromResult(CompteInvite(jeton) is Compte c ? new InvitationEnAttente(c.Email, c.MembrePersonnelId is null) : null);
 
-    public Task<Resultat<bool>> AccepterInvitationAsync(string jeton, string motDePasse, CancellationToken ct)
+    public Task<Resultat<bool>> AccepterInvitationAsync(string jeton, string motDePasse, string? nom, CancellationToken ct)
     {
         Compte? compte = CompteInvite(jeton);
         if (compte is null)
@@ -233,6 +245,7 @@ public sealed class FauxServiceIdentite : IServiceIdentite
         }
 
         compte.MotDePasse = motDePasse;
+        compte.Nom = nom;
         compte.JetonInvitation = null;
         compte.InvitationExpireLe = null;
         compte.Renouveler();

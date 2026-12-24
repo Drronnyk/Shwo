@@ -7,6 +7,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { CentrePlateforme, Forfait } from '../../core/modeles';
 import { CentresPlateforme } from './centres';
+import { invitationExpiree } from './formulaire-invitation';
 import { imiterLesDialogues } from '../../shared/ui/dialogue-essais';
 
 registerLocaleData(localeFr);
@@ -98,7 +99,6 @@ describe('Onglet Centres de la plateforme', () => {
     await attendre();
     saisir('nomCentre', '  Lingua Douala ');
     saisir('emailDirecteur', 'directeur@lingua.cm');
-    saisir('motDePasseDirecteur', 'provisoire-2026');
     // Sans forfait, rien ne part.
     element.querySelector('#formulaire-centre-client')!.dispatchEvent(new Event('submit'));
     await attendre();
@@ -115,10 +115,9 @@ describe('Onglet Centres de la plateforme', () => {
     expect(creation.request.body).toEqual({
       nomCentre: 'Lingua Douala',
       emailDirecteur: 'directeur@lingua.cm',
-      motDePasseDirecteur: 'provisoire-2026',
       abonnement: { forfaitId: 'f2', debut: '2027-01-31', fin: '2027-02-28' },
     });
-    creation.flush({ centreId: 'c-new', directeurId: 'd-new' });
+    creation.flush({ centreId: 'c-new', directeurId: 'd-new', emailEnvoye: true });
     await attendre();
     serveur.expectOne('/api/plateforme/centres').flush(CENTRES);
     serveur.expectOne('/api/plateforme/forfaits').flush(FORFAITS);
@@ -156,18 +155,34 @@ describe('Onglet Centres de la plateforme', () => {
     expect(element.querySelector('#formulaire-abonnement')).toBeNull();
   });
 
-  it('refuse un mot de passe provisoire trop court sans appeler le serveur', async () => {
-    const { element, attendre } = await ouvrir();
+  it('montre l’invitation en attente et la renvoie à une adresse corrigée', async () => {
+    const invitationDirecteur = { email: 'directrise@lingua.cm', envoyeeLe: '2026-12-10T08:00:00Z', expireLe: '2026-12-13T08:00:00Z' };
+    const { element, attendre, lignes, saisir } = await ouvrir([CENTRES[0], { ...CENTRES[1], invitationDirecteur }]);
+    expect(lignes()[0].textContent).not.toContain('nvit');
 
-    Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.includes('Nouveau centre'))!.click();
+    lignes()[1].querySelector<HTMLElement>('.centres__invitation button')!.click();
     await attendre();
-    const champ = element.querySelector<HTMLInputElement>('#motDePasseDirecteur')!;
-    champ.value = 'court';
-    champ.dispatchEvent(new Event('input'));
-    element.querySelector('#formulaire-centre-client')!.dispatchEvent(new Event('submit'));
-    await attendre();
+    expect(element.querySelector<HTMLInputElement>('#invitation-email')!.value).toBe('directrise@lingua.cm');
+    saisir('invitation-email', 'directrice@lingua.cm');
+    element.querySelector('#formulaire-invitation')!.dispatchEvent(new Event('submit'));
 
-    expect(element.textContent).toContain('au moins 10 caractères');
-    serveur.expectNone((r) => r.method === 'POST');
+    const renvoi = serveur.expectOne('/api/plateforme/centres/c-lingua/invitation');
+    expect(renvoi.request.body).toEqual({ email: 'directrice@lingua.cm' });
+    renvoi.flush({
+      emailEnvoye: true,
+      centre: { ...CENTRES[1], invitationDirecteur: { email: 'directrice@lingua.cm', envoyeeLe: null, expireLe: '2999-01-01T00:00:00Z' } },
+    });
+    await attendre();
+    expect(element.querySelector('#formulaire-invitation')).toBeNull();
+    expect(lignes()[1].textContent).toContain('Directeur invité');
+  });
+
+  it('dit si un lien d’invitation a expiré', () => {
+    const invite = (expireLe: string | null) => ({ ...CENTRES[1], invitationDirecteur: { email: 'd@l.cm', envoyeeLe: null, expireLe } });
+    const maintenant = Date.parse('2026-12-24T12:00:00Z');
+    expect(invitationExpiree(invite('2026-12-24T11:00:00Z'), maintenant)).toBe(true);
+    expect(invitationExpiree(invite(null), maintenant)).toBe(true);
+    expect(invitationExpiree(invite('2026-12-25T11:00:00Z'), maintenant)).toBe(false);
+    expect(invitationExpiree(CENTRES[1], maintenant)).toBe(false);
   });
 });

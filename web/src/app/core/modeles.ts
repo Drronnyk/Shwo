@@ -29,6 +29,8 @@ export interface UtilisateurConnecte {
   centreId?: string | null;
   /** Vrai pour qui administre la plateforme : il voit l'onglet Centres en plus de son rôle. */
   estAdministrateurPlateforme?: boolean;
+  /** Le nom saisi en activant son compte. Null pour les comptes qui n'en ont pas saisi. */
+  nom?: string | null;
 }
 
 /** Le centre de la personne connectée, tel que l'onglet Paramètres le règle et que les reçus l'impriment. */
@@ -75,6 +77,14 @@ export interface CentrePlateforme {
   nombreApprenants: number;
   /** Null : un centre ouvert avant les abonnements. Rien ne lui est fermé. */
   abonnement: AbonnementCentre | null;
+  /** Null dès que le directeur a activé son compte. */
+  invitationDirecteur?: { email: string; envoyeeLe: string | null; expireLe: string | null } | null;
+}
+
+/** Après un renvoi : le centre à jour, et si l'e-mail est bien parti. */
+export interface InvitationRenvoyee {
+  centre: CentrePlateforme;
+  emailEnvoye: boolean;
 }
 
 export type EtatAbonnement = 'AVenir' | 'EnCours' | 'BientotFini' | 'Termine';
@@ -126,7 +136,6 @@ export type SaisieForfait = Omit<Forfait, 'id'>;
 export interface NouveauCentre {
   nomCentre: string;
   emailDirecteur: string;
-  motDePasseDirecteur: string;
   abonnement: SaisieAbonnement;
 }
 
