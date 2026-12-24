@@ -78,6 +78,10 @@ describe('Dossier d’inscription', () => {
     return { fixture, element, attendre };
   }
 
+  /** Le formulaire vient de s'ouvrir : il relit les moyens de paiement du centre. */
+  const repondreMoyens = (modesPaiement = ['Especes', 'OrangeMoney', 'MtnMobileMoney', 'VirementBancaire']) =>
+    serveur.expectOne('/api/centre').flush({ modesPaiement });
+
   afterEach(() => serveur.verify());
 
   it('résume chaque onglet à partir des vraies données', async () => {
@@ -94,6 +98,8 @@ describe('Dossier d’inscription', () => {
     const { element, attendre } = await ouvrir();
     bouton(element, 'Encaisser').click();
     await attendre();
+    repondreMoyens();
+    await attendre();
 
     element.querySelectorAll<HTMLInputElement>('#formulaire-encaissement input[type="radio"]')[2].click();
     await attendre();
@@ -104,9 +110,41 @@ describe('Dossier d’inscription', () => {
     serveur.expectNone('/api/inscriptions/i1/paiements');
   });
 
+  it('ne propose que les moyens activés par le centre, et envoie la référence du virement', async () => {
+    const { element, attendre } = await ouvrir();
+    bouton(element, 'Encaisser').click();
+    await attendre();
+    repondreMoyens(['MtnMobileMoney', 'VirementBancaire']);
+    await attendre();
+
+    const options = element.querySelectorAll<HTMLInputElement>('#formulaire-encaissement input[type="radio"]');
+    // Les espèces, choisies d'avance, ne sont plus acceptées : le premier moyen restant prend leur place.
+    expect(Array.from(options).map((o) => o.checked)).toEqual([true, false]);
+    options[1].click();
+    await attendre();
+    const envoyer = () => element.querySelector<HTMLFormElement>('#formulaire-encaissement')!.dispatchEvent(new Event('submit'));
+    envoyer();
+    await attendre();
+    expect(element.textContent).toContain('Saisissez la référence du virement');
+
+    const reference = element.querySelector<HTMLInputElement>('#reference')!;
+    reference.value = ' VIR-2027-031 ';
+    reference.dispatchEvent(new Event('input', { bubbles: true }));
+    envoyer();
+    await attendre();
+    const requete = serveur.expectOne('/api/inscriptions/i1/paiements');
+    expect(requete.request.body).toEqual({ montant: 55000, mode: 'VirementBancaire', reference: 'VIR-2027-031' });
+    requete.flush({ paiementId: 'p2', numeroRecu: 'REC-000042', resteAPayer: 0, avance: 0 });
+    await attendre();
+    serveur.expectOne('/api/inscriptions/i1').flush(INSCRIPTION);
+    await attendre();
+  });
+
   it('encaisse, recharge le dossier et propose d’imprimer le reçu', async () => {
     const { element, attendre } = await ouvrir();
     bouton(element, 'Encaisser').click();
+    await attendre();
+    repondreMoyens();
     await attendre();
 
     // Le montant proposé est le reste à payer.
@@ -128,6 +166,8 @@ describe('Dossier d’inscription', () => {
   it('vend le manuel du cours, choisi d’avance, puis propose le reçu de la vente', async () => {
     const { element, attendre } = await ouvrir();
     bouton(element, 'Vendre un document').click();
+    await attendre();
+    repondreMoyens();
     await attendre();
     serveur.expectOne('/api/documents').flush([
       { id: 'd0', titre: 'Dictionnaire', langueId: null, niveau: null, prix: 8000, actif: true, stocks: [{ siteId: 's1', quantite: 9 }] },
@@ -173,6 +213,8 @@ describe('Dossier d’inscription', () => {
     const { element, attendre } = await ouvrir();
     bouton(element, 'Vendre un document').click();
     await attendre();
+    repondreMoyens();
+    await attendre();
     serveur.expectOne('/api/documents').flush([
       { id: 'd1', titre: 'Headway B1', langueId: 'l1', niveau: 'B1', prix: 12000, actif: true, stocks: [{ siteId: 's1', quantite: 4 }] },
     ]);
@@ -191,6 +233,8 @@ describe('Dossier d’inscription', () => {
   it('ouvre la vente dans un panneau et prévient avant d’abandonner une saisie', async () => {
     const { element, attendre } = await ouvrir();
     bouton(element, 'Vendre un document').click();
+    await attendre();
+    repondreMoyens();
     await attendre();
     serveur.expectOne('/api/documents').flush([
       { id: 'd1', titre: 'Headway B1', langueId: 'l1', niveau: 'B1', prix: 12000, actif: true, stocks: [{ siteId: 's1', quantite: 4 }] },
@@ -217,6 +261,8 @@ describe('Dossier d’inscription', () => {
   it('ferme la vente sans question quand rien n’a été saisi', async () => {
     const { element, attendre } = await ouvrir();
     bouton(element, 'Vendre un document').click();
+    await attendre();
+    repondreMoyens();
     await attendre();
     serveur.expectOne('/api/documents').flush([
       { id: 'd1', titre: 'Headway B1', langueId: 'l1', niveau: 'B1', prix: 12000, actif: true, stocks: [{ siteId: 's1', quantite: 4 }] },

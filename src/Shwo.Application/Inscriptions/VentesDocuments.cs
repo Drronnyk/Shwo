@@ -28,6 +28,8 @@ public sealed class VendreDocument(
     IUniteDeTravail uniteDeTravail,
     TimeProvider horloge,
     IPerimetreUtilisateur perimetre,
+    ICentreDepot centres,
+    ICentreCourant centreCourant,
     ILogger<VendreDocument> journal)
 {
     public async Task<Resultat<VenteEnregistree>> ExecuterAsync(VendreDocumentCommande commande, CancellationToken ct = default)
@@ -60,6 +62,11 @@ public sealed class VendreDocument(
         if (!document.Actif)
         {
             return Erreur.Conflit($"« {document.Titre} » est retiré du catalogue : il ne se vend plus.");
+        }
+
+        if (await MoyenDePaiement.RefusAsync(centres, centreCourant, commande.Mode, ct) is Erreur refus)
+        {
+            return refus;
         }
 
         // Le message nomme le site : la secrétaire sait tout de suite où il en reste (ou pas).

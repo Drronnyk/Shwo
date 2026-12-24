@@ -102,6 +102,11 @@ export const routes: Routes = [
             loadComponent: () => import('./features/parametres/section-creneaux').then((m) => m.SectionCreneaux),
           },
           {
+            path: 'paiements',
+            title: 'Paiements · Paramètres · Shwo',
+            loadComponent: () => import('./features/parametres/section-paiements').then((m) => m.SectionPaiements),
+          },
+          {
             path: 'recus',
             title: 'Reçus · Paramètres · Shwo',
             loadComponent: () => import('./features/parametres/section-recus').then((m) => m.SectionRecus),

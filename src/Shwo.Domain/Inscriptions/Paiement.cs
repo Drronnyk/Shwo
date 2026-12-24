@@ -16,7 +16,7 @@ public sealed class Paiement : Entite
 
     public ModePaiement Mode { get; private set; }
 
-    /// <summary>Référence de la transaction Mobile Money. Absente pour les espèces.</summary>
+    /// <summary>Référence de la transaction Mobile Money ou du virement. Absente pour les espèces.</summary>
     public string? Reference { get; private set; }
 
     public DateOnly DatePaiement { get; private set; }

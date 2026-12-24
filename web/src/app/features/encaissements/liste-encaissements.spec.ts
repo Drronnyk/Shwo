@@ -158,6 +158,8 @@ describe('Encaissements', () => {
     passer().click();
     await attendre();
 
+    serveur.expectOne('/api/centre').flush({ modesPaiement: ['Especes', 'VirementBancaire'] });
+    await attendre();
     expect(texte()).toContain('Reste à payer');
     expect(element.querySelector<HTMLInputElement>('#montant')!.value).toBe('55000');
     element.querySelector<HTMLFormElement>('#formulaire-encaissement')!.dispatchEvent(new Event('submit'));

@@ -10,6 +10,7 @@ const MODES: Record<ModePaiement, string> = {
   Especes: 'Espèces',
   OrangeMoney: 'Orange Money',
   MtnMobileMoney: 'MTN MoMo',
+  VirementBancaire: 'Virement bancaire',
 };
 
 const STATUTS: Record<StatutInscription, { libelle: string; ton: TonPastille }> = {

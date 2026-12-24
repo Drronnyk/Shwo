@@ -1,4 +1,5 @@
 using Shwo.Domain.Centres;
+using Shwo.Domain.Inscriptions;
 using Shwo.Domain.ValueObjects;
 
 namespace Shwo.Domain.Tests.Centres;
@@ -28,6 +29,36 @@ public class CentreTests
         Assert.Null(centre.Telephone);
         Assert.Null(centre.Email);
         Assert.Null(centre.MentionsRecu);
+    }
+
+    // ---------- Moyens de paiement ----------
+
+    [Fact]
+    public void Un_nouveau_centre_accepte_tous_les_moyens_de_paiement()
+    {
+        Assert.Equal(Enum.GetValues<ModePaiement>(), BingDeutsch().ModesPaiement);
+    }
+
+    [Fact]
+    public void Le_centre_garde_les_moyens_choisis_sans_doublon_et_toujours_dans_le_meme_ordre()
+    {
+        Centre centre = BingDeutsch();
+
+        centre.ChoisirModesPaiement([ModePaiement.VirementBancaire, ModePaiement.Especes, ModePaiement.Especes]);
+
+        Assert.Equal([ModePaiement.Especes, ModePaiement.VirementBancaire], centre.ModesPaiement);
+        Assert.True(centre.Accepte(ModePaiement.VirementBancaire));
+        Assert.False(centre.Accepte(ModePaiement.OrangeMoney));
+    }
+
+    [Fact]
+    public void Un_centre_garde_au_moins_un_moyen_de_paiement()
+    {
+        Centre centre = BingDeutsch();
+
+        Assert.Throws<ArgumentException>(() => centre.ChoisirModesPaiement([]));
+        Assert.Throws<ArgumentException>(() => centre.ChoisirModesPaiement([(ModePaiement)99]));
+        Assert.Equal(4, centre.ModesPaiement.Count);
     }
 
     [Theory]

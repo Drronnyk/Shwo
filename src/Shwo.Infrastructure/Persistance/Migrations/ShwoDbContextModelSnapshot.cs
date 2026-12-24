@@ -241,6 +241,11 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("ModesPaiement")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<string>("Nom")
                         .IsRequired()
                         .HasMaxLength(100)

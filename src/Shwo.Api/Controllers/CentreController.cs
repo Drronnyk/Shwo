@@ -32,6 +32,16 @@ public sealed class CentreController : ControllerBase
         ModifierCentreCommande commande, [FromServices] ModifierCentre modifier, CancellationToken ct) =>
         Repondre(await modifier.ExecuterAsync(commande, ct));
 
+    /// <summary>Choisit les moyens de paiement proposés au guichet : la liste envoyée remplace la précédente.</summary>
+    /// <response code="400">Liste vide ou moyen inconnu : un centre garde toujours au moins un moyen.</response>
+    [HttpPut("modes-paiement")]
+    [Authorize(Policy = Politiques.Direction)]
+    [ProducesResponseType<CentreDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<CentreDto>> ChoisirModesPaiement(
+        ChoisirModesPaiementCommande commande, [FromServices] ChoisirModesPaiement choisir, CancellationToken ct) =>
+        Repondre(await choisir.ExecuterAsync(commande, ct));
+
     /// <summary>L'image du logo, avec son type (PNG, JPEG ou WebP).</summary>
     /// <response code="404">Le centre n'a pas de logo : les reçus portent celui de Shwo.</response>
     [HttpGet("logo")]

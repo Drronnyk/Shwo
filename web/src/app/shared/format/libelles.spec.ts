@@ -10,6 +10,7 @@ describe('Libellés', () => {
     expect(libelleMode('Especes')).toBe('Espèces');
     expect(libelleMode('OrangeMoney')).toBe('Orange Money');
     expect(libelleMode('MtnMobileMoney')).toBe('MTN MoMo');
+    expect(libelleMode('VirementBancaire')).toBe('Virement bancaire');
   });
 
   it('nomme une échéance : les frais, le prix du niveau, et les mensualités de l’ancien modèle', () => {

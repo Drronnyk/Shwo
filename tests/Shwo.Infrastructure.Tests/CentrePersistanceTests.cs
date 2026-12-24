@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Shwo.Domain.Centres;
+using Shwo.Domain.Inscriptions;
 using Shwo.Domain.ValueObjects;
 using Shwo.Infrastructure.Persistance;
 
@@ -34,6 +35,28 @@ public class CentrePersistanceTests(BaseDeTestPostgres postgres) : IClassFixture
         Assert.Equal("Les frais ne sont pas remboursés.", relu.MentionsRecu);
         Assert.Equal(Ouverture, relu.CreeLe);
         Assert.False(relu.Actif);
+    }
+
+    [Fact]
+    public async Task Les_moyens_de_paiement_choisis_sont_relus_et_un_changement_est_enregistre()
+    {
+        Centre centre = Centre.Creer("Centre des moyens", Ouverture);
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            db.Centres.Add(centre);
+            await db.SaveChangesAsync();
+        }
+
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            Centre relu = (await db.Centres.FindAsync(centre.Id))!;
+            Assert.Equal(4, relu.ModesPaiement.Count);
+            relu.ChoisirModesPaiement([ModePaiement.VirementBancaire, ModePaiement.Especes]);
+            await db.SaveChangesAsync();
+        }
+
+        await using ShwoDbContext lecture = postgres.NouveauContexte();
+        Assert.Equal([ModePaiement.Especes, ModePaiement.VirementBancaire], (await lecture.Centres.FindAsync(centre.Id))!.ModesPaiement);
     }
 
     [Fact]

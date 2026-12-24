@@ -118,7 +118,8 @@ public class PerimetreSiteTests
         List<Erreur?> erreurs =
         [
             (await new ObtenirInscription(_inscriptions, _horloge, _akwaSeulement).ExecuterAsync(id)).Erreur,
-            (await new EnregistrerPaiement(_inscriptions, _uniteDeTravail, _horloge, _akwaSeulement, NullLogger<EnregistrerPaiement>.Instance)
+            (await new EnregistrerPaiement(
+                _inscriptions, _uniteDeTravail, _horloge, _akwaSeulement, new FauxCentreDepot(), new FauxCentreCourant(null), NullLogger<EnregistrerPaiement>.Instance)
                 .ExecuterAsync(new EnregistrerPaiementCommande(id, 1_000m, ModePaiement.Especes, null))).Erreur,
             (await new AnnulerPaiement(_inscriptions, _uniteDeTravail, _horloge, _akwaSeulement, NullLogger<AnnulerPaiement>.Instance)
                 .ExecuterAsync(new AnnulerPaiementCommande(id, paiementId, "Erreur"))).Erreur,

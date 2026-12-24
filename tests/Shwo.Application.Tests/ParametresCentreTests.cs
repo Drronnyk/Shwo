@@ -3,6 +3,7 @@ using Shwo.Application.Centres;
 using Shwo.Application.Common;
 using Shwo.Application.Tests.Fakes;
 using Shwo.Domain.Centres;
+using Shwo.Domain.Inscriptions;
 
 namespace Shwo.Application.Tests;
 
@@ -124,5 +125,28 @@ public class ParametresCentreTests
 
         Resultat<LogoDto> apres = await new ObtenirLogoCentre(_centres, Courant()).ExecuterAsync();
         Assert.Equal("introuvable", apres.Erreur!.Code);
+    }
+
+    // ---------- Moyens de paiement ----------
+
+    [Fact]
+    public async Task Le_directeur_choisit_les_moyens_de_paiement_de_son_centre()
+    {
+        Resultat<CentreDto> resultat = await new ChoisirModesPaiement(_centres, Courant(), _unite)
+            .ExecuterAsync(new ChoisirModesPaiementCommande([ModePaiement.Especes, ModePaiement.VirementBancaire]));
+
+        Assert.Equal([ModePaiement.Especes, ModePaiement.VirementBancaire], resultat.Valeur!.ModesPaiement);
+        Assert.Equal(1, _unite.NombreDeSauvegardes);
+    }
+
+    [Fact]
+    public async Task Refuser_tous_les_moyens_de_paiement_est_impossible()
+    {
+        Resultat<CentreDto> resultat = await new ChoisirModesPaiement(_centres, Courant(), _unite)
+            .ExecuterAsync(new ChoisirModesPaiementCommande([]));
+
+        Assert.Equal("saisie-invalide", resultat.Erreur!.Code);
+        Assert.Contains("au moins un moyen de paiement", resultat.Erreur.Message, StringComparison.Ordinal);
+        Assert.Equal(0, _unite.NombreDeSauvegardes);
     }
 }

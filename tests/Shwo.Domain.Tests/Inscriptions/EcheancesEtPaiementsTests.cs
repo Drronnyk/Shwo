@@ -91,7 +91,8 @@ public class EcheancesEtPaiementsTests
     [Theory]
     [InlineData(ModePaiement.OrangeMoney)]
     [InlineData(ModePaiement.MtnMobileMoney)]
-    public void Un_paiement_mobile_money_sans_reference_est_refuse(ModePaiement mode)
+    [InlineData(ModePaiement.VirementBancaire)]
+    public void Un_paiement_autre_qu_en_especes_sans_reference_est_refuse(ModePaiement mode)
     {
         Inscription inscription = Inscrire(Le20Mars);
 

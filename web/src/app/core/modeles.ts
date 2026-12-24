@@ -10,7 +10,7 @@ export type Role = 'Directeur' | 'Secretaire' | 'Enseignant';
 export type Niveau = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 export type LangueInterface = 'Francais' | 'Anglais';
 export type StatutInscription = 'Active' | 'Suspendue' | 'Terminee';
-export type ModePaiement = 'Especes' | 'OrangeMoney' | 'MtnMobileMoney';
+export type ModePaiement = 'Especes' | 'OrangeMoney' | 'MtnMobileMoney' | 'VirementBancaire';
 /** « Mensualite » : l'ancien modèle, gardé pour les inscriptions faites avant le prix par niveau. */
 export type TypeEcheance = 'FraisInscription' | 'PrixNiveau' | 'Mensualite';
 
@@ -43,6 +43,8 @@ export interface ParametresCentre {
   aLogo: boolean;
   /** Le moment du dernier import du logo (ISO 8601) : change à chaque import. */
   logoModifieLe: string | null;
+  /** Les moyens de paiement proposés au guichet, au moins un. */
+  modesPaiement: ModePaiement[];
 }
 
 export interface ModificationCentre {
@@ -577,6 +579,7 @@ export interface TableauDeBord {
     especes: number;
     orangeMoney: number;
     mtnMobileMoney: number;
+    virementBancaire: number;
   };
   /** Ce qui est en retard aujourd'hui, quelle que soit la période. */
   impayes: { montant: number; dossiers: number; frais: number; cours: number };

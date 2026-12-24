@@ -1,10 +1,11 @@
 // Les couleurs des graphiques, validées pour les daltonismes (outil de validation de palette) :
-// espèces = le violet de Shwo, Orange Money = orange, MTN = jaune, chacun reconnu d'instinct.
+// espèces = le violet de Shwo, Orange Money = orange, MTN = jaune, virement = vert d'eau, chacun reconnu d'instinct.
 :host {
   display: block;
   --serie-especes: #6439d2;
   --serie-orange: #c94a12;
   --serie-mtn: #e8a800;
+  --serie-virement: #008f7a;
   --serie-autres: #9b93ad;
   // Les langues, quand leurs couleurs propres se confondent (voir couleurs.ts).
   --serie-1: #257de0;
@@ -20,6 +21,7 @@
   --serie-especes: #8b67e2;
   --serie-orange: #d14a24;
   --serie-mtn: #bf9800;
+  --serie-virement: #0f9f8f;
   --serie-autres: #7d7394;
   --serie-1: #338ced;
   --serie-2: #e76624;

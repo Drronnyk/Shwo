@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { CentrePlateforme, ModificationCentre, NouveauCentre, ParametresCentre } from '../modeles';
+import { CentrePlateforme, ModePaiement, ModificationCentre, NouveauCentre, ParametresCentre } from '../modeles';
 import { URL_API } from './configuration';
 
 /** Les appels de /api/centre : le centre de la personne connectée (onglet Paramètres, en-tête des reçus). */
@@ -16,6 +16,10 @@ export class CentreApi {
 
   modifier(modification: ModificationCentre): Promise<ParametresCentre> {
     return firstValueFrom(this.http.put<ParametresCentre>(this.url, modification));
+  }
+
+  choisirModesPaiement(modes: ModePaiement[]): Promise<ParametresCentre> {
+    return firstValueFrom(this.http.put<ParametresCentre>(`${this.url}/modes-paiement`, { modes }));
   }
 
   /**

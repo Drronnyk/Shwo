@@ -1,4 +1,5 @@
 using Shwo.Domain.Common;
+using Shwo.Domain.Inscriptions;
 using Shwo.Domain.ValueObjects;
 
 namespace Shwo.Domain.Centres;
@@ -37,6 +38,12 @@ public sealed class Centre : Entite
     /// <summary>Le moment du dernier import du logo : il sert aussi à rafraîchir l'image dans les navigateurs.</summary>
     public DateTimeOffset? LogoModifieLe { get; private set; }
 
+    /// <summary>
+    /// Les moyens de paiement proposés au guichet, dans l'ordre de l'énumération. Tous au départ, et toujours au moins un.
+    /// En retirer un ne touche pas aux paiements déjà reçus.
+    /// </summary>
+    public IReadOnlyList<ModePaiement> ModesPaiement { get; private set; } = Enum.GetValues<ModePaiement>();
+
     /// <summary>Faux quand le centre est suspendu : plus personne ne peut s'y connecter.</summary>
     public bool Actif { get; private set; }
 
@@ -69,6 +76,26 @@ public sealed class Centre : Entite
         Email = emailValide;
         MentionsRecu = mentionsValides;
     }
+
+    public void ChoisirModesPaiement(IEnumerable<ModePaiement> modes)
+    {
+        ArgumentNullException.ThrowIfNull(modes);
+
+        ModePaiement[] choisis = [.. modes.Distinct().Order()];
+        if (choisis.Length == 0)
+        {
+            throw new ArgumentException("Gardez au moins un moyen de paiement.", nameof(modes));
+        }
+
+        if (!choisis.All(Enum.IsDefined))
+        {
+            throw new ArgumentException("Le mode de paiement est inconnu.", nameof(modes));
+        }
+
+        ModesPaiement = choisis;
+    }
+
+    public bool Accepte(ModePaiement mode) => ModesPaiement.Contains(mode);
 
     public void DefinirLogo(Logo logo, DateTimeOffset le)
     {

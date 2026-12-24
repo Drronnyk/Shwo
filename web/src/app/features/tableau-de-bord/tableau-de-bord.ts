@@ -131,6 +131,7 @@ export class TableauDeBord {
       { cle: 'especes', libelle: 'Espèces', valeur: f.especes, couleur: 'var(--serie-especes)' },
       { cle: 'orange', libelle: 'Orange Money', valeur: f.orangeMoney, couleur: 'var(--serie-orange)' },
       { cle: 'mtn', libelle: 'MTN Mobile Money', valeur: f.mtnMobileMoney, couleur: 'var(--serie-mtn)' },
+      { cle: 'virement', libelle: 'Virement bancaire', valeur: f.virementBancaire, couleur: 'var(--serie-virement)' },
     ];
   });
 
