@@ -86,7 +86,7 @@ public sealed class ModifierForfait(IForfaitDepot forfaits, IUniteDeTravail unit
     }
 }
 
-/// <summary>Efface un forfait. Rien n'en dépend : aucun centre n'est encore rattaché à un forfait.</summary>
+/// <summary>Efface un forfait, sauf si un centre y est abonné : son abonnement n'aurait plus de sens.</summary>
 public sealed class SupprimerForfait(IForfaitDepot forfaits, IUniteDeTravail uniteDeTravail)
 {
     public async Task<Resultat<IReadOnlyList<ForfaitDto>>> ExecuterAsync(Guid id, CancellationToken ct = default)
@@ -96,6 +96,12 @@ public sealed class SupprimerForfait(IForfaitDepot forfaits, IUniteDeTravail uni
         if (forfait is null)
         {
             return Erreur.Introuvable("Le forfait");
+        }
+
+        if (await forfaits.EstUtiliseAsync(id, ct))
+        {
+            return Erreur.Conflit(
+                "Au moins un centre est abonné à ce forfait. Changez d'abord son abonnement, ou masquez le forfait pour ne plus le proposer.");
         }
 
         forfaits.Supprimer(forfait);

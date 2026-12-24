@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shwo.Api.Common;
+using Shwo.Application.Abstractions;
 using Shwo.Application.Centres;
 using Shwo.Application.Common;
+using Shwo.Application.Plateforme;
 using Shwo.Application.Recus;
 
 namespace Shwo.Api.Controllers;
@@ -22,6 +24,15 @@ public sealed class CentreController : ControllerBase
     [ProducesResponseType<CentreDto>(StatusCodes.Status200OK)]
     public async Task<ActionResult<CentreDto>> Obtenir([FromServices] ObtenirCentre obtenir, CancellationToken ct) =>
         Repondre(await obtenir.ExecuterAsync(ct));
+
+    /// <summary>Le forfait du centre et ses dates, pour prévenir le directeur avant l'échéance.</summary>
+    /// <response code="204">Le centre n'a pas d'abonnement : rien ne lui est fermé.</response>
+    [HttpGet("abonnement")]
+    [Authorize(Policy = Politiques.Direction)]
+    [ProducesResponseType<AbonnementDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<ActionResult<AbonnementDto>> Abonnement([FromServices] ObtenirAbonnement obtenir, CancellationToken ct) =>
+        await obtenir.ExecuterAsync(ct) is AbonnementDto abonnement ? Ok(abonnement) : NoContent();
 
     /// <summary>Modifie le nom, les coordonnées et les mentions des reçus. Un champ vide efface l'ancienne valeur.</summary>
     /// <response code="400">Nom vide, téléphone ou e-mail invalide, texte trop long : rien n'est changé.</response>

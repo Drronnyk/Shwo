@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Shwo.Domain.Centres;
+using Shwo.Domain.Plateforme;
 using Shwo.Infrastructure.Persistance.Conversions;
 
 namespace Shwo.Infrastructure.Persistance.Configurations;
@@ -34,6 +35,16 @@ internal sealed class CentreConfiguration : IEntityTypeConfiguration<Centre>
             logo.WithOwner().HasForeignKey("CentreId");
             logo.Property(l => l.Contenu).HasColumnType("bytea").IsRequired();
             logo.Property(l => l.TypeMime).HasMaxLength(30).IsRequired();
+        });
+
+        // L'abonnement tient dans trois colonnes de la table, vides pour les centres qui n'en ont pas.
+        builder.OwnsOne(c => c.Abonnement, abonnement =>
+        {
+            abonnement.WithOwner().HasForeignKey(ShwoDbContext.ColonneCentre);
+            abonnement.Property(a => a.ForfaitId).HasColumnName("ForfaitId");
+            abonnement.Property(a => a.Debut).HasColumnName("AbonnementDebut");
+            abonnement.Property(a => a.Fin).HasColumnName("AbonnementFin");
+            abonnement.HasOne<Forfait>().WithMany().HasForeignKey(a => a.ForfaitId).OnDelete(DeleteBehavior.Restrict);
         });
 
         // Le dernier numéro de reçu attribué dans ce centre : chaque centre numérote ses reçus à partir de 1.

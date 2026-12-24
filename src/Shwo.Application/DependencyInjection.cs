@@ -83,6 +83,10 @@ public static class DependencyInjection
         services.AddScoped<ListerCentres>();
         services.AddScoped<CreerCentre>();
         services.AddScoped<ChangerEtatCentre>();
+        services.AddScoped<DefinirAbonnement>();
+        services.AddScoped<ObtenirAbonnement>();
+        services.AddScoped<VerifierAbonnement>();
+        services.AddScoped<RappelerAbonnements>();
         services.AddScoped<ListerForfaits>();
         services.AddScoped<CreerForfait>();
         services.AddScoped<ModifierForfait>();

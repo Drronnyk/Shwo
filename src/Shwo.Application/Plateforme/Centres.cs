@@ -8,15 +8,17 @@ namespace Shwo.Application.Plateforme;
 /// <param name="NomCentre">Le nom du nouveau centre de langues.</param>
 /// <param name="EmailDirecteur">L'adresse de connexion de son premier directeur.</param>
 /// <param name="MotDePasseDirecteur">Un mot de passe provisoire, que le directeur change ensuite.</param>
-public sealed record CreerCentreCommande(string NomCentre, string EmailDirecteur, string MotDePasseDirecteur);
+/// <param name="Abonnement">Obligatoire : chaque nouveau centre a un forfait.</param>
+public sealed record CreerCentreCommande(
+    string NomCentre, string EmailDirecteur, string MotDePasseDirecteur, SaisieAbonnement? Abonnement);
 
 public sealed record CentreCree(Guid CentreId, Guid DirecteurId);
 
 /// <summary>L'administrateur de la plateforme voit tous les centres : leur état et leur taille, rien de leurs données.</summary>
-public sealed class ListerCentres(IPlateformeDepot plateforme)
+public sealed class ListerCentres(IPlateformeDepot plateforme, TimeProvider horloge)
 {
     public Task<IReadOnlyList<CentrePlateformeDto>> ExecuterAsync(CancellationToken ct = default) =>
-        plateforme.ListerCentresAsync(ct);
+        plateforme.ListerCentresAsync(horloge.AujourdHui(), ct);
 }
 
 /// <summary>
@@ -26,7 +28,12 @@ public sealed class ListerCentres(IPlateformeDepot plateforme)
 /// </summary>
 /// <remarks>Le compte rejoint le nouveau centre, pas celui de l'administrateur.</remarks>
 public sealed class CreerCentre(
-    IPlateformeDepot plateforme, IServiceIdentite identite, IUniciteEmail unicite, IUniteDeTravail uniteDeTravail, TimeProvider horloge)
+    IPlateformeDepot plateforme,
+    IForfaitDepot forfaits,
+    IServiceIdentite identite,
+    IUniciteEmail unicite,
+    IUniteDeTravail uniteDeTravail,
+    TimeProvider horloge)
 {
     public async Task<Resultat<CentreCree>> ExecuterAsync(CreerCentreCommande commande, CancellationToken ct = default)
     {
@@ -45,6 +52,14 @@ public sealed class CreerCentre(
         {
             return Erreur.Invalide("Indiquez une adresse e-mail valide pour le directeur du centre.");
         }
+
+        if (await ReglesAbonnements.ForfaitInconnuAsync(forfaits, commande.Abonnement, ct) is Erreur inconnu)
+        {
+            return inconnu;
+        }
+
+        SaisieAbonnement abonnement = commande.Abonnement!;
+        centre.Abonner(Abonnement.Creer(abonnement.ForfaitId, abonnement.Debut, abonnement.Fin));
 
         // Le centre n'a encore personne : l'adresse ne doit servir nulle part ailleurs sur la plateforme.
         if (await ControleEmail.PourCompteAsync(unicite, email, centre.Id, apprenantId: null, ct) is Erreur dejaUtilisee)
@@ -69,7 +84,7 @@ public sealed class CreerCentre(
 /// Suspendre un centre (abonnement impayé…) coupe l'accès de tous ses comptes, jetons déjà émis compris.
 /// Ses données restent intactes, et la réactivation rend l'accès tel quel.
 /// </summary>
-public sealed class ChangerEtatCentre(IPlateformeDepot plateforme, IUniteDeTravail uniteDeTravail, ICentreCourant centreCourant)
+public sealed class ChangerEtatCentre(IPlateformeDepot plateforme, IUniteDeTravail uniteDeTravail, ICentreCourant centreCourant, TimeProvider horloge)
 {
     public async Task<Resultat<CentrePlateformeDto>> SuspendreAsync(Guid centreId, CancellationToken ct = default)
     {
@@ -96,7 +111,7 @@ public sealed class ChangerEtatCentre(IPlateformeDepot plateforme, IUniteDeTrava
         changement(centre);
         await uniteDeTravail.SauvegarderAsync(ct);
 
-        CentrePlateformeDto apres = (await plateforme.ListerCentresAsync(ct)).Single(c => c.Id == centreId);
+        CentrePlateformeDto apres = (await plateforme.ListerCentresAsync(horloge.AujourdHui(), ct)).Single(c => c.Id == centreId);
         return Resultat<CentrePlateformeDto>.Succes(apres);
     }
 }

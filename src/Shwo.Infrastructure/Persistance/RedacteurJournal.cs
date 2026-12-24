@@ -86,6 +86,11 @@ internal sealed class RedacteurJournal(ShwoDbContext db, IAuteurCourant? auteur,
                 case Centre c when e.State == EntityState.Modified:
                     ReglagesCentre(e, c);
                     break;
+                // Un centre qu'on ouvre n'est pas noté : seuls les changements d'abonnement le sont.
+                case Abonnement a when e.State == EntityState.Added && !EstNouveau(e):
+                    string? forfait = (await db.Forfaits.FindAsync([a.ForfaitId], ct))?.Nom;
+                    Noter(e, CategorieJournal.Reglages, $"Abonnement {forfait}, du {Date(a.Debut)} au {Date(a.Fin)}");
+                    break;
                 case Creneau c:
                     Noter(e, CategorieJournal.Reglages, $"Créneau « {c.Nom} » {Verbe(e, nameof(Creneau.Actif), c.Actif)}");
                     break;
@@ -101,6 +106,9 @@ internal sealed class RedacteurJournal(ShwoDbContext db, IAuteurCourant? auteur,
         Calendrier(changements.Where(e => e.Entity is JourFerme).ToList());
         return _lignes;
     }
+
+    private bool EstNouveau(EntityEntry abonnement) =>
+        db.Centres.Local.FindEntry((Guid)abonnement.Property(ShwoDbContext.ColonneCentre).CurrentValue!)?.State == EntityState.Added;
 
     private async Task PaiementAsync(EntityEntry e, Paiement p, CancellationToken ct)
     {

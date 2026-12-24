@@ -1,9 +1,27 @@
 using Shwo.Domain.Centres;
+using Shwo.Domain.Plateforme;
 
 namespace Shwo.Application.Abstractions;
 
 /// <summary>Un centre vu par l'administrateur de la plateforme : de quoi le reconnaître, rien de ses données.</summary>
-public sealed record CentrePlateformeDto(Guid Id, string Nom, bool Actif, DateTimeOffset CreeLe, int NombreSites, int NombreApprenants);
+/// <param name="Abonnement">Null : un centre ouvert avant les abonnements. Rien ne lui est fermé.</param>
+public sealed record CentrePlateformeDto(
+    Guid Id, string Nom, bool Actif, DateTimeOffset CreeLe, int NombreSites, int NombreApprenants, AbonnementDto? Abonnement);
+
+/// <summary>Le forfait d'un centre et où il en est aujourd'hui.</summary>
+/// <param name="Forfait">Le nom du forfait.</param>
+/// <param name="Fin">L'échéance : l'accès se ferme ce jour-là.</param>
+/// <param name="JoursRestants">Zéro le jour de l'échéance, négatif ensuite.</param>
+public sealed record AbonnementDto(
+    Guid ForfaitId, string Forfait, DateOnly Debut, DateOnly Fin, EtatAbonnement Etat, int JoursRestants)
+{
+    public static AbonnementDto? Depuis(Abonnement? abonnement, IEnumerable<Forfait> forfaits, DateOnly aujourdHui) =>
+        abonnement is null
+            ? null
+            : new AbonnementDto(
+                abonnement.ForfaitId, forfaits.Single(f => f.Id == abonnement.ForfaitId).Nom, abonnement.Debut, abonnement.Fin,
+                abonnement.EtatLe(aujourdHui), abonnement.JoursRestantsLe(aujourdHui));
+}
 
 /// <summary>
 /// Les lectures et écritures de l'administrateur de la plateforme, qui portent sur tous les centres.
@@ -13,7 +31,14 @@ public sealed record CentrePlateformeDto(Guid Id, string Nom, bool Actif, DateTi
 public interface IPlateformeDepot
 {
     /// <summary>Tous les centres, du plus ancien au plus récent.</summary>
-    Task<IReadOnlyList<CentrePlateformeDto>> ListerCentresAsync(CancellationToken ct);
+    /// <param name="aujourdHui">Sert à dire où en est chaque abonnement.</param>
+    Task<IReadOnlyList<CentrePlateformeDto>> ListerCentresAsync(DateOnly aujourdHui, CancellationToken ct);
+
+    /// <summary>Les centres dont l'abonnement finit entre ces deux jours, compris.</summary>
+    Task<List<Centre>> ListerCentresFinissantAsync(DateOnly du, DateOnly au, CancellationToken ct);
+
+    /// <summary>Les adresses des directeurs de ce centre dont le compte est actif.</summary>
+    Task<IReadOnlyList<string>> ListerEmailsDirecteursAsync(Guid centreId, CancellationToken ct);
 
     Task<Centre?> TrouverCentreAsync(Guid id, CancellationToken ct);
 
@@ -27,4 +52,7 @@ public interface IPlateformeDepot
 public interface ICentreDepot
 {
     Task<Centre?> TrouverAsync(Guid id, CancellationToken ct);
+
+    /// <summary>L'abonnement seul, sans charger le centre ni son logo : lu à chaque requête.</summary>
+    Task<Abonnement?> TrouverAbonnementAsync(Guid id, CancellationToken ct);
 }
