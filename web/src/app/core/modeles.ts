@@ -48,6 +48,8 @@ export interface ParametresCentre {
   numeroAgrement: string | null;
   numeroContribuable: string | null;
   styleRecu: StyleRecu;
+  /** Le texte des relances : celui du centre, ou celui de Shwo tant qu'il n'en a pas. */
+  messageRelance: string;
 }
 
 /** La mise en page des reçus : le contenu est le même dans les trois. */
@@ -486,10 +488,22 @@ export interface Impaye {
   typesEnRetard: TypeEcheance[];
   /** Le solde du niveau est en retard dès le lendemain de cette date. */
   dateFinNiveau: string;
+  /** Null ou absent : on ne peut pas le relancer par e-mail. */
+  email?: string | null;
+  /** La dernière relance envoyée (ISO 8601). Null ou absent : jamais relancé. */
+  relanceLe?: string | null;
   /** Pour une préparation d'examen : le nom de l'examen, à afficher à la place de la langue et du niveau. */
   examen?: string | null;
   /** Quand sa photo a été posée. Null ou absent : pas de photo, on montre ses initiales. */
   photoModifieeLe?: string | null;
+}
+
+/** L'e-mail de relance déjà rédigé, à relire avant l'envoi. */
+export interface Relance {
+  destinataire: string;
+  objet: string;
+  message: string;
+  relanceLe: string | null;
 }
 
 export interface ListeImpayes {

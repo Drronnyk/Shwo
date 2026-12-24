@@ -44,6 +44,10 @@ export class EtatParametres {
     return this.retenir(await this.api.modifierMentionsLegales(mentions));
   }
 
+  async modifierMessageRelance(message: string | null): Promise<ParametresCentre> {
+    return this.retenir(await this.api.modifierMessageRelance(message));
+  }
+
   async choisirStyleRecu(style: StyleRecu): Promise<ParametresCentre> {
     return this.retenir(await this.api.choisirStyleRecu(style));
   }

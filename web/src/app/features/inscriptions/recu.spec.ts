@@ -38,6 +38,7 @@ const RECU: Recu = {
     numeroAgrement: '123/MINEFOP',
     numeroContribuable: null,
     styleRecu: 'Classique',
+    messageRelance: '',
   },
 };
 
