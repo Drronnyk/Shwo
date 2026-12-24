@@ -12,6 +12,7 @@ import { Champ } from '../../shared/ui/champ';
 import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { Logo } from '../../shared/ui/logo';
+import { SaisieSecrete } from '../../shared/ui/saisie-secrete';
 
 /** D'où vient le lien : l'invitation d'un membre du personnel, ou « mot de passe oublié ». */
 export type ModeMotDePasse = 'invitation' | 'reinitialisation';
@@ -55,7 +56,7 @@ const TEXTES = {
 @Component({
   selector: 'shwo-creer-mot-de-passe',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Chargement, FormsModule, RouterLink, Bouton, CarrouselFond, Champ, Icone, Logo],
+  imports: [Chargement, FormsModule, RouterLink, Bouton, CarrouselFond, Champ, Icone, Logo, SaisieSecrete],
   templateUrl: './creer-mot-de-passe.html',
   styleUrls: ['../connexion/connexion.scss', './creer-mot-de-passe.scss'],
 })
@@ -96,6 +97,8 @@ export class CreerMotDePasse {
   protected readonly motDePasse = signal('');
   protected readonly confirmation = signal('');
   protected readonly visible = signal(false);
+  protected readonly confirmationVisible = signal(false);
+  protected readonly collageRefuse = signal(false);
   protected readonly tentee = signal(false);
   protected readonly envoi = signal(false);
   protected readonly erreur = signal<string | null>(null);
