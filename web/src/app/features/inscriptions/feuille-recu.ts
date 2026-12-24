@@ -31,7 +31,8 @@ import { Chargement } from '../../shared/ui/chargement';
       border-radius: var(--rayon-controle);
     }
     @media print {
-      .feuille-recu { max-width: none; border: 0; border-radius: 0; }
+      .feuille-recu { page: feuille; width: 148mm; max-width: none; border: 0; border-radius: 0; }
+      .visuellement-cache { display: none; }
     }
   `,
 })
