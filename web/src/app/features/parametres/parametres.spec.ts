@@ -24,6 +24,7 @@ const CENTRE: ParametresCentre = {
   modesPaiement: ['Especes', 'OrangeMoney', 'MtnMobileMoney', 'VirementBancaire'],
   numeroAgrement: '123/MINEFOP',
   numeroContribuable: null,
+  styleRecu: 'Classique',
 };
 
 describe('refusLogo', () => {
@@ -185,13 +186,33 @@ describe('Onglet Paramètres', () => {
     serveur.expectNone((r) => r.method === 'PUT');
   });
 
-  it('montre les mentions dans l’aperçu du reçu et les enregistre sans toucher à l’identité', async () => {
+  it('redessine les aperçus pendant la saisie, puis enregistre les mentions et le style', async () => {
+    let numero = 0;
+    URL.createObjectURL = vi.fn(() => `blob:apercu-${++numero}`);
+    URL.revokeObjectURL = vi.fn();
     const { element, attendre } = await ouvrir('/parametres/recus');
-
-    expect(element.querySelector('.apercu')!.textContent).toContain('Rue Joss, Akwa, Douala');
-    saisir(element, '#mentionsRecu', '  Contribuable n° M0123.  ');
+    const dessiner = () => {
+      const demandes = serveur.match('/api/centre/recu/apercu');
+      demandes.forEach((d) => d.flush(new Blob(['png'])));
+      return demandes.map((d) => d.request.body);
+    };
     await attendre();
-    expect(element.querySelector('.apercu')!.textContent).toContain('Contribuable n° M0123.');
+    expect(dessiner()).toEqual(
+      ['Classique', 'Moderne', 'Compact'].map((style) => ({ style, mentionsRecu: 'Aucun remboursement.' })),
+    );
+    await attendre();
+    expect(element.querySelector('.apercu')!.getAttribute('src')).toBe('blob:apercu-1');
+
+    saisir(element, '#mentionsRecu', '  Frais dus.  ');
+    await attendre();
+    expect(dessiner()).toEqual([]);
+    await new Promise((r) => setTimeout(r, 450));
+    expect(dessiner().map((d) => d.mentionsRecu)).toEqual(['Frais dus.', 'Frais dus.', 'Frais dus.']);
+    await attendre();
+
+    element.querySelectorAll<HTMLInputElement>('.style input')[1].click();
+    await attendre();
+    expect(element.querySelector('.apercu')!.getAttribute('src')).toBe('blob:apercu-5');
 
     element.querySelector<HTMLButtonElement>('button[form="formulaire-recus"]')!.click();
     const requete = serveur.expectOne((r) => r.method === 'PUT' && r.url === '/api/centre');
@@ -200,10 +221,15 @@ describe('Onglet Paramètres', () => {
       adresse: 'Rue Joss, Akwa, Douala',
       telephone: '+237677123456',
       email: null,
-      mentionsRecu: 'Contribuable n° M0123.',
+      mentionsRecu: 'Frais dus.',
     });
-    requete.flush({ ...CENTRE, mentionsRecu: 'Contribuable n° M0123.' });
+    requete.flush({ ...CENTRE, mentionsRecu: 'Frais dus.' });
     await attendre();
+    const style = serveur.expectOne('/api/centre/recu/style');
+    expect(style.request.body).toEqual({ style: 'Moderne' });
+    style.flush({ ...CENTRE, mentionsRecu: 'Frais dus.', styleRecu: 'Moderne' });
+    await attendre();
+    expect(element.querySelectorAll<HTMLInputElement>('.style input')[1].checked).toBe(true);
   });
 
   it('ramène la section en haut quand on en change : la liste et la section défilent chacune de leur côté', async () => {

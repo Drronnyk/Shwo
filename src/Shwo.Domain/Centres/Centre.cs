@@ -31,6 +31,9 @@ public sealed class Centre : Entite
     /// <summary>Le petit texte en bas des reçus (conditions de remboursement…).</summary>
     public string? MentionsRecu { get; private set; }
 
+    /// <summary>La mise en page des reçus : classique tant que le centre n'en choisit pas une autre.</summary>
+    public StyleRecu StyleRecu { get; private set; } = StyleRecu.Classique;
+
     /// <summary>Le numéro d'agrément du centre, imprimé en tête des documents. Null : rien ne s'imprime.</summary>
     public string? NumeroAgrement { get; private set; }
 
@@ -96,6 +99,16 @@ public sealed class Centre : Entite
 
         NumeroAgrement = agrementValide;
         NumeroContribuable = contribuableValide;
+    }
+
+    public void ChoisirStyleRecu(StyleRecu style)
+    {
+        if (!Enum.IsDefined(style))
+        {
+            throw new ArgumentException("Le style de reçu est inconnu.", nameof(style));
+        }
+
+        StyleRecu = style;
     }
 
     public void ChoisirModesPaiement(IEnumerable<ModePaiement> modes)

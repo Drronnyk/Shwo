@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Time.Testing;
 using Shwo.Application.Common;
 using Shwo.Application.Inscriptions;
+using Shwo.Application.Recus;
 using Shwo.Application.Tests.Fakes;
 using Shwo.Domain.Apprenants;
+using Shwo.Domain.Centres;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Referentiel;
 using Shwo.Domain.ValueObjects;
@@ -49,6 +51,65 @@ public class RecuTests
         }
 
         return new(_inscriptions, _apprenants, _sites, _langues, FauxPerimetre.Tous, _centres, new FauxCentreCourant(_centre.Id));
+    }
+
+    private readonly FauxGenerateurRecu _generateur = new();
+
+    private ImprimerRecu Imprimer() => new(Obtenir(), _centres, new FauxCentreCourant(_centre.Id), _generateur);
+
+    [Fact]
+    public async Task Le_recu_s_imprime_dans_le_style_du_centre_avec_ses_numeros_officiels()
+    {
+        _centre.ModifierInformations("BingDeutsch", "Rue Joss, Akwa", Telephone.Creer("699887766"), "contact@bingdeutsch.cm", "Frais non remboursables.");
+        _centre.ModifierMentionsLegales("123/MINEFOP", "M0123");
+        _centre.ChoisirStyleRecu(StyleRecu.Moderne);
+
+        Resultat<FichierRecu> resultat = await Imprimer().ExecuterAsync(_inscription.Id, _paiement.Id, FormatRecu.Pdf);
+
+        Assert.Equal(("REC-000000.pdf", "application/pdf"), (resultat.Valeur!.Nom, resultat.Valeur.TypeMime));
+        Assert.Equal(StyleRecu.Moderne, _generateur.Style);
+        RecuImprimable recu = _generateur.Recu!;
+        Assert.Equal("6 99 88 77 66 · contact@bingdeutsch.cm", recu.EnTete.Contacts);
+        Assert.Equal("Agrément n° 123/MINEFOP · Contribuable n° M0123", recu.EnTete.NumerosOfficiels);
+        Assert.Equal("Frais non remboursables.", recu.EnTete.Mentions);
+        Assert.Equal(
+            ["Reçu de : Aïcha Mbarga, 6 77 12 34 56", "Pour : Cours d'anglais, niveau B1", "Règlement : Orange Money, référence OM-4521"],
+            recu.Lignes.Select(l => $"{l.Libelle} : {l.Valeur}"));
+        Assert.Equal("Reste à payer à ce jour : 15 000 FCFA", recu.Solde!.Replace('\u00a0', ' '));
+        Assert.Null(recu.Annulation);
+    }
+
+    [Fact]
+    public async Task Un_recu_annule_le_dit_et_son_image_est_un_png()
+    {
+        _inscription.AnnulerPaiement(_paiement.Id, "Montant mal saisi");
+
+        Resultat<FichierRecu> resultat = await Imprimer().ExecuterAsync(_inscription.Id, _paiement.Id, FormatRecu.Image);
+
+        Assert.Equal("image/png", resultat.Valeur!.TypeMime);
+        Assert.Equal("Paiement annulé : Montant mal saisi", _generateur.Recu!.Annulation);
+    }
+
+    [Fact]
+    public async Task Un_recu_introuvable_ne_s_imprime_pas()
+    {
+        Resultat<FichierRecu> resultat = await Imprimer().ExecuterAsync(_inscription.Id, Guid.NewGuid(), FormatRecu.Pdf);
+
+        Assert.Equal("introuvable", resultat.Erreur!.Code);
+        Assert.Null(_generateur.Recu);
+    }
+
+    [Fact]
+    public async Task L_apercu_montre_le_centre_avec_le_style_et_les_mentions_pas_encore_enregistres()
+    {
+        Obtenir();
+        Resultat<FichierRecu> resultat = await new ApercuRecu(_centres, new FauxCentreCourant(_centre.Id), _generateur, _horloge)
+            .ExecuterAsync(new ApercuRecuCommande(StyleRecu.Compact, " Nouvelle mention "));
+
+        Assert.True(resultat.EstSucces);
+        Assert.Equal((StyleRecu.Compact, "Nouvelle mention"), (_generateur.Style!.Value, _generateur.Recu!.EnTete.Mentions));
+        Assert.Equal("BingDeutsch", _generateur.Recu.EnTete.Nom);
+        Assert.Equal(StyleRecu.Classique, _centre.StyleRecu);
     }
 
     [Fact]

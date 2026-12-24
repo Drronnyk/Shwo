@@ -21,7 +21,8 @@ public sealed record CentreDto(
     DateTimeOffset? LogoModifieLe,
     IReadOnlyList<ModePaiement> ModesPaiement,
     string? NumeroAgrement,
-    string? NumeroContribuable)
+    string? NumeroContribuable,
+    StyleRecu StyleRecu)
 {
     public static CentreDto Depuis(Centre centre) => new(
         centre.Id,
@@ -34,7 +35,8 @@ public sealed record CentreDto(
         centre.LogoModifieLe,
         centre.ModesPaiement,
         centre.NumeroAgrement,
-        centre.NumeroContribuable);
+        centre.NumeroContribuable,
+        centre.StyleRecu);
 }
 
 /// <summary>Un champ vide efface l'ancienne valeur ; seul le nom est obligatoire.</summary>
@@ -104,6 +106,33 @@ public sealed class ModifierMentionsLegales(ICentreDepot centres, ICentreCourant
         try
         {
             centre.ModifierMentionsLegales(commande.NumeroAgrement, commande.NumeroContribuable);
+        }
+        catch (ArgumentException erreur)
+        {
+            return Erreur.Invalide(ModifierCentre.SansNomDeParametre(erreur));
+        }
+
+        await uniteDeTravail.SauvegarderAsync(ct);
+        return Resultat<CentreDto>.Succes(CentreDto.Depuis(centre));
+    }
+}
+
+public sealed record ChoisirStyleRecuCommande(StyleRecu Style);
+
+/// <summary>Le directeur choisit la mise en page des reçus de son centre.</summary>
+public sealed class ChoisirStyleRecu(ICentreDepot centres, ICentreCourant courant, IUniteDeTravail uniteDeTravail)
+{
+    public async Task<Resultat<CentreDto>> ExecuterAsync(ChoisirStyleRecuCommande commande, CancellationToken ct = default)
+    {
+        Centre? centre = await CentreDeLaPersonne.TrouverAsync(centres, courant, ct);
+        if (centre is null)
+        {
+            return Erreur.Introuvable("Le centre");
+        }
+
+        try
+        {
+            centre.ChoisirStyleRecu(commande.Style);
         }
         catch (ArgumentException erreur)
         {

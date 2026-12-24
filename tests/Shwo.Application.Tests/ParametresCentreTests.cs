@@ -144,6 +144,16 @@ public class ParametresCentreTests
         Assert.Equal(1, _unite.NombreDeSauvegardes);
     }
 
+    [Fact]
+    public async Task Le_directeur_choisit_le_style_des_recus()
+    {
+        Resultat<CentreDto> resultat = await new ChoisirStyleRecu(_centres, Courant(), _unite)
+            .ExecuterAsync(new ChoisirStyleRecuCommande(StyleRecu.Moderne));
+
+        Assert.Equal(StyleRecu.Moderne, resultat.Valeur!.StyleRecu);
+        Assert.Equal(1, _unite.NombreDeSauvegardes);
+    }
+
     // ---------- Moyens de paiement ----------
 
     [Fact]

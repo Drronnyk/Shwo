@@ -19,6 +19,9 @@ const STATUTS: Record<StatutInscription, { libelle: string; ton: TonPastille }> 
   Terminee: { libelle: 'Terminée', ton: 'neutre' },
 };
 
+/** « d'anglais », « de français ». */
+export const deLangue = (nom: string): string => (/^[aeiouyéèêh]/i.test(nom) ? `d’${nom.toLowerCase()}` : `de ${nom.toLowerCase()}`);
+
 /** « Agrément n° 123 · Contribuable n° M0123 », sans les numéros que le centre n'a pas saisis. */
 export const libelleMentionsLegales = (centre: MentionsLegales): string =>
   [

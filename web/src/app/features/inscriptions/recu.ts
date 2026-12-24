@@ -1,17 +1,18 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, resource } from '@angular/core';
-import { DatePipe, LowerCasePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, effect, inject, input, resource, viewChild } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { ArrowLeft, CircleAlert, Printer } from 'lucide';
+import { ArrowLeft, CircleAlert, Download, Printer } from 'lucide';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { LogoCentre } from '../../core/logo-centre';
-import { libelleMentionsLegales, libelleMode } from '../../shared/format/libelles';
+import { deLangue, libelleMentionsLegales, libelleMode } from '../../shared/format/libelles';
 import { FcfaPipe, TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
 import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { Logo } from '../../shared/ui/logo';
 import { Montant } from '../../shared/ui/montant';
+import { FeuilleRecu } from './feuille-recu';
 
 /**
  * Le reçu remis à l'apprenant. À l'écran, on le voit comme une feuille ; à l'impression,
@@ -21,7 +22,7 @@ import { Montant } from '../../shared/ui/montant';
 @Component({
   selector: 'shwo-recu',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Chargement, RouterLink, DatePipe, LowerCasePipe, FcfaPipe, TelephonePipe, Bouton, Icone, Logo, Montant],
+  imports: [Chargement, FeuilleRecu, RouterLink, DatePipe, FcfaPipe, TelephonePipe, Bouton, Icone, Logo, Montant],
   templateUrl: './recu.html',
   styleUrl: './recu.scss',
 })
@@ -30,8 +31,9 @@ export class RecuPaiement {
   readonly paiementId = input.required<string>();
 
   private readonly api = inject(InscriptionsApi);
-  protected readonly icones = { retour: ArrowLeft, imprimer: Printer, alerte: CircleAlert };
+  protected readonly icones = { retour: ArrowLeft, imprimer: Printer, telecharger: Download, alerte: CircleAlert };
   protected readonly libelleMode = libelleMode;
+  protected readonly deLangue = deLangue;
   protected readonly mentionsLegales = libelleMentionsLegales;
   protected readonly lireProbleme = lireProbleme;
 
@@ -40,6 +42,7 @@ export class RecuPaiement {
     loader: ({ params }) => this.api.recu(params.id, params.paiementId),
   });
 
+  protected readonly feuille = viewChild(FeuilleRecu);
   protected readonly logo = inject(LogoCentre);
 
   constructor() {

@@ -31,6 +31,18 @@ public class CentreTests
         Assert.Null(centre.MentionsRecu);
     }
 
+    [Fact]
+    public void Un_centre_imprime_des_recus_classiques_jusqu_a_ce_qu_il_choisisse_un_autre_style()
+    {
+        Centre centre = BingDeutsch();
+        Assert.Equal(StyleRecu.Classique, centre.StyleRecu);
+
+        centre.ChoisirStyleRecu(StyleRecu.Compact);
+        Assert.Equal(StyleRecu.Compact, centre.StyleRecu);
+
+        Assert.Throws<ArgumentException>(() => centre.ChoisirStyleRecu((StyleRecu)99));
+    }
+
     // ---------- Mentions légales ----------
 
     [Fact]

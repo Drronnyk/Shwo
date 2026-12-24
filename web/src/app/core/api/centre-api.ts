@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { CentrePlateforme, MentionsLegales, ModePaiement, ModificationCentre, NouveauCentre, ParametresCentre } from '../modeles';
+import { CentrePlateforme, MentionsLegales, ModePaiement, ModificationCentre, NouveauCentre, ParametresCentre, StyleRecu } from '../modeles';
 import { URL_API } from './configuration';
 
 /** Les appels de /api/centre : le centre de la personne connectée (onglet Paramètres, en-tête des reçus). */
@@ -20,6 +20,15 @@ export class CentreApi {
 
   modifierMentionsLegales(mentions: MentionsLegales): Promise<ParametresCentre> {
     return firstValueFrom(this.http.put<ParametresCentre>(`${this.url}/mentions-legales`, mentions));
+  }
+
+  choisirStyleRecu(style: StyleRecu): Promise<ParametresCentre> {
+    return firstValueFrom(this.http.put<ParametresCentre>(`${this.url}/recu/style`, { style }));
+  }
+
+  /** L'image d'un reçu d'exemple, avec un style et des mentions pas encore enregistrés. */
+  apercuRecu(style: StyleRecu, mentionsRecu: string | null): Promise<Blob> {
+    return firstValueFrom(this.http.post(`${this.url}/recu/apercu`, { style, mentionsRecu }, { responseType: 'blob' }));
   }
 
   choisirModesPaiement(modes: ModePaiement[]): Promise<ParametresCentre> {

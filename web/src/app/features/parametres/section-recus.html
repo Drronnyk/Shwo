@@ -1,9 +1,4 @@
-<shwo-panneau-section
-  cle="recus"
-  titre="Reçus"
-  sousTitre="Les mentions en bas des reçus."
-  [icone]="icones.section"
->
+<shwo-panneau-section cle="recus" titre="Reçus" sousTitre="Le style des reçus et les mentions en bas." [icone]="icones.section">
   <div class="recus">
     <form id="formulaire-recus" class="formulaire" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
       @if (erreur(); as message) {
@@ -12,6 +7,24 @@
           <span>{{ message }}</span>
         </p>
       }
+
+      <fieldset class="formulaire__choix">
+        <legend>Style</legend>
+        <div class="styles">
+          @for (s of styles; track s.valeur) {
+            <label class="style">
+              <input type="radio" formControlName="style" [value]="s.valeur" />
+              <span class="style__vignette" aria-hidden="true">
+                @if (apercus()?.[s.valeur]; as url) {
+                  <img [src]="url" alt="" />
+                }
+              </span>
+              <span class="style__nom">{{ s.nom }}</span>
+              <span class="style__detail">{{ s.detail }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
 
       <shwo-champ
         libelle="Mentions"
@@ -24,34 +37,13 @@
     </form>
 
     <div class="recus__apercu">
-      <p class="recus__legende" id="titre-apercu">Aperçu du reçu</p>
-      @if (centre(); as c) {
-        <div class="apercu" aria-hidden="true">
-          <div class="apercu__entete">
-            @if (logo.url(); as url) {
-              <img class="apercu__logo" [src]="url" alt="" />
-            } @else {
-              <shwo-logo taille="2rem" [sousTitre]="null" />
-            }
-            <div class="apercu__centre">
-              <strong>{{ c.nom }}</strong>
-              @if (c.adresse) {
-                <span>{{ c.adresse }}</span>
-              }
-              @if (c.telephone || c.email) {
-                <span>{{ c.telephone ? (c.telephone | telephone) : '' }}{{ c.telephone && c.email ? ' · ' : '' }}{{ c.email }}</span>
-              }
-              @if (mentionsLegales(c); as numeros) {
-                <span>{{ numeros }}</span>
-              }
-            </div>
-            <span class="apercu__numero">Reçu n° REC-000001</span>
-          </div>
-          <div class="apercu__corps"></div>
-          @if (mentions(); as texte) {
-            <p class="apercu__mentions">{{ texte }}</p>
-          }
-        </div>
+      <p class="recus__legende">Aperçu</p>
+      @if (apercus()?.[style()]; as url) {
+        <img class="apercu" [src]="url" alt="Aperçu d’un reçu, style {{ style() }}" />
+      } @else if (apercuEnEchec()) {
+        <p class="etat">L’aperçu ne s’affiche pas pour le moment.</p>
+      } @else {
+        <shwo-chargement libelle="Préparation de l’aperçu…" />
       }
     </div>
   </div>

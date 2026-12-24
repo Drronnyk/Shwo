@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Shwo.Api.Common;
 using Shwo.Application.Common;
 using Shwo.Application.Inscriptions;
+using Shwo.Application.Recus;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Referentiel;
 
@@ -174,6 +175,24 @@ public sealed class InscriptionsController : ControllerBase
         return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
     }
 
+    /// <summary>Le reçu d'un paiement en PDF, dans le style choisi par le centre.</summary>
+    [HttpGet("{id:guid}/paiements/{paiementId:guid}/recu/pdf")]
+    [Authorize(Policy = Politiques.Lecture)]
+    [Produces("application/pdf", "application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> RecuPdf(Guid id, Guid paiementId, [FromServices] ImprimerRecu imprimer, CancellationToken ct) =>
+        this.VersFichier(await imprimer.ExecuterAsync(id, paiementId, FormatRecu.Pdf, ct));
+
+    /// <summary>La même feuille en PNG, pour l'écran.</summary>
+    [HttpGet("{id:guid}/paiements/{paiementId:guid}/recu/image")]
+    [Authorize(Policy = Politiques.Lecture)]
+    [Produces("image/png", "application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> RecuImage(Guid id, Guid paiementId, [FromServices] ImprimerRecu imprimer, CancellationToken ct) =>
+        this.VersFichier(await imprimer.ExecuterAsync(id, paiementId, FormatRecu.Image, ct));
+
     /// <summary>Annule un paiement, avec un motif obligatoire (US-10). Le paiement reste visible.</summary>
     /// <response code="409">Le paiement est déjà annulé.</response>
     [HttpPost("{id:guid}/paiements/{paiementId:guid}/annulation")]
@@ -230,6 +249,24 @@ public sealed class InscriptionsController : ControllerBase
 
         return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
     }
+
+    /// <summary>Le reçu d'une vente en PDF, dans le style choisi par le centre.</summary>
+    [HttpGet("{id:guid}/ventes/{venteId:guid}/recu/pdf")]
+    [Authorize(Policy = Politiques.Lecture)]
+    [Produces("application/pdf", "application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> RecuVentePdf(Guid id, Guid venteId, [FromServices] ImprimerRecuVente imprimer, CancellationToken ct) =>
+        this.VersFichier(await imprimer.ExecuterAsync(id, venteId, FormatRecu.Pdf, ct));
+
+    /// <summary>La même feuille en PNG, pour l'écran.</summary>
+    [HttpGet("{id:guid}/ventes/{venteId:guid}/recu/image")]
+    [Authorize(Policy = Politiques.Lecture)]
+    [Produces("image/png", "application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> RecuVenteImage(Guid id, Guid venteId, [FromServices] ImprimerRecuVente imprimer, CancellationToken ct) =>
+        this.VersFichier(await imprimer.ExecuterAsync(id, venteId, FormatRecu.Image, ct));
 
     /// <summary>Annule une vente, avec un motif obligatoire : elle reste visible, et les exemplaires reviennent en stock.</summary>
     /// <response code="409">La vente est déjà annulée.</response>

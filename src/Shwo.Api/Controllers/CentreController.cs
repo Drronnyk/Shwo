@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Shwo.Api.Common;
 using Shwo.Application.Centres;
 using Shwo.Application.Common;
+using Shwo.Application.Recus;
 
 namespace Shwo.Api.Controllers;
 
@@ -41,6 +42,26 @@ public sealed class CentreController : ControllerBase
     public async Task<ActionResult<CentreDto>> ModifierMentionsLegales(
         ModifierMentionsLegalesCommande commande, [FromServices] ModifierMentionsLegales modifier, CancellationToken ct) =>
         Repondre(await modifier.ExecuterAsync(commande, ct));
+
+    /// <summary>Choisit la mise en page des reçus : Classique, Moderne ou Compact.</summary>
+    /// <response code="400">Style inconnu : rien n'est changé.</response>
+    [HttpPut("recu/style")]
+    [Authorize(Policy = Politiques.Direction)]
+    [ProducesResponseType<CentreDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<CentreDto>> ChoisirStyleRecu(
+        ChoisirStyleRecuCommande commande, [FromServices] ChoisirStyleRecu choisir, CancellationToken ct) =>
+        Repondre(await choisir.ExecuterAsync(commande, ct));
+
+    /// <summary>Un reçu d'exemple au nom du centre, en PNG, avec un style et des mentions pas encore enregistrés.</summary>
+    /// <response code="400">Style inconnu ou mentions trop longues.</response>
+    [HttpPost("recu/apercu")]
+    [Authorize(Policy = Politiques.Direction)]
+    [Produces("image/png", "application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult> ApercuRecu(ApercuRecuCommande commande, [FromServices] ApercuRecu apercu, CancellationToken ct) =>
+        this.VersFichier(await apercu.ExecuterAsync(commande, ct));
 
     /// <summary>Choisit les moyens de paiement proposés au guichet : la liste envoyée remplace la précédente.</summary>
     /// <response code="400">Liste vide ou moyen inconnu : un centre garde toujours au moins un moyen.</response>

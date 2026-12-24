@@ -25,6 +25,10 @@ public static class DependencyInjection
         services.AddScoped<Centres.ObtenirCentre>();
         services.AddScoped<Centres.ModifierCentre>();
         services.AddScoped<Centres.ModifierMentionsLegales>();
+        services.AddScoped<Centres.ChoisirStyleRecu>();
+        services.AddScoped<Recus.ImprimerRecu>();
+        services.AddScoped<Recus.ImprimerRecuVente>();
+        services.AddScoped<Recus.ApercuRecu>();
         services.AddScoped<Centres.ChoisirModesPaiement>();
         services.AddScoped<Centres.DefinirLogoCentre>();
         services.AddScoped<Centres.RetirerLogoCentre>();

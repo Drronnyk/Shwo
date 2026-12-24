@@ -51,12 +51,15 @@ public class CentrePersistanceTests(BaseDeTestPostgres postgres) : IClassFixture
         {
             Centre relu = (await db.Centres.FindAsync(centre.Id))!;
             Assert.Equal(4, relu.ModesPaiement.Count);
+            relu.ChoisirStyleRecu(StyleRecu.Compact);
             relu.ChoisirModesPaiement([ModePaiement.VirementBancaire, ModePaiement.Especes]);
             await db.SaveChangesAsync();
         }
 
         await using ShwoDbContext lecture = postgres.NouveauContexte();
-        Assert.Equal([ModePaiement.Especes, ModePaiement.VirementBancaire], (await lecture.Centres.FindAsync(centre.Id))!.ModesPaiement);
+        Centre apres = (await lecture.Centres.FindAsync(centre.Id))!;
+        Assert.Equal([ModePaiement.Especes, ModePaiement.VirementBancaire], apres.ModesPaiement);
+        Assert.Equal(StyleRecu.Compact, apres.StyleRecu);
     }
 
     [Fact]

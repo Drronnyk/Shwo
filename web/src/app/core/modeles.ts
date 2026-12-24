@@ -47,7 +47,11 @@ export interface ParametresCentre {
   modesPaiement: ModePaiement[];
   numeroAgrement: string | null;
   numeroContribuable: string | null;
+  styleRecu: StyleRecu;
 }
+
+/** La mise en page des reçus : le contenu est le même dans les trois. */
+export type StyleRecu = 'Classique' | 'Moderne' | 'Compact';
 
 export type MentionsLegales = Pick<ParametresCentre, 'numeroAgrement' | 'numeroContribuable'>;
 

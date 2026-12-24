@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, resource } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, resource, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { ArrowLeft, CircleAlert, Printer } from 'lucide';
+import { ArrowLeft, CircleAlert, Download, Printer } from 'lucide';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { LogoCentre } from '../../core/logo-centre';
@@ -12,6 +12,7 @@ import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { Logo } from '../../shared/ui/logo';
 import { Montant } from '../../shared/ui/montant';
+import { FeuilleRecu } from './feuille-recu';
 
 /**
  * Le reçu d'une vente de document, remis à l'apprenant : la même feuille que le reçu d'un paiement
@@ -20,7 +21,7 @@ import { Montant } from '../../shared/ui/montant';
 @Component({
   selector: 'shwo-recu-vente',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Chargement, RouterLink, DatePipe, FcfaPipe, TelephonePipe, Bouton, Icone, Logo, Montant],
+  imports: [Chargement, FeuilleRecu, RouterLink, DatePipe, FcfaPipe, TelephonePipe, Bouton, Icone, Logo, Montant],
   templateUrl: './recu-vente.html',
   styleUrl: './recu.scss',
 })
@@ -29,7 +30,7 @@ export class RecuVente {
   readonly venteId = input.required<string>();
 
   private readonly api = inject(InscriptionsApi);
-  protected readonly icones = { retour: ArrowLeft, imprimer: Printer, alerte: CircleAlert };
+  protected readonly icones = { retour: ArrowLeft, imprimer: Printer, telecharger: Download, alerte: CircleAlert };
   protected readonly libelleMode = libelleMode;
   protected readonly mentionsLegales = libelleMentionsLegales;
   protected readonly lireProbleme = lireProbleme;
@@ -39,6 +40,7 @@ export class RecuVente {
     loader: ({ params }) => this.api.recuVente(params.id, params.venteId),
   });
 
+  protected readonly feuille = viewChild(FeuilleRecu);
   protected readonly logo = inject(LogoCentre);
 
   constructor() {

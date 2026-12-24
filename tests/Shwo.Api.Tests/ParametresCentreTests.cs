@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json;
 
 namespace Shwo.Api.Tests;
@@ -62,6 +63,22 @@ public sealed class ParametresCentreTests(ApiShwo api) : IClassFixture<ApiShwo>
         await directeur.ModifierAsync("/api/centre/modes-paiement", new { modes = Array.Empty<string>() }, HttpStatusCode.BadRequest);
         await directeur.ModifierAsync("/api/centre/modes-paiement", new { }, HttpStatusCode.BadRequest);
         await secretaire.ModifierAsync("/api/centre/modes-paiement", new { modes = new[] { "Especes" } }, HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Le_directeur_voit_l_apercu_des_styles_de_recu_puis_en_choisit_un()
+    {
+        HttpClient directeur = await api.DirecteurDUnAutreCentreAsync();
+        HttpClient secretaire = await SecretaireAsync(directeur);
+        object apercu = new { style = "Moderne", mentionsRecu = "Merci." };
+
+        HttpResponseMessage image = await directeur.PostAsJsonAsync("/api/centre/recu/apercu", apercu);
+        Assert.Equal("image/png", image.Content.Headers.ContentType!.MediaType);
+        Assert.Equal(HttpStatusCode.Forbidden, (await secretaire.PostAsJsonAsync("/api/centre/recu/apercu", apercu)).StatusCode);
+
+        await directeur.ModifierAsync("/api/centre/recu/style", new { style = "Moderne" }, HttpStatusCode.OK);
+        await secretaire.ModifierAsync("/api/centre/recu/style", new { style = "Compact" }, HttpStatusCode.Forbidden);
+        Assert.Equal("Moderne", (await secretaire.LireAsync("/api/centre")).GetProperty("styleRecu").GetString());
     }
 
     [Fact]

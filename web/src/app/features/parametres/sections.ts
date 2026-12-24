@@ -47,7 +47,7 @@ export const GROUPES_PARAMETRES: GroupeParametres[] = [
     sections: [
       { titre: 'Créneaux', sousTitre: 'Plages horaires des sessions', icone: Clock, lien: '/parametres/creneaux' },
       { titre: 'Paiements', sousTitre: 'Moyens acceptés', icone: Wallet, lien: '/parametres/paiements' },
-      { titre: 'Reçus', sousTitre: 'Mentions en pied et aperçu', icone: ReceiptText, lien: '/parametres/recus' },
+      { titre: 'Reçus', sousTitre: 'Style, mentions et aperçu', icone: ReceiptText, lien: '/parametres/recus' },
     ],
   },
 ];
