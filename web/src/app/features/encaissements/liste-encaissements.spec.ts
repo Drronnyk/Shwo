@@ -164,6 +164,8 @@ describe('Encaissements', () => {
     expect(element.querySelector<HTMLInputElement>('#montant')!.value).toBe('55000');
     element.querySelector<HTMLFormElement>('#formulaire-encaissement')!.dispatchEvent(new Event('submit'));
     await attendre();
+    serveur.expectOne('/api/inscriptions/i1').flush({ paiements: [], ventes: [] });
+    await attendre();
     const paiement = serveur.expectOne('/api/inscriptions/i1/paiements');
     expect(paiement.request.body).toEqual({ montant: 55000, mode: 'Especes', reference: null });
     paiement.flush({ paiementId: 'p10', numeroRecu: 'REC-000043', resteAPayer: 0, avance: 0 });

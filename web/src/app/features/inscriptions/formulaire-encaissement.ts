@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CircleAlert } from 'lucide';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
 import { lireProbleme } from '../../core/api/problemes';
-import { ModePaiement, PaiementEnregistre } from '../../core/modeles';
+import { EnvoiPerdu, EnvoiVerifie } from '../../core/envoi-verifie';
+import { Inscription, ModePaiement, NouveauPaiement, PaiementEnregistre } from '../../core/modeles';
 import { MoyensPaiement, demandeReference, erreurDeReference, exempleReference } from '../../core/moyens-paiement';
+import { Notifications } from '../../core/notifications';
 import { libelleMode } from '../../shared/format/libelles';
 import { FcfaPipe } from '../../shared/format/pipes';
 import { ActionsPanneau } from '../../shared/ui/actions-panneau';
@@ -87,6 +89,8 @@ export class FormulaireEncaissement implements OnInit {
   readonly annuler = output<void>();
 
   private readonly api = inject(InscriptionsApi);
+  private readonly envoiVerifie = inject(EnvoiVerifie);
+  private readonly notifications = inject(Notifications);
   protected readonly icones = { alerte: CircleAlert };
   private readonly moyens = inject(MoyensPaiement);
   protected readonly modes = this.moyens.acceptes;
@@ -105,7 +109,11 @@ export class FormulaireEncaissement implements OnInit {
   protected readonly avecReference = computed(() => demandeReference(this.mode()));
   protected readonly exempleReference = computed(() => exempleReference(this.mode()));
 
+  /** Le panneau a pu être fermé pendant qu'on attendait le retour de la connexion. */
+  private quitte = false;
+
   constructor() {
+    inject(DestroyRef).onDestroy(() => (this.quitte = true));
     this.formulaire.controls.mode.valueChanges.subscribe((m) => this.mode.set(m));
     void this.moyens.actualiser();
     // Le mode choisi vient d'être désactivé : on passe au premier qui reste.
@@ -144,17 +152,38 @@ export class FormulaireEncaissement implements OnInit {
 
     this.envoi.set(true);
     try {
-      const resultat = await this.api.encaisser(this.inscriptionId(), {
-        montant,
-        mode,
-        reference: demandeReference(mode) ? reference.trim() : null,
-      });
-      this.encaisse.emit(resultat);
+      const resultat = await this.enregistrer({ montant, mode, reference: demandeReference(mode) ? reference.trim() : null });
+      if (this.quitte) {
+        this.notifications.afficher(`Paiement enregistré. Reçu ${resultat.numeroRecu}.`);
+      } else {
+        this.encaisse.emit(resultat);
+      }
     } catch (e) {
+      if (e instanceof EnvoiPerdu) {
+        const message = 'Le paiement n’a pas été enregistré à cause de la coupure. Vous pouvez encaisser à nouveau.';
+        this.erreur.set(message);
+        if (this.quitte) this.notifications.afficher(message, 'erreur');
+        return;
+      }
       const probleme = lireProbleme(e);
       this.erreur.set(probleme.detail ?? probleme.title);
     } finally {
       this.envoi.set(false);
     }
+  }
+
+  /** Une coupure pendant l'envoi ne dit pas si le paiement est passé : on le cherche dans le dossier au retour. */
+  private enregistrer(paiement: NouveauPaiement): Promise<PaiementEnregistre> {
+    const id = this.inscriptionId();
+    let dossier: Inscription;
+    return this.envoiVerifie.executer({
+      lire: async (attendreLeRetour) => (dossier = await this.api.obtenir(id, { attendreLeRetour })).paiements,
+      envoyer: () => this.api.encaisser(id, paiement),
+      estLeMeme: (p) =>
+        !p.estAnnule && p.montant === paiement.montant && p.mode === paiement.mode && (p.reference ?? null) === paiement.reference,
+      retrouver: (p) => ({ paiementId: p.id, numeroRecu: p.numeroRecu, resteAPayer: dossier.resteAPayer, avance: dossier.avance }),
+      interrompu: () =>
+        this.erreur.set('Connexion coupée pendant l’encaissement. N’encaissez pas à nouveau : Shwo vérifie dès le retour si le paiement est passé.'),
+    });
   }
 }

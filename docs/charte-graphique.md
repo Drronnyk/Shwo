@@ -167,6 +167,19 @@ Dès qu'une réponse se fait attendre, le logo tourne : c'est l'indicateur de ch
 - Le logo n'apparaît qu'après 200 à 300 ms : une réponse rapide ne fait rien clignoter.
 - Si le système demande de réduire les animations, le logo reste immobile.
 
+## Connexion coupée
+
+`shwo-bandeau-connexion`, en bas de l'écran, par-dessus tout, tant que dure la situation. Il part seul.
+
+| Situation | Message | Couleur |
+| --- | --- | --- |
+| Le navigateur n'a plus de réseau | « Connexion Internet coupée » | Rouge |
+| Le réseau est là, pas le serveur | « Le serveur ne répond plus » | Rouge |
+| Une réponse tarde depuis 8 secondes | « Le serveur met du temps à répondre » | Ocre |
+
+- Au retour, une notification dit « Connexion rétablie. » et les lectures interrompues repartent seules.
+- Un envoi n'est jamais rejoué sans l'utilisateur. Un encaissement ou une vente interrompus sont d'abord cherchés dans le dossier (`EnvoiVerifie`).
+
 ## Règles
 
 - Icônes Lucide uniquement, jamais d'emoji.

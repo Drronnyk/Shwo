@@ -1,10 +1,11 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   FiltresInscriptions, Inscription, NouveauPaiement, NouvelleVente, PageInscriptions, PaiementEnregistre, Recu, RecuVente,
   VenteEnregistree,
 } from '../modeles';
+import { ATTENDRE_LE_RETOUR } from '../connexion';
 import { URL_API } from './configuration';
 
 /** Les appels de /api/inscriptions : le registre, le dossier, les paiements, les reçus et le cycle de vie. */
@@ -58,8 +59,10 @@ export class InscriptionsApi {
     return firstValueFrom(this.http.post<Inscription>(`${this.url}/${id}/fin`, { dateFin }));
   }
 
-  obtenir(id: string): Promise<Inscription> {
-    return firstValueFrom(this.http.get<Inscription>(`${this.url}/${id}`));
+  /** `attendreLeRetour: false` : pendant une coupure, échoue tout de suite au lieu d'attendre la connexion. */
+  obtenir(id: string, { attendreLeRetour = true } = {}): Promise<Inscription> {
+    const context = new HttpContext().set(ATTENDRE_LE_RETOUR, attendreLeRetour);
+    return firstValueFrom(this.http.get<Inscription>(`${this.url}/${id}`, { context }));
   }
 
   encaisser(id: string, paiement: NouveauPaiement): Promise<PaiementEnregistre> {
