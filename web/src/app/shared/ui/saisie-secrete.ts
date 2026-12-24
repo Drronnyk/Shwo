@@ -1,4 +1,4 @@
-import { Directive, booleanAttribute, input, output } from '@angular/core';
+import { Directive, booleanAttribute, input } from '@angular/core';
 
 /**
  * Un champ où l'on choisit un mot de passe : <input shwoSaisieSecrete />.
@@ -19,13 +19,10 @@ import { Directive, booleanAttribute, input, output } from '@angular/core';
 })
 export class SaisieSecrete {
   readonly sansCollage = input(false, { transform: booleanAttribute });
-  /** Un collage vient d'être refusé : à l'écran de dire pourquoi. */
-  readonly collageRefuse = output();
 
   protected entrer(evenement: Event): void {
     if (this.sansCollage()) {
       evenement.preventDefault();
-      this.collageRefuse.emit();
     }
   }
 }

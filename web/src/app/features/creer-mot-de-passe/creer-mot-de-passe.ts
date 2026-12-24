@@ -98,7 +98,6 @@ export class CreerMotDePasse {
   protected readonly confirmation = signal('');
   protected readonly visible = signal(false);
   protected readonly confirmationVisible = signal(false);
-  protected readonly collageRefuse = signal(false);
   protected readonly tentee = signal(false);
   protected readonly envoi = signal(false);
   protected readonly erreur = signal<string | null>(null);
