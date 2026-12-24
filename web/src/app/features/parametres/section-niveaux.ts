@@ -23,7 +23,7 @@ import { PanneauSection } from './panneau-section';
   imports: [AlerteSaisie, Chargement, Icone, NgTemplateOutlet, OngletNiveaux, OngletTarifs, PanneauSection, RouterLink],
   providers: [PiedPanneau, SaisieEnCours],
   template: `
-    <shwo-panneau-section cle="niveaux" titre="Langues et niveaux" sousTitre="Les niveaux proposés, leur durée et leur prix." [icone]="icones.section">
+    <shwo-panneau-section cle="niveaux" titre="Langues et niveaux" [icone]="icones.section">
       @if (erreur(); as message) {
         <p class="etat etat--erreur" role="alert">
           <shwo-icone [icone]="icones.alerte" taille="1.15em" />

@@ -18,7 +18,7 @@ import { PanneauSection } from './panneau-section';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, Bouton, Champ, Icone, PanneauSection],
   template: `
-    <shwo-panneau-section cle="mentions-legales" titre="Mentions légales" sousTitre="Imprimées en tête des reçus." [icone]="icones.section">
+    <shwo-panneau-section cle="mentions-legales" titre="Mentions légales" [icone]="icones.section">
       <form id="formulaire-mentions-legales" class="formulaire" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
         @if (erreur(); as message) {
           <p class="etat etat--erreur" role="alert">

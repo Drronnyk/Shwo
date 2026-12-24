@@ -1,4 +1,4 @@
-<shwo-panneau-section cle="journal" titre="Journal d’activité" sousTitre="Qui a fait quoi, et quand." [icone]="icones.section">
+<shwo-panneau-section cle="journal" titre="Journal d’activité" [icone]="icones.section">
   <div class="bascule-vue" role="group" aria-label="Filtrer le journal">
     @for (f of filtres; track f.libelle) {
       <button type="button" [attr.aria-pressed]="categorie() === f.valeur" (click)="filtrer(f.valeur)">{{ f.libelle }}</button>

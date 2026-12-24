@@ -15,19 +15,15 @@ import { Icone } from '../../shared/ui/icone';
   template: `
     <section class="feuille" aria-labelledby="titre-premiers-pas">
       <h2 id="titre-premiers-pas">Commencez par votre premier site</h2>
-      <p class="intro">Apprenants, inscriptions et paiements se rangent par site. Un seul suffit pour démarrer.</p>
       <ol class="etapes">
         <li class="etape etape--maintenant" aria-current="step">
           <strong>Créez votre premier site</strong>
-          <span>Son nom, sa ville et ses coordonnées.</span>
         </li>
         <li class="etape">
           <strong>Ouvrez vos langues</strong>
-          <span>Les langues enseignées sur ce site, leurs niveaux et leurs tarifs.</span>
         </li>
         <li class="etape">
           <strong>Invitez votre équipe</strong>
-          <span>Secrétaires et enseignants reçoivent un lien par e-mail.</span>
         </li>
       </ol>
       <a shwoBouton class="bouton" routerLink="/sites" [queryParams]="{ nouveau: 1 }">
@@ -38,7 +34,6 @@ import { Icone } from '../../shared/ui/icone';
   `,
   styles: `
     .feuille { padding: var(--e5); }
-    .intro { margin-top: var(--e2); color: var(--texte-doux); }
     .etapes {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
@@ -51,10 +46,9 @@ import { Icone } from '../../shared/ui/icone';
     .etape {
       position: relative;
       display: flex;
-      flex-direction: column;
-      gap: var(--e1);
+      align-items: center;
+      min-height: 2rem;
       padding-left: 2.75rem;
-      font-size: var(--taille-s);
       color: var(--texte-doux);
       counter-increment: etape;
     }

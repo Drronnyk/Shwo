@@ -94,5 +94,7 @@ describe('Accueil', () => {
     expect(element.querySelector('.journee')).toBeNull();
     expect(element.querySelector('.bienvenue__actions')).toBeNull();
     expect(element.textContent).toContain('Consulter les apprenants du site');
+    // La bannière salue, sans expliquer à chacun son propre métier.
+    expect(element.querySelector('.bienvenue__mission')).toBeNull();
   });
 });

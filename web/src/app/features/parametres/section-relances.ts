@@ -25,7 +25,7 @@ const MOTS: { mot: string; libelle: string; exemple: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, Bouton, Champ, Icone, PanneauSection],
   template: `
-    <shwo-panneau-section cle="relances" titre="Relances" sousTitre="L’e-mail proposé quand vous relancez un impayé." [icone]="icones.section">
+    <shwo-panneau-section cle="relances" titre="Relances" [icone]="icones.section">
       <div class="relances">
         <form id="formulaire-relances" class="formulaire" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
           @if (erreur(); as message) {

@@ -80,11 +80,6 @@ export class ListeDesImpayes {
     return erreur ? lireProbleme(erreur).title : null;
   });
 
-  protected readonly perimetre = computed(() => {
-    const site = this.siteDemande();
-    return site === null ? 'votre site' : `le site ${this.referentiel.nomSite(site)}`;
-  });
-
   /** Le dossier dont la relance est ouverte. */
   protected readonly aRelancer = signal<Impaye | null>(null);
 

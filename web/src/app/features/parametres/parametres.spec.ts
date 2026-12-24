@@ -47,10 +47,10 @@ describe('refusLogo', () => {
 });
 
 describe('Sections des paramètres', () => {
-  it('rangent chaque réglage dans un groupe, avec un titre, une phrase et une adresse uniques', () => {
+  it('rangent chaque réglage dans un groupe, avec un titre et une adresse uniques, sans phrase d’explication', () => {
     const sections = GROUPES_PARAMETRES.flatMap((g) => g.sections);
     expect(GROUPES_PARAMETRES.map((g) => g.titre)).toEqual(['Organisation', 'Enseignement', 'Guichet']);
-    expect(sections.every((s) => s.titre && s.sousTitre)).toBe(true);
+    expect(sections.every((s) => s.titre && !('sousTitre' in s))).toBe(true);
     expect(new Set(sections.map((s) => s.lien)).size).toBe(sections.length);
   });
 
@@ -108,13 +108,13 @@ describe('Onglet Paramètres', () => {
 
   afterEach(() => serveur.verify());
 
-  it('montre les sections par groupe, avec leur phrase, et ouvre l’identité du centre par défaut', async () => {
+  it('montre les sections par groupe et ouvre l’identité du centre par défaut', async () => {
     const { element } = await ouvrir('/parametres');
 
     const navigation = element.querySelector('nav')!;
     expect(navigation.textContent).toContain('Organisation');
     expect(navigation.textContent).toContain('Guichet');
-    expect(navigation.textContent).toContain('Nom et coordonnées');
+    expect(navigation.textContent).toContain('Mentions légales');
     expect(navigation.querySelector('[aria-current="page"]')!.textContent).toContain('Identité du centre');
     expect(element.querySelector('h2')!.textContent).toContain('Identité du centre');
     expect(element.querySelector<HTMLInputElement>('#nom')!.value).toBe('BingDeutsch');
@@ -277,7 +277,7 @@ describe('Onglet Paramètres', () => {
     await attendre();
 
     serveur.expectNone('/api/centre');
-    expect(element.textContent).toContain('En tête des reçus');
+    expect(element.querySelector('.section__titres')!.textContent!.trim()).toBe('Logo');
     expect(element.textContent).toContain('500 × 500 pixels au moins');
   });
 });

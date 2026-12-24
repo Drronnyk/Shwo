@@ -2,7 +2,6 @@
   <header class="page__entete">
     <div>
       <h1>Apprenants</h1>
-      <p>Les apprenants du site {{ nomDuSite() }} : leurs formations en cours et leur situation de paiement.</p>
     </div>
     <div class="actions">
       <button shwoBouton class="bouton--icone" variante="secondaire" type="button" title="Actualiser" aria-label="Actualiser" (click)="actualiser()" [chargement]="liste.isLoading()">
@@ -105,7 +104,7 @@
         @if (l.apprenants.length === 0) {
           <div class="liste__vide">
             @if (filtresActifs()) {
-              <p>Aucun apprenant ne correspond à cette recherche. Vérifiez l'orthographe ou le numéro, ou retirez un filtre.</p>
+              <p>Aucun apprenant ne correspond à cette recherche.</p>
               <button shwoBouton variante="secondaire" type="button" (click)="reinitialiser()">Réinitialiser les filtres</button>
             } @else {
               <p>Aucun apprenant n'est encore enregistré sur le site {{ nomDuSite() }}.</p>

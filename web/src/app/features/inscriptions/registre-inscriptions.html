@@ -2,7 +2,6 @@
   <header class="page__entete">
     <div>
       <h1>Inscriptions</h1>
-      <p>Les cours suivis sur le site {{ nomDuSite() }} : leur progression, leur solde et la prochaine étape.</p>
     </div>
     <div class="actions">
       <button shwoBouton class="bouton--icone" variante="secondaire" type="button" title="Actualiser" aria-label="Actualiser" (click)="actualiser()" [chargement]="liste.isLoading()">
@@ -92,7 +91,7 @@
         @if (l.lignes.length === 0) {
           <div class="liste__vide">
             @if (filtresActifs()) {
-              <p>Aucune inscription ne correspond. Retirez un filtre ou vérifiez l’orthographe.</p>
+              <p>Aucune inscription ne correspond.</p>
               <button shwoBouton variante="secondaire" type="button" (click)="reinitialiser()">Réinitialiser les filtres</button>
             } @else {
               <p>Aucune inscription sur le site {{ nomDuSite() }} pour le moment.</p>

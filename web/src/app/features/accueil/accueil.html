@@ -4,7 +4,6 @@
     <div class="bienvenue__texte">
       <p class="bienvenue__date">{{ aujourdhui | date: 'EEEE d MMMM y' }}</p>
       <h1 id="titre-accueil" class="bienvenue__titre">{{ salutation() }}</h1>
-      <p class="bienvenue__mission">{{ mission() }}</p>
     </div>
     @if (tientLeGuichet() && !referentiel.sansSite()) {
       <div class="actions bienvenue__actions">
@@ -93,7 +92,6 @@
               <span class="raccourci__icone"><shwo-icone [icone]="r.icone" /></span>
               <span class="lignes__textes">
                 <span class="lignes__nom">{{ r.titre }}</span>
-                <span class="lignes__detail">{{ r.description }}</span>
               </span>
             </a>
           </li>

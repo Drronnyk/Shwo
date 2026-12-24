@@ -18,7 +18,7 @@ import { PanneauSection } from './panneau-section';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icone, PanneauSection],
   template: `
-    <shwo-panneau-section cle="paiements" titre="Paiements" sousTitre="Les moyens proposés au guichet." [icone]="icones.section">
+    <shwo-panneau-section cle="paiements" titre="Paiements" [icone]="icones.section">
       @if (erreur(); as message) {
         <p class="etat etat--erreur" role="alert">
           <shwo-icone [icone]="icones.alerte" taille="1.15em" />

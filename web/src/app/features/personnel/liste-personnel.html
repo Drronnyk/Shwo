@@ -2,7 +2,6 @@
   <header class="page__entete">
     <div>
       <h1>Personnel</h1>
-      <p>L'équipe du site {{ nomDuSite() }} : secrétaires, enseignants et direction.</p>
     </div>
     <div class="actions">
       <button shwoBouton class="bouton--icone" variante="secondaire" type="button" title="Actualiser" aria-label="Actualiser"
@@ -95,7 +94,7 @@
         @if (l.membres.length === 0) {
           <div class="liste__vide">
             @if (filtresActifs()) {
-              <p>Aucun membre ne correspond à cette recherche. Vérifiez l'orthographe ou le numéro, ou retirez un filtre.</p>
+              <p>Aucun membre ne correspond à cette recherche.</p>
               <button shwoBouton variante="secondaire" type="button" (click)="reinitialiser()">Réinitialiser les filtres</button>
             } @else {
               <p>Aucun membre du personnel n'est encore enregistré sur le site {{ nomDuSite() }}.</p>
@@ -244,7 +243,7 @@
     @if (aDesactiver(); as m) {
       <h2 id="confirmation-titre" class="confirmation__titre">Désactiver {{ m.prenom }} {{ m.nom }} ?</h2>
       <p id="confirmation-texte" class="confirmation__texte">
-        À utiliser lorsque la personne quitte le centre. Aucune donnée n'est effacée : la fiche reste consultable et peut
+        Aucune donnée n'est effacée : la fiche reste consultable et peut
         être réactivée à tout moment.
       </p>
       @if (erreurDesactivation(); as message) {

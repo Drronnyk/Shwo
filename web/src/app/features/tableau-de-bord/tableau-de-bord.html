@@ -98,7 +98,7 @@
           <article class="carte">
             <header class="carte__entete">
               <h3>Recettes, mois par mois</h3>
-              <p>Les douze derniers mois, en FCFA. Les mois de la période choisie sont en gras.</p>
+              <p>Les douze derniers mois, en FCFA.</p>
             </header>
             <shwo-graphique-mensuel [points]="pointsRecettes()" forme="courbe" titre="Recettes (FCFA)" [formater]="fcfa" />
           </article>
@@ -120,7 +120,7 @@
           <article class="carte">
             <header class="carte__entete">
               <h3>Nouvelles inscriptions, mois par mois</h3>
-              <p>Les douze derniers mois. La période choisie est en couleur pleine.</p>
+              <p>Les douze derniers mois.</p>
             </header>
             <shwo-graphique-mensuel [points]="pointsInscriptions()" forme="colonnes" titre="Nouvelles inscriptions"
                                     [formater]="nombre" />
@@ -128,7 +128,7 @@
           <article class="carte">
             <header class="carte__entete">
               <h3>Inscrits par langue</h3>
-              <p>Les cours suivis aujourd’hui.</p>
+              <p>Aujourd’hui.</p>
             </header>
             <shwo-anneau [parts]="langues()" titre="Inscriptions actives par langue" libelleTotal="cours suivis"
                          [formater]="nombre" messageVide="Aucun cours suivi en ce moment." />
@@ -151,7 +151,7 @@
           <article class="carte">
             <header class="carte__entete">
               <h3>Les sites côte à côte</h3>
-              <p>Apprenants actifs aujourd’hui ; encaissé sur {{ libelle().toLowerCase() }}. Le site affiché est mis en avant.</p>
+              <p>Apprenants actifs aujourd’hui ; encaissé sur {{ libelle().toLowerCase() }}.</p>
             </header>
             <shwo-comparaison-sites [sites]="liste" [siteCourant]="d.siteId" />
           </article>

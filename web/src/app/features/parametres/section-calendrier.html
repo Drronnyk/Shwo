@@ -1,4 +1,4 @@
-<shwo-panneau-section cle="calendrier" titre="Calendrier" sousTitre="Jours fériés et fermetures. Les dates des sessions ne changent pas." [icone]="icones.section">
+<shwo-panneau-section cle="calendrier" titre="Calendrier" sousTitre="Une fermeture ne décale pas les dates des sessions." [icone]="icones.section">
   <button actions shwoBouton type="button" [desactive]="enSaisie() !== null" (click)="saisir(null)">
     <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
     Nouvelle fermeture
@@ -19,7 +19,7 @@
       <shwo-champ libelle="Du" pour="jour-debut" [obligatoire]="true" [erreur]="erreurChamp('debut')">
         <input id="jour-debut" type="date" formControlName="debut" aria-required="true" aria-describedby="jour-debut-message" />
       </shwo-champ>
-      <shwo-champ libelle="Au" pour="jour-fin" aide="Vide pour un seul jour" [erreur]="erreurChamp('fin')">
+      <shwo-champ libelle="Au" pour="jour-fin" [erreur]="erreurChamp('fin')">
         <input id="jour-fin" type="date" formControlName="fin" aria-describedby="jour-fin-message" />
       </shwo-champ>
       <div class="saisie__actions">

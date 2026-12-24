@@ -1,4 +1,4 @@
-<shwo-panneau-section cle="recus" titre="Reçus" sousTitre="Le style des reçus et les mentions en bas." [icone]="icones.section">
+<shwo-panneau-section cle="recus" titre="Reçus" [icone]="icones.section">
   <div class="recus">
     <form id="formulaire-recus" class="formulaire" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
       @if (erreur(); as message) {
