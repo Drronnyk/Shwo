@@ -66,6 +66,12 @@ internal sealed class RedacteurJournal(ShwoDbContext db, IAuteurCourant? auteur,
                 case VenteDocument v:
                     await VenteAsync(e, v, ct);
                     break;
+                case LivreCompris l when Change(e, nameof(LivreCompris.RemisLe)):
+                    // Un livre qui sort sans argent se surveille comme une vente.
+                    Noter(
+                        e, CategorieJournal.Argent,
+                        $"Livre « {l.Titre} » compris dans les frais : {(l.RemisLe is null ? "remise annulée pour" : "remis à")} {await NomPayeurAsync(e, ct)}");
+                    break;
                 case Inscription i when e.State == EntityState.Modified && Change(e, nameof(Inscription.RelanceLe)):
                     Noter(e, CategorieJournal.Argent, $"Relance envoyée à {await NomApprenantAsync(i.ApprenantId, ct)}");
                     break;

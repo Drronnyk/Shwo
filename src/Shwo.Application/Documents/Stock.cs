@@ -74,3 +74,13 @@ public sealed class ListerMouvementsStock(IDocumentDepot documents, IPerimetreUt
         return Resultat<IReadOnlyList<MouvementStockDto>>.Succes(mouvements.Select(MouvementStockDto.Depuis).ToList());
     }
 }
+
+/// <summary>Les exemplaires vendus, remis et encore à remettre, site par site. La secrétaire ne voit que le sien.</summary>
+public sealed class CompterSortiesDocument(IDocumentDepot documents, IPerimetreUtilisateur perimetre)
+{
+    public async Task<Resultat<IReadOnlyList<SortiesSiteDto>>> ExecuterAsync(Guid documentId, CancellationToken ct = default) =>
+        await documents.TrouverAsync(documentId, ct) is null
+            ? Erreur.Introuvable("Le document")
+            : Resultat<IReadOnlyList<SortiesSiteDto>>.Succes(
+                await documents.CompterSortiesAsync(documentId, perimetre.SiteImpose, ct));
+}

@@ -1,7 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Langue } from '../../core/modeles';
 import { OngletNiveaux } from './onglet-niveaux';
 
@@ -30,8 +31,19 @@ class Hote {
 
 describe('Onglet Niveaux', () => {
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
   });
+
+  /** Le catalogue se lit à l'ouverture : whenStable() l'attendrait sans fin. */
+  const repondreDocuments = async (fixture: { whenStable(): Promise<unknown>; detectChanges(): void }) => {
+    TestBed.inject(HttpTestingController).expectOne('/api/documents').flush([
+      { id: 'd1', titre: 'Aula A1', langueId: 'es-1', niveau: 'A1', prix: 9000, actif: true, stocks: [] },
+      { id: 'd2', titre: 'Aula A2', langueId: 'es-1', niveau: 'A2', prix: 9000, actif: true, stocks: [] },
+      { id: 'd3', titre: 'Dictionnaire', langueId: null, niveau: null, prix: 5000, actif: true, stocks: [] },
+    ]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
 
   const caseDe = (el: HTMLElement, niveau: string) =>
     [...el.querySelectorAll<HTMLLIElement>('.niveau')]
@@ -41,7 +53,7 @@ describe('Onglet Niveaux', () => {
   it('garde un niveau décoché quand le référentiel se recharge sans changement', async () => {
     const fixture = TestBed.createComponent(Hote);
     fixture.detectChanges();
-    await fixture.whenStable();
+    await repondreDocuments(fixture);
     const el = fixture.nativeElement as HTMLElement;
 
     const a2 = caseDe(el, 'A2');
@@ -61,7 +73,7 @@ describe('Onglet Niveaux', () => {
   it('repart du serveur quand ses niveaux ont vraiment changé', async () => {
     const fixture = TestBed.createComponent(Hote);
     fixture.detectChanges();
-    await fixture.whenStable();
+    await repondreDocuments(fixture);
     const el = fixture.nativeElement as HTMLElement;
 
     caseDe(el, 'A2').click();
@@ -74,5 +86,32 @@ describe('Onglet Niveaux', () => {
     expect(caseDe(el, 'A2').checked).toBe(false);
     expect(caseDe(el, 'A1').checked).toBe(false);
     expect(caseDe(el, 'B1').checked).toBe(true);
+  });
+
+  it('propose d’avance le livre du niveau, et refuse une case cochée sans livre', async () => {
+    const fixture = TestBed.createComponent(Hote);
+    fixture.detectChanges();
+    await repondreDocuments(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    const a1 = el.querySelector<HTMLLIElement>('.niveau')!;
+    const livres = () => [...a1.querySelectorAll<HTMLInputElement>('.niveau__choix input')];
+    const enregistrer = () => [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Enregistrer'))!.click();
+
+    a1.querySelector<HTMLInputElement>('.niveau__livre input')!.click();
+    fixture.detectChanges();
+    expect([...a1.querySelectorAll('.niveau__choix label')].map((l) => l.textContent!.trim())).toEqual(['Aula A1', 'Dictionnaire']);
+    expect(livres().map((c) => c.checked)).toEqual([true, false]);
+
+    livres()[0].click();
+    fixture.detectChanges();
+    enregistrer();
+    fixture.detectChanges();
+    expect(el.querySelector('[role="alert"]')!.textContent).toContain('Choisissez le livre compris au niveau A1');
+
+    livres()[0].click();
+    fixture.detectChanges();
+    enregistrer();
+    const envoi = TestBed.inject(HttpTestingController).expectOne('/api/langues/es-1/niveaux');
+    expect(envoi.request.body.niveaux.map((n: { livresCompris: string[] }) => n.livresCompris)).toEqual([['d1'], []]);
   });
 });

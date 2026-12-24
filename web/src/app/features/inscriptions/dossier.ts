@@ -25,6 +25,7 @@ import { resumeEmploiDuTemps } from '../sessions/affichage';
 import { ChangementCreneau } from './changement-creneau';
 import { FormulaireEncaissement } from './formulaire-encaissement';
 import { FormulaireVente } from './formulaire-vente';
+import { LivresCompris } from './livres-compris';
 import { PanneauFiche } from '../../shared/ui/panneau-fiche';
 
 /**
@@ -35,7 +36,7 @@ import { PanneauFiche } from '../../shared/ui/panneau-fiche';
   selector: 'shwo-dossier-inscription',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    Bouton, ChangementCreneau, Chargement, DatePipe, FcfaPipe, FormulaireEncaissement, FormulaireVente, Icone, Montant, Onglet, Onglets, PanneauFiche, Pastille,
+    Bouton, ChangementCreneau, Chargement, DatePipe, FcfaPipe, FormulaireEncaissement, FormulaireVente, Icone, LivresCompris, Montant, Onglet, Onglets, PanneauFiche, Pastille,
     RouterLink, TelephonePipe, Visage,
   ],
   templateUrl: './dossier.html',
@@ -100,8 +101,16 @@ export class DossierInscription {
 
   protected readonly ventesValides = computed(() => this.inscription.value()?.ventes.filter((v) => !v.estAnnulee) ?? []);
 
+  protected readonly livresCompris = computed(() => this.inscription.value()?.livresCompris ?? []);
+  protected readonly idsCompris = computed(() => this.livresCompris().map((l) => l.documentId));
+  protected readonly peutRemettre = computed(() => this.session.aLeRole('Directeur', 'Secretaire'));
+
   protected readonly detailDocuments = computed(() => {
     const valides = this.ventesValides();
+    const livres = this.livresCompris();
+    const aRemettre = livres.filter((l) => !l.remisLe).length;
+    if (aRemettre > 0) return aRemettre === 1 ? '1 livre à remettre' : `${aRemettre} livres à remettre`;
+    if (valides.length === 0 && livres.length > 0) return livres.length === 1 ? `${livres[0].titre}, remis` : `${livres.length} livres remis`;
     if (valides.length === 0) return 'Aucun document acheté';
     const exemplaires = valides.reduce((total, v) => total + v.quantite, 0);
     return exemplaires === 1 ? `${valides[0].titre}` : `${exemplaires} exemplaires achetés`;

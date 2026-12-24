@@ -70,7 +70,7 @@ public class SiteFermeTests
         FauxSessionDepot sessions = new();
         Guid session = sessions.Cours(_paul.SiteId, _anglais.Id, Niveau.A1, _horloge.AujourdHui());
         Resultat<Guid> resultat = await new InscrireApprenant(
-                _apprenants, sessions, new FauxExamenDepot(), _langues, _tarifs, _inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous, _sites)
+                _apprenants, sessions, new FauxExamenDepot(), _langues, _tarifs, _inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous, _sites, new FauxDocumentDepot())
             .ExecuterAsync(new InscrireApprenantCommande(_paul.Id, session));
 
         SiteFerme(resultat, "inscription");

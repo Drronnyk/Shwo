@@ -198,6 +198,11 @@ public sealed class FauxDocumentDepot : IDocumentDepot
             .Take(limite)
             .ToList());
 
+    public List<Shwo.Application.Documents.SortiesSiteDto> Sorties { get; } = [];
+
+    public Task<IReadOnlyList<Shwo.Application.Documents.SortiesSiteDto>> CompterSortiesAsync(Guid documentId, Guid? siteId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Shwo.Application.Documents.SortiesSiteDto>>(Sorties.Where(s => siteId is null || s.SiteId == siteId).ToList());
+
     public void Ajouter(Shwo.Domain.Documents.Document document) => Documents.Add(document);
 }
 

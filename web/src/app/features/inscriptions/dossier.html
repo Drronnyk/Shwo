@@ -74,7 +74,7 @@
       <shwo-panneau-fiche titre="Vendre un document" initiales="VD" [photo]="photo()" (fermer)="venteOuverte.set(false)"
                           [sousTitre]="(apprenant.value() ? nomComplet(apprenant.value()!) + ', ' : '') + referentiel.nomFormation(i)">
         <shwo-formulaire-vente [inscriptionId]="i.id" [siteId]="i.siteId" [langueId]="i.langueId" [niveau]="i.niveau"
-                               [paiement]="paiementDuCours()" (vendu)="venteEnregistree($event)" (annuler)="venteOuverte.set(false)" />
+                               [paiement]="paiementDuCours()" [compris]="idsCompris()" (vendu)="venteEnregistree($event)" (annuler)="venteOuverte.set(false)" />
       </shwo-panneau-fiche>
     }
 
@@ -218,9 +218,15 @@
           libelle="Documents"
           [icone]="icones.documents"
           [detail]="detailDocuments()"
-          [compteur]="ventesValides().length"
+          [compteur]="ventesValides().length + livresCompris().length"
         >
-          @if (i.ventes.length === 0) {
+          @if (livresCompris().length > 0) {
+            <shwo-livres-compris [inscriptionId]="i.id" [siteId]="i.siteId" [livres]="livresCompris()" [peutRemettre]="peutRemettre()"
+                                 (modifie)="inscription.set($event)" />
+          }
+          @if (i.ventes.length === 0 && livresCompris().length > 0) {
+            <!-- Les livres compris suffisent : rien d'autre à dire. -->
+          } @else if (i.ventes.length === 0) {
             <p class="dossier__vide">Aucun document vendu pour cette inscription.</p>
           } @else {
             <table class="tableau ventes">

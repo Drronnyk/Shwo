@@ -66,7 +66,7 @@
         <!-- L'étape suivante, dans le contenu : le pied n'a de place que pour deux actions. -->
         <button shwoBouton variante="secondaire" type="button" class="assistant__suite" (click)="onglet.set('manuels')">
           <shwo-icone [icone]="icones.manuels" taille="1.1em" />
-          Vendre un manuel
+          {{ livresCompris().length > 0 ? 'Remettre le livre' : 'Vendre un manuel' }}
         </button>
       }
     } @else if (inscription.hasValue()) {
@@ -79,7 +79,7 @@
       </div>
       <shwo-formulaire-encaissement [inscriptionId]="inscription.value().id" [resteAPayer]="inscription.value().resteAPayer"
                                     titre="Premier paiement" libelleAnnuler="Plus tard" (encaisse)="paiementEnregistre($event)"
-                                    (annuler)="fermer.emit()" />
+                                    (annuler)="payerPlusTard()" />
     } @else {
       <shwo-chargement forme="ligne" libelle="Chargement de l’inscription…" />
     }
@@ -94,11 +94,19 @@
           <p>{{ v.stockRestant === 0 ? 'C’était le dernier exemplaire du site.' : 'Il en reste ' + v.stockRestant + ' dans le site.' }}</p>
         </div>
       </div>
+    } @else if (inscription.hasValue() && livresCompris().length > 0 && !venteOuverte()) {
+      <shwo-livres-compris [inscriptionId]="inscription.value().id" [siteId]="inscription.value().siteId" [livres]="livresCompris()"
+                           [peutRemettre]="true" (modifie)="livreModifie($event)" />
+      <button shwoBouton variante="secondaire" type="button" class="assistant__suite" (click)="venteOuverte.set(true)">
+        <shwo-icone [icone]="icones.manuels" taille="1.1em" />
+        Vendre un autre manuel
+      </button>
     } @else if (inscription.hasValue()) {
       <shwo-formulaire-vente [inscriptionId]="inscription.value().id" [siteId]="inscription.value().siteId"
                              [langueId]="inscription.value().langueId" [niveau]="inscription.value().niveau"
-                             [paiement]="paiementDuCours()" libelleAnnuler="Pas de manuel" (vendu)="venteEnregistree($event)"
-                             (annuler)="onglet.set('paiement')" />
+                             [paiement]="paiementDuCours()" [compris]="idsCompris()"
+                             [libelleAnnuler]="livresCompris().length > 0 ? 'Annuler' : 'Pas de manuel'" (vendu)="venteEnregistree($event)"
+                             (annuler)="quitterVente()" />
     } @else {
       <shwo-chargement forme="ligne" libelle="Chargement de l’inscription…" />
     }
@@ -112,6 +120,19 @@
         Nouvel apprenant
       </button>
       <button shwoBouton type="button" [desactive]="!choisi()" (click)="passerAuCours()">Choisir le cours</button>
+    </ng-template>
+  }
+  @if (onglet() === 'manuels' && !vente() && livresCompris().length > 0 && !venteOuverte()) {
+    <ng-template shwoActionsPanneau>
+      <button shwoBouton variante="secondaire" type="button" (click)="recommencer()">Nouvelle inscription</button>
+      @if (paiement(); as p) {
+        <a shwoBouton [routerLink]="['/inscriptions', inscriptionId(), 'paiements', p.paiementId, 'recu']">
+          <shwo-icone [icone]="icones.imprimer" taille="1.1em" />
+          Imprimer le reçu
+        </a>
+      } @else {
+        <a shwoBouton [routerLink]="['/inscriptions', inscriptionId()]">Voir le dossier</a>
+      }
     </ng-template>
   }
   @if (onglet() === 'paiement' && paiement(); as p) {

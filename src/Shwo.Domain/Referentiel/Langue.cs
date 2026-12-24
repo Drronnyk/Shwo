@@ -134,26 +134,34 @@ public sealed class Langue : Entite
     }
 
     /// <summary>
-    /// Remplace les niveaux proposés, leur durée et leur description. Tout est vérifié d'abord : un niveau en double
+    /// Remplace les niveaux proposés, leur durée, leur description et leurs livres compris. Tout est vérifié d'abord : un niveau en double
     /// ou une durée impossible ne laisse pas la liste à moitié changée.
     /// </summary>
-    public void DefinirNiveaux(IEnumerable<(Niveau Niveau, int DureeSemaines, string? Description)> niveaux)
+    public void DefinirNiveaux(
+        IEnumerable<(Niveau Niveau, int DureeSemaines, string? Description, IReadOnlyList<Guid> LivresCompris)> niveaux)
     {
         ArgumentNullException.ThrowIfNull(niveaux);
 
         List<NiveauLangue> nouveaux = [];
-        foreach ((Niveau niveau, int semaines, string? description) in niveaux)
+        foreach ((Niveau niveau, int semaines, string? description, IReadOnlyList<Guid> livres) in niveaux)
         {
             if (nouveaux.Any(n => n.Niveau == niveau))
             {
                 throw new ArgumentException($"Le niveau {niveau} apparaît deux fois.", nameof(niveaux));
             }
 
-            nouveaux.Add(NiveauLangue.Creer(niveau, semaines, description));
+            nouveaux.Add(NiveauLangue.Creer(niveau, semaines, description, livres));
         }
 
         _niveaux.Clear();
         _niveaux.AddRange(nouveaux);
+    }
+
+    /// <summary>Les niveaux, leur durée et leur description, sans livre compris.</summary>
+    public void DefinirNiveaux(IEnumerable<(Niveau Niveau, int DureeSemaines, string? Description)> niveaux)
+    {
+        ArgumentNullException.ThrowIfNull(niveaux);
+        DefinirNiveaux(niveaux.Select(n => (n.Niveau, n.DureeSemaines, n.Description, (IReadOnlyList<Guid>)[])));
     }
 
     /// <summary>Les niveaux et leur durée, sans description.</summary>
@@ -167,6 +175,10 @@ public sealed class Langue : Entite
 
     /// <summary>La durée du niveau en semaines, ou null si la langue ne le propose pas.</summary>
     public int? DureeEnSemaines(Niveau niveau) => _niveaux.SingleOrDefault(n => n.Niveau == niveau)?.DureeSemaines;
+
+    /// <summary>Les documents compris dans les frais de ce niveau.</summary>
+    public IReadOnlyList<Guid> LivresCompris(Niveau niveau) =>
+        _niveaux.SingleOrDefault(n => n.Niveau == niveau)?.LivresCompris ?? [];
 
     /// <summary>Ouvre la langue sur un site. Sans effet si c'est déjà fait.</summary>
     public void ActiverSur(Guid siteId)

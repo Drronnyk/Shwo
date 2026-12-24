@@ -126,6 +126,7 @@ describe('Onglet Documents', () => {
 
     bouton('Menschen A1').click();
     await attendre();
+    serveur.expectOne('/api/documents/d1/sorties').flush([{ siteId: 's1', vendus: 3, remis: 5, aRemettre: 2 }]);
     serveur.expectOne('/api/documents/d1/mouvements').flush([
       { id: 'm1', siteId: 's1', type: 'Entree', quantite: 12, le: '2027-03-22T09:00:00Z', stockApres: 12 },
     ]);
@@ -144,10 +145,12 @@ describe('Onglet Documents', () => {
     expect(requete.request.body).toEqual({ siteId: 's1', quantite: 8 });
     requete.flush({ ...MENSCHEN, stocks: [{ siteId: 's1', quantite: 20 }] });
     await attendre();
+    serveur.expectOne('/api/documents/d1/sorties').flush([{ siteId: 's1', vendus: 3, remis: 5, aRemettre: 2 }]);
     serveur.expectOne('/api/documents/d1/mouvements').flush([]);
     await attendre();
 
     expect(texte(element.querySelector('.stock-site')!)).toContain('20 exemplaires');
+    expect(texte(element.querySelector('.stock-site')!)).toMatch(/Vendus ?3 ?Remis avec les frais ?5 ?À remettre ?2/);
     expect(texte(lignes()[1])).toContain('20 exemplaires');
   });
 
@@ -156,6 +159,7 @@ describe('Onglet Documents', () => {
 
     bouton('Menschen A1').click();
     await attendre();
+    serveur.expectOne('/api/documents/d1/sorties').flush([{ siteId: 's1', vendus: 3, remis: 5, aRemettre: 2 }]);
     serveur.expectOne('/api/documents/d1/mouvements').flush([]);
     await attendre();
 
@@ -171,6 +175,7 @@ describe('Onglet Documents', () => {
 
     bouton('Menschen A1').click();
     await attendre();
+    serveur.expectOne('/api/documents/d1/sorties').flush([{ siteId: 's1', vendus: 3, remis: 5, aRemettre: 2 }]);
     serveur.expectOne('/api/documents/d1/mouvements').flush([]);
     await attendre();
 
@@ -178,8 +183,8 @@ describe('Onglet Documents', () => {
       Array.from(li.children).map((c) => c.textContent!.trim()),
     );
     expect(sites).toEqual([
-      ['Akwa', '12 exemplaires', 'En stock'],
-      ['Bastos', '1 exemplaire', 'Stock bas'],
+      ['AkwaVendus : 3 · Remis : 5 · À remettre : 2', '12 exemplaires', 'En stock'],
+      ['BastosVendus : 0 · Remis : 0', '1 exemplaire', 'Stock bas'],
     ]);
   });
 
@@ -190,6 +195,7 @@ describe('Onglet Documents', () => {
     await attendre();
     bouton('Modifier').click();
     await attendre();
+    serveur.expectOne('/api/documents/d1/sorties').flush([{ siteId: 's1', vendus: 3, remis: 5, aRemettre: 2 }]);
     serveur.expectOne('/api/documents/d1/mouvements').flush([]);
     await attendre();
 
@@ -220,6 +226,7 @@ describe('Onglet Documents', () => {
     expect(requete.request.body).toEqual({ titre: 'Menschen A2', prix: 16000, langueId: 'l1', niveau: 'A2' });
     requete.flush({ id: 'd4', titre: 'Menschen A2', langueId: 'l1', niveau: 'A2', prix: 16000, actif: true, stocks: [] });
     await attendre();
+    serveur.expectOne('/api/documents/d4/sorties').flush([{ siteId: 's1', vendus: 3, remis: 5, aRemettre: 2 }]);
     serveur.expectOne('/api/documents/d4/mouvements').flush([]);
     await attendre();
 

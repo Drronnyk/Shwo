@@ -128,7 +128,7 @@ internal static class StyleFacture
         foreach (ArticleRecu article in recu.Articles)
         {
             colonne.Item().BorderBottom(0.6f).BorderColor(Encres.Trait).PaddingVertical(m.Ligne, Unit.Millimetre)
-                .Element(c => Ligne(c, article.Description, article.Motif, RecuImprimable.Fcfa(article.Montant)));
+                .Element(c => Ligne(c, article.Description, article.Motif, article.MontantAffiche));
         }
 
         colonne.Item().PaddingTop(m.Ligne * 1.2f, Unit.Millimetre).AlignRight().Row(rangee =>

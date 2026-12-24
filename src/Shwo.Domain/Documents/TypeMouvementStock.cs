@@ -11,4 +11,10 @@ public enum TypeMouvementStock
 
     /// <summary>Une vente annulée : les exemplaires reviennent dans le stock du site.</summary>
     RetourVente = 3,
+
+    /// <summary>Un livre compris dans les frais, remis à l'apprenant : il sort du stock sans rien rapporter.</summary>
+    Remise = 4,
+
+    /// <summary>Une remise annulée : l'exemplaire revient dans le stock du site.</summary>
+    RetourRemise = 5,
 }

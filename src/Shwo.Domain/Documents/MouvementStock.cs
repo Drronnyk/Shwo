@@ -23,9 +23,14 @@ public sealed class MouvementStock : Entite
     /// <summary>Pour une vente ou son annulation : la vente concernée (et son reçu). Null pour une entrée en stock.</summary>
     public Guid? VenteId { get; private set; }
 
-    private MouvementStock(Guid siteId, TypeMouvementStock type, int quantite, DateTimeOffset le, int stockApres, Guid? venteId)
+    /// <summary>Pour une remise ou son annulation : le livre compris de l'inscription. Null sinon.</summary>
+    public Guid? LivreComprisId { get; private set; }
+
+    private MouvementStock(
+        Guid siteId, TypeMouvementStock type, int quantite, DateTimeOffset le, int stockApres, Guid? venteId, Guid? livreComprisId)
     {
         VenteId = venteId;
+        LivreComprisId = livreComprisId;
         SiteId = siteId;
         Type = type;
         Quantite = quantite;
@@ -34,6 +39,7 @@ public sealed class MouvementStock : Entite
     }
 
     internal static MouvementStock Creer(
-        Guid siteId, TypeMouvementStock type, int quantite, DateTimeOffset le, int stockApres, Guid? venteId = null) =>
-        new(siteId, type, quantite, le, stockApres, venteId);
+        Guid siteId, TypeMouvementStock type, int quantite, DateTimeOffset le, int stockApres,
+        Guid? venteId = null, Guid? livreComprisId = null) =>
+        new(siteId, type, quantite, le, stockApres, venteId, livreComprisId);
 }

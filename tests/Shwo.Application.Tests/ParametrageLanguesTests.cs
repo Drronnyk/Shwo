@@ -3,6 +3,7 @@ using Shwo.Application.Referentiel;
 using Shwo.Application.Tests.Fakes;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Personnel;
+using Shwo.Domain.Documents;
 using Shwo.Domain.Referentiel;
 using Shwo.Domain.ValueObjects;
 
@@ -17,6 +18,8 @@ public class ParametrageLanguesTests
     private readonly FauxInscriptionDepot _inscriptions = new();
     private readonly FauxMembrePersonnelDepot _personnel = new();
     private readonly FausseUniteDeTravail _uniteDeTravail = new();
+
+    private readonly FauxDocumentDepot _documents = new();
 
     private readonly Site _akwa = Site.Creer("Akwa", "Douala");
     private readonly Site _bastos = Site.Creer("Bastos", "Yaoundé");
@@ -43,11 +46,28 @@ public class ParametrageLanguesTests
     [Fact]
     public async Task Les_niveaux_d_une_langue_sont_remplaces_et_sauvegardes()
     {
-        Resultat<LangueDto> resultat = await new DefinirNiveauxLangue(_langues, _uniteDeTravail).ExecuterAsync(
+        Resultat<LangueDto> resultat = await new DefinirNiveauxLangue(_langues, _documents, _uniteDeTravail).ExecuterAsync(
             new DefinirNiveauxLangueCommande(_anglais.Id, [new NiveauLangueDto(Niveau.B1, 16), new NiveauLangueDto(Niveau.A1, 12)]));
 
-        Assert.Equal([new NiveauLangueDto(Niveau.A1, 12), new NiveauLangueDto(Niveau.B1, 16)], resultat.Valeur!.Niveaux);
+        Assert.Equal([(Niveau.A1, 12), (Niveau.B1, 16)], resultat.Valeur!.Niveaux.Select(n => (n.Niveau, n.DureeSemaines)));
         Assert.Equal(1, _uniteDeTravail.NombreDeSauvegardes);
+    }
+
+    [Fact]
+    public async Task Les_livres_compris_d_un_niveau_se_choisissent_se_gardent_et_se_retirent()
+    {
+        Document headway = Document.Creer("Headway B1", _anglais.Id, Niveau.B1, Montant.Creer(12_000m));
+        _documents.Ajouter(headway);
+        DefinirNiveauxLangue definir = new(_langues, _documents, _uniteDeTravail);
+        Task<Resultat<LangueDto>> Definir(IReadOnlyList<Guid>? livres) =>
+            definir.ExecuterAsync(new DefinirNiveauxLangueCommande(_anglais.Id, [new NiveauLangueDto(Niveau.B1, 16, null, livres)]));
+
+        Assert.Equal([headway.Id], (await Definir([headway.Id, headway.Id])).Valeur!.Niveaux[0].LivresCompris!);
+        // Un écran qui ne connaît pas encore ce réglage n'envoie rien : il ne l'efface pas.
+        Assert.Equal([headway.Id], (await Definir(null)).Valeur!.Niveaux[0].LivresCompris!);
+        Assert.Equal("introuvable", (await Definir([Guid.NewGuid()])).Erreur!.Code);
+        Assert.Equal([headway.Id], _anglais.LivresCompris(Niveau.B1));
+        Assert.Empty((await Definir([])).Valeur!.Niveaux[0].LivresCompris!);
     }
 
     [Fact]

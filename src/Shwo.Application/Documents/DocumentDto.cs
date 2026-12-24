@@ -32,6 +32,10 @@ public sealed record DocumentDto(
         document.PhotoModifieeLe);
 }
 
+/// <summary>Où sont passés les exemplaires d'un site : vendus, ou remis parce que compris dans les frais.</summary>
+/// <param name="ARemettre">Les livres promis à des inscrits qui ne les ont pas encore reçus.</param>
+public sealed record SortiesSiteDto(Guid SiteId, int Vendus, int Remis, int ARemettre);
+
 /// <summary>Une ligne de l'historique du stock.</summary>
 /// <param name="VenteId">Pour une vente ou son annulation : la vente concernée. Null pour une entrée en stock.</param>
 public sealed record MouvementStockDto(Guid Id, Guid SiteId, TypeMouvementStock Type, int Quantite, DateTimeOffset Le, int StockApres, Guid? VenteId = null)

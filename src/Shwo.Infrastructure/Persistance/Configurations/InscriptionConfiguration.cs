@@ -43,7 +43,25 @@ internal sealed class InscriptionConfiguration : IEntityTypeConfiguration<Inscri
         builder.HasMany(i => i.Ventes).WithOne().HasForeignKey("InscriptionId").IsRequired().OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(i => i.Ventes).UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
 
+        builder.HasMany(i => i.LivresCompris).WithOne().HasForeignKey("InscriptionId").IsRequired().OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(i => i.LivresCompris).UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
+
         builder.HasIndex(i => new { i.SiteId, i.Statut });
+    }
+}
+
+internal sealed class LivreComprisConfiguration : IEntityTypeConfiguration<LivreCompris>
+{
+    public void Configure(EntityTypeBuilder<LivreCompris> builder)
+    {
+        builder.ToTable("inscriptions_livres");
+        builder.HasKey(l => l.Id);
+        builder.Property(l => l.Id).ValueGeneratedNever();
+        builder.Property(l => l.Titre).IsRequired().HasMaxLength(LivreCompris.LongueurMaxTitre);
+        builder.HasOne<Document>().WithMany().HasForeignKey(l => l.DocumentId).OnDelete(DeleteBehavior.Restrict);
+
+        // Un même livre n'est promis qu'une fois par inscription.
+        builder.HasIndex("InscriptionId", nameof(LivreCompris.DocumentId)).IsUnique();
     }
 }
 

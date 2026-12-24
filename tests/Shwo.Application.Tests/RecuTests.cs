@@ -110,6 +110,28 @@ public class RecuTests
     }
 
     [Fact]
+    public async Task Un_livre_compris_figure_sur_la_premiere_facture_sans_changer_le_total()
+    {
+        _inscription.ComprendreLivre(Guid.NewGuid(), "Headway B1");
+        Paiement second = _inscription.EnregistrerPaiement(Montant.Creer(5_000m), ModePaiement.Especes, null, new DateOnly(2027, 4, 2));
+
+        await Imprimer().ExecuterAsync(_inscription.Id, _paiement.Id, FormatRecu.Pdf);
+
+        RecuImprimable facture = _generateur.Recu!;
+        ArticleRecu livre = facture.Articles[1];
+        Assert.Equal(("Livre", "Headway B1, 1 exemplaire", "Compris"), (livre.Description, livre.Motif, livre.MontantAffiche));
+        Assert.Equal(20_000m, facture.Montant);
+        Assert.Contains("Headway B1, compris dans les frais", facture.Lignes[1].Valeur);
+
+        await Imprimer().ExecuterAsync(_inscription.Id, second.Id, FormatRecu.Pdf);
+        Assert.Single(_generateur.Recu!.Articles); // il n'est pas donné à chaque versement
+
+        // Le premier paiement annulé, sa facture ne vaut plus : le livre passe sur la suivante.
+        _inscription.AnnulerPaiement(_paiement.Id, "Erreur");
+        Assert.Equal(["Headway B1"], (await Obtenir().ExecuterAsync(_inscription.Id, second.Id)).Valeur!.LivresCompris!);
+    }
+
+    [Fact]
     public async Task Un_livre_annule_quitte_la_facture_du_cours()
     {
         _inscription.AnnulerVente(VendreUnManuel().Id, "Manuel rendu");

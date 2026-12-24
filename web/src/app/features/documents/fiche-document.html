@@ -24,6 +24,18 @@
           <shwo-pastille [ton]="etatStock(quantite()).ton">{{ etatStock(quantite()).libelle }}</shwo-pastille>
         </div>
         <p class="stock-site__chiffre"><strong>{{ quantite() }}</strong> {{ quantite() > 1 ? 'exemplaires' : 'exemplaire' }}</p>
+        @if (sortiesDe(siteCourant.id()); as s) {
+          <dl class="fiche">
+            <dt>Vendus</dt>
+            <dd>{{ s.vendus }}</dd>
+            <dt>Remis avec les frais</dt>
+            <dd>{{ s.remis }}</dd>
+            @if (s.aRemettre > 0) {
+              <dt>À remettre</dt>
+              <dd>{{ s.aRemettre }}</dd>
+            }
+          </dl>
+        }
 
         @if (peutMettreEnStock()) {
           <form class="entree" [shwoSaisie]="!!quantiteSaisie" (ngSubmit)="mettreEnStock()">
@@ -47,7 +59,12 @@
           <ul class="rangees par-site">
             @for (s of stocksParSite(); track s.site.id) {
               <li class="rangee">
-                <span class="rangee__textes rangee__nom">{{ s.site.nom }}</span>
+                <span class="rangee__textes">
+                  <span class="rangee__nom">{{ s.site.nom }}</span>
+                  @if (sortiesDe(s.site.id); as x) {
+                    <span class="rangee__detail">Vendus : {{ x.vendus }} · Remis : {{ x.remis }}{{ x.aRemettre > 0 ? ' · À remettre : ' + x.aRemettre : '' }}</span>
+                  }
+                </span>
                 <span class="rangee__detail">{{ exemplaires(s.quantite) }}</span>
                 <shwo-pastille [ton]="etatStock(s.quantite).ton">{{ etatStock(s.quantite).libelle }}</shwo-pastille>
               </li>

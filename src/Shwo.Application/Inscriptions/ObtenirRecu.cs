@@ -15,6 +15,7 @@ public sealed record VenteJointeDto(string Numero, string Document, int Quantite
 /// Le reste à payer et l'avance sont ceux du jour où le reçu est consulté.
 /// </summary>
 /// <param name="Centre">L'en-tête du reçu : nom, coordonnées, mentions et logo du centre.</param>
+/// <param name="LivresCompris">Les titres des livres compris dans les frais : rappelés sur la première facture, sans changer le total.</param>
 /// <param name="Montant">Le paiement du cours seul ; <see cref="Total"/> y ajoute les documents réglés en même temps.</param>
 public sealed record RecuDto(
     string Numero,
@@ -33,7 +34,8 @@ public sealed record RecuDto(
     decimal Avance,
     CentreDto? Centre = null,
     string? Examen = null,
-    IReadOnlyList<VenteJointeDto>? Ventes = null)
+    IReadOnlyList<VenteJointeDto>? Ventes = null,
+    IReadOnlyList<string>? LivresCompris = null)
 {
     public decimal Total => Montant + (Ventes?.Sum(v => v.Montant) ?? 0m);
 }
@@ -90,7 +92,8 @@ public sealed class ObtenirRecu(
             centre is null ? null : CentreDto.Depuis(centre),
             inscription.Examen,
             [.. inscription.VentesRegleesAvec(paiement).Select(v => new VenteJointeDto(
-                FormaterNumero(v.NumeroRecu), v.Titre, v.Quantite, v.PrixUnitaire.Valeur, v.Montant.Valeur))]));
+                FormaterNumero(v.NumeroRecu), v.Titre, v.Quantite, v.PrixUnitaire.Valeur, v.Montant.Valeur))],
+            [.. inscription.LivresComprisSur(paiement).Select(l => l.Titre)]));
     }
 
     /// <summary>« REC-000042 » : 6 chiffres suffisent pour près d'un million de reçus.</summary>

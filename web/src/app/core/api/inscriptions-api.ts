@@ -83,6 +83,16 @@ export class InscriptionsApi {
     return firstValueFrom(this.http.post<Inscription>(`${this.url}/${id}/ventes/${venteId}/annulation`, { motif }));
   }
 
+  /** Donne un livre compris dans les frais : rien à encaisser, un exemplaire sort du stock du site. */
+  remettreLivre(id: string, livreId: string): Promise<Inscription> {
+    return firstValueFrom(this.http.post<Inscription>(`${this.url}/${id}/livres/${livreId}/remise`, {}));
+  }
+
+  /** Le livre redevient à remettre et l'exemplaire revient en stock. */
+  annulerRemise(id: string, livreId: string): Promise<Inscription> {
+    return firstValueFrom(this.http.delete<Inscription>(`${this.url}/${id}/livres/${livreId}/remise`));
+  }
+
   recuVente(id: string, venteId: string): Promise<RecuVente> {
     return firstValueFrom(this.http.get<RecuVente>(`${this.url}/${id}/ventes/${venteId}/recu`));
   }

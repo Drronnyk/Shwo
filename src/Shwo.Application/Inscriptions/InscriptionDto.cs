@@ -38,6 +38,10 @@ public sealed record VenteDocumentDto(
     bool EstAnnulee,
     string? MotifAnnulation);
 
+/// <summary>Un livre compris dans les frais de l'inscription.</summary>
+/// <param name="RemisLe">Null : il reste à remettre.</param>
+public sealed record LivreComprisDto(Guid Id, Guid DocumentId, string Titre, DateOnly? RemisLe);
+
 /// <summary>
 /// La fiche d'une inscription : ce qui est dû, ce qui est payé, et la répartition par échéance.
 /// </summary>
@@ -62,6 +66,7 @@ public sealed record InscriptionDto(
     IReadOnlyList<EcheanceDto> Echeances,
     IReadOnlyList<PaiementDto> Paiements,
     IReadOnlyList<VenteDocumentDto> Ventes,
+    IReadOnlyList<LivreComprisDto> LivresCompris,
     Niveau? NiveauSuivant = null,
     bool PretePourNiveauSuivant = false,
     Guid? SessionId = null,
@@ -110,6 +115,10 @@ public sealed record InscriptionDto(
                 .Select(v => new VenteDocumentDto(
                     v.Id, ObtenirRecu.FormaterNumero(v.NumeroRecu), v.DocumentId, v.Titre, v.Quantite, v.PrixUnitaire.Valeur,
                     v.Montant.Valeur, v.Mode, v.Reference, v.DateVente, v.EstAnnulee, v.MotifAnnulation))
+                .ToList(),
+            inscription.LivresCompris
+                .OrderBy(l => l.Titre, StringComparer.CurrentCultureIgnoreCase)
+                .Select(l => new LivreComprisDto(l.Id, l.DocumentId, l.Titre, l.RemisLe))
                 .ToList(),
             inscription.Examen is null ? inscription.Niveau.Suivant() : null,
             inscription.EstPretePourLeNiveauSuivant(aujourdHui),

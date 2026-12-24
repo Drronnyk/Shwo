@@ -1,6 +1,7 @@
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
 using Shwo.Domain.Apprenants;
+using Shwo.Domain.Documents;
 using Shwo.Domain.Examens;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Referentiel;
@@ -30,7 +31,8 @@ public sealed class InscrireApprenant(
     IUniteDeTravail uniteDeTravail,
     TimeProvider horloge,
     IPerimetreUtilisateur perimetre,
-    ISiteDepot sites)
+    ISiteDepot sites,
+    IDocumentDepot documents)
 {
     public Task<Resultat<Guid>> ExecuterAsync(InscrireApprenantCommande commande, CancellationToken ct = default) =>
         uniteDeTravail.EnTransactionAsync<Guid>(async () =>
@@ -134,7 +136,16 @@ public sealed class InscrireApprenant(
                 $"{langue.Nom} {session.Niveau} n'a pas encore de prix sur ce site. Il se fixe dans la page Langues.");
         }
 
-        return Resultat<Inscription>.Succes(
-            Inscription.CreerPourCours(apprenant.Id, session, tarif, frais ?? langue.FraisInscription, arrivee));
+        Inscription inscription = Inscription.CreerPourCours(apprenant.Id, session, tarif, frais ?? langue.FraisInscription, arrivee);
+        foreach (Guid documentId in langue.LivresCompris(session.Niveau))
+        {
+            // Un livre retiré du catalogue n'est plus promis aux nouveaux inscrits.
+            if (await documents.TrouverAsync(documentId, ct) is Document { Actif: true } livre)
+            {
+                inscription.ComprendreLivre(livre.Id, livre.Titre);
+            }
+        }
+
+        return Resultat<Inscription>.Succes(inscription);
     }
 }

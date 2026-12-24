@@ -24,6 +24,7 @@ public sealed class Inscription : Entite
     private readonly List<Echeance> _echeances = [];
     private readonly List<Paiement> _paiements = [];
     private readonly List<VenteDocument> _ventes = [];
+    private readonly List<LivreCompris> _livresCompris = [];
 
     public Guid ApprenantId { get; private set; }
 
@@ -67,6 +68,9 @@ public sealed class Inscription : Entite
 
     /// <summary>Les documents vendus à l'apprenant, payés comptant : ils ne comptent pas dans ce qu'il doit.</summary>
     public IReadOnlyList<VenteDocument> Ventes => _ventes.AsReadOnly();
+
+    /// <summary>Les livres compris dans les frais, remis ou encore à remettre. Ils ne changent rien à ce qui est dû.</summary>
+    public IReadOnlyList<LivreCompris> LivresCompris => _livresCompris.AsReadOnly();
 
     /// <summary>
     /// Constructeur réservé à EF Core, qui reconstruit l'objet depuis la base
@@ -355,6 +359,46 @@ public sealed class Inscription : Entite
         vente.Annuler(motif);
         return vente;
     }
+
+    /// <summary>
+    /// Les livres compris à rappeler sur la facture de ce paiement : seulement la première encore valable,
+    /// pour ne pas laisser croire à un nouveau livre à chaque versement.
+    /// </summary>
+    public IReadOnlyList<LivreCompris> LivresComprisSur(Paiement paiement) =>
+        _paiements.Where(p => !p.EstAnnule).MinBy(p => p.NumeroRecu) == paiement ? LivresCompris : [];
+
+    /// <summary>Donne droit à un livre sans supplément, une seule fois par livre. Il reste à remettre.</summary>
+    public LivreCompris ComprendreLivre(Guid documentId, string titre)
+    {
+        if (_livresCompris.Any(l => l.DocumentId == documentId))
+        {
+            throw new InvalidOperationException($"« {titre} » est déjà compris dans cette inscription.");
+        }
+
+        LivreCompris livre = LivreCompris.Creer(documentId, titre);
+        _livresCompris.Add(livre);
+        return livre;
+    }
+
+    /// <summary>L'apprenant reçoit le livre. Refusé s'il l'a déjà : un livre perdu se rachète comme une vente ordinaire.</summary>
+    public LivreCompris RemettreLivre(Guid livreId, DateOnly le)
+    {
+        LivreCompris livre = Livre(livreId);
+        livre.Remettre(le);
+        return livre;
+    }
+
+    /// <summary>Remise faite par erreur, ou livre rendu : il redevient à remettre.</summary>
+    public LivreCompris AnnulerRemiseLivre(Guid livreId)
+    {
+        LivreCompris livre = Livre(livreId);
+        livre.AnnulerRemise();
+        return livre;
+    }
+
+    private LivreCompris Livre(Guid livreId) =>
+        _livresCompris.SingleOrDefault(l => l.Id == livreId)
+        ?? throw new InvalidOperationException("Ce livre n'est pas compris dans cette inscription.");
 
     public Montant TotalDu => _echeances.Aggregate(Montant.Zero, (total, e) => total + e.MontantDu);
 
