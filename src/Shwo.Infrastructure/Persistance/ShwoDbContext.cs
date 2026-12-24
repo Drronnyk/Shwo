@@ -66,6 +66,11 @@ public sealed class ShwoDbContext(
     /// <summary>Les abonnements à Shwo : communs à la plateforme, donc sans centre ni filtre.</summary>
     public DbSet<Forfait> Forfaits => Set<Forfait>();
 
+    /// <summary>Sans filtre de centre, comme les forfaits : voir IFactureDepot.</summary>
+    public DbSet<Facture> Factures => Set<Facture>();
+
+    public DbSet<EmetteurFactures> EmetteursFactures => Set<EmetteurFactures>();
+
     public DbSet<Site> Sites => Set<Site>();
 
     public DbSet<Langue> Langues => Set<Langue>();

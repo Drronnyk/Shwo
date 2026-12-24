@@ -820,6 +820,103 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.ToTable("membres_personnel", (string)null);
                 });
 
+            modelBuilder.Entity("Shwo.Domain.Plateforme.EmetteurFactures", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Adresse")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ConsignesPaiement")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Nom")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("NumeroContribuable")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<decimal?>("TauxTva")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<string>("Telephone")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("emetteur_factures", (string)null);
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Plateforme.Facture", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CentreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Echeance")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("EmiseLe")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Forfait")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Mode")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<decimal>("Montant")
+                        .HasPrecision(12)
+                        .HasColumnType("numeric(12,0)");
+
+                    b.Property<long>("Numero")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateOnly?>("RegleeLe")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Statut")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<decimal?>("TauxTva")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Numero")
+                        .IsUnique();
+
+                    b.HasIndex("CentreId", "Echeance")
+                        .IsUnique()
+                        .HasFilter("\"Statut\" <> 'Annulee'");
+
+                    b.ToTable("factures", (string)null);
+                });
+
             modelBuilder.Entity("Shwo.Domain.Plateforme.Forfait", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1602,6 +1699,15 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         });
 
                     b.Navigation("NiveauxEnseignes");
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Plateforme.Facture", b =>
+                {
+                    b.HasOne("Shwo.Domain.Centres.Centre", null)
+                        .WithMany()
+                        .HasForeignKey("CentreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Shwo.Domain.Referentiel.Langue", b =>

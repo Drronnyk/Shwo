@@ -106,6 +106,42 @@ export interface AbonnementCentre extends SaisieAbonnement {
   joursRestants: number;
 }
 
+export type StatutFacture = 'APayer' | 'Reglee' | 'Annulee';
+
+/** Un mois d'abonnement facturé à un centre, pour tous ses sites. Dates au format « 2027-01-31 ». */
+export interface Facture {
+  id: string;
+  /** « FAC-000012 » */
+  numero: string;
+  centreId: string;
+  centre: string;
+  forfait: string;
+  montantFcfa: number;
+  emiseLe: string;
+  echeance: string;
+  statut: StatutFacture;
+  regleeLe: string | null;
+  mode: ModePaiement | null;
+  reference: string | null;
+}
+
+export interface ReglementFacture {
+  mode: ModePaiement;
+  reference: string | null;
+}
+
+/** Ce qui s'imprime en tête des factures d'abonnement. Un champ null ne s'imprime pas. */
+export interface EmetteurFactures {
+  nom: string;
+  adresse: string | null;
+  telephone: string | null;
+  email: string | null;
+  numeroContribuable: string | null;
+  /** En pour cent, comprise dans les prix. */
+  tauxTva: number | null;
+  consignesPaiement: string | null;
+}
+
 /** Ce que comprend un forfait. Null : sans limite. Zéro e-mail ou zéro SMS : non compris. */
 export interface LimitesForfait {
   etudiants: number | null;

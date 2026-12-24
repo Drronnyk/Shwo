@@ -1,6 +1,11 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, viewChild } from '@angular/core';
-import { LockKeyhole, LogOut } from 'lucide';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, resource, viewChild } from '@angular/core';
+import { Download, LockKeyhole, LogOut } from 'lucide';
+import { FacturesApi } from '../core/api/factures-api';
+import { enregistrerFichier } from '../core/enregistrer-fichier';
+import { Facture } from '../core/modeles';
+import { Notifications } from '../core/notifications';
 import { Session } from '../core/session';
+import { FcfaPipe } from '../shared/format/pipes';
 import { Bouton } from '../shared/ui/bouton';
 import { Icone } from '../shared/ui/icone';
 
@@ -11,7 +16,7 @@ import { Icone } from '../shared/ui/icone';
 @Component({
   selector: 'shwo-cadenas-abonnement',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Bouton, Icone],
+  imports: [Bouton, FcfaPipe, Icone],
   template: `
     <dialog #dialogue class="cadenas" aria-labelledby="cadenas-titre" aria-describedby="cadenas-texte" (close)="session.deconnecter()">
       <span class="cadenas__icone" aria-hidden="true"><shwo-icone [icone]="icones.cadenas" taille="1.75rem" /></span>
@@ -21,10 +26,18 @@ import { Icone } from '../shared/ui/icone';
         <p>{{ conseil() }}</p>
         <p>Vos données sont conservées.</p>
       </div>
-      <button shwoBouton type="button" autofocus (click)="dialogue.close()">
-        <shwo-icone [icone]="icones.sortir" taille="1.1em" />
-        Fermer et se déconnecter
-      </button>
+      <div class="cadenas__actions">
+        @if (facture(); as f) {
+          <button shwoBouton type="button" (click)="telecharger(f)">
+            <shwo-icone [icone]="icones.telecharger" taille="1.1em" />
+            Télécharger la facture, {{ f.montantFcfa | fcfa }}
+          </button>
+        }
+        <button shwoBouton [variante]="facture() ? 'secondaire' : 'principal'" type="button" autofocus (click)="dialogue.close()">
+          <shwo-icone [icone]="icones.sortir" taille="1.1em" />
+          Fermer et se déconnecter
+        </button>
+      </div>
     </dialog>
   `,
   styles: `
@@ -50,19 +63,40 @@ import { Icone } from '../shared/ui/icone';
       color: var(--rouge);
     }
     .cadenas__titre { margin: var(--e4) 0 var(--e3); font-size: var(--taille-l); }
+    .cadenas__actions { display: grid; justify-items: center; gap: var(--e3); }
     .cadenas__texte { display: grid; gap: var(--e2); margin-bottom: var(--e5); }
   `,
 })
 export class CadenasAbonnement {
-  protected readonly icones = { cadenas: LockKeyhole, sortir: LogOut };
+  protected readonly icones = { cadenas: LockKeyhole, sortir: LogOut, telecharger: Download };
   protected readonly session = inject(Session);
   private readonly dialogue = viewChild.required<ElementRef<HTMLDialogElement>>('dialogue');
 
+  private readonly api = inject(FacturesApi);
+  private readonly notifications = inject(Notifications);
+
+  /** La facture à régler, pour le directeur seul : l'API la donne même quand tout le reste est fermé. */
+  private readonly factures = resource({
+    params: () => (this.session.abonnementTermine() && this.session.aLeRole('Directeur') ? {} : undefined),
+    loader: () => this.api.deMonCentre(),
+  });
+  protected readonly facture = computed(() =>
+    this.factures.hasValue() ? (this.factures.value().find((f) => f.statut === 'APayer') ?? null) : null,
+  );
+
   protected readonly conseil = computed(() =>
     this.session.aLeRole('Directeur')
-      ? 'Contactez l’équipe Shwo pour le renouveler : l’accès de tous vos sites sera rétabli aussitôt.'
+      ? 'Réglez la facture pour le renouveler : l’accès de tous vos sites sera rétabli dès que l’équipe Shwo aura noté votre paiement.'
       : 'Prévenez la direction de votre centre : l’accès sera rétabli dès le renouvellement.',
   );
+
+  protected async telecharger(facture: Facture): Promise<void> {
+    try {
+      enregistrerFichier(await this.api.pdfDeMonCentre(facture.id), `${facture.numero}.pdf`);
+    } catch {
+      this.notifications.afficher('La facture n’a pas pu être préparée. Réessayez dans un instant.', 'erreur');
+    }
+  }
 
   constructor() {
     effect(() => {

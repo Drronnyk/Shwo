@@ -1,0 +1,92 @@
+<div class="page">
+  <header class="page__entete">
+    <div>
+      <h1>Factures</h1>
+      <p>L’abonnement mensuel de chaque centre.</p>
+    </div>
+    <div class="actions">
+      <button shwoBouton variante="secondaire" type="button" [desactive]="!emetteur()" (click)="reglageOuvert.set(true)">
+        <shwo-icone [icone]="icones.emetteur" taille="1.1em" />
+        Vos coordonnées
+      </button>
+    </div>
+  </header>
+
+  @if (aRegler(); as f) {
+    <shwo-panneau-fiche [titre]="'Facture ' + f.numero" [initiales]="f.centre.charAt(0)" (fermer)="aRegler.set(null)">
+      <shwo-formulaire-reglement [facture]="f" (enregistre)="reglee($event)" (annuler)="aRegler.set(null)" />
+    </shwo-panneau-fiche>
+  }
+
+  @if (reglageOuvert() && emetteur(); as e) {
+    <shwo-panneau-fiche titre="Vos coordonnées sur les factures" [initiales]="emetteur()!.nom.charAt(0)" (fermer)="reglageOuvert.set(false)">
+      <shwo-formulaire-emetteur [emetteur]="emetteur()!" (enregistre)="emetteurEnregistre($event)" (annuler)="reglageOuvert.set(false)" />
+    </shwo-panneau-fiche>
+  }
+
+  <div aria-live="polite">
+    @if (erreur(); as message) {
+      <p class="etat etat--erreur" role="alert">
+        <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+        <span>{{ message }}</span>
+      </p>
+    } @else if (factures(); as liste) {
+      <section class="feuille" aria-labelledby="titre-factures">
+        <h2 id="titre-factures" class="factures__titre">
+          @if (aPayer().length > 0) {
+            {{ aPayer().length }} {{ aPayer().length > 1 ? 'factures' : 'facture' }} à payer, {{ totalAPayer() | fcfa }}
+          } @else {
+            Aucune facture à payer
+          }
+        </h2>
+        <div class="factures__defilement">
+          <table class="tableau">
+            <caption class="visuellement-cache">Factures d’abonnement, de la plus récente à la plus ancienne</caption>
+            <thead>
+              <tr>
+                <th scope="col">Facture</th>
+                <th scope="col">Centre</th>
+                <th scope="col">Forfait</th>
+                <th scope="col" class="nombre">Montant</th>
+                <th scope="col">Échéance</th>
+                <th scope="col">État</th>
+                <th scope="col"><span class="visuellement-cache">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (f of liste; track f.id) {
+                <tr>
+                  <td class="factures__numero">{{ f.numero }}</td>
+                  <td>{{ f.centre }}</td>
+                  <td>{{ f.forfait }}</td>
+                  <td class="nombre">{{ f.montantFcfa | fcfa }}</td>
+                  <td>{{ f.echeance | date: 'd MMM y' }}</td>
+                  <td><shwo-pastille [ton]="etat(f).ton">{{ etat(f).libelle }}</shwo-pastille></td>
+                  <td>
+                    <div class="factures__actions">
+                      @if (f.statut === 'APayer') {
+                        <button shwoBouton type="button" [attr.aria-label]="'Noter le paiement de ' + f.numero" (click)="aRegler.set(f)">
+                          <shwo-icone [icone]="icones.regler" taille="1.1em" />
+                          Noter le paiement
+                        </button>
+                      }
+                      <button shwoBouton variante="secondaire" type="button" [attr.aria-label]="'Télécharger ' + f.numero" title="Télécharger" (click)="telecharger(f)">
+                        <shwo-icone [icone]="icones.telecharger" taille="1.1em" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7">Les factures arriveront ici, 7 jours avant la première échéance d’un centre.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    } @else {
+      <shwo-chargement libelle="Chargement des factures…" />
+    }
+  </div>
+</div>

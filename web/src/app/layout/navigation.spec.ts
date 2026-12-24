@@ -52,6 +52,7 @@ describe('Navigation', () => {
     expect(admin.at(-1)?.titre).toBe('Plateforme');
     expect(admin.at(-1)?.entrees.map((e) => [e.libelle, e.lien])).toEqual([
       ['Centres', '/plateforme/centres'],
+      ['Factures', '/plateforme/factures'],
       ['Forfaits et tarifs', '/plateforme/forfaits'],
     ]);
   });

@@ -62,6 +62,16 @@ public sealed record Abonnement
         return new Abonnement(forfaitId, debut, fin);
     }
 
+    /// <summary>
+    /// Un mois de plus dans le même forfait, une fois la facture réglée. Payé à temps, il s'enchaîne à l'échéance. Payé en
+    /// retard, il part du jour du paiement : le centre était bloqué, il ne paie pas ces jours-là.
+    /// </summary>
+    public Abonnement Renouveler(DateOnly paiement)
+    {
+        DateOnly debut = paiement > Fin ? paiement : Fin;
+        return new Abonnement(ForfaitId, debut, debut.AddMonths(1));
+    }
+
     /// <summary>Zéro le jour de l'échéance, négatif ensuite.</summary>
     public int JoursRestantsLe(DateOnly jour) => Fin.DayNumber - jour.DayNumber;
 

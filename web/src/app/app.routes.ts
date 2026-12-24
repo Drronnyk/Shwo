@@ -106,6 +106,11 @@ export const routes: Routes = [
             loadComponent: () => import('./features/parametres/section-utilisateurs').then((m) => m.SectionUtilisateurs),
           },
           {
+            path: 'abonnement',
+            title: 'Abonnement et factures · Paramètres · Shwo',
+            loadComponent: () => import('./features/parametres/section-abonnement').then((m) => m.SectionAbonnement),
+          },
+          {
             path: 'journal',
             title: 'Journal d’activité · Paramètres · Shwo',
             loadComponent: () => import('./features/parametres/section-journal').then((m) => m.SectionJournal),
@@ -147,6 +152,12 @@ export const routes: Routes = [
         title: 'Centres · Shwo',
         canActivate: [exigeAdministrateurPlateforme],
         loadComponent: () => import('./features/plateforme/centres').then((m) => m.CentresPlateforme),
+      },
+      {
+        path: 'plateforme/factures',
+        title: 'Factures · Shwo',
+        canActivate: [exigeAdministrateurPlateforme],
+        loadComponent: () => import('./features/plateforme/factures').then((m) => m.FacturesPlateforme),
       },
       {
         path: 'plateforme/forfaits',

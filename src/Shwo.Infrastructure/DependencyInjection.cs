@@ -49,9 +49,11 @@ public static class DependencyInjection
         services.AddScoped<IExamenDepot, ExamenDepot>();
         services.AddScoped<IPhotoDepot, PhotoDepot>();
         services.AddScoped<IForfaitDepot, ForfaitDepot>();
+        services.AddScoped<IFactureDepot, FactureDepot>();
 
         // Sans état : une seule instance suffit.
         services.AddSingleton<IGenerateurRecu, GenerateurRecu>();
+        services.AddSingleton<Application.Plateforme.IGenerateurFacture, GenerateurFacture>();
 
         // Les seules lectures par-dessus le filtre de centre : l'administration de la plateforme et l'unicité des e-mails.
         services.AddScoped<IPlateformeDepot, PlateformeDepot>();

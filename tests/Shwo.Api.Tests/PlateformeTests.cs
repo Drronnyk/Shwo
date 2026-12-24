@@ -223,6 +223,44 @@ public sealed class PlateformeTests(ApiShwo api) : IClassFixture<ApiShwo>
     }
 
     [Fact]
+    public async Task Le_directeur_bloque_telecharge_sa_facture_et_son_paiement_note_le_debloque()
+    {
+        HttpClient administrateur = await api.DirecteurAsync();
+        (Guid centreId, string email) = await OuvrirUnCentreAsync(administrateur);
+        (_, string autreEmail) = await OuvrirUnCentreAsync(administrateur);
+        await administrateur.ModifierAsync(
+            "/api/plateforme/emetteur-factures",
+            new { nom = "KR Test", tauxTva = 19.25m, consignesPaiement = "Orange Money" }, HttpStatusCode.OK);
+        await administrateur.ModifierAsync($"/api/plateforme/centres/{centreId}/abonnement", Abonnement(-30, 0), HttpStatusCode.OK);
+
+        // Bloqué, il lit et télécharge quand même sa facture. Un autre centre ne la voit pas.
+        HttpClient directrice = await api.ClientConnecteAsync(email, MotDePasse);
+        await directrice.LireAsync("/api/sites", HttpStatusCode.PaymentRequired);
+        JsonElement facture = Assert.Single((await directrice.LireAsync("/api/centre/factures")).EnumerateArray());
+        Assert.Equal("APayer", facture.GetProperty("statut").GetString());
+        string pdf = $"/api/centre/factures/{facture.Champ("id")}/pdf";
+        HttpResponseMessage fichier = await directrice.GetAsync(pdf);
+        Assert.Equal("application/pdf", fichier.Content.Headers.ContentType!.MediaType);
+        HttpClient autre = await api.ClientConnecteAsync(autreEmail, MotDePasse);
+        Assert.Equal(HttpStatusCode.NotFound, (await autre.GetAsync(pdf)).StatusCode);
+        await directrice.LireAsync("/api/plateforme/factures", HttpStatusCode.Forbidden);
+
+        // Le passage automatique n'en émet pas une deuxième.
+        await using (AsyncServiceScope portee = api.Services.CreateAsyncScope())
+        {
+            await portee.ServiceProvider.GetRequiredService<EmettreFactures>().ExecuterAsync();
+        }
+
+        Assert.Single((await directrice.LireAsync("/api/centre/factures")).EnumerateArray());
+
+        string reglement = $"/api/plateforme/factures/{facture.Champ("id")}/reglement";
+        await administrateur.PosterAsync(reglement, new { mode = "OrangeMoney", reference = "MP25" }, HttpStatusCode.OK);
+        await directrice.LireAsync("/api/sites");
+        Assert.Equal("EnCours", (await directrice.LireAsync("/api/centre/abonnement")).GetProperty("etat").GetString());
+        await administrateur.PosterAsync(reglement, new { mode = "OrangeMoney" }, HttpStatusCode.Conflict);
+    }
+
+    [Fact]
     public async Task Un_forfait_choisi_par_un_centre_ne_se_supprime_pas()
     {
         HttpClient administrateur = await api.DirecteurAsync();

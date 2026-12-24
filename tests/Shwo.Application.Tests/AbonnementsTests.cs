@@ -39,9 +39,9 @@ public class AbonnementsTests
     private void Abonner(DateOnly fin, DateOnly? debut = null) =>
         _goethe.Abonner(Abonnement.Creer(_croissance.Id, debut ?? new DateOnly(2027, 1, 1), fin));
 
-    private DefinirAbonnement Definir() => new(_plateforme, _forfaits, _uniteDeTravail, _horloge);
+    private DefinirAbonnement Definir() => new(_plateforme, _forfaits, new FauxFactureDepot(_plateforme), _uniteDeTravail, _horloge);
 
-    private RappelerAbonnements Rappeler() => new(_plateforme, _forfaits, _emails, _uniteDeTravail, _horloge);
+    private RappelerAbonnements Rappeler() => new(_plateforme, _forfaits, new FauxFactureDepot(_plateforme), _emails, _uniteDeTravail, _horloge);
 
     private Task<Erreur?> VerifierAsync() =>
         new VerifierAbonnement(_centres, new FauxCentreCourant(_goethe.Id), _horloge).ExecuterAsync();

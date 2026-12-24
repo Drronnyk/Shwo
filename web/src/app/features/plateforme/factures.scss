@@ -1,0 +1,23 @@
+.factures__titre {
+  font-size: var(--taille-l);
+  margin-bottom: var(--e4);
+}
+
+// Le tableau défile seul sur petit écran, la page garde sa largeur.
+.factures__defilement {
+  position: relative;
+  overflow-x: auto;
+}
+
+.factures__numero {
+  font-weight: 600;
+  color: var(--encre);
+  white-space: nowrap;
+}
+
+.factures__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--e2);
+  white-space: nowrap;
+}
