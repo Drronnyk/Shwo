@@ -11,7 +11,7 @@ public sealed record PieceIdentiteDto(TypePiece Type, string Numero, DateOnly? E
 
 /// <param name="Nationalite">Le code ISO du pays, sur deux lettres : « CM ».</param>
 public sealed record EtatCivilDto(
-    DateOnly DateNaissance,
+    DateOnly? DateNaissance = null,
     string? LieuNaissance = null,
     Sexe? Sexe = null,
     string? Nationalite = null,

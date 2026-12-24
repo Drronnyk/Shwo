@@ -3,8 +3,8 @@ using Shwo.Domain.Common;
 namespace Shwo.Domain.ValueObjects;
 
 /// <summary>
-/// Qui est la personne et où elle vit. Seule la date de naissance est obligatoire :
-/// c'est elle qui dit si la personne est mineure.
+/// Qui est la personne et où elle vit. Rien n'est obligatoire ici :
+/// chaque fiche décide de ce qu'elle exige (l'apprenant, sa date de naissance).
 /// </summary>
 public sealed record EtatCivil
 {
@@ -12,7 +12,7 @@ public sealed record EtatCivil
     public const int AgeMajorite = 18;
     private const int AgeMax = 120;
 
-    public DateOnly DateNaissance { get; private init; }
+    public DateOnly? DateNaissance { get; private init; }
 
     public string? LieuNaissance { get; private init; }
 
@@ -25,7 +25,7 @@ public sealed record EtatCivil
 
     public string? Quartier { get; private init; }
 
-    private EtatCivil(DateOnly dateNaissance, string? lieuNaissance, Sexe? sexe, string? nationalite, string? ville, string? quartier)
+    private EtatCivil(DateOnly? dateNaissance, string? lieuNaissance, Sexe? sexe, string? nationalite, string? ville, string? quartier)
     {
         DateNaissance = dateNaissance;
         LieuNaissance = lieuNaissance;
@@ -36,7 +36,7 @@ public sealed record EtatCivil
     }
 
     public static EtatCivil Creer(
-        DateOnly dateNaissance,
+        DateOnly? dateNaissance,
         string? lieuNaissance,
         Sexe? sexe,
         string? nationalite,
@@ -69,6 +69,6 @@ public sealed record EtatCivil
             Garde.TexteFacultatif(quartier, "Le quartier", LongueurMaxTexte, nameof(quartier)));
     }
 
-    /// <summary>Majeur le jour de ses 18 ans.</summary>
-    public bool EstMineur(DateOnly aujourdHui) => DateNaissance.AddYears(AgeMajorite) > aujourdHui;
+    /// <summary>Majeur le jour de ses 18 ans. Sans date de naissance, on ne peut pas dire : faux.</summary>
+    public bool EstMineur(DateOnly aujourdHui) => DateNaissance?.AddYears(AgeMajorite) > aujourdHui;
 }

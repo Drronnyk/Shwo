@@ -1,5 +1,6 @@
-import type { Echeance, MentionsLegales, ModePaiement, Role, StatutInscription } from '../../core/modeles';
+import type { Echeance, Filiation, MentionsLegales, ModePaiement, Objectif, Role, StatutInscription } from '../../core/modeles';
 import type { TonPastille } from '../ui/pastille';
+import type { Choix } from './etat-civil';
 
 /**
  * Les mots de l'interface pour les valeurs de l'API. Regroupés ici pour que la version anglaise
@@ -18,6 +19,26 @@ const STATUTS: Record<StatutInscription, { libelle: string; ton: TonPastille }> 
   Suspendue: { libelle: 'Suspendue', ton: 'attente' },
   Terminee: { libelle: 'Terminée', ton: 'neutre' },
 };
+
+/** Pourquoi l'apprenant suit des cours. */
+export const OBJECTIFS: readonly Choix<Objectif>[] = [
+  { valeur: 'Visa', libelle: 'Visa' },
+  { valeur: 'Etudes', libelle: 'Études' },
+  { valeur: 'Travail', libelle: 'Travail' },
+  { valeur: 'RegroupementFamilial', libelle: 'Regroupement familial' },
+  { valeur: 'Examen', libelle: 'Examen' },
+];
+
+export const FILIATIONS: readonly Choix<Filiation>[] = [
+  { valeur: 'Pere', libelle: 'Père' },
+  { valeur: 'Mere', libelle: 'Mère' },
+  { valeur: 'Tuteur', libelle: 'Tuteur ou tutrice' },
+  { valeur: 'GrandParent', libelle: 'Grand-parent' },
+  { valeur: 'OncleOuTante', libelle: 'Oncle ou tante' },
+  { valeur: 'FrereOuSoeur', libelle: 'Frère ou sœur' },
+  { valeur: 'Conjoint', libelle: 'Conjoint ou conjointe' },
+  { valeur: 'Autre', libelle: 'Autre' },
+];
 
 /** « d'anglais », « de français ». */
 export const deLangue = (nom: string): string => (/^[aeiouyéèêh]/i.test(nom) ? `d’${nom.toLowerCase()}` : `de ${nom.toLowerCase()}`);

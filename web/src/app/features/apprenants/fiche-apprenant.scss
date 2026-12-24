@@ -1,3 +1,10 @@
+// Sous le numéro de la pièce, sa date d'expiration.
+.fiche__expiration {
+  display: block;
+  font-weight: 400;
+  color: var(--texte-doux);
+}
+
 // Ce qui reste à payer, aligné d'une ligne à l'autre.
 .dossier__reste {
   min-width: 8rem;

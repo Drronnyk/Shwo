@@ -1,18 +1,23 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { CircleAlert } from 'lucide';
 import { ApprenantsApi } from '../../core/api/apprenants-api';
 import { lireProbleme } from '../../core/api/problemes';
-import { LangueInterface } from '../../core/modeles';
+import { Filiation, LangueInterface, NiveauEtudes, Objectif, ProfilApprenant, Responsable } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
 import { SiteCourant } from '../../core/site-courant';
 import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
 import { INDICATIF_PAR_DEFAUT, decouperTelephone, numeroValide } from '../../shared/format/indicatifs';
 import { Notifications } from '../../core/notifications';
+import { NIVEAUX_ETUDES, estMineur } from '../../shared/format/etat-civil';
+import { FILIATIONS, OBJECTIFS } from '../../shared/format/libelles';
 import { Champ } from '../../shared/ui/champ';
 import { ChampPhoto } from '../../shared/ui/champ-photo';
+import { ChampsNaissance, creerGroupeEtatCivil, lireEtatCivil, remplirEtatCivil } from '../../shared/ui/champs-naissance';
+import { ChampsPiece, creerGroupePiece, lirePiece, remplirPiece } from '../../shared/ui/champs-piece';
+import { ChampsResidence } from '../../shared/ui/champs-residence';
 import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
@@ -24,6 +29,35 @@ function telephoneValide(groupe: AbstractControl): ValidationErrors | null {
   return !telephone || numeroValide(indicatif, telephone) ? null : { telephone: true };
 }
 
+interface SaisieResponsable {
+  nom: string;
+  filiation: Filiation | '';
+  indicatif: string;
+  telephone: string;
+}
+
+const telephoneInternational = (indicatif: string, national: string): string => `+${indicatif}${national.replace(/\D/g, '')}`;
+
+/** Un parent ou tuteur commencé doit être fini ; vide, il ne passe que pour un majeur. */
+const responsableCommence = (r: Partial<SaisieResponsable>): boolean => !!(r.nom?.trim() || r.filiation || r.telephone?.trim());
+
+const responsableDemande = (dateNaissance: string | undefined, r: Partial<SaisieResponsable>): boolean =>
+  responsableCommence(r) || (!!dateNaissance && estMineur(dateNaissance));
+
+/** Les champs du parent ou tuteur à corriger, rangés dans l'erreur « responsable » du formulaire. */
+function responsableComplet(formulaire: AbstractControl): ValidationErrors | null {
+  const { etatCivil, responsable: r } = formulaire.value as { etatCivil: { dateNaissance: string }; responsable: SaisieResponsable };
+  if (!responsableDemande(etatCivil.dateNaissance, r)) {
+    return null;
+  }
+  const erreurs = {
+    ...(!r.nom.trim() && { nom: true }),
+    ...(!r.filiation && { filiation: true }),
+    ...(!numeroValide(r.indicatif, r.telephone) && { telephone: true }),
+  };
+  return Object.keys(erreurs).length ? { responsable: erreurs } : null;
+}
+
 /**
  * La fiche d'un apprenant, en saisie :
  * - sans identifiant : un nouvel apprenant, enregistré dans le site affiché en haut de la page ;
@@ -33,7 +67,7 @@ function telephoneValide(groupe: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'shwo-formulaire-apprenant',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActionsPanneau, Bouton, Champ, ChampPhoto, Chargement, Icone, ReactiveFormsModule, SuiviSaisie, SelecteurIndicatif],
+  imports: [ActionsPanneau, Bouton, Champ, ChampPhoto, ChampsNaissance, ChampsPiece, ChampsResidence, Chargement, Icone, ReactiveFormsModule, SuiviSaisie, SelecteurIndicatif],
   templateUrl: './formulaire-apprenant.html',
 })
 export class FormulaireApprenant implements OnInit {
@@ -70,8 +104,29 @@ export class FormulaireApprenant implements OnInit {
       telephone: ['', [Validators.required]],
       email: ['', [Validators.email]],
       langueInterface: ['Francais' as LangueInterface],
+      etatCivil: creerGroupeEtatCivil(),
+      piece: creerGroupePiece(),
+      responsable: new FormGroup({
+        nom: new FormControl('', { nonNullable: true, validators: Validators.maxLength(150) }),
+        filiation: new FormControl<Filiation | ''>('', { nonNullable: true }),
+        indicatif: new FormControl(INDICATIF_PAR_DEFAUT, { nonNullable: true }),
+        telephone: new FormControl('', { nonNullable: true }),
+      }),
+      niveauEtudes: ['' as NiveauEtudes | ''],
+      profession: ['', Validators.maxLength(100)],
+      objectif: ['' as Objectif | ''],
     },
-    { validators: telephoneValide },
+    { validators: [telephoneValide, responsableComplet] },
+  );
+
+  protected readonly niveauxEtudes = NIVEAUX_ETUDES;
+  protected readonly objectifs = OBJECTIFS;
+  protected readonly filiations = FILIATIONS;
+
+  private readonly saisie = toSignal(this.formulaire.valueChanges, { initialValue: this.formulaire.value });
+  /** Un mineur doit avoir un parent ou tuteur ; un adulte peut en donner un, mais alors en entier. */
+  protected readonly responsableExige = computed(() =>
+    responsableDemande(this.saisie().etatCivil?.dateNaissance, this.saisie().responsable ?? {}),
   );
 
   /** L'exemple du champ téléphone suit le pays : un numéro camerounais, ou une consigne pour les autres. */
@@ -109,7 +164,20 @@ export class FormulaireApprenant implements OnInit {
       const apprenant = await this.api.obtenir(id);
       const { indicatif, national } = decouperTelephone(apprenant.telephone);
       this.photoModifieeLe.set(apprenant.photoModifieeLe ?? null);
-      this.formulaire.setValue({
+      const { piece, etatCivil, niveauEtudes, profession, objectif, responsable } = apprenant.profil;
+      remplirPiece(this.formulaire.controls.piece, piece);
+      remplirEtatCivil(this.formulaire.controls.etatCivil, etatCivil);
+      const joindre = decouperTelephone(responsable?.telephone ?? '');
+      this.formulaire.patchValue({
+        niveauEtudes: niveauEtudes ?? '',
+        profession: profession ?? '',
+        objectif: objectif ?? '',
+        responsable: {
+          nom: responsable?.nom ?? '',
+          filiation: responsable?.filiation ?? '',
+          indicatif: joindre.indicatif,
+          telephone: joindre.national,
+        },
         prenom: apprenant.prenom,
         nom: apprenant.nom,
         indicatif,
@@ -144,6 +212,34 @@ export class FormulaireApprenant implements OnInit {
     }[nom];
   }
 
+  protected erreurResponsable(nom: 'nom' | 'filiation' | 'telephone'): string | null {
+    const champ = this.formulaire.controls.responsable.controls[nom];
+    if (!(this.tentee() || champ.touched) || !this.formulaire.getError('responsable')?.[nom]) {
+      return null;
+    }
+    return {
+      nom: 'Saisissez le nom du parent ou tuteur.',
+      filiation: 'Choisissez la filiation.',
+      telephone: champ.value ? 'Ce numéro n’est pas valide : vérifiez-le.' : 'Saisissez un numéro de téléphone.',
+    }[nom];
+  }
+
+  private lireProfil(): ProfilApprenant {
+    const v = this.formulaire.getRawValue();
+    const r = v.responsable;
+    const responsable: Responsable | null = responsableCommence(r)
+      ? { nom: r.nom.trim(), filiation: r.filiation as Filiation, telephone: telephoneInternational(r.indicatif, r.telephone) }
+      : null;
+    return {
+      piece: lirePiece(this.formulaire.controls.piece),
+      etatCivil: lireEtatCivil(this.formulaire.controls.etatCivil),
+      niveauEtudes: v.niveauEtudes || null,
+      profession: v.profession.trim() || null,
+      objectif: v.objectif || null,
+      responsable,
+    };
+  }
+
   protected async enregistrer(): Promise<void> {
     this.tentee.set(true);
     this.erreur.set(null);
@@ -159,9 +255,10 @@ export class FormulaireApprenant implements OnInit {
         prenom: v.prenom.trim(),
         nom: v.nom.trim(),
         // Le serveur reçoit le numéro complet, au format international : +237677123456.
-        telephone: `+${v.indicatif}${v.telephone.replace(/\D/g, '')}`,
+        telephone: telephoneInternational(v.indicatif, v.telephone),
         email: v.email.trim() || null,
         langueInterface: v.langueInterface,
+        profil: this.lireProfil(),
       };
 
       const id = this.id();

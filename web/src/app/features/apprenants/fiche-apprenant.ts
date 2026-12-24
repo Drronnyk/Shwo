@@ -10,7 +10,10 @@ import { Notifications } from '../../core/notifications';
 import { Referentiel } from '../../core/referentiel';
 import { Session } from '../../core/session';
 import { initialesDuNom } from '../../shared/format/identite';
-import { libelleStatut, nomComplet, tonStatut } from '../../shared/format/libelles';
+import {
+  NIVEAUX_ETUDES, SEXES, TYPES_PIECE, adresseDe, ageAu, libelleDe, nomDuPays, pieceExpiree,
+} from '../../shared/format/etat-civil';
+import { FILIATIONS, OBJECTIFS, libelleStatut, nomComplet, tonStatut } from '../../shared/format/libelles';
 import { FcfaPipe, TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
 import { Chargement } from '../../shared/ui/chargement';
@@ -64,6 +67,17 @@ export class FicheApprenant {
   protected readonly nomComplet = nomComplet;
   protected readonly libelleStatut = libelleStatut;
   protected readonly tonStatut = tonStatut;
+
+  protected readonly typesPiece = TYPES_PIECE;
+  protected readonly sexes = SEXES;
+  protected readonly niveauxEtudes = NIVEAUX_ETUDES;
+  protected readonly objectifs = OBJECTIFS;
+  protected readonly filiations = FILIATIONS;
+  protected readonly libelleDe = libelleDe;
+  protected readonly nomDuPays = nomDuPays;
+  protected readonly adresseDe = adresseDe;
+  protected readonly ageAu = ageAu;
+  protected readonly pieceExpiree = pieceExpiree;
 
   protected readonly apprenant = resource({
     params: () => this.id(),

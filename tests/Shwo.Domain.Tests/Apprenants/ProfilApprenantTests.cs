@@ -16,12 +16,14 @@ public class ProfilApprenantTests
         ProfilApprenant.Creer(Cni, etatCivil ?? Ne(new DateOnly(1998, 4, 12)), niveau, profession, objectif, responsable, Le20Mai2027);
 
     [Fact]
-    public void Sans_piece_ou_sans_etat_civil_le_profil_est_refuse()
+    public void Sans_piece_ou_sans_date_de_naissance_le_profil_est_refuse()
     {
         EtatCivil etatCivil = Ne(new DateOnly(1998, 4, 12));
 
         Assert.Throws<ArgumentException>(() => ProfilApprenant.Creer(null, etatCivil, null, null, null, null, Le20Mai2027));
         Assert.Throws<ArgumentException>(() => ProfilApprenant.Creer(Cni, null, null, null, null, null, Le20Mai2027));
+        EtatCivil sansDate = EtatCivil.Creer(null, "Douala", null, null, null, null, Le20Mai2027);
+        Assert.Throws<ArgumentException>(() => ProfilApprenant.Creer(Cni, sansDate, null, null, null, null, Le20Mai2027));
     }
 
     [Fact]

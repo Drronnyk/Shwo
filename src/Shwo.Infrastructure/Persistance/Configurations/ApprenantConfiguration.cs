@@ -30,7 +30,8 @@ internal sealed class ApprenantConfiguration : IEntityTypeConfiguration<Apprenan
         });
         builder.ComplexProperty(a => a.EtatCivil, etatCivil =>
         {
-            etatCivil.Property(e => e.DateNaissance).HasColumnName("DateNaissance");
+            // Un profil d'apprenant a toujours sa date : c'est elle qui dit à EF si l'état civil est renseigné.
+            etatCivil.Property(e => e.DateNaissance).HasColumnName("DateNaissance").IsRequired();
             etatCivil.Property(e => e.LieuNaissance).HasColumnName("LieuNaissance").HasMaxLength(EtatCivil.LongueurMaxTexte);
             etatCivil.Property(e => e.Sexe).HasColumnName("Sexe");
             etatCivil.Property(e => e.Nationalite).HasColumnName("Nationalite").HasMaxLength(2);

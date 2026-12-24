@@ -33,7 +33,13 @@
             <input id="nom" formControlName="nom" autocomplete="off" placeholder="Ex. Mbarga" aria-required="true" aria-describedby="nom-message" />
           </shwo-champ>
         </div>
+        <shwo-champs-naissance [groupe]="formulaire.controls.etatCivil" [tentee]="tentee()" />
       </div>
+    </section>
+
+    <section class="chapitre" aria-labelledby="chapitre-piece">
+      <h3 id="chapitre-piece" class="chapitre__titre">Pièce d’identité</h3>
+      <shwo-champs-piece [groupe]="formulaire.controls.piece" [tentee]="tentee()" />
     </section>
 
     <section class="chapitre" aria-labelledby="chapitre-contact">
@@ -57,6 +63,63 @@
         <shwo-champ libelle="E-mail" pour="email" [erreur]="erreurChamp('email')">
           <input id="email" type="email" inputmode="email" formControlName="email" placeholder="Ex. aicha.mbarga@gmail.com" aria-describedby="email-message" />
         </shwo-champ>
+        <shwo-champs-residence [groupe]="formulaire.controls.etatCivil" />
+      </div>
+    </section>
+
+    <section class="chapitre" aria-labelledby="chapitre-responsable" formGroupName="responsable">
+      <h3 id="chapitre-responsable" class="chapitre__titre">Parent ou tuteur</h3>
+      <div class="formulaire__colonne">
+        <div class="formulaire__ligne">
+          <shwo-champ libelle="Nom complet" pour="responsable-nom" [obligatoire]="responsableExige()" [erreur]="erreurResponsable('nom')">
+            <input id="responsable-nom" formControlName="nom" autocomplete="off" maxlength="150" placeholder="Ex. Rose Mbarga"
+                   [attr.aria-required]="responsableExige()" aria-describedby="responsable-nom-message" />
+          </shwo-champ>
+          <shwo-champ libelle="Filiation" pour="responsable-filiation" [obligatoire]="responsableExige()" [erreur]="erreurResponsable('filiation')">
+            <select id="responsable-filiation" formControlName="filiation" [attr.aria-required]="responsableExige()" aria-describedby="responsable-filiation-message">
+              <option value="">Choisir…</option>
+              @for (f of filiations; track f.valeur) {
+                <option [value]="f.valeur">{{ f.libelle }}</option>
+              }
+            </select>
+          </shwo-champ>
+        </div>
+        <shwo-champ libelle="Téléphone" pour="responsable-telephone" [obligatoire]="responsableExige()" [erreur]="erreurResponsable('telephone')">
+          <div class="telephone">
+            <shwo-selecteur-indicatif formControlName="indicatif" />
+            <input id="responsable-telephone" type="tel" inputmode="tel" formControlName="telephone" autocomplete="off"
+                   [attr.aria-required]="responsableExige()" aria-describedby="responsable-telephone-message" />
+          </div>
+        </shwo-champ>
+      </div>
+    </section>
+
+    <section class="chapitre" aria-labelledby="chapitre-parcours">
+      <h3 id="chapitre-parcours" class="chapitre__titre">Parcours</h3>
+      <div class="formulaire__colonne">
+        <div class="formulaire__ligne">
+          <shwo-champ libelle="Dernier diplôme" pour="niveau-etudes">
+            <select id="niveau-etudes" formControlName="niveauEtudes">
+              <option value="">Choisir…</option>
+              @for (n of niveauxEtudes; track n.valeur) {
+                <option [value]="n.valeur">{{ n.libelle }}</option>
+              }
+            </select>
+          </shwo-champ>
+          <shwo-champ libelle="Profession" pour="profession">
+            <input id="profession" formControlName="profession" autocomplete="off" maxlength="100" placeholder="Ex. Infirmière" />
+          </shwo-champ>
+        </div>
+        <div class="formulaire__ligne">
+          <shwo-champ libelle="Objectif" pour="objectif">
+            <select id="objectif" formControlName="objectif">
+              <option value="">Choisir…</option>
+              @for (o of objectifs; track o.valeur) {
+                <option [value]="o.valeur">{{ o.libelle }}</option>
+              }
+            </select>
+          </shwo-champ>
+        </div>
       </div>
     </section>
 

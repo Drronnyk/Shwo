@@ -48,7 +48,7 @@ public sealed record ProfilApprenant
             throw new ArgumentException("La pièce d'identité est obligatoire.", nameof(piece));
         }
 
-        if (etatCivil is null)
+        if (etatCivil?.DateNaissance is null)
         {
             throw new ArgumentException("La date de naissance est obligatoire.", nameof(etatCivil));
         }

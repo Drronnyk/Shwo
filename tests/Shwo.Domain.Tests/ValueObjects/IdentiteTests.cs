@@ -7,7 +7,7 @@ public class IdentiteTests
 {
     private static readonly DateOnly Le20Mai2027 = new(2027, 5, 20);
 
-    private static EtatCivil Creer(DateOnly naissance, Sexe? sexe = null, string? nationalite = null, string? ville = null) =>
+    private static EtatCivil Creer(DateOnly? naissance, Sexe? sexe = null, string? nationalite = null, string? ville = null) =>
         EtatCivil.Creer(naissance, null, sexe, nationalite, ville, null, Le20Mai2027);
 
     [Fact]
@@ -31,11 +31,17 @@ public class IdentiteTests
     }
 
     [Fact]
-    public void Une_date_de_naissance_oubliee_future_ou_trop_ancienne_est_refusee()
+    public void Une_date_de_naissance_future_ou_trop_ancienne_est_refusee()
     {
-        Assert.Throws<ArgumentException>(() => Creer(default));
+        Assert.Throws<ArgumentException>(() => Creer(default(DateOnly)));
         Assert.Throws<ArgumentException>(() => Creer(Le20Mai2027));
         Assert.Throws<ArgumentException>(() => Creer(new DateOnly(1900, 1, 1)));
+    }
+
+    [Fact]
+    public void Sans_date_de_naissance_on_ne_dit_pas_que_la_personne_est_mineure()
+    {
+        Assert.False(Creer(null).EstMineur(Le20Mai2027));
     }
 
     [Theory]
