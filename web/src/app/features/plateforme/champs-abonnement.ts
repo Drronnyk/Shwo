@@ -50,13 +50,7 @@ function finApresDebut(groupe: AbstractControl<{ debut: string; fin: string }>):
         <shwo-champ libelle="Date de début" pour="abonnement-debut" [obligatoire]="true" [erreur]="manque('debut', 'Indiquez la date de début.')">
           <input id="abonnement-debut" type="date" formControlName="debut" aria-required="true" aria-describedby="abonnement-debut-message" (change)="suivreLeDebut()" />
         </shwo-champ>
-        <shwo-champ
-          libelle="Date de fin"
-          pour="abonnement-fin"
-          [obligatoire]="true"
-          aide="L’accès du centre se ferme ce jour-là, sauf renouvellement."
-          [erreur]="erreurFin()"
-        >
+        <shwo-champ libelle="Date de fin" pour="abonnement-fin" [obligatoire]="true" [erreur]="erreurFin()">
           <input id="abonnement-fin" type="date" formControlName="fin" aria-required="true" aria-describedby="abonnement-fin-message" />
         </shwo-champ>
       </div>

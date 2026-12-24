@@ -40,7 +40,7 @@ export function invitationExpiree(centre: CentrePlateforme, maintenant = Date.no
         }
         Un nouveau lien remplacera le précédent.
       </p>
-      <shwo-champ libelle="E-mail du directeur" pour="invitation-email" [obligatoire]="true" aide="Corrigez l’adresse si elle est fausse." [erreur]="erreurEmail()">
+      <shwo-champ libelle="E-mail du directeur" pour="invitation-email" [obligatoire]="true" [erreur]="erreurEmail()">
         <input id="invitation-email" type="email" inputmode="email" [formControl]="email" autocomplete="off" aria-required="true" aria-describedby="invitation-email-message" />
       </shwo-champ>
     </form>

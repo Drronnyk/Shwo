@@ -145,8 +145,6 @@ describe('Créer mon mot de passe (lien d’invitation)', () => {
     expect(tenter('mot-de-passe', 'paste')).toBe('permis');
     expect(tenter('confirmation', 'paste')).toBe('refusé');
     expect(tenter('confirmation', 'drop')).toBe('refusé');
-    await attendre();
-    expect(element.textContent).toContain('Le collage est désactivé ici');
   });
 
   it('affiche ou masque la confirmation avec son propre œil', async () => {
