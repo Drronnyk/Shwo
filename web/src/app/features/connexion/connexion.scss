@@ -244,6 +244,15 @@
   margin-top: calc(var(--e3) * -1);
 }
 
+// Tout en bas : le chemin de qui n'a pas encore de compte, vers la page d'accueil publique.
+.carte__demo {
+  padding-top: var(--e4);
+  border-top: 1px solid var(--trait);
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+  text-align: center;
+}
+
 .carte__aide {
   display: flex;
   gap: var(--e2);
