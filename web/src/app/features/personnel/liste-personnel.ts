@@ -16,12 +16,11 @@ import { Referentiel } from '../../core/referentiel';
 import { SiteCourant } from '../../core/site-courant';
 import { libelleRole } from '../../shared/format/libelles';
 import { TelephonePipe } from '../../shared/format/pipes';
-import { Avatar } from '../../shared/ui/avatar';
 import { Bouton } from '../../shared/ui/bouton';
 import { Icone } from '../../shared/ui/icone';
-import { PhotoFiche } from '../../shared/ui/photo-fiche';
 import { MenuLigne } from '../../shared/ui/menu-ligne';
 import { Pastille } from '../../shared/ui/pastille';
+import { Visage } from '../../shared/ui/visage';
 import { pagesAffichees, plageAffichee } from '../apprenants/pagination';
 import { BoitePoste } from './boite-poste';
 import { ROLES } from './formulaire-membre';
@@ -60,7 +59,7 @@ const DELAI_DE_FRAPPE = 300;
 @Component({
   selector: 'shwo-liste-personnel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Avatar, BoitePoste, Bouton, Icone, MenuLigne, Pastille, TelephonePipe, PhotoFiche],
+  imports: [BoitePoste, Bouton, Icone, MenuLigne, Pastille, TelephonePipe, Visage],
   templateUrl: './liste-personnel.html',
   styleUrl: './liste-personnel.scss',
 })

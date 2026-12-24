@@ -203,6 +203,8 @@ export interface EnseignantLangue {
   actif: boolean;
   /** Vide : tous les niveaux de la langue. */
   niveaux: Niveau[];
+  /** Quand sa photo a été posée. Null ou absent : pas de photo, on montre ses initiales. */
+  photoModifieeLe?: string | null;
 }
 
 export interface Apprenant {
@@ -474,6 +476,8 @@ export interface Impaye {
   dateFinNiveau: string;
   /** Pour une préparation d'examen : le nom de l'examen, à afficher à la place de la langue et du niveau. */
   examen?: string | null;
+  /** Quand sa photo a été posée. Null ou absent : pas de photo, on montre ses initiales. */
+  photoModifieeLe?: string | null;
 }
 
 export interface ListeImpayes {
@@ -626,6 +630,8 @@ export interface LigneEncaissement {
   quantite?: number | null;
   /** Pour une préparation d'examen : le nom de l'examen, à afficher à la place de la langue et du niveau. */
   examen?: string | null;
+  /** Quand sa photo a été posée. Null ou absent : pas de photo, on montre ses initiales. */
+  photoModifieeLe?: string | null;
 }
 
 export interface PageEncaissements {
@@ -665,6 +671,8 @@ export interface ApprenantAEncaisser {
   enRetard: boolean;
   /** Pour une préparation d'examen : le nom de l'examen, à afficher à la place de la langue et du niveau. */
   examen?: string | null;
+  /** Quand sa photo a été posée. Null ou absent : pas de photo, on montre ses initiales. */
+  photoModifieeLe?: string | null;
 }
 
 /** Les vues du registre des inscriptions, une par indicateur (plus les terminées). */
@@ -691,6 +699,8 @@ export interface LigneInscription {
   pretePourNiveauSuivant: boolean;
   /** Pour une préparation d'examen : le nom de l'examen, à afficher à la place de la langue et du niveau. */
   examen?: string | null;
+  /** Quand sa photo a été posée. Null ou absent : pas de photo, on montre ses initiales. */
+  photoModifieeLe?: string | null;
 }
 
 export interface IndicateursInscriptions {
@@ -847,6 +857,8 @@ export interface InscritSession {
   dateDebut: string;
   resteAPayer: number;
   enRetard: boolean;
+  /** Quand sa photo a été posée. Null ou absent : pas de photo, on montre ses initiales. */
+  photoModifieeLe?: string | null;
 }
 
 export interface FicheSession {

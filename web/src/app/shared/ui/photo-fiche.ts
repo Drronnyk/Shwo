@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, resource } from '@angular/core';
+import {
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, resource, signal,
+} from '@angular/core';
 import { SujetPhoto } from '../../core/api/photos-api';
 import { PhotosFiches } from '../../core/photos-fiches';
 
@@ -8,6 +10,7 @@ import { PhotosFiches } from '../../core/photos-fiches';
  *     <shwo-avatar [nom]="a.nom" [prenom]="a.prenom" taille="2rem" />
  *   </shwo-photo-fiche>
  * Un visage est rond, le logo d'un examen tient en entier dans un carré blanc, la couverture d'un document est en hauteur.
+ * Elle n'est demandée au serveur qu'à l'approche de l'écran : une longue liste ne charge pas toutes ses photos d'un coup.
  * Décorative : le nom de la fiche est toujours écrit à côté.
  */
 @Component({
@@ -45,12 +48,36 @@ export class PhotoFiche {
   readonly version = input<string | null>();
   readonly taille = input('2.5rem');
 
+  /** Devient vrai quand la ligne arrive à l'écran, ou s'en approche. */
+  private readonly approchee = signal(typeof IntersectionObserver === 'undefined');
+
   private readonly demande = computed(() => {
     const version = this.version();
-    return version ? { sujet: this.sujet(), id: this.id(), version } : undefined;
+    return version && this.approchee() ? { sujet: this.sujet(), id: this.id(), version } : undefined;
   });
   protected readonly adresse = resource({
     params: () => this.demande(),
     loader: ({ params }) => this.photos.adresse(params.sujet, params.id, params.version),
   });
+
+  constructor() {
+    if (this.approchee()) {
+      return; // Pas d'observateur (tests, très vieux navigateur) : on charge tout de suite.
+    }
+    const element: HTMLElement = inject(ElementRef).nativeElement;
+    const destruction = inject(DestroyRef);
+    afterNextRender(() => {
+      const observateur = new IntersectionObserver(
+        (entrees) => {
+          if (entrees.some((e) => e.isIntersecting)) {
+            this.approchee.set(true);
+            observateur.disconnect();
+          }
+        },
+        { rootMargin: '200px' },
+      );
+      observateur.observe(element);
+      destruction.onDestroy(() => observateur.disconnect());
+    });
+  }
 }

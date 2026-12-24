@@ -122,10 +122,11 @@ public sealed class StatistiquesLangue(
 }
 
 /// <param name="Niveaux">Les niveaux qu'il prend. Vide : tous les niveaux de la langue.</param>
-public sealed record EnseignantLangueDto(Guid MembreId, string Nom, string Prenom, Guid? SiteId, bool Actif, IReadOnlyList<Niveau> Niveaux)
+public sealed record EnseignantLangueDto(
+    Guid MembreId, string Nom, string Prenom, Guid? SiteId, bool Actif, IReadOnlyList<Niveau> Niveaux, DateTimeOffset? PhotoModifieeLe)
 {
     public static EnseignantLangueDto Depuis(MembrePersonnel membre, Guid langueId) => new(
-        membre.Id, membre.Nom, membre.Prenom, membre.SiteId, membre.Actif, membre.NiveauxPour(langueId));
+        membre.Id, membre.Nom, membre.Prenom, membre.SiteId, membre.Actif, membre.NiveauxPour(langueId), membre.PhotoModifieeLe);
 }
 
 /// <summary>L'onglet Enseignants : qui enseigne la langue, sur quel site, à quels niveaux. Une secrétaire voit son site.</summary>

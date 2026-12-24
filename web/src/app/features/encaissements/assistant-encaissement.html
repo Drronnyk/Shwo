@@ -61,7 +61,7 @@
               <li>
                 <button type="button" role="radio" class="apprenant-du" [attr.aria-checked]="choisi()?.inscriptionId === a.inscriptionId"
                         (click)="choisi.set(a)" (dblclick)="choisi.set(a); passerALEncaissement()">
-                  <shwo-avatar [nom]="a.nom" [prenom]="a.prenom" taille="2.25rem" />
+                  <shwo-visage [id]="a.apprenantId" [personne]="a" taille="2.25rem" />
                   <span class="apprenant-du__textes">
                     <span class="apprenant-du__nom">{{ a.prenom }} {{ a.nom }}</span>
                     <span class="apprenant-du__detail">{{ a.examen ? a.examen + ' · ' : '' }}{{ a.telephone | telephone }}</span>
@@ -97,7 +97,7 @@
     <!-- 2. Ce que l'apprenant doit, puis le paiement. -->
     <section class="resume" aria-label="Situation de l’inscription">
       <div class="resume__apprenant">
-        <shwo-avatar [nom]="c.nom" [prenom]="c.prenom" taille="2.75rem" />
+        <shwo-visage [id]="c.apprenantId" [personne]="c" taille="2.75rem" />
         <div>
           <p class="resume__nom">{{ c.prenom }} {{ c.nom }}</p>
           <p class="resume__detail">{{ cours() }} · {{ c.telephone | telephone }}</p>

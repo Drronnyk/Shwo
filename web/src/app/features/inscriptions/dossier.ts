@@ -19,6 +19,7 @@ import { Icone } from '../../shared/ui/icone';
 import { Montant } from '../../shared/ui/montant';
 import { Onglet, Onglets } from '../../shared/ui/onglets';
 import { Pastille } from '../../shared/ui/pastille';
+import { Visage } from '../../shared/ui/visage';
 import { resumeEmploiDuTemps } from '../sessions/affichage';
 import { ChangementCreneau } from './changement-creneau';
 import { FormulaireEncaissement } from './formulaire-encaissement';
@@ -34,7 +35,7 @@ import { PanneauFiche } from '../../shared/ui/panneau-fiche';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     Bouton, ChangementCreneau, DatePipe, FcfaPipe, FormulaireEncaissement, FormulaireVente, Icone, Montant, Onglet, Onglets, PanneauFiche, Pastille,
-    RouterLink, TelephonePipe,
+    RouterLink, TelephonePipe, Visage,
   ],
   templateUrl: './dossier.html',
   styleUrl: './dossier.scss',
@@ -67,6 +68,12 @@ export class DossierInscription {
   protected readonly apprenant = resource({
     params: () => this.inscription.value()?.apprenantId,
     loader: ({ params }) => this.apprenantsApi.obtenir(params),
+  });
+
+  /** En tête des panneaux (vente, encaissement, créneau) : on voit à qui on a affaire. */
+  protected readonly photo = computed(() => {
+    const a = this.apprenant.value();
+    return a ? ({ sujet: 'apprenants', id: a.id, version: a.photoModifieeLe } as const) : null;
   });
 
   /** La session suivie, pour ses horaires et son enseignant. L'enseignant connecté n'a pas accès aux sessions. */

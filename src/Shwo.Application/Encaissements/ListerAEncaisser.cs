@@ -23,6 +23,7 @@ public sealed record ApprenantAEncaisserDto(
     decimal ResteAPayer,
     DateOnly DateFinNiveau,
     bool EnRetard,
+    DateTimeOffset? PhotoModifieeLe,
     string? Examen = null);
 
 /// <summary>
@@ -72,6 +73,7 @@ public sealed class ListerAEncaisser(
                     i.ResteAPayer.Valeur,
                     i.DateFinNiveau,
                     i.Impayes(aujourdHui).Count > 0,
+                    a.PhotoModifieeLe,
                     i.Examen);
             })
             .OrderBy(a => a.Nom, Recherche.OrdreAlphabetique)

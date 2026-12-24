@@ -53,6 +53,7 @@ public sealed record LigneInscriptionDto(
     bool EnRetard,
     Niveau? NiveauSuivant,
     bool PretePourNiveauSuivant,
+    DateTimeOffset? PhotoModifieeLe,
     string? Examen = null);
 
 /// <summary>Les chiffres du site entier, quels que soient la recherche et les filtres.</summary>
@@ -166,5 +167,6 @@ public sealed class ListerInscriptions(
         i.Impayes(aujourdHui).Count > 0,
         i.Examen is null ? i.Niveau.Suivant() : null,
         i.EstPretePourLeNiveauSuivant(aujourdHui),
+        a.PhotoModifieeLe,
         i.Examen);
 }

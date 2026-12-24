@@ -49,6 +49,7 @@ public sealed record LigneEncaissementDto(
     string? Reference,
     string NumeroRecu,
     decimal? SoldeApres,
+    DateTimeOffset? PhotoModifieeLe,
     string? Document = null,
     int? Quantite = null,
     string? Examen = null);
@@ -144,6 +145,7 @@ public sealed class ListerEncaissements(
                 paiement.Reference,
                 ObtenirRecu.FormaterNumero(paiement.NumeroRecu),
                 Math.Max(0m, reste),
+                apprenant.PhotoModifieeLe,
                 Examen: inscription.Examen);
         }
     }
@@ -168,6 +170,7 @@ public sealed class ListerEncaissements(
                 v.Reference,
                 ObtenirRecu.FormaterNumero(v.NumeroRecu),
                 null,
+                apprenant.PhotoModifieeLe,
                 v.Titre,
                 v.Quantite,
                 inscription.Examen));

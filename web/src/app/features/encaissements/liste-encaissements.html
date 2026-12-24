@@ -134,7 +134,7 @@
                     </td>
                     <td>
                       <div class="personne">
-                        <shwo-avatar [nom]="e.nom" [prenom]="e.prenom" taille="2rem" />
+                        <shwo-visage [id]="e.apprenantId" [personne]="e" taille="2rem" />
                         <div class="personne__textes">
                           <button type="button" class="personne__nom" (click)="voirApprenant(e.apprenantId)">{{ e.prenom }} {{ e.nom }}</button>
                           <span class="personne__email">{{ e.telephone | telephone }}</span>

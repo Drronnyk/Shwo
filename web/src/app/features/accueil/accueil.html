@@ -31,7 +31,7 @@
             @for (d of dossiers; track d.inscriptionId) {
               <li>
                 <a [routerLink]="['/inscriptions', d.inscriptionId]">
-                  <shwo-avatar [nom]="d.nom" [prenom]="d.prenom" taille="2rem" />
+                  <shwo-visage [id]="d.apprenantId" [personne]="d" taille="2rem" />
                   <span class="lignes__textes">
                     <span class="lignes__nom">{{ d.prenom }} {{ d.nom }}</span>
                     <span class="lignes__detail">
@@ -62,7 +62,7 @@
             @for (e of lignes; track e.paiementId) {
               <li>
                 <a [routerLink]="['/inscriptions', e.inscriptionId]">
-                  <shwo-avatar [nom]="e.nom" [prenom]="e.prenom" taille="2rem" />
+                  <shwo-visage [id]="e.apprenantId" [personne]="e" taille="2rem" />
                   <span class="lignes__textes">
                     <span class="lignes__nom">{{ e.prenom }} {{ e.nom }}</span>
                     <span class="lignes__detail">{{ e.datePaiement | date: 'd MMMM' }}, {{ libelleMode(e.mode) }}</span>

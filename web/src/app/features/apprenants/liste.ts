@@ -16,12 +16,11 @@ import { Referentiel } from '../../core/referentiel';
 import { Session } from '../../core/session';
 import { SiteCourant } from '../../core/site-courant';
 import { TelephonePipe } from '../../shared/format/pipes';
-import { Avatar } from '../../shared/ui/avatar';
 import { Bouton } from '../../shared/ui/bouton';
 import { Icone } from '../../shared/ui/icone';
-import { PhotoFiche } from '../../shared/ui/photo-fiche';
 import { MenuLigne } from '../../shared/ui/menu-ligne';
 import { Pastille, TonPastille } from '../../shared/ui/pastille';
+import { Visage } from '../../shared/ui/visage';
 import { pagesAffichees, plageAffichee } from './pagination';
 
 const TAILLES = [15, 25, 50] as const;
@@ -66,7 +65,7 @@ const DELAI_DE_FRAPPE = 300;
 @Component({
   selector: 'shwo-liste-apprenants',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Avatar, Bouton, Icone, MenuLigne, Pastille, TelephonePipe, PhotoFiche],
+  imports: [Bouton, Icone, MenuLigne, Pastille, TelephonePipe, Visage],
   templateUrl: './liste.html',
   styleUrl: './liste.scss',
 })

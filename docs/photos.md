@@ -31,6 +31,9 @@ dans leur formulaire. Le champ est toujours facultatif. Les règles sont celles 
 500 × 500 pixels au moins, 1 Mo au plus (une photo plus lourde est réduite par le navigateur avant l'envoi).
 Ces images vivent dans la base (table `photos`), pas dans le dépôt.
 
+Sur tous les écrans, le composant `<shwo-visage>` montre la photo d'une personne ou, à défaut, ses initiales. Les photos
+du personnel ne sont visibles que par la direction : une secrétaire voit les initiales.
+
 ## Images de démonstration
 
 Rangées dans `scripts/images-demo/` et importées par `scripts/donnees-demo.ps1`.

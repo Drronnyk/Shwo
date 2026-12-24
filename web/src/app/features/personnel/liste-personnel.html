@@ -120,9 +120,7 @@
                   <tr [class.ligne--desactivee]="!m.actif">
                     <td>
                       <div class="personne">
-                        <shwo-photo-fiche sujet="personnel" [id]="m.id" [version]="m.photoModifieeLe" taille="2rem">
-                          <shwo-avatar [nom]="m.nom" [prenom]="m.prenom" taille="2rem" />
-                        </shwo-photo-fiche>
+                        <shwo-visage sujet="personnel" [id]="m.id" [personne]="m" taille="2rem" />
                         <div class="personne__textes">
                           <button type="button" class="personne__nom" (click)="voir(m.id)">{{ m.prenom }} {{ m.nom }}</button>
                           <span class="personne__email">{{ m.email ?? 'Pas d’e-mail' }}</span>
