@@ -1,4 +1,5 @@
 using Shwo.Application.Abstractions;
+using Shwo.Application.Plateforme;
 using Shwo.Domain.Centres;
 using Shwo.Domain.Plateforme;
 
@@ -103,4 +104,40 @@ public sealed class FauxForfaitDepot : IForfaitDepot
     public void Ajouter(Forfait forfait) => _forfaits.Add(forfait);
 
     public void Supprimer(Forfait forfait) => _forfaits.Remove(forfait);
+}
+
+public sealed class FauxFactureDepot(FauxPlateformeDepot plateforme) : IFactureDepot
+{
+    private EmetteurFactures? _emetteur;
+
+    public List<Facture> Factures { get; } = [];
+
+    public Task<IReadOnlyList<FactureDeCentre>> ListerAsync(Guid? centreId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<FactureDeCentre>>(Factures
+            .Where(f => centreId is null || f.CentreId == centreId)
+            .OrderByDescending(f => f.Numero)
+            .Select(f => new FactureDeCentre(f, plateforme.Centres.Single(c => c.Id == f.CentreId).Nom))
+            .ToList());
+
+    public Task<Facture?> TrouverAsync(Guid id, CancellationToken ct) => Task.FromResult(Factures.Find(f => f.Id == id));
+
+    public Task<long> DernierNumeroAsync(CancellationToken ct) => Task.FromResult(Factures.Select(f => f.Numero).DefaultIfEmpty(0).Max());
+
+    public void Ajouter(Facture facture) => Factures.Add(facture);
+
+    public Task<EmetteurFactures?> TrouverEmetteurAsync(CancellationToken ct) => Task.FromResult(_emetteur);
+
+    public void AjouterEmetteur(EmetteurFactures emetteur) => _emetteur = emetteur;
+}
+
+/// <summary>Garde ce qu'on lui demande d'imprimer.</summary>
+public sealed class FauxGenerateurFacture : IGenerateurFacture
+{
+    public FactureImprimable? Derniere { get; private set; }
+
+    public byte[] Pdf(FactureImprimable facture)
+    {
+        Derniere = facture;
+        return [1];
+    }
 }

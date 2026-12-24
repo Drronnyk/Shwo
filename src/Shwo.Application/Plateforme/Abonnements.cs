@@ -11,9 +11,12 @@ namespace Shwo.Application.Plateforme;
 /// <param name="Fin">L'échéance : l'accès se ferme ce jour-là si l'abonnement n'est pas renouvelé.</param>
 public sealed record SaisieAbonnement(Guid ForfaitId, DateOnly Debut, DateOnly Fin);
 
-/// <summary>Donne un abonnement à un centre, ou remplace le sien : renouvellement, changement de forfait, correction d'une date.</summary>
+/// <summary>
+/// Donne un abonnement à un centre, ou remplace le sien : changement de forfait, correction d'une date, mois offert.
+/// Une facture à payer qui n'y correspond plus est annulée, et remplacée si l'échéance est proche.
+/// </summary>
 public sealed class DefinirAbonnement(
-    IPlateformeDepot plateforme, IForfaitDepot forfaits, IUniteDeTravail uniteDeTravail, TimeProvider horloge)
+    IPlateformeDepot plateforme, IForfaitDepot forfaits, IFactureDepot factures, IUniteDeTravail uniteDeTravail, TimeProvider horloge)
 {
     public async Task<Resultat<CentrePlateformeDto>> ExecuterAsync(Guid centreId, SaisieAbonnement saisie, CancellationToken ct = default)
     {
@@ -28,10 +31,14 @@ public sealed class DefinirAbonnement(
             return inconnu;
         }
 
+        DateOnly aujourdHui = horloge.AujourdHui();
+        List<Forfait> catalogue = await forfaits.ListerAsync(ct);
         centre.Abonner(Abonnement.Creer(saisie.ForfaitId, saisie.Debut, saisie.Fin));
+        await EmissionFacture.AnnulerPerimeesAsync(factures, centre, catalogue, ct);
+        await EmissionFacture.EmettreSiDueAsync(factures, centre, catalogue, aujourdHui, ct);
         await uniteDeTravail.SauvegarderAsync(ct);
 
-        CentrePlateformeDto apres = (await plateforme.ListerCentresAsync(horloge.AujourdHui(), ct)).Single(c => c.Id == centreId);
+        CentrePlateformeDto apres = (await plateforme.ListerCentresAsync(aujourdHui, ct)).Single(c => c.Id == centreId);
         return Resultat<CentrePlateformeDto>.Succes(apres);
     }
 }
@@ -68,7 +75,12 @@ public sealed class VerifierAbonnement(ICentreDepot centres, ICentreCourant cour
 /// On peut l'appeler aussi souvent qu'on veut : ce qui est parti ne repart pas, ce qui a été manqué est rattrapé.
 /// </summary>
 public sealed class RappelerAbonnements(
-    IPlateformeDepot plateforme, IForfaitDepot forfaits, IEnvoyeurEmail emails, IUniteDeTravail uniteDeTravail, TimeProvider horloge)
+    IPlateformeDepot plateforme,
+    IForfaitDepot forfaits,
+    IFactureDepot factures,
+    IEnvoyeurEmail emails,
+    IUniteDeTravail uniteDeTravail,
+    TimeProvider horloge)
 {
     /// <returns>Le nombre de centres prévenus.</returns>
     public async Task<int> ExecuterAsync(CancellationToken ct = default)
@@ -83,14 +95,18 @@ public sealed class RappelerAbonnements(
         }
 
         List<Forfait> catalogue = await forfaits.ListerAsync(ct);
+        string? consignes = (await factures.TrouverEmetteurAsync(ct))?.ConsignesPaiement;
         int prevenus = 0;
         foreach (Centre centre in centres)
         {
             AbonnementDto abonnement = AbonnementDto.Depuis(centre.Abonnement, catalogue, aujourdHui)!;
+            Facture? facture = (await factures.ListerAsync(centre.Id, ct))
+                .Select(f => f.Facture)
+                .FirstOrDefault(f => f.Statut == StatutFacture.APayer && f.Echeance == abonnement.Fin);
             bool recu = false;
             foreach (string directeur in await plateforme.ListerEmailsDirecteursAsync(centre.Id, ct))
             {
-                recu |= await emails.EnvoyerAsync(ModelesEmail.FinAbonnement(directeur, centre.Nom, abonnement), ct);
+                recu |= await emails.EnvoyerAsync(ModelesEmail.FinAbonnement(directeur, centre.Nom, abonnement, facture, consignes), ct);
             }
 
             if (!recu)
