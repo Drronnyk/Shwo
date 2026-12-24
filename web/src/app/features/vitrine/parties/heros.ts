@@ -1,9 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { SALUTS } from '../contenu';
 
-/** Une couleur de fond par dessin, dans l'ordre du défilé. */
-const FONDS = ['soleil', 'lagon', 'corail', 'ciel', 'prairie', 'peche'];
-
 /**
  * Le haut de la page : la promesse, le défilé des saluts, puis l'écran Apprenants qui se redresse au défilement.
  * Le défilé est écrit deux fois pour boucler sans saut ; les lecteurs d'écran n'entendent que la première série.
@@ -32,7 +29,7 @@ const FONDS = ['soleil', 'lagon', 'corail', 'ciel', 'prairie', 'peche'];
             @for (salut of saluts; track salut.mot; let i = $index) {
               <li class="salut">
                 <span class="salut__mot" [attr.lang]="salut.langue" [style.animation-delay]="-i * 2.3 + 's'">{{ salut.mot }}</span>
-                <span class="salut__bulle" [style.background]="salut.dessin ? fond(i) : null">
+                <span class="salut__bulle">
                   <img [src]="salut.image" alt="" width="200" height="200" />
                 </span>
                 <img class="vit-drapeau salut__drapeau" [src]="'drapeaux/' + salut.drapeau + '.svg'" alt="" width="48" height="48" />
@@ -139,8 +136,4 @@ const FONDS = ['soleil', 'lagon', 'corail', 'ciel', 'prairie', 'peche'];
 })
 export class Heros {
   protected readonly saluts = SALUTS;
-
-  protected fond(rang: number): string {
-    return `var(--${FONDS[Math.floor(rang / 2) % FONDS.length]})`;
-  }
 }

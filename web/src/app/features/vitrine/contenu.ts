@@ -8,8 +8,6 @@ const IMAGES = '/images/vitrine/';
 /** Une bulle du défilé : quelqu'un salue dans la langue qu'il apprend. Le drapeau est celui de la langue, pas de la personne. */
 export interface Salut {
   image: string;
-  /** Un dessin est détouré : il se pose sur une couleur. Une photo remplit la bulle. */
-  dessin?: true;
   mot: string;
   /** Le code BCP 47 du mot, pour que les lecteurs d'écran le prononcent bien. */
   langue: string;
@@ -17,20 +15,20 @@ export interface Salut {
   drapeau: string;
 }
 
-/** Photos et dessins alternent. Sources et licences : docs/photos.md. */
+/** De vraies personnes, sans nom ni témoignage : elles illustrent, elles ne recommandent pas Shwo (docs/photos.md). */
 export const SALUTS: Salut[] = [
   { image: `${IMAGES}amphi-boucles.webp`, mot: 'Hallo', langue: 'de', drapeau: 'de' },
-  { image: `${IMAGES}dessin-kofi.webp`, dessin: true, mot: '你好', langue: 'zh', drapeau: 'cn' },
-  { image: `${IMAGES}costume.webp`, mot: 'Hello', langue: 'en', drapeau: 'gb' },
-  { image: `${IMAGES}dessin-mei.webp`, dessin: true, mot: 'Bonjour', langue: 'fr', drapeau: 'fr' },
-  { image: `${IMAGES}corail.webp`, mot: '¡Hola!', langue: 'es', drapeau: 'es' },
-  { image: `${IMAGES}dessin-youssef.webp`, dessin: true, mot: 'Habari', langue: 'sw', drapeau: 'tz' },
-  { image: `${IMAGES}amphi-brune.webp`, mot: 'Ciao', langue: 'it', drapeau: 'it' },
-  { image: `${IMAGES}dessin-amina.webp`, dessin: true, mot: '안녕', langue: 'ko', drapeau: 'kr' },
-  { image: `${IMAGES}profil.webp`, mot: 'Olá', langue: 'pt', drapeau: 'pt' },
-  { image: `${IMAGES}dessin-rose.webp`, dessin: true, mot: 'こんにちは', langue: 'ja', drapeau: 'jp' },
-  { image: `${IMAGES}chemise-blanche.webp`, mot: 'Merhaba', langue: 'tr', drapeau: 'tr' },
-  { image: `${IMAGES}dessin-giulia.webp`, dessin: true, mot: 'مرحبا', langue: 'ar', drapeau: 'arab' },
+  { image: `${IMAGES}chapeau.webp`, mot: 'Hello', langue: 'en', drapeau: 'gb' },
+  { image: `${IMAGES}foulard.webp`, mot: 'Bonjour', langue: 'fr', drapeau: 'fr' },
+  { image: `${IMAGES}wax.webp`, mot: '你好', langue: 'zh', drapeau: 'cn' },
+  { image: `${IMAGES}cheveux-blancs.webp`, mot: '¡Hola!', langue: 'es', drapeau: 'es' },
+  { image: `${IMAGES}costume.webp`, mot: 'Ciao', langue: 'it', drapeau: 'it' },
+  { image: `${IMAGES}amphi-brune.webp`, mot: 'Habari', langue: 'sw', drapeau: 'tz' },
+  { image: `${IMAGES}turban.webp`, mot: '안녕', langue: 'ko', drapeau: 'kr' },
+  { image: `${IMAGES}corail.webp`, mot: 'Olá', langue: 'pt', drapeau: 'pt' },
+  { image: `${IMAGES}lunettes.webp`, mot: 'مرحبا', langue: 'ar', drapeau: 'arab' },
+  { image: `${IMAGES}chemise-blanche.webp`, mot: 'こんにちは', langue: 'ja', drapeau: 'jp' },
+  { image: `${IMAGES}profil.webp`, mot: 'Merhaba', langue: 'tr', drapeau: 'tr' },
 ];
 
 /** « Shwo veut dire… » : le même mot, dans les langues qui défilent. */
