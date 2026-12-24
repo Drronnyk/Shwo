@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { CentrePlateforme, MentionsLegales, ModePaiement, ModificationCentre, NouveauCentre, ParametresCentre, StyleRecu } from '../modeles';
+import { AbonnementCentre, CentrePlateforme, MentionsLegales, ModePaiement, ModificationCentre, NouveauCentre, ParametresCentre, SaisieAbonnement, StyleRecu } from '../modeles';
 import { URL_API } from './configuration';
 
 /** Les appels de /api/centre : le centre de la personne connectée (onglet Paramètres, en-tête des reçus). */
@@ -12,6 +12,11 @@ export class CentreApi {
 
   obtenir(): Promise<ParametresCentre> {
     return firstValueFrom(this.http.get<ParametresCentre>(this.url));
+  }
+
+  /** Le forfait du centre et son échéance, pour le directeur. Null : le centre n'a pas d'abonnement (204). */
+  abonnement(): Promise<AbonnementCentre | null> {
+    return firstValueFrom(this.http.get<AbonnementCentre | null>(`${this.url}/abonnement`));
   }
 
   modifier(modification: ModificationCentre): Promise<ParametresCentre> {
@@ -71,6 +76,10 @@ export class PlateformeApi {
 
   creer(centre: NouveauCentre): Promise<{ centreId: string; directeurId: string }> {
     return firstValueFrom(this.http.post<{ centreId: string; directeurId: string }>(this.url, centre));
+  }
+
+  definirAbonnement(id: string, saisie: SaisieAbonnement): Promise<CentrePlateforme> {
+    return firstValueFrom(this.http.put<CentrePlateforme>(`${this.url}/${id}/abonnement`, saisie));
   }
 
   suspendre(id: string): Promise<CentrePlateforme> {

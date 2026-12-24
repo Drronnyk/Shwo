@@ -44,6 +44,17 @@ export class Session {
   readonly estConnecte = computed(() => this.jeton() !== null);
   readonly estVerrouillee = computed(() => this.etat()?.verrouillee === true);
 
+  private readonly blocage = signal<string | null>(null);
+  /** Le message de l'API quand l'abonnement du centre est terminé : le cadenas s'affiche. Null : tout va bien. */
+  readonly abonnementTermine = this.blocage.asReadonly();
+
+  /** L'API vient de refuser un appel faute d'abonnement. Sans session ouverte, il n'y a rien à bloquer. */
+  signalerAbonnementTermine(message: string): void {
+    if (this.estConnecte()) {
+      this.blocage.set(message);
+    }
+  }
+
   /** Lance une erreur HTTP si l'e-mail ou le mot de passe est faux (401). */
   async connecter(email: string, motDePasse: string): Promise<void> {
     await this.ouvrir(await this.api.connecter(email, motDePasse));
@@ -81,6 +92,7 @@ export class Session {
   deconnecter(): void {
     sessionStorage.removeItem(CLE_STOCKAGE);
     this.etat.set(null);
+    this.blocage.set(null);
     void this.router.navigate(['/connexion']);
   }
 

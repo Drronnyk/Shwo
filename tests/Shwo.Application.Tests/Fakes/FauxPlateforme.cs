@@ -37,20 +37,35 @@ public sealed class FauxPlateformeDepot : IPlateformeDepot
     /// <summary>Les sites et apprenants comptés par la vraie base, posés à la main.</summary>
     public Dictionary<Guid, (int Sites, int Apprenants)> Comptages { get; } = [];
 
-    public Task<IReadOnlyList<CentrePlateformeDto>> ListerCentresAsync(CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<CentrePlateformeDto>>(Centres
+    /// <summary>Le catalogue, pour nommer le forfait de chaque centre.</summary>
+    public FauxForfaitDepot Forfaits { get; set; } = new();
+
+    public async Task<IReadOnlyList<CentrePlateformeDto>> ListerCentresAsync(DateOnly aujourdHui, CancellationToken ct)
+    {
+        List<Forfait> forfaits = await Forfaits.ListerAsync(ct);
+        return Centres
             .OrderBy(c => c.CreeLe)
             .Select(c =>
             {
                 (int sites, int apprenants) = Comptages.GetValueOrDefault(c.Id);
-                return new CentrePlateformeDto(c.Id, c.Nom, c.Actif, c.CreeLe, sites, apprenants);
+                return new CentrePlateformeDto(
+                    c.Id, c.Nom, c.Actif, c.CreeLe, sites, apprenants, AbonnementDto.Depuis(c.Abonnement, forfaits, aujourdHui));
             })
-            .ToList());
+            .ToList();
+    }
 
     public Task<Centre?> TrouverCentreAsync(Guid id, CancellationToken ct) =>
         Task.FromResult(Centres.SingleOrDefault(c => c.Id == id));
 
     public void AjouterCentre(Centre centre) => Centres.Add(centre);
+
+    public Task<List<Centre>> ListerCentresFinissantAsync(DateOnly du, DateOnly au, CancellationToken ct) =>
+        Task.FromResult(Centres.Where(c => c.Abonnement?.Fin >= du && c.Abonnement.Fin <= au).ToList());
+
+    public Dictionary<Guid, List<string>> EmailsDirecteurs { get; } = [];
+
+    public Task<IReadOnlyList<string>> ListerEmailsDirecteursAsync(Guid centreId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<string>>(EmailsDirecteurs.GetValueOrDefault(centreId) ?? []);
 
     public List<string> EmailsAdministrateurs { get; } = [];
 
@@ -69,10 +84,18 @@ public sealed class FauxCentreDepot : ICentreDepot
 
     public Task<Centre?> TrouverAsync(Guid id, CancellationToken ct) =>
         Task.FromResult(Centres.SingleOrDefault(c => c.Id == id));
+
+    public Task<Abonnement?> TrouverAbonnementAsync(Guid id, CancellationToken ct) =>
+        Task.FromResult(Centres.SingleOrDefault(c => c.Id == id)?.Abonnement);
 }
 
 public sealed class FauxForfaitDepot : IForfaitDepot
 {
+    /// <summary>Les forfaits qu'un centre porte, posés à la main.</summary>
+    public HashSet<Guid> Utilises { get; } = [];
+
+    public Task<bool> EstUtiliseAsync(Guid id, CancellationToken ct) => Task.FromResult(Utilises.Contains(id));
+
     private readonly List<Forfait> _forfaits = [];
 
     public Task<List<Forfait>> ListerAsync(CancellationToken ct) => Task.FromResult(_forfaits.OrderBy(f => f.Ordre).ToList());

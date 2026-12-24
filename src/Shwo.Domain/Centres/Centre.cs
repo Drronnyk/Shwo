@@ -61,6 +61,15 @@ public sealed class Centre : Entite
     /// <summary>Faux quand le centre est suspendu : plus personne ne peut s'y connecter.</summary>
     public bool Actif { get; private set; }
 
+    /// <summary>Le forfait du centre et ses dates. Null : un centre ouvert avant les abonnements, qui garde tous ses accès.</summary>
+    public Abonnement? Abonnement { get; private set; }
+
+    /// <summary>
+    /// Le jour du dernier rappel d'échéance envoyé au directeur. Il suffit à savoir lequel des trois rappels reste à faire,
+    /// et une nouvelle échéance redonne droit aux siens sans rien remettre à zéro.
+    /// </summary>
+    public DateOnly? DernierRappelLe { get; private set; }
+
     private Centre(string nom, DateTimeOffset creeLe)
     {
         Nom = nom;
@@ -163,6 +172,30 @@ public sealed class Centre : Entite
     public void Reactiver()
     {
         Actif = true;
+    }
+
+    /// <summary>Donne un abonnement au centre, ou remplace le précédent (renouvellement, changement de forfait).</summary>
+    public void Abonner(Abonnement abonnement)
+    {
+        ArgumentNullException.ThrowIfNull(abonnement);
+        Abonnement = abonnement;
+    }
+
+    /// <summary>
+    /// Vrai si un des rappels prévus (à sept jours, à trois jours, la veille) est arrivé à sa date sans être parti.
+    /// Un rappel manqué se rattrape les jours suivants ; plusieurs manqués n'en font qu'un.
+    /// </summary>
+    public bool RappelAEnvoyer(DateOnly aujourdHui) =>
+        Actif
+        && Abonnement is Abonnement a
+        && a.EtatLe(aujourdHui) == EtatAbonnement.BientotFini
+        && Abonnement.JoursDesRappels
+            .Select(jours => a.Fin.AddDays(-jours))
+            .Any(prevu => prevu <= aujourdHui && (DernierRappelLe is null || DernierRappelLe < prevu));
+
+    public void NoterRappelEnvoye(DateOnly le)
+    {
+        DernierRappelLe = le;
     }
 
     private static string ValiderNom(string? nom) =>

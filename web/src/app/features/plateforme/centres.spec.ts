@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { CentrePlateforme } from '../../core/modeles';
+import { CentrePlateforme, Forfait } from '../../core/modeles';
 import { CentresPlateforme } from './centres';
 import { imiterLesDialogues } from '../../shared/ui/dialogue-essais';
 
@@ -13,16 +13,21 @@ registerLocaleData(localeFr);
 
 const MON_CENTRE = 'c-bing';
 const CENTRES: CentrePlateforme[] = [
-  { id: MON_CENTRE, nom: 'BingDeutsch', actif: true, creeLe: '2026-01-05T08:00:00Z', nombreSites: 2, nombreApprenants: 140 },
-  { id: 'c-lingua', nom: 'Lingua Yaoundé', actif: true, creeLe: '2026-12-10T08:00:00Z', nombreSites: 1, nombreApprenants: 0 },
+  { id: MON_CENTRE, nom: 'BingDeutsch', actif: true, creeLe: '2026-01-05T08:00:00Z', nombreSites: 2, nombreApprenants: 140, abonnement: null },
+  { id: 'c-lingua', nom: 'Lingua Yaoundé', actif: true, creeLe: '2026-12-10T08:00:00Z', nombreSites: 1, nombreApprenants: 0,
+    abonnement: { forfaitId: 'f1', forfait: 'Essentiel', debut: '2026-12-10', fin: '2027-01-10', etat: 'EnCours', joursRestants: 17 } },
 ];
+const FORFAITS = [
+  { id: 'f1', nom: 'Essentiel', prixMensuelFcfa: 15_000, publie: true },
+  { id: 'f2', nom: 'Croissance', prixMensuelFcfa: 35_000, publie: true },
+] as Forfait[];
 
 describe('Onglet Centres de la plateforme', () => {
   beforeAll(imiterLesDialogues);
 
   let serveur: HttpTestingController;
 
-  async function ouvrir() {
+  async function ouvrir(centres = CENTRES) {
     sessionStorage.setItem(
       'shwo.session',
       JSON.stringify({
@@ -42,11 +47,18 @@ describe('Onglet Centres de la plateforme', () => {
       fixture.detectChanges();
     };
     fixture.detectChanges();
-    serveur.expectOne('/api/plateforme/centres').flush(CENTRES);
+    serveur.expectOne('/api/plateforme/centres').flush(centres);
+    serveur.expectOne('/api/plateforme/forfaits').flush(FORFAITS);
     await attendre();
     const element: HTMLElement = fixture.nativeElement;
     const lignes = () => Array.from(element.querySelectorAll('tbody tr')) as HTMLElement[];
-    return { element, attendre, lignes };
+    const saisir = (id: string, valeur: string) => {
+      const champ = element.querySelector<HTMLInputElement | HTMLSelectElement>(`#${id}`)!;
+      champ.value = valeur;
+      champ.dispatchEvent(new Event(champ instanceof HTMLSelectElement ? 'change' : 'input'));
+      champ.dispatchEvent(new Event('change'));
+    };
+    return { element, attendre, lignes, saisir };
   }
 
   afterEach(() => {
@@ -54,44 +66,49 @@ describe('Onglet Centres de la plateforme', () => {
     sessionStorage.clear();
   });
 
-  it('liste les centres avec leur taille et leur état, sans bouton pour suspendre son propre centre', async () => {
+  it('liste les centres avec leur taille et leur état, sans bouton pour bloquer son propre centre', async () => {
     const { element, lignes } = await ouvrir();
 
     expect(element.textContent).toContain('2 centres, dont 2 actifs');
     expect(lignes()[0].textContent).toContain('BingDeutsch');
     expect(lignes()[0].textContent).toContain('Votre centre');
     expect(lignes()[0].textContent).toContain('140');
-    expect(lignes()[0].querySelector('button')).toBeNull();
+    expect(lignes()[0].querySelector('.centres__action button')).toBeNull();
     expect(lignes()[1].textContent).toContain('Actif');
-    expect(lignes()[1].querySelector('button')!.textContent).toContain('Suspendre');
+    expect(lignes()[1].querySelector('.centres__action button')!.textContent).toContain('Bloquer');
   });
 
-  it('suspend un centre puis montre son nouvel état', async () => {
+  it('bloque un centre puis montre son nouvel état', async () => {
     const { attendre, lignes } = await ouvrir();
 
-    lignes()[1].querySelector('button')!.click();
+    lignes()[1].querySelector<HTMLElement>('.centres__action button')!.click();
     const requete = serveur.expectOne('/api/plateforme/centres/c-lingua/suspension');
     expect(requete.request.method).toBe('POST');
     requete.flush({ ...CENTRES[1], actif: false });
     await attendre();
 
-    expect(lignes()[1].textContent).toContain('Suspendu');
-    expect(lignes()[1].querySelector('button')!.textContent).toContain('Réactiver');
+    expect(lignes()[1].textContent).toContain('Bloqué');
+    expect(lignes()[1].querySelector('.centres__action button')!.textContent).toContain('Débloquer');
   });
 
-  it('ouvre un centre puis recharge la liste', async () => {
-    const { element, attendre } = await ouvrir();
+  it('ouvre un centre avec son forfait et ses dates, puis recharge la liste', async () => {
+    const { element, attendre, saisir } = await ouvrir();
 
     Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.includes('Nouveau centre'))!.click();
     await attendre();
-    const saisir = (id: string, valeur: string) => {
-      const champ = element.querySelector<HTMLInputElement>(`#${id}`)!;
-      champ.value = valeur;
-      champ.dispatchEvent(new Event('input'));
-    };
     saisir('nomCentre', '  Lingua Douala ');
     saisir('emailDirecteur', 'directeur@lingua.cm');
     saisir('motDePasseDirecteur', 'provisoire-2026');
+    // Sans forfait, rien ne part.
+    element.querySelector('#formulaire-centre-client')!.dispatchEvent(new Event('submit'));
+    await attendre();
+    expect(element.textContent).toContain('Choisissez un forfait.');
+    serveur.expectNone((r) => r.method === 'POST');
+
+    saisir('abonnement-forfait', 'f2');
+    saisir('abonnement-debut', '2027-01-31');
+    // La date de fin suit le début, un mois plus tard, tant qu'on ne la choisit pas soi-même.
+    expect(element.querySelector<HTMLInputElement>('#abonnement-fin')!.value).toBe('2027-02-28');
     element.querySelector('#formulaire-centre-client')!.dispatchEvent(new Event('submit'));
 
     const creation = serveur.expectOne((r) => r.method === 'POST' && r.url === '/api/plateforme/centres');
@@ -99,13 +116,44 @@ describe('Onglet Centres de la plateforme', () => {
       nomCentre: 'Lingua Douala',
       emailDirecteur: 'directeur@lingua.cm',
       motDePasseDirecteur: 'provisoire-2026',
+      abonnement: { forfaitId: 'f2', debut: '2027-01-31', fin: '2027-02-28' },
     });
     creation.flush({ centreId: 'c-new', directeurId: 'd-new' });
     await attendre();
     serveur.expectOne('/api/plateforme/centres').flush(CENTRES);
+    serveur.expectOne('/api/plateforme/forfaits').flush(FORFAITS);
     await attendre();
 
     expect(element.querySelector('#formulaire-centre-client')).toBeNull();
+  });
+
+  it('renouvelle un centre arrivé à échéance, et refuse des dates à l’envers', async () => {
+    const termine: CentrePlateforme = {
+      ...CENTRES[1], abonnement: { ...CENTRES[1].abonnement!, etat: 'Termine', joursRestants: 0 },
+    };
+    const { element, attendre, lignes, saisir } = await ouvrir([CENTRES[0], termine]);
+    expect(element.textContent).toContain('dont 1 actif');
+    expect(lignes()[1].textContent).toContain('Bloqué');
+
+    lignes()[1].querySelector<HTMLElement>('.centres__action button')!.click();
+    await attendre();
+    expect(element.querySelector<HTMLInputElement>('#abonnement-debut')!.value).toBe('2026-12-10');
+    const envoyer = () => element.querySelector('#formulaire-abonnement')!.dispatchEvent(new Event('submit'));
+
+    saisir('abonnement-fin', '2026-12-01');
+    envoyer();
+    await attendre();
+    expect(element.textContent).toContain('La date de fin doit venir après la date de début.');
+
+    saisir('abonnement-fin', '2027-02-10');
+    envoyer();
+    const requete = serveur.expectOne('/api/plateforme/centres/c-lingua/abonnement');
+    expect(requete.request.method).toBe('PUT');
+    expect(requete.request.body).toEqual({ forfaitId: 'f1', debut: '2026-12-10', fin: '2027-02-10' });
+    requete.flush(CENTRES[1]);
+    await attendre();
+    expect(lignes()[1].textContent).toContain('Actif');
+    expect(element.querySelector('#formulaire-abonnement')).toBeNull();
   });
 
   it('refuse un mot de passe provisoire trop court sans appeler le serveur', async () => {

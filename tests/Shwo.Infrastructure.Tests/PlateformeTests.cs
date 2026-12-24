@@ -25,6 +25,10 @@ public sealed class PlateformeTests(BaseDeTestPostgres postgres) : IClassFixture
 {
     private const string Cle = "une-cle-de-test-assez-longue-pour-hmac-sha256";
 
+    /// <summary>Le premier forfait posé par la migration.</summary>
+    private static readonly SaisieAbonnement Essentiel =
+        new(Guid.Parse("019b5000-0000-7000-8000-000000000001"), new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31));
+
     private readonly ServiceProvider _services = Construire(postgres.Connexion, postgres.CentreDeTest);
 
     private static ServiceProvider Construire(string connexion, Guid centreId)
@@ -84,7 +88,7 @@ public sealed class PlateformeTests(BaseDeTestPostgres postgres) : IClassFixture
 
         // Depuis une requête du centre de test : le filtre de centre ne doit pas cacher les autres.
         IReadOnlyList<CentrePlateformeDto> centres = await DansUneRequeteAsync(sp =>
-            sp.GetRequiredService<IPlateformeDepot>().ListerCentresAsync(CancellationToken.None));
+            sp.GetRequiredService<IPlateformeDepot>().ListerCentresAsync(new DateOnly(2027, 1, 24), CancellationToken.None));
 
         Assert.Contains(centres, c => c.Id == postgres.CentreDeTest);
         CentrePlateformeDto vu = Assert.Single(centres, c => c.Id == autre.Id);
@@ -185,7 +189,7 @@ public sealed class PlateformeTests(BaseDeTestPostgres postgres) : IClassFixture
     {
         string email = EmailUnique();
         Resultat<CentreCree> cree = await DansUneRequeteAsync(sp => sp.GetRequiredService<CreerCentre>()
-            .ExecuterAsync(new CreerCentreCommande("Goethe Douala", email, "Directrice2026!")));
+            .ExecuterAsync(new CreerCentreCommande("Goethe Douala", email, "Directrice2026!", Essentiel)));
         Assert.True(cree.EstSucces, cree.Erreur?.Message);
 
         IdentiteVerifiee? directrice = await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
@@ -203,7 +207,7 @@ public sealed class PlateformeTests(BaseDeTestPostgres postgres) : IClassFixture
         string nom = $"Centre raté {Guid.NewGuid():N}";
 
         Resultat<CentreCree> cree = await DansUneRequeteAsync(sp => sp.GetRequiredService<CreerCentre>()
-            .ExecuterAsync(new CreerCentreCommande(nom, EmailUnique(), "court")));
+            .ExecuterAsync(new CreerCentreCommande(nom, EmailUnique(), "court", Essentiel)));
 
         Assert.Equal("saisie-invalide", cree.Erreur!.Code);
         await using ShwoDbContext db = postgres.NouveauContexteSansCentre();
@@ -215,7 +219,7 @@ public sealed class PlateformeTests(BaseDeTestPostgres postgres) : IClassFixture
     {
         string email = EmailUnique();
         Resultat<CentreCree> cree = await DansUneRequeteAsync(sp => sp.GetRequiredService<CreerCentre>()
-            .ExecuterAsync(new CreerCentreCommande("Goethe Douala", email, "Directrice2026!")));
+            .ExecuterAsync(new CreerCentreCommande("Goethe Douala", email, "Directrice2026!", Essentiel)));
         IdentiteVerifiee avant = (await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
             .VerifierAsync(email, "Directrice2026!", CancellationToken.None)))!;
         Assert.True(await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()

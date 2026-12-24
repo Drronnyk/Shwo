@@ -1,6 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Shwo.Application.Abstractions;
+using Shwo.Application.Common;
+using Shwo.Application.Plateforme;
 
 namespace Shwo.Api.Tests;
 
@@ -18,10 +22,22 @@ public sealed class PlateformeTests(ApiShwo api) : IClassFixture<ApiShwo>
         string email = $"directrice-{Outils.Unique()}-{Guid.NewGuid():N}@goethe.cm";
         JsonElement cree = await administrateur.PosterAsync(
             "/api/plateforme/centres",
-            new { nomCentre = $"Goethe {Outils.Unique()}", emailDirecteur = email, motDePasseDirecteur = MotDePasse },
+            new
+            {
+                nomCentre = $"Goethe {Outils.Unique()}", emailDirecteur = email, motDePasseDirecteur = MotDePasse,
+                abonnement = Abonnement(-1, 30),
+            },
             HttpStatusCode.Created);
         return (cree.Champ("centreId"), email);
     }
+
+    /// <summary>Un abonnement au forfait Essentiel, dont les dates sont comptées en jours à partir d'aujourd'hui.</summary>
+    private static object Abonnement(int debut, int fin, string forfait = "019b5000-0000-7000-8000-000000000001") => new
+    {
+        forfaitId = forfait,
+        debut = TimeProvider.System.AujourdHui().AddDays(debut),
+        fin = TimeProvider.System.AujourdHui().AddDays(fin),
+    };
 
     private async Task<HttpStatusCode> ConnexionAsync(string email, string motDePasse)
     {
@@ -90,6 +106,87 @@ public sealed class PlateformeTests(ApiShwo api) : IClassFixture<ApiShwo>
 
         await administrateur.PosterAsync($"/api/plateforme/centres/{centreId}/reactivation", new { }, HttpStatusCode.OK);
         Assert.Equal(HttpStatusCode.OK, await ConnexionAsync(email, MotDePasse));
+    }
+
+    [Fact]
+    public async Task L_abonnement_se_choisit_a_l_ouverture_puis_ferme_l_acces_a_l_echeance_jusqu_au_renouvellement()
+    {
+        HttpClient administrateur = await api.DirecteurAsync();
+        (Guid centreId, string email) = await OuvrirUnCentreAsync(administrateur);
+        string route = $"/api/plateforme/centres/{centreId}/abonnement";
+        HttpClient directrice = await api.ClientConnecteAsync(email, MotDePasse);
+
+        JsonElement abonnement = await directrice.LireAsync("/api/centre/abonnement");
+        Assert.Equal("Essentiel", abonnement.GetProperty("forfait").GetString());
+        Assert.Equal("EnCours", abonnement.GetProperty("etat").GetString());
+
+        // Des dates à l'envers ou un forfait inconnu ne changent rien.
+        await administrateur.ModifierAsync(route, Abonnement(10, 5), HttpStatusCode.BadRequest);
+        await administrateur.ModifierAsync(route, Abonnement(0, 5, Guid.NewGuid().ToString()), HttpStatusCode.BadRequest);
+
+        // La veille, tout marche encore ; le jour de l'échéance tout se ferme, y compris les jetons déjà émis.
+        await administrateur.ModifierAsync(route, Abonnement(-30, 1), HttpStatusCode.OK);
+        await directrice.LireAsync("/api/sites");
+        await administrateur.ModifierAsync(route, Abonnement(-31, 0), HttpStatusCode.OK);
+        JsonElement refus = await directrice.LireAsync("/api/sites", HttpStatusCode.PaymentRequired);
+        Assert.Equal("abonnement-termine", refus.GetProperty("title").GetString());
+        await directrice.PosterAsync("/api/sites", new { nom = "Akwa", ville = "Douala" }, HttpStatusCode.PaymentRequired);
+
+        // On peut encore se connecter : c'est là que l'écran explique le blocage.
+        Assert.Equal(HttpStatusCode.OK, await ConnexionAsync(email, MotDePasse));
+        await directrice.LireAsync("/api/auth/moi");
+
+        // Le renouvellement rouvre aussitôt l'accès, sans se reconnecter. Le journal du centre garde la trace.
+        await administrateur.ModifierAsync(route, Abonnement(0, 30), HttpStatusCode.OK);
+        await directrice.LireAsync("/api/sites");
+        Assert.Contains("Abonnement Essentiel, du", (await directrice.LireAsync("/api/journal")).GetRawText());
+    }
+
+    [Fact]
+    public async Task L_administrateur_n_est_jamais_bloque_et_un_centre_sans_abonnement_non_plus()
+    {
+        HttpClient administrateur = await api.DirecteurAsync();
+        HttpClient sansAbonnement = await api.DirecteurDUnAutreCentreAsync();
+        Assert.Equal(HttpStatusCode.NoContent, (await sansAbonnement.GetAsync("/api/centre/abonnement")).StatusCode);
+        await sansAbonnement.LireAsync("/api/sites");
+
+        Guid sonCentre = (await administrateur.LireAsync("/api/plateforme/centres"))[0].Champ("id");
+        string route = $"/api/plateforme/centres/{sonCentre}/abonnement";
+        await administrateur.ModifierAsync(route, Abonnement(-31, -1), HttpStatusCode.OK);
+
+        await administrateur.LireAsync("/api/sites");
+        await administrateur.ModifierAsync(route, Abonnement(0, 365), HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Le_rappel_part_une_seule_fois_au_directeur_du_centre()
+    {
+        HttpClient administrateur = await api.DirecteurAsync();
+        (Guid centreId, string email) = await OuvrirUnCentreAsync(administrateur);
+        await administrateur.ModifierAsync($"/api/plateforme/centres/{centreId}/abonnement", Abonnement(-20, 7), HttpStatusCode.OK);
+
+        await RappelerAsync();
+        await RappelerAsync();
+
+        MessageEmail message = Assert.Single(api.BoiteDEnvoi.Pour(email));
+        Assert.Contains("dans 7 jours", message.Texte);
+
+        async Task RappelerAsync()
+        {
+            await using AsyncServiceScope portee = api.Services.CreateAsyncScope();
+            await portee.ServiceProvider.GetRequiredService<RappelerAbonnements>().ExecuterAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Un_forfait_choisi_par_un_centre_ne_se_supprime_pas()
+    {
+        HttpClient administrateur = await api.DirecteurAsync();
+        await OuvrirUnCentreAsync(administrateur);
+
+        HttpResponseMessage refus = await administrateur.DeleteAsync("/api/plateforme/forfaits/019b5000-0000-7000-8000-000000000001");
+
+        Assert.Equal(HttpStatusCode.Conflict, refus.StatusCode);
     }
 
     [Fact]

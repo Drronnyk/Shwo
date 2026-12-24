@@ -16,6 +16,7 @@ import { IndicateursInscriptions, LigneInscription, Niveau, VueInscriptions } fr
 import { Notifications } from '../../core/notifications';
 import { Referentiel } from '../../core/referentiel';
 import { SiteCourant } from '../../core/site-courant';
+import { aujourdhuiIso } from '../../shared/format/dates';
 import { libelleStatut, tonStatut } from '../../shared/format/libelles';
 import { TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
@@ -29,7 +30,7 @@ import { Visage } from '../../shared/ui/visage';
 import { pagesAffichees, plageAffichee } from '../apprenants/pagination';
 import { AssistantEncaissement } from '../encaissements/assistant-encaissement';
 import { AssistantInscription } from './assistant-inscription';
-import { FormulaireInscription, PassageAuNiveauSuivant, aujourdhuiIso } from './formulaire-inscription';
+import { FormulaireInscription, PassageAuNiveauSuivant } from './formulaire-inscription';
 
 const TAILLES = [15, 25, 50] as const;
 const DELAI_DE_FRAPPE = 300;

@@ -20,6 +20,39 @@
   color: var(--texte-doux);
 }
 
+.centres__abonnement {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  color: var(--amethyste);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-radius: 4px;
+    box-shadow: var(--focus);
+  }
+}
+
+.centres__echeance {
+  display: block;
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+  white-space: nowrap;
+
+  &--proche {
+    font-weight: 600;
+    color: var(--rouge);
+  }
+}
+
 .centres__action {
   text-align: right;
   white-space: nowrap;

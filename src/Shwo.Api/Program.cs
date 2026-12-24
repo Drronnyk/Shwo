@@ -28,6 +28,7 @@ builder.Services.AddEmails(builder.Configuration);
 builder.Services.AddSingleton<ILiensFront, LiensFront>();
 builder.Services.AddSingleton<FileMotsDePasseOublies>();
 builder.Services.AddHostedService<TraitementMotsDePasseOublies>();
+builder.Services.AddHostedService<VeilleAbonnements>();
 
 // Authentification : chaque requête présente un jeton JWT signé par l'API (voir POST /api/auth/connexion).
 OptionsJwt jwt = builder.Configuration.GetSection(OptionsJwt.Section).Get<OptionsJwt>()!;
@@ -150,6 +151,9 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Un centre dont l'abonnement est terminé n'a plus accès à rien, sauf à la connexion (voir Common/AbonnementRequis.cs).
+app.UseMiddleware<AbonnementRequis>();
 
 // Seulement là où un contrôleur le demande (voir Common/LimitesDebit.cs).
 app.UseRateLimiter();

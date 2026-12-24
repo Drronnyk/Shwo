@@ -26,6 +26,7 @@ public sealed record VerifierReinitialisationRequete(string? Jeton);
 
 [ApiController]
 [Route("api/auth")]
+[SansAbonnement]
 [Produces("application/json")]
 public sealed class AuthController : ControllerBase
 {

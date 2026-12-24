@@ -42,5 +42,8 @@ public sealed record Erreur(string Code, string Message)
     /// <summary>Connecté, mais pas le droit (par exemple : agir sur un autre site).</summary>
     public static Erreur Interdit(string message) => new("interdit", message);
 
+    /// <summary>Le centre n'a plus accès à Shwo tant que son abonnement n'est pas renouvelé.</summary>
+    public static Erreur AbonnementTermine(string message) => new("abonnement-termine", message);
+
     public static Erreur NonAutorise(string message) => new("non-autorise", message);
 }

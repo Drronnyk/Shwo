@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Shwo.Application.Abstractions;
+using Shwo.Application.Securite;
 using Shwo.Domain.Centres;
+using Shwo.Domain.Plateforme;
 
 namespace Shwo.Infrastructure.Persistance.Depots;
 
@@ -12,9 +14,9 @@ namespace Shwo.Infrastructure.Persistance.Depots;
 /// </summary>
 internal sealed class PlateformeDepot(ShwoDbContext db) : IPlateformeDepot
 {
-    public async Task<IReadOnlyList<CentrePlateformeDto>> ListerCentresAsync(CancellationToken ct)
+    public async Task<IReadOnlyList<CentrePlateformeDto>> ListerCentresAsync(DateOnly aujourdHui, CancellationToken ct)
     {
-        // Deux comptages groupés par centre, puis la liste : trois requêtes, quel que soit le nombre de centres.
+        // Deux comptages groupés par centre, le catalogue, puis la liste : quatre requêtes, quel que soit le nombre de centres.
         Dictionary<Guid, int> sites = await db.Sites.IgnoreQueryFilters()
             .GroupBy(s => EF.Property<Guid>(s, ShwoDbContext.ColonneCentre))
             .Select(g => new { CentreId = g.Key, Nombre = g.Count() })
@@ -25,15 +27,18 @@ internal sealed class PlateformeDepot(ShwoDbContext db) : IPlateformeDepot
             .Select(g => new { CentreId = g.Key, Nombre = g.Count() })
             .ToDictionaryAsync(g => g.CentreId, g => g.Nombre, ct);
 
+        List<Forfait> forfaits = await db.Forfaits.AsNoTracking().ToListAsync(ct);
+
         // Une projection : les logos (dans leur propre table) ne sont pas lus.
         var centres = await db.Centres.AsNoTracking()
             .OrderBy(c => c.CreeLe).ThenBy(c => c.Nom)
-            .Select(c => new { c.Id, c.Nom, c.Actif, c.CreeLe })
+            .Select(c => new { c.Id, c.Nom, c.Actif, c.CreeLe, c.Abonnement })
             .ToListAsync(ct);
 
         return centres
             .Select(c => new CentrePlateformeDto(
-                c.Id, c.Nom, c.Actif, c.CreeLe, sites.GetValueOrDefault(c.Id), apprenants.GetValueOrDefault(c.Id)))
+                c.Id, c.Nom, c.Actif, c.CreeLe, sites.GetValueOrDefault(c.Id), apprenants.GetValueOrDefault(c.Id),
+                AbonnementDto.Depuis(c.Abonnement, forfaits, aujourdHui)))
             .ToList();
     }
 
@@ -41,6 +46,21 @@ internal sealed class PlateformeDepot(ShwoDbContext db) : IPlateformeDepot
         db.Centres.SingleOrDefaultAsync(c => c.Id == id, ct);
 
     public void AjouterCentre(Centre centre) => db.Centres.Add(centre);
+
+    public Task<List<Centre>> ListerCentresFinissantAsync(DateOnly du, DateOnly au, CancellationToken ct) =>
+        db.Centres
+            .Where(c => c.Abonnement != null && c.Abonnement.Fin >= du && c.Abonnement.Fin <= au)
+            .OrderBy(c => c.CreeLe)
+            .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<string>> ListerEmailsDirecteursAsync(Guid centreId, CancellationToken ct) =>
+        await (
+            from u in db.Users.AsNoTracking()
+            join attribution in db.UserRoles on u.Id equals attribution.UserId
+            join role in db.Roles on attribution.RoleId equals role.Id
+            where u.CentreId == centreId && u.Actif && u.Email != null && role.Name == Roles.Directeur
+            orderby u.Email
+            select u.Email).ToListAsync(ct);
 
     public async Task<IReadOnlyList<string>> ListerEmailsAdministrateursAsync(CancellationToken ct) =>
         await db.Users.AsNoTracking()
@@ -87,4 +107,7 @@ internal sealed class CentreDepot(ShwoDbContext db) : ICentreDepot
 {
     public Task<Centre?> TrouverAsync(Guid id, CancellationToken ct) =>
         db.Centres.SingleOrDefaultAsync(c => c.Id == id, ct);
+
+    public Task<Abonnement?> TrouverAbonnementAsync(Guid id, CancellationToken ct) =>
+        db.Centres.AsNoTracking().Where(c => c.Id == id).Select(c => c.Abonnement).SingleOrDefaultAsync(ct);
 }

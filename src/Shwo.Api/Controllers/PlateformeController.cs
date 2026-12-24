@@ -25,7 +25,7 @@ public sealed class PlateformeController : ControllerBase
 
     /// <summary>Ouvre un centre et crée son premier directeur, dans ce nouveau centre, en une seule transaction.</summary>
     /// <response code="201">Le centre et son directeur sont créés.</response>
-    /// <response code="400">Nom de centre, adresse e-mail ou mot de passe refusé : rien n'est créé.</response>
+    /// <response code="400">Nom de centre, forfait, dates, adresse e-mail ou mot de passe refusé : rien n'est créé.</response>
     /// <response code="409">L'adresse e-mail sert déjà sur la plateforme : rien n'est créé.</response>
     [HttpPost("centres")]
     [ProducesResponseType<CentreCree>(StatusCodes.Status201Created)]
@@ -62,6 +62,17 @@ public sealed class PlateformeController : ControllerBase
     public async Task<ActionResult<CentrePlateformeDto>> Reactiver(
         Guid id, [FromServices] ChangerEtatCentre etat, CancellationToken ct) =>
         Repondre(await etat.ReactiverAsync(id, ct));
+
+    /// <summary>Donne un abonnement au centre, ou remplace le sien : renouveler, changer de forfait, corriger une date.</summary>
+    /// <response code="400">Forfait inconnu, ou date de fin qui ne suit pas la date de début : rien n'est changé.</response>
+    /// <response code="404">Le centre n'existe pas.</response>
+    [HttpPut("centres/{id:guid}/abonnement")]
+    [ProducesResponseType<CentrePlateformeDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<CentrePlateformeDto>> DefinirAbonnement(
+        Guid id, SaisieAbonnement saisie, [FromServices] DefinirAbonnement definir, CancellationToken ct) =>
+        Repondre(await definir.ExecuterAsync(id, saisie, ct));
 
     private ActionResult<CentrePlateformeDto> Repondre(Resultat<CentrePlateformeDto> resultat) =>
         resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);

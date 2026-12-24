@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using Shwo.Application.Abstractions;
+using Shwo.Application.Plateforme;
 
 namespace Shwo.Application.Emails;
 
@@ -127,6 +128,47 @@ public static class ModelesEmail
             """;
 
         return new MessageEmail(destinataire, "Nouvelle demande de démo", html, texte, ReponseA: emailVisiteur);
+    }
+
+    /// <summary>Le rappel envoyé au directeur avant l'échéance de l'abonnement de son centre.</summary>
+    public static MessageEmail FinAbonnement(string destinataire, string centre, AbonnementDto abonnement)
+    {
+        string fin = abonnement.Fin.EnFrancais();
+        string quand = abonnement.JoursRestants == 1 ? "demain" : $"dans {abonnement.JoursRestants} jours";
+        const string suite = "Sans renouvellement, l'accès à Shwo sera bloqué ce jour-là pour toute votre équipe, sur tous vos sites. "
+            + "Vos données resteront conservées.";
+        const string action = "Pour renouveler, répondez simplement à cet e-mail.";
+
+        string texte = $"""
+            Bonjour,
+
+            L'abonnement {abonnement.Forfait} de {centre} à Shwo prend fin {quand}, le {fin}.
+
+            {suite}
+
+            {action}
+
+            L'équipe Shwo
+            """;
+
+        string html = $"""
+            <!DOCTYPE html>
+            <html lang="fr">
+            <body style="margin:0;padding:24px;background:#f7f5fd;font-family:Arial,Helvetica,sans-serif;color:#1c1236;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;">
+                <tr><td style="padding:32px;">
+                  <p style="margin:0 0 24px;font-size:20px;font-weight:bold;color:#6439d2;">Shwo</p>
+                  <p style="margin:0 0 16px;">Bonjour,</p>
+                  <p style="margin:0 0 16px;">L'abonnement <strong>{E(abonnement.Forfait)}</strong> de <strong>{E(centre)}</strong> à Shwo prend fin {quand}, le <strong>{fin}</strong>.</p>
+                  <p style="margin:0 0 16px;">{suite}</p>
+                  <p style="margin:0;">{action}</p>
+                </td></tr>
+              </table>
+            </body>
+            </html>
+            """;
+
+        return new MessageEmail(destinataire, $"Votre abonnement Shwo prend fin le {fin}", html, texte);
     }
 
     /// <summary>La mise en page commune : un message, un bouton, puis la durée du lien et quoi faire en cas d'erreur.</summary>

@@ -257,6 +257,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasColumnType("bigint")
                         .HasDefaultValue(0L);
 
+                    b.Property<DateOnly?>("DernierRappelLe")
+                        .HasColumnType("date");
+
                     b.Property<string>("Email")
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)");
@@ -1324,6 +1327,39 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
             modelBuilder.Entity("Shwo.Domain.Centres.Centre", b =>
                 {
+                    b.OwnsOne("Shwo.Domain.Centres.Abonnement", "Abonnement", b1 =>
+                        {
+                            b1.Property<Guid>("CentreId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateOnly>("Debut")
+                                .HasColumnType("date")
+                                .HasColumnName("AbonnementDebut");
+
+                            b1.Property<DateOnly>("Fin")
+                                .HasColumnType("date")
+                                .HasColumnName("AbonnementFin");
+
+                            b1.Property<Guid>("ForfaitId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("ForfaitId");
+
+                            b1.HasKey("CentreId");
+
+                            b1.HasIndex("ForfaitId");
+
+                            b1.ToTable("centres");
+
+                            b1.WithOwner()
+                                .HasForeignKey("CentreId");
+
+                            b1.HasOne("Shwo.Domain.Plateforme.Forfait", null)
+                                .WithMany()
+                                .HasForeignKey("ForfaitId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired();
+                        });
+
                     b.OwnsOne("Shwo.Domain.Centres.Logo", "Logo", b1 =>
                         {
                             b1.Property<Guid>("CentreId")
@@ -1345,6 +1381,8 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("CentreId");
                         });
+
+                    b.Navigation("Abonnement");
 
                     b.Navigation("Logo");
                 });

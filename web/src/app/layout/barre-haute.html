@@ -60,20 +60,33 @@
     </button>
 
     @if (voitLesImpayes()) {
-      <shwo-deroulant #menuRelances libelle="Relances">
+      <shwo-deroulant #menuRelances libelle="Notifications">
         <button
           declencheur
           type="button"
           class="barre__icone"
           [attr.aria-expanded]="menuRelances.ouvert()"
-          [attr.aria-label]="nombreDeRelances() > 0 ? 'Relances : ' + nombreDeRelances() + ' dossiers en retard' : 'Relances'"
+          [attr.aria-label]="libelleCloche()"
           (click)="menuRelances.basculer()"
         >
           <shwo-icone [icone]="icones.cloche" />
-          @if (nombreDeRelances() > 0) {
-            <span class="barre__compteur" aria-hidden="true">{{ nombreDeRelances() > 99 ? '99+' : nombreDeRelances() }}</span>
+          @if (nombreDAlertes() > 0) {
+            <span class="barre__compteur" aria-hidden="true">{{ nombreDAlertes() > 99 ? '99+' : nombreDAlertes() }}</span>
           }
         </button>
+        @if (echeance(); as a) {
+          <div class="relances relances--abonnement">
+            <p class="relances__titre">Abonnement à Shwo</p>
+            @if (a.etat === 'Termine') {
+              <p class="relances__texte">Le forfait {{ a.forfait }} a pris fin le {{ a.fin | date: 'd MMMM y' }}.</p>
+            } @else {
+              <p class="relances__texte">
+                Le forfait {{ a.forfait }} prend fin {{ a.joursRestants === 1 ? 'demain' : 'dans ' + a.joursRestants + ' jours' }},
+                le {{ a.fin | date: 'd MMMM y' }}. Sans renouvellement, l’accès de tous vos sites sera bloqué ce jour-là.
+              </p>
+            }
+          </div>
+        }
         <div class="relances">
           <p class="relances__titre">Relances</p>
           @if (relances.hasValue()) {

@@ -5,6 +5,7 @@ using Shwo.Application.Plateforme;
 using Shwo.Application.Securite;
 using Shwo.Application.Tests.Fakes;
 using Shwo.Domain.Centres;
+using Shwo.Domain.Plateforme;
 
 namespace Shwo.Application.Tests;
 
@@ -24,12 +25,24 @@ public class PlateformeTests
 
     private readonly Centre _bingDeutsch = Centre.Creer("BingDeutsch", Maintenant.AddYears(-1));
 
-    public PlateformeTests() => _plateforme.Centres.Add(_bingDeutsch);
+    private readonly FauxForfaitDepot _forfaits = new();
+    private readonly Forfait _essentiel = Forfait.Creer(
+        new ReglagesForfait("Essentiel", "Pour démarrer", null, null, new LimitesForfait(100, 5, 1, null, 0), "Support"), 1);
 
-    private CreerCentre Creer() => new(_plateforme, _identite, _unicite, _uniteDeTravail, _horloge);
+    public PlateformeTests()
+    {
+        _plateforme.Centres.Add(_bingDeutsch);
+        _forfaits.Ajouter(_essentiel);
+    }
+
+    private CreerCentre Creer() => new(_plateforme, _forfaits, _identite, _unicite, _uniteDeTravail, _horloge);
+
+    private CreerCentreCommande Commande(
+        string nom = "Goethe Douala", string email = "directrice@goethe.cm", string motDePasse = "Directrice2026") =>
+        new(nom, email, motDePasse, new SaisieAbonnement(_essentiel.Id, new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31)));
 
     /// <summary>L'administrateur est directeur de BingDeutsch : c'est son centre courant.</summary>
-    private ChangerEtatCentre Etat() => new(_plateforme, _uniteDeTravail, new FauxCentreCourant(_bingDeutsch.Id));
+    private ChangerEtatCentre Etat() => new(_plateforme, _uniteDeTravail, new FauxCentreCourant(_bingDeutsch.Id), _horloge);
 
     // ---------- Liste ----------
 
@@ -41,7 +54,7 @@ public class PlateformeTests
         _plateforme.Centres.Add(autre);
         _plateforme.Comptages[_bingDeutsch.Id] = (3, 120);
 
-        IReadOnlyList<CentrePlateformeDto> centres = await new ListerCentres(_plateforme).ExecuterAsync();
+        IReadOnlyList<CentrePlateformeDto> centres = await new ListerCentres(_plateforme, _horloge).ExecuterAsync();
 
         Assert.Equal(["BingDeutsch", "Goethe Douala"], centres.Select(c => c.Nom));
         Assert.Equal((true, 3, 120), (centres[0].Actif, centres[0].NombreSites, centres[0].NombreApprenants));
@@ -54,11 +67,12 @@ public class PlateformeTests
     public async Task Creer_un_centre_cree_aussi_son_premier_directeur_dans_ce_centre_en_une_transaction()
     {
         Resultat<CentreCree> resultat = await Creer().ExecuterAsync(
-            new CreerCentreCommande("  Goethe Douala ", " directrice@goethe.cm ", "Directrice2026"));
+            Commande("  Goethe Douala ", " directrice@goethe.cm "));
 
         CentreCree cree = resultat.Valeur!;
         Centre centre = Assert.Single(_plateforme.Centres, c => c.Id == cree.CentreId);
         Assert.Equal(("Goethe Douala", true, Maintenant), (centre.Nom, centre.Actif, centre.CreeLe));
+        Assert.Equal(Abonnement.Creer(_essentiel.Id, new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31)), centre.Abonnement);
         FauxServiceIdentite.Compte directeur = Assert.Single(_identite.Comptes);
         Assert.Equal((cree.DirecteurId, "directrice@goethe.cm", Roles.Directeur), (directeur.Id, directeur.Email, directeur.Role));
         Assert.Equal(cree.CentreId, directeur.CentreId);
@@ -71,7 +85,7 @@ public class PlateformeTests
         _unicite.Ajouter("directrice@goethe.cm", new UsageEmail(NatureUsageEmail.Apprenant, Guid.NewGuid(), _bingDeutsch.Id));
 
         Resultat<CentreCree> resultat = await Creer().ExecuterAsync(
-            new CreerCentreCommande("Goethe Douala", "directrice@goethe.cm", "Directrice2026"));
+            Commande());
 
         Assert.Equal(("conflit", "Cette adresse e-mail est déjà utilisée."), (resultat.Erreur!.Code, resultat.Erreur.Message));
         Assert.Single(_plateforme.Centres);
@@ -81,7 +95,7 @@ public class PlateformeTests
     [Fact]
     public async Task Un_mot_de_passe_refuse_annule_toute_la_creation()
     {
-        Resultat<CentreCree> resultat = await Creer().ExecuterAsync(new CreerCentreCommande("Goethe Douala", "directrice@goethe.cm", "court"));
+        Resultat<CentreCree> resultat = await Creer().ExecuterAsync(Commande(motDePasse: "court"));
 
         Assert.Equal("saisie-invalide", resultat.Erreur!.Code);
         Assert.Equal(1, _uniteDeTravail.TransactionsAnnulees);
@@ -93,11 +107,25 @@ public class PlateformeTests
     [InlineData("Goethe Douala", "pas-une-adresse")]
     public async Task Un_nom_ou_une_adresse_manquante_est_refuse_sans_rien_creer(string nom, string email)
     {
-        Resultat<CentreCree> resultat = await Creer().ExecuterAsync(new CreerCentreCommande(nom, email, "Directrice2026"));
+        Resultat<CentreCree> resultat = await Creer().ExecuterAsync(Commande(nom, email));
 
         Assert.Equal("saisie-invalide", resultat.Erreur!.Code);
         Assert.Single(_plateforme.Centres);
         Assert.Empty(_identite.Comptes);
+    }
+
+    [Fact]
+    public async Task Un_centre_ne_s_ouvre_pas_sans_forfait()
+    {
+        CreerCentreCommande sansForfait = Commande() with { Abonnement = null };
+        CreerCentreCommande inconnu = Commande() with
+        {
+            Abonnement = new SaisieAbonnement(Guid.NewGuid(), new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31)),
+        };
+
+        Assert.Equal("saisie-invalide", (await Creer().ExecuterAsync(sansForfait)).Erreur!.Code);
+        Assert.Equal("saisie-invalide", (await Creer().ExecuterAsync(inconnu)).Erreur!.Code);
+        Assert.Single(_plateforme.Centres);
     }
 
     // ---------- Suspension ----------

@@ -1,0 +1,63 @@
+import { registerLocaleData } from '@angular/common';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import localeFr from '@angular/common/locales/fr';
+import { LOCALE_ID } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { AbonnementCentre, Role } from '../core/modeles';
+import { BarreHaute } from './barre-haute';
+
+registerLocaleData(localeFr);
+
+const ABONNEMENT: AbonnementCentre = {
+  forfaitId: 'f1', forfait: 'Croissance', debut: '2027-01-01', fin: '2027-01-31', etat: 'BientotFini', joursRestants: 7,
+};
+
+describe('La cloche', () => {
+  afterEach(() => sessionStorage.clear());
+
+  async function ouvrir(role: Role, abonnement?: AbonnementCentre | null) {
+    sessionStorage.setItem(
+      'shwo.session',
+      JSON.stringify({
+        jeton: { valeur: 'j', expiration: new Date(Date.now() + 86_400_000).toISOString() },
+        utilisateur: { id: 'u1', email: 'awa@goethe.cm', role, siteId: 's1' },
+      }),
+    );
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: LOCALE_ID, useValue: 'fr' }],
+    });
+    const fixture = TestBed.createComponent(BarreHaute);
+    fixture.componentRef.setInput('ecranEtroit', false);
+    fixture.componentRef.setInput('replie', false);
+    fixture.componentRef.setInput('tiroirOuvert', false);
+    fixture.detectChanges();
+    const appels = TestBed.inject(HttpTestingController).match('/api/centre/abonnement');
+    appels.forEach((a) => a.flush(abonnement ?? null));
+    await new Promise((r) => setTimeout(r));
+    fixture.detectChanges();
+    const cloche = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('[aria-label^="Notifications"]')!;
+    cloche.click();
+    fixture.detectChanges();
+    return { appels, cloche, element: fixture.nativeElement as HTMLElement };
+  }
+
+  it('prévient le directeur que l’abonnement arrive à échéance', async () => {
+    const { cloche, element } = await ouvrir('Directeur', ABONNEMENT);
+
+    expect(cloche.getAttribute('aria-label')).toContain('abonnement à renouveler');
+    expect(cloche.querySelector('.barre__compteur')!.textContent).toBe('1');
+    expect(element.textContent).toContain('prend fin dans 7 jours');
+    expect(element.textContent).toContain('31 janvier 2027');
+  });
+
+  it('se tait tant que l’échéance est loin, ou sans abonnement', async () => {
+    const { cloche } = await ouvrir('Directeur', { ...ABONNEMENT, etat: 'EnCours', joursRestants: 20 });
+    expect(cloche.querySelector('.barre__compteur')).toBeNull();
+  });
+
+  it('ne demande pas l’abonnement pour une secrétaire', async () => {
+    expect((await ouvrir('Secretaire')).appels).toHaveLength(0);
+  });
+});

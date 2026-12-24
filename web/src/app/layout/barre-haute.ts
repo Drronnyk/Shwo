@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, resource } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
 import {
   Bell, Building2, Check, ChevronDown, CircleCheck, LockKeyhole, LogOut, MapPin, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun,
 } from 'lucide';
+import { CentreApi } from '../core/api/centre-api';
 import { ImpayesApi } from '../core/api/impayes-api';
 import { Role } from '../core/modeles';
 import { Referentiel } from '../core/referentiel';
@@ -28,12 +30,12 @@ const NOMS_DES_ROLES: Record<Role, string> = {
 /**
  * La barre en haut de chaque page, de gauche à droite :
  * le bouton du menu, les drapeaux des langues enseignées, puis le site courant, le thème,
- * les relances (dossiers en retard de paiement) et le compte, qui porte le verrouillage et la déconnexion.
+ * la cloche (échéance de l'abonnement à Shwo pour le directeur, dossiers en retard de paiement) et le compte, qui porte le verrouillage et la déconnexion.
  */
 @Component({
   selector: 'shwo-barre-haute',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Chargement, RouterLink, Avatar, Deroulant, DrapeauxLangues, Icone, Montant],
+  imports: [Chargement, DatePipe, RouterLink, Avatar, Deroulant, DrapeauxLangues, Icone, Montant],
   templateUrl: './barre-haute.html',
   styleUrl: './barre-haute.scss',
 })
@@ -81,6 +83,26 @@ export class BarreHaute {
   protected readonly nombreDeRelances = computed(() =>
     this.relances.hasValue() ? this.relances.value().dossiers.length : 0,
   );
+
+  // L'abonnement du centre à Shwo : le directeur est prévenu ici dès le septième jour avant l'échéance.
+  private readonly centreApi = inject(CentreApi);
+  private readonly abonnement = resource({
+    params: () => (this.session.aLeRole('Directeur') ? {} : undefined),
+    loader: () => this.centreApi.abonnement(),
+  });
+  /** L'abonnement s'il faut en parler, sinon null. Un échec de lecture se tait : ce n'est qu'un rappel. */
+  protected readonly echeance = computed(() => {
+    const a = this.abonnement.hasValue() ? this.abonnement.value() : null;
+    return a?.etat === 'BientotFini' || a?.etat === 'Termine' ? a : null;
+  });
+  protected readonly nombreDAlertes = computed(() => this.nombreDeRelances() + (this.echeance() ? 1 : 0));
+  protected readonly libelleCloche = computed(() => {
+    const alertes = [
+      this.echeance() ? 'abonnement à renouveler' : null,
+      this.nombreDeRelances() > 0 ? `${this.nombreDeRelances()} dossiers en retard` : null,
+    ].filter((texte) => texte !== null);
+    return ['Notifications', alertes.join(', ')].filter(Boolean).join(' : ');
+  });
 
   private readonly url = toSignal(
     this.router.events.pipe(
