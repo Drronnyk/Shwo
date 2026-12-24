@@ -126,6 +126,31 @@
   color: var(--ocre);
 }
 
+.sites__affichage {
+  display: flex;
+  justify-content: flex-end;
+}
+
+// ─── Le tableau, sur les styles communs de styles/_listes.scss ──────────────────────────────
+.sites__tableau .liste__defilement {
+  border-top: 0;
+}
+
+.site__horaire {
+  font-size: var(--taille-s);
+  white-space: nowrap;
+}
+
+.site__langues {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e1);
+}
+
+.site__completer {
+  color: var(--ocre);
+}
+
 .sites__vide {
   color: var(--texte-doux);
 }

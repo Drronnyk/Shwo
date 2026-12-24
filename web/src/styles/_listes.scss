@@ -242,6 +242,46 @@
   }
 }
 
+// Cartes ou tableau : deux boutons collés, celui de la vue en cours est plein.
+.bascule-vue {
+  display: inline-flex;
+  padding: 3px;
+  border: var(--filet) solid var(--trait);
+  border-radius: var(--rayon-controle);
+  background: var(--brume);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--e2);
+    min-height: 1.75rem;
+    padding: 0 var(--e3);
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    font: inherit;
+    font-size: var(--taille-s);
+    font-weight: 500;
+    color: var(--texte-doux);
+    cursor: pointer;
+
+    @media (pointer: coarse) {
+      min-height: 2.5rem;
+    }
+
+    &[aria-pressed='true'] {
+      background: var(--surface);
+      color: var(--encre);
+      box-shadow: 0 1px 2px rgb(28 18 54 / 0.12);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--focus);
+    }
+  }
+}
+
 .liste__defilement {
   // Repère de positionnement : un texte caché en position absolue (« Actions » dans l'en-tête) reste
   // dans le cadre qui défile, au lieu d'en sortir et d'élargir toute la page.
