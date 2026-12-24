@@ -43,10 +43,40 @@ public sealed class PlateformeTests(BaseDeTestPostgres postgres) : IClassFixture
         services.AddInfrastructure(connexion);
         services.AddIdentite(configuration);
         services.AddScoped<ICentreCourant>(_ => new CentreFixe(centreId));
+        services.AddSingleton<IEnvoyeurEmail, SansEnvoi>();
+        services.AddSingleton<ILiensFront, LiensDeTest>();
         return services.BuildServiceProvider();
     }
 
     public void Dispose() => _services.Dispose();
+
+    private sealed class SansEnvoi : IEnvoyeurEmail
+    {
+        public Task<bool> EnvoyerAsync(MessageEmail message, CancellationToken ct) => Task.FromResult(true);
+    }
+
+    private sealed class LiensDeTest : ILiensFront
+    {
+        public string CreerMotDePasse(string jeton) => jeton;
+
+        public string ReinitialiserMotDePasse(string jeton) => jeton;
+    }
+
+    /// <summary>Un nouveau centre dont le directeur a activé son compte avec ce mot de passe.</summary>
+    private async Task<Guid> CentreActiveAsync(string email, string motDePasse)
+    {
+        Resultat<CentreCree> cree = await DansUneRequeteAsync(sp => sp.GetRequiredService<CreerCentre>()
+            .ExecuterAsync(new CreerCentreCommande("Goethe Douala", email, Essentiel)));
+        Assert.True(cree.EstSucces, cree.Erreur?.Message);
+
+        DateTimeOffset maintenant = DateTimeOffset.UtcNow;
+        string jeton = await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
+            .PreparerInvitationAsync(cree.Valeur!.DirecteurId, maintenant, maintenant.AddHours(1), CancellationToken.None));
+        Resultat<bool> acceptee = await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
+            .AccepterInvitationAsync(jeton, motDePasse, "Awa Ndongo", CancellationToken.None));
+        Assert.True(acceptee.EstSucces, acceptee.Erreur?.Message);
+        return cree.Valeur!.CentreId;
+    }
 
     private async Task<T> DansUneRequeteAsync<T>(Func<IServiceProvider, Task<T>> action)
     {
@@ -93,6 +123,21 @@ public sealed class PlateformeTests(BaseDeTestPostgres postgres) : IClassFixture
         Assert.Contains(centres, c => c.Id == postgres.CentreDeTest);
         CentrePlateformeDto vu = Assert.Single(centres, c => c.Id == autre.Id);
         Assert.Equal((autre.Nom, true, 1, 1), (vu.Nom, vu.Actif, vu.NombreSites, vu.NombreApprenants));
+    }
+
+    [Fact]
+    public async Task La_liste_montre_l_invitation_tant_que_le_directeur_ne_l_a_pas_acceptee()
+    {
+        string enAttente = EmailUnique();
+        Guid invite = (await DansUneRequeteAsync(sp => sp.GetRequiredService<CreerCentre>()
+            .ExecuterAsync(new CreerCentreCommande("Goethe Douala", enAttente, Essentiel)))).Valeur!.CentreId;
+        Guid active = await CentreActiveAsync(EmailUnique(), "Directrice2026!");
+
+        IReadOnlyList<CentrePlateformeDto> centres = await DansUneRequeteAsync(sp =>
+            sp.GetRequiredService<IPlateformeDepot>().ListerCentresAsync(new DateOnly(2027, 1, 24), CancellationToken.None));
+
+        Assert.Equal(enAttente, centres.Single(c => c.Id == invite).InvitationDirecteur!.Email);
+        Assert.Null(centres.Single(c => c.Id == active).InvitationDirecteur);
     }
 
     [Fact]
@@ -188,14 +233,12 @@ public sealed class PlateformeTests(BaseDeTestPostgres postgres) : IClassFixture
     public async Task Le_directeur_d_un_nouveau_centre_rejoint_ce_centre_sans_etre_administrateur()
     {
         string email = EmailUnique();
-        Resultat<CentreCree> cree = await DansUneRequeteAsync(sp => sp.GetRequiredService<CreerCentre>()
-            .ExecuterAsync(new CreerCentreCommande("Goethe Douala", email, "Directrice2026!", Essentiel)));
-        Assert.True(cree.EstSucces, cree.Erreur?.Message);
+        Guid centreId = await CentreActiveAsync(email, "Directrice2026!");
 
         IdentiteVerifiee? directrice = await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
             .VerifierAsync(email, "Directrice2026!", CancellationToken.None));
 
-        Assert.Equal(cree.Valeur!.CentreId, directrice!.Utilisateur.CentreId);
+        Assert.Equal(centreId, directrice!.Utilisateur.CentreId);
         Assert.False(directrice.Utilisateur.EstAdministrateurPlateforme);
         string jeton = _services.GetRequiredService<IGenerateurJeton>().Generer(directrice).Valeur;
         Assert.False(new JsonWebToken(jeton).TryGetClaim(GenerateurJeton.RevendicationAdministrateurPlateforme, out _));
@@ -205,9 +248,10 @@ public sealed class PlateformeTests(BaseDeTestPostgres postgres) : IClassFixture
     public async Task Une_creation_de_centre_qui_echoue_ne_laisse_aucun_centre_en_base()
     {
         string nom = $"Centre raté {Guid.NewGuid():N}";
+        string refusee = $"l'accueil-{EmailUnique()}"; // Identity n'accepte pas l'apostrophe dans un identifiant
 
         Resultat<CentreCree> cree = await DansUneRequeteAsync(sp => sp.GetRequiredService<CreerCentre>()
-            .ExecuterAsync(new CreerCentreCommande(nom, EmailUnique(), "court", Essentiel)));
+            .ExecuterAsync(new CreerCentreCommande(nom, refusee, Essentiel)));
 
         Assert.Equal("saisie-invalide", cree.Erreur!.Code);
         await using ShwoDbContext db = postgres.NouveauContexteSansCentre();
@@ -218,15 +262,14 @@ public sealed class PlateformeTests(BaseDeTestPostgres postgres) : IClassFixture
     public async Task Un_centre_suspendu_refuse_la_connexion_et_les_jetons_deja_emis()
     {
         string email = EmailUnique();
-        Resultat<CentreCree> cree = await DansUneRequeteAsync(sp => sp.GetRequiredService<CreerCentre>()
-            .ExecuterAsync(new CreerCentreCommande("Goethe Douala", email, "Directrice2026!", Essentiel)));
+        Guid centreId = await CentreActiveAsync(email, "Directrice2026!");
         IdentiteVerifiee avant = (await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
             .VerifierAsync(email, "Directrice2026!", CancellationToken.None)))!;
         Assert.True(await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
             .JetonEncoreValideAsync(avant.Utilisateur.Id, avant.Tampon, CancellationToken.None)));
 
         Resultat<CentrePlateformeDto> suspendu = await DansUneRequeteAsync(sp => sp.GetRequiredService<ChangerEtatCentre>()
-            .SuspendreAsync(cree.Valeur!.CentreId));
+            .SuspendreAsync(centreId));
         Assert.False(suspendu.Valeur!.Actif);
 
         Assert.Null(await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
@@ -235,7 +278,7 @@ public sealed class PlateformeTests(BaseDeTestPostgres postgres) : IClassFixture
             .JetonEncoreValideAsync(avant.Utilisateur.Id, avant.Tampon, CancellationToken.None)));
 
         // Réactivé, le centre rend l'accès tel quel.
-        await DansUneRequeteAsync(sp => sp.GetRequiredService<ChangerEtatCentre>().ReactiverAsync(cree.Valeur!.CentreId));
+        await DansUneRequeteAsync(sp => sp.GetRequiredService<ChangerEtatCentre>().ReactiverAsync(centreId));
         Assert.NotNull(await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
             .VerifierAsync(email, "Directrice2026!", CancellationToken.None)));
     }

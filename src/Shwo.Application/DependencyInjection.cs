@@ -108,6 +108,7 @@ public static class DependencyInjection
         services.AddScoped<ObtenirCompteMembre>();
         services.AddScoped<InviterMembrePersonnel>();
         services.AddScoped<VerifierInvitation>();
+        services.AddScoped<InviterDirecteur>();
         services.AddScoped<AccepterInvitation>();
         services.AddScoped<DemanderReinitialisation>();
         services.AddScoped<VerifierReinitialisation>();

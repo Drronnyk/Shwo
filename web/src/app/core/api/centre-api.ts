@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AbonnementCentre, CentrePlateforme, MentionsLegales, ModePaiement, ModificationCentre, NouveauCentre, ParametresCentre, SaisieAbonnement, StyleRecu } from '../modeles';
+import { AbonnementCentre, CentrePlateforme, InvitationRenvoyee, MentionsLegales, ModePaiement, ModificationCentre, NouveauCentre, ParametresCentre, SaisieAbonnement, StyleRecu } from '../modeles';
 import { URL_API } from './configuration';
 
 /** Les appels de /api/centre : le centre de la personne connectée (onglet Paramètres, en-tête des reçus). */
@@ -74,8 +74,13 @@ export class PlateformeApi {
     return firstValueFrom(this.http.get<CentrePlateforme[]>(this.url));
   }
 
-  creer(centre: NouveauCentre): Promise<{ centreId: string; directeurId: string }> {
-    return firstValueFrom(this.http.post<{ centreId: string; directeurId: string }>(this.url, centre));
+  /** Ouvre le centre et invite son directeur. « emailEnvoye » est faux si l'invitation n'est pas partie : à renvoyer. */
+  creer(centre: NouveauCentre): Promise<{ centreId: string; directeurId: string; emailEnvoye: boolean }> {
+    return firstValueFrom(this.http.post<{ centreId: string; directeurId: string; emailEnvoye: boolean }>(this.url, centre));
+  }
+
+  renvoyerInvitation(id: string, email: string): Promise<InvitationRenvoyee> {
+    return firstValueFrom(this.http.post<InvitationRenvoyee>(`${this.url}/${id}/invitation`, { email }));
   }
 
   definirAbonnement(id: string, saisie: SaisieAbonnement): Promise<CentrePlateforme> {

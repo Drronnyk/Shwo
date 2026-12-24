@@ -16,15 +16,32 @@ public sealed class PlateformeTests(ApiShwo api) : IClassFixture<ApiShwo>
 {
     private const string MotDePasse = "Directrice2026!";
 
-    /// <summary>L'administrateur ouvre un centre ; renvoie son Id et l'adresse de son directeur.</summary>
+    /// <summary>L'administrateur ouvre un centre, et sa directrice active son compte ; renvoie l'Id du centre et l'adresse.</summary>
     private async Task<(Guid CentreId, string Email)> OuvrirUnCentreAsync(HttpClient administrateur)
+    {
+        (Guid centreId, string email) = await OuvrirSansActiverAsync(administrateur);
+        await ActiverAsync(email, "Awa Ndongo", HttpStatusCode.NoContent);
+        return (centreId, email);
+    }
+
+    /// <summary>La directrice ouvre le lien du dernier e-mail reçu, donne son nom et choisit son mot de passe.</summary>
+    private Task<JsonElement> ActiverAsync(string email, string? nom, HttpStatusCode attendu) =>
+        api.CreateClient().PosterAsync(
+            "/api/auth/invitation/acceptation",
+            new { jeton = DernierJeton(email), motDePasse = MotDePasse, confirmation = MotDePasse, nom },
+            attendu);
+
+    private string DernierJeton(string email) =>
+        Uri.UnescapeDataString(api.BoiteDEnvoi.Pour(email)[^1].Texte.Split("jeton=")[1].Split('\n')[0].Trim());
+
+    private static async Task<(Guid CentreId, string Email)> OuvrirSansActiverAsync(HttpClient administrateur)
     {
         string email = $"directrice-{Outils.Unique()}-{Guid.NewGuid():N}@goethe.cm";
         JsonElement cree = await administrateur.PosterAsync(
             "/api/plateforme/centres",
             new
             {
-                nomCentre = $"Goethe {Outils.Unique()}", emailDirecteur = email, motDePasseDirecteur = MotDePasse,
+                nomCentre = $"Goethe {Outils.Unique()}", emailDirecteur = email,
                 abonnement = Abonnement(-1, 30),
             },
             HttpStatusCode.Created);
@@ -53,7 +70,7 @@ public sealed class PlateformeTests(ApiShwo api) : IClassFixture<ApiShwo>
         await directeur.LireAsync("/api/plateforme/centres", HttpStatusCode.Forbidden);
         await directeur.PosterAsync(
             "/api/plateforme/centres",
-            new { nomCentre = "Pirate", emailDirecteur = "pirate@tests.cm", motDePasseDirecteur = MotDePasse },
+            new { nomCentre = "Pirate", emailDirecteur = "pirate@tests.cm" },
             HttpStatusCode.Forbidden);
     }
 
@@ -87,6 +104,33 @@ public sealed class PlateformeTests(ApiShwo api) : IClassFixture<ApiShwo>
 
         // Il n'administre pas la plateforme.
         await directrice.LireAsync("/api/plateforme/centres", HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task La_directrice_active_son_compte_par_e_mail_et_son_nom_la_suit()
+    {
+        HttpClient administrateur = await api.DirecteurAsync();
+        (Guid centreId, string email) = await OuvrirSansActiverAsync(administrateur);
+        string premierLien = DernierJeton(email);
+        Assert.Equal(email, (await CentreAsync()).GetProperty("invitationDirecteur").GetProperty("email").GetString());
+        Assert.Equal(HttpStatusCode.Unauthorized, await ConnexionAsync(email, MotDePasse));
+
+        // L'e-mail s'est perdu : l'administrateur le renvoie, et le premier lien ne vaut plus rien.
+        JsonElement renvoi = await administrateur.PosterAsync(
+            $"/api/plateforme/centres/{centreId}/invitation", new { email }, HttpStatusCode.OK);
+        Assert.True(renvoi.GetProperty("emailEnvoye").GetBoolean());
+        await api.CreateClient().PosterAsync("/api/auth/invitation/verification", new { jeton = premierLien }, HttpStatusCode.BadRequest);
+
+        await ActiverAsync(email, null, HttpStatusCode.BadRequest);
+        await ActiverAsync(email, "Awa Ndongo", HttpStatusCode.NoContent);
+
+        HttpClient directrice = await api.ClientConnecteAsync(email, MotDePasse);
+        Assert.Equal("Awa Ndongo", (await directrice.LireAsync("/api/auth/moi")).GetProperty("nom").GetString());
+        Assert.Equal(JsonValueKind.Null, (await CentreAsync()).GetProperty("invitationDirecteur").ValueKind);
+        await administrateur.PosterAsync($"/api/plateforme/centres/{centreId}/invitation", new { email }, HttpStatusCode.Conflict);
+
+        async Task<JsonElement> CentreAsync() =>
+            (await administrateur.LireAsync("/api/plateforme/centres")).EnumerateArray().Single(c => c.Champ("id") == centreId);
     }
 
     [Fact]
@@ -168,7 +212,7 @@ public sealed class PlateformeTests(ApiShwo api) : IClassFixture<ApiShwo>
         await RappelerAsync();
         await RappelerAsync();
 
-        MessageEmail message = Assert.Single(api.BoiteDEnvoi.Pour(email));
+        MessageEmail message = Assert.Single(api.BoiteDEnvoi.Pour(email), m => !m.Texte.Contains("jeton="));
         Assert.Contains("dans 7 jours", message.Texte);
 
         async Task RappelerAsync()

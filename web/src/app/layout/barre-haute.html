@@ -116,7 +116,7 @@
     @if (session.utilisateur(); as utilisateur) {
       <shwo-deroulant #menuCompte libelle="Votre compte">
         <button declencheur type="button" class="barre__compte" [attr.aria-expanded]="menuCompte.ouvert()" (click)="menuCompte.basculer()">
-          <shwo-avatar [email]="utilisateur.email" taille="2rem" />
+          <shwo-avatar [email]="utilisateur.email" [nomComplet]="utilisateur.nom" taille="2rem" />
           <span class="barre__compte-textes">
             <span class="barre__compte-nom">{{ nomAffiche() }}</span>
             <span class="barre__compte-role">{{ nomDuRole() }}</span>
@@ -125,7 +125,7 @@
         </button>
         <div class="compte">
           <div class="compte__identite">
-            <shwo-avatar [email]="utilisateur.email" taille="3rem" />
+            <shwo-avatar [email]="utilisateur.email" [nomComplet]="utilisateur.nom" taille="3rem" />
             <div>
               <p class="compte__email">{{ utilisateur.email }}</p>
               <p class="compte__role">{{ nomDuRole() }}, {{ site.peutChanger() ? 'tous les sites' : nomDuSite() }}</p>

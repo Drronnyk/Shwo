@@ -3,6 +3,7 @@ using Shwo.Application.Abstractions;
 using Shwo.Application.Securite;
 using Shwo.Domain.Centres;
 using Shwo.Domain.Plateforme;
+using Shwo.Infrastructure.Identite;
 
 namespace Shwo.Infrastructure.Persistance.Depots;
 
@@ -16,7 +17,7 @@ internal sealed class PlateformeDepot(ShwoDbContext db) : IPlateformeDepot
 {
     public async Task<IReadOnlyList<CentrePlateformeDto>> ListerCentresAsync(DateOnly aujourdHui, CancellationToken ct)
     {
-        // Deux comptages groupés par centre, le catalogue, puis la liste : quatre requêtes, quel que soit le nombre de centres.
+        // Deux comptages groupés par centre, le catalogue, les invitations en attente, puis la liste : cinq requêtes, quel que soit le nombre de centres.
         Dictionary<Guid, int> sites = await db.Sites.IgnoreQueryFilters()
             .GroupBy(s => EF.Property<Guid>(s, ShwoDbContext.ColonneCentre))
             .Select(g => new { CentreId = g.Key, Nombre = g.Count() })
@@ -29,6 +30,12 @@ internal sealed class PlateformeDepot(ShwoDbContext db) : IPlateformeDepot
 
         List<Forfait> forfaits = await db.Forfaits.AsNoTracking().ToListAsync(ct);
 
+        Dictionary<Guid, InvitationDirecteurDto> invitations = (await ServiceIdentite.DirecteursInvites(db.Users.AsNoTracking())
+                .Select(u => new { u.CentreId, Invitation = new InvitationDirecteurDto(u.Email!, u.InvitationEnvoyeeLe, u.InvitationExpireLe) })
+                .ToListAsync(ct))
+            .GroupBy(i => i.CentreId)
+            .ToDictionary(g => g.Key, g => g.First().Invitation);
+
         // Une projection : les logos (dans leur propre table) ne sont pas lus.
         var centres = await db.Centres.AsNoTracking()
             .OrderBy(c => c.CreeLe).ThenBy(c => c.Nom)
@@ -38,7 +45,7 @@ internal sealed class PlateformeDepot(ShwoDbContext db) : IPlateformeDepot
         return centres
             .Select(c => new CentrePlateformeDto(
                 c.Id, c.Nom, c.Actif, c.CreeLe, sites.GetValueOrDefault(c.Id), apprenants.GetValueOrDefault(c.Id),
-                AbonnementDto.Depuis(c.Abonnement, forfaits, aujourdHui)))
+                AbonnementDto.Depuis(c.Abonnement, forfaits, aujourdHui), invitations.GetValueOrDefault(c.Id)))
             .ToList();
     }
 

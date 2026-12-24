@@ -29,17 +29,25 @@ public class PlateformeTests
     private readonly Forfait _essentiel = Forfait.Creer(
         new ReglagesForfait("Essentiel", "Pour démarrer", null, null, new LimitesForfait(100, 5, 1, null, 0), "Support"), 1);
 
+    private readonly FauxEnvoyeurEmail _envoyeur = new();
+
     public PlateformeTests()
     {
         _plateforme.Centres.Add(_bingDeutsch);
         _forfaits.Ajouter(_essentiel);
+        _plateforme.Forfaits = _forfaits;
+        _identite.Maintenant = Maintenant;
     }
 
-    private CreerCentre Creer() => new(_plateforme, _forfaits, _identite, _unicite, _uniteDeTravail, _horloge);
+    private InviterDirecteur Inviter() => new(_plateforme, _identite, _unicite, _envoyeur, new FauxLiensFront(), _horloge);
+
+    private CreerCentre Creer() => new(_plateforme, _forfaits, _identite, _unicite, _uniteDeTravail, Inviter(), _horloge);
+
+    private string JetonEnvoye() => _envoyeur.Envoyes[^1].Texte.Split("jeton=")[1].Split('\n')[0].Trim();
 
     private CreerCentreCommande Commande(
-        string nom = "Goethe Douala", string email = "directrice@goethe.cm", string motDePasse = "Directrice2026") =>
-        new(nom, email, motDePasse, new SaisieAbonnement(_essentiel.Id, new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31)));
+        string nom = "Goethe Douala", string email = "directrice@goethe.cm") =>
+        new(nom, email, new SaisieAbonnement(_essentiel.Id, new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31)));
 
     /// <summary>L'administrateur est directeur de BingDeutsch : c'est son centre courant.</summary>
     private ChangerEtatCentre Etat() => new(_plateforme, _uniteDeTravail, new FauxCentreCourant(_bingDeutsch.Id), _horloge);
@@ -75,7 +83,7 @@ public class PlateformeTests
         Assert.Equal(Abonnement.Creer(_essentiel.Id, new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31)), centre.Abonnement);
         FauxServiceIdentite.Compte directeur = Assert.Single(_identite.Comptes);
         Assert.Equal((cree.DirecteurId, "directrice@goethe.cm", Roles.Directeur), (directeur.Id, directeur.Email, directeur.Role));
-        Assert.Equal(cree.CentreId, directeur.CentreId);
+        Assert.Equal((cree.CentreId, string.Empty), (directeur.CentreId, directeur.MotDePasse));
         Assert.Equal((1, 0), (_uniteDeTravail.Transactions, _uniteDeTravail.TransactionsAnnulees));
     }
 
@@ -93,12 +101,97 @@ public class PlateformeTests
     }
 
     [Fact]
-    public async Task Un_mot_de_passe_refuse_annule_toute_la_creation()
+    public async Task Un_compte_refuse_annule_toute_la_creation_et_aucun_email_ne_part()
     {
-        Resultat<CentreCree> resultat = await Creer().ExecuterAsync(Commande(motDePasse: "court"));
+        _identite.RefuserLaCreation = true;
+
+        Resultat<CentreCree> resultat = await Creer().ExecuterAsync(Commande());
 
         Assert.Equal("saisie-invalide", resultat.Erreur!.Code);
         Assert.Equal(1, _uniteDeTravail.TransactionsAnnulees);
+        Assert.Empty(_envoyeur.Envoyes);
+    }
+
+    // ---------- L'invitation du directeur ----------
+
+    [Fact]
+    public async Task Le_directeur_recoit_un_lien_donne_son_nom_et_choisit_son_mot_de_passe()
+    {
+        CentreCree cree = (await Creer().ExecuterAsync(Commande())).Valeur!;
+
+        Assert.True(cree.EmailEnvoye);
+        MessageEmail message = Assert.Single(_envoyeur.Envoyes);
+        Assert.Equal("directrice@goethe.cm", message.Destinataire);
+        Assert.Contains("Goethe Douala", message.Objet);
+        Assert.True((await new VerifierInvitation(_identite).ExecuterAsync(JetonEnvoye())).Valeur!.NomDemande);
+
+        Resultat<bool> resultat = await new AccepterInvitation(_identite).ExecuterAsync(
+            new(JetonEnvoye(), "Bienvenue2027!", "Bienvenue2027!", "  Awa   Ndongo "));
+
+        Assert.True(resultat.EstSucces, resultat.Erreur?.Message);
+        Assert.Equal("Awa Ndongo", (await _identite.VerifierAsync("directrice@goethe.cm", "Bienvenue2027!", default))!.Utilisateur.Nom);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    [InlineData("Un nom beaucoup trop long pour être celui de quelqu'un, qui dépasse les quatre-vingts caractères permis")]
+    public async Task Sans_nom_valable_le_compte_ne_s_active_pas(string? nom)
+    {
+        await Creer().ExecuterAsync(Commande());
+
+        Resultat<bool> resultat = await new AccepterInvitation(_identite).ExecuterAsync(
+            new(JetonEnvoye(), "Bienvenue2027!", "Bienvenue2027!", nom));
+
+        Assert.Equal("saisie-invalide", resultat.Erreur!.Code);
+        Assert.Equal(string.Empty, Assert.Single(_identite.Comptes).MotDePasse);
+    }
+
+    [Fact]
+    public async Task Si_l_email_ne_part_pas_le_centre_existe_et_l_invitation_se_renvoie()
+    {
+        _envoyeur.EnPanne = true;
+        CentreCree cree = (await Creer().ExecuterAsync(Commande())).Valeur!;
+        Assert.False(cree.EmailEnvoye);
+
+        _envoyeur.EnPanne = false;
+        Resultat<InvitationRenvoyee> renvoi = await Inviter().RenvoyerAsync(cree.CentreId, "directrice@goethe.cm");
+
+        Assert.True(renvoi.Valeur!.EmailEnvoye);
+        Assert.Single(_envoyeur.Envoyes);
+    }
+
+    [Fact]
+    public async Task Renvoyer_corrige_l_adresse_et_eteint_l_ancien_lien()
+    {
+        CentreCree cree = (await Creer().ExecuterAsync(Commande(email: "directrise@goethe.cm"))).Valeur!;
+        string ancien = JetonEnvoye();
+
+        await Inviter().RenvoyerAsync(cree.CentreId, " Directrice@goethe.cm ");
+
+        Assert.Equal("directrice@goethe.cm", _envoyeur.Envoyes[^1].Destinataire);
+        Assert.Equal("directrice@goethe.cm", Assert.Single(_identite.Comptes).Email);
+        Assert.False((await new VerifierInvitation(_identite).ExecuterAsync(ancien)).EstSucces);
+        Assert.True((await new VerifierInvitation(_identite).ExecuterAsync(JetonEnvoye())).EstSucces);
+    }
+
+    [Fact]
+    public async Task On_ne_renvoie_rien_a_un_compte_active_a_une_adresse_prise_ou_dans_un_centre_bloque()
+    {
+        CentreCree cree = (await Creer().ExecuterAsync(Commande())).Valeur!;
+        _unicite.Ajouter("prise@goethe.cm", new UsageEmail(NatureUsageEmail.Compte, Guid.NewGuid(), _bingDeutsch.Id));
+
+        Assert.Equal("introuvable", await RenvoyerAsync(Guid.NewGuid(), "directrice@goethe.cm"));
+        Assert.Equal("saisie-invalide", await RenvoyerAsync(cree.CentreId, "pas-une-adresse"));
+        Assert.Equal("conflit", await RenvoyerAsync(cree.CentreId, "prise@goethe.cm"));
+        await Etat().SuspendreAsync(cree.CentreId);
+        Assert.Equal("conflit", await RenvoyerAsync(cree.CentreId, "directrice@goethe.cm"));
+        await Etat().ReactiverAsync(cree.CentreId);
+        _identite.Comptes[0].MotDePasse = "Bienvenue2027!";
+        Assert.Equal("conflit", await RenvoyerAsync(cree.CentreId, "directrice@goethe.cm"));
+        Assert.Single(_envoyeur.Envoyes);
+
+        async Task<string> RenvoyerAsync(Guid centre, string email) => (await Inviter().RenvoyerAsync(centre, email)).Erreur!.Code;
     }
 
     [Theory]

@@ -23,7 +23,7 @@
     <form class="carte" [formGroup]="formulaire" (ngSubmit)="deverrouiller()" novalidate>
       <div class="verrou__identite">
         <span class="verrou__avatar">
-          <shwo-avatar [email]="email()" taille="4.5rem" />
+          <shwo-avatar [email]="email()" [nomComplet]="session.utilisateur()?.nom" taille="4.5rem" />
           <span class="verrou__cadenas" aria-hidden="true">
             <shwo-icone [icone]="icones.cadenas" taille="0.95rem" />
           </span>

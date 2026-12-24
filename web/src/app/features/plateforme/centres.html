@@ -31,20 +31,15 @@
           <input id="nomCentre" formControlName="nomCentre" autocomplete="off" placeholder="Ex. Lingua Yaoundé" aria-required="true" aria-describedby="nomCentre-message" />
         </shwo-champ>
 
-        <div class="formulaire__ligne">
-          <shwo-champ libelle="E-mail du directeur" pour="emailDirecteur" [obligatoire]="true" [erreur]="erreurChamp('emailDirecteur')">
-            <input id="emailDirecteur" type="email" inputmode="email" formControlName="emailDirecteur" autocomplete="off" aria-required="true" aria-describedby="emailDirecteur-message" />
-          </shwo-champ>
-          <shwo-champ
-            libelle="Mot de passe provisoire"
-            pour="motDePasseDirecteur"
-            [obligatoire]="true"
-            [aide]="longueurMin + ' caractères au moins.'"
-            [erreur]="erreurChamp('motDePasseDirecteur')"
-          >
-            <input id="motDePasseDirecteur" type="text" formControlName="motDePasseDirecteur" autocomplete="new-password" spellcheck="false" aria-required="true" aria-describedby="motDePasseDirecteur-message" />
-          </shwo-champ>
-        </div>
+        <shwo-champ
+          libelle="E-mail du directeur"
+          pour="emailDirecteur"
+          [obligatoire]="true"
+          aide="Il y reçoit un lien pour indiquer son nom et choisir son mot de passe."
+          [erreur]="erreurChamp('emailDirecteur')"
+        >
+          <input id="emailDirecteur" type="email" inputmode="email" formControlName="emailDirecteur" autocomplete="off" aria-required="true" aria-describedby="emailDirecteur-message" />
+        </shwo-champ>
 
         <shwo-champs-abonnement [groupe]="formulaire.controls.abonnement" [forfaits]="forfaits()" [tentee]="tentee()" />
       </form>
@@ -54,6 +49,12 @@
   @if (abonnementDe(); as c) {
     <shwo-panneau-fiche [titre]="'Abonnement de ' + c.nom" [initiales]="c.nom.charAt(0)" (fermer)="abonnementDe.set(null)">
       <shwo-formulaire-abonnement [centre]="c" [forfaits]="forfaits()" (enregistre)="abonnementEnregistre($event)" (annuler)="abonnementDe.set(null)" />
+    </shwo-panneau-fiche>
+  }
+
+  @if (invitationDe(); as c) {
+    <shwo-panneau-fiche [titre]="'Invitation du directeur de ' + c.nom" [initiales]="c.nom.charAt(0)" (fermer)="invitationDe.set(null)">
+      <shwo-formulaire-invitation [centre]="c" (renvoyee)="invitationRenvoyee($event)" (annuler)="invitationDe.set(null)" />
     </shwo-panneau-fiche>
   }
 
@@ -98,10 +99,22 @@
                     @if (c.id === monCentre()) {
                       <span class="centres__vous">Votre centre</span>
                     }
+                    @if (c.invitationDirecteur) {
+                      <span class="centres__invitation">
+                        <span [class.centres__invitation--expiree]="invitationExpiree(c)">
+                          {{ invitationExpiree(c) ? 'Invitation expirée' : 'Directeur invité' }}
+                        </span>
+                        @if (c.actif) {
+                          <button type="button" class="centres__lien" [attr.aria-label]="'Renvoyer l’invitation du directeur de ' + c.nom" (click)="invitationDe.set(c)">
+                            Renvoyer
+                          </button>
+                        }
+                      </span>
+                    }
                   </td>
                   <td>{{ c.creeLe | date: 'd MMMM y' }}</td>
                   <td>
-                    <button type="button" class="centres__abonnement" [attr.aria-label]="'Modifier l’abonnement de ' + c.nom" (click)="abonnementDe.set(c)">
+                    <button type="button" class="centres__lien" [attr.aria-label]="'Modifier l’abonnement de ' + c.nom" (click)="abonnementDe.set(c)">
                       {{ c.abonnement?.forfait ?? 'Choisir un forfait' }}
                     </button>
                     @if (c.abonnement; as a) {

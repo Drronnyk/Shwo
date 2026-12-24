@@ -1,4 +1,3 @@
-using System.Net.Mail;
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
 using Shwo.Domain.Centres;
@@ -6,13 +5,13 @@ using Shwo.Domain.Centres;
 namespace Shwo.Application.Plateforme;
 
 /// <param name="NomCentre">Le nom du nouveau centre de langues.</param>
-/// <param name="EmailDirecteur">L'adresse de connexion de son premier directeur.</param>
-/// <param name="MotDePasseDirecteur">Un mot de passe provisoire, que le directeur change ensuite.</param>
+/// <param name="EmailDirecteur">L'adresse de connexion de son premier directeur, où part son invitation.</param>
 /// <param name="Abonnement">Obligatoire : chaque nouveau centre a un forfait.</param>
 public sealed record CreerCentreCommande(
-    string NomCentre, string EmailDirecteur, string MotDePasseDirecteur, SaisieAbonnement? Abonnement);
+    string NomCentre, string EmailDirecteur, SaisieAbonnement? Abonnement);
 
-public sealed record CentreCree(Guid CentreId, Guid DirecteurId);
+/// <param name="EmailEnvoye">Faux si l'invitation n'est pas partie : le centre existe, il suffit de la renvoyer.</param>
+public sealed record CentreCree(Guid CentreId, Guid DirecteurId, bool EmailEnvoye);
 
 /// <summary>L'administrateur de la plateforme voit tous les centres : leur état et leur taille, rien de leurs données.</summary>
 public sealed class ListerCentres(IPlateformeDepot plateforme, TimeProvider horloge)
@@ -24,7 +23,8 @@ public sealed class ListerCentres(IPlateformeDepot plateforme, TimeProvider horl
 /// <summary>
 /// L'administrateur de la plateforme ouvre un centre et lui donne son premier directeur, qui pourra ensuite
 /// tout paramétrer lui-même. Le centre et le compte sont enregistrés ensemble, ou pas du tout :
-/// un centre sans directeur serait inaccessible.
+/// un centre sans directeur serait inaccessible. Le directeur reçoit ensuite une invitation : il donne son nom et
+/// choisit son mot de passe, que l'administrateur ne connaît jamais.
 /// </summary>
 /// <remarks>Le compte rejoint le nouveau centre, pas celui de l'administrateur.</remarks>
 public sealed class CreerCentre(
@@ -33,6 +33,7 @@ public sealed class CreerCentre(
     IServiceIdentite identite,
     IUniciteEmail unicite,
     IUniteDeTravail uniteDeTravail,
+    InviterDirecteur invitation,
     TimeProvider horloge)
 {
     public async Task<Resultat<CentreCree>> ExecuterAsync(CreerCentreCommande commande, CancellationToken ct = default)
@@ -47,10 +48,10 @@ public sealed class CreerCentre(
             return Erreur.Invalide(erreur.Message);
         }
 
-        string email = (commande.EmailDirecteur ?? string.Empty).Trim().ToLowerInvariant();
-        if (!MailAddress.TryCreate(email, out MailAddress? adresse) || adresse.Address != email || !adresse.Host.Contains('.'))
+        string email = InviterDirecteur.Normaliser(commande.EmailDirecteur);
+        if (!InviterDirecteur.EstValide(email))
         {
-            return Erreur.Invalide("Indiquez une adresse e-mail valide pour le directeur du centre.");
+            return InviterDirecteur.AdresseInvalide;
         }
 
         if (await ReglesAbonnements.ForfaitInconnuAsync(forfaits, commande.Abonnement, ct) is Erreur inconnu)
@@ -67,16 +68,20 @@ public sealed class CreerCentre(
             return dejaUtilisee;
         }
 
-        return await uniteDeTravail.EnTransactionAsync(async () =>
+        Resultat<Guid> directeur = await uniteDeTravail.EnTransactionAsync(async () =>
         {
             plateforme.AjouterCentre(centre);
             await uniteDeTravail.SauvegarderAsync(ct);
-
-            Resultat<Guid> directeur = await identite.CreerDirecteurDeCentreAsync(email, commande.MotDePasseDirecteur, centre.Id, ct);
-            return directeur.EstSucces
-                ? Resultat<CentreCree>.Succes(new CentreCree(centre.Id, directeur.Valeur))
-                : directeur.Erreur!;
+            return await identite.CreerDirecteurInviteAsync(email, centre.Id, ct);
         }, ct);
+        if (!directeur.EstSucces)
+        {
+            return directeur.Erreur!;
+        }
+
+        // Après la transaction : un e-mail ne se reprend pas, il ne part que si le centre existe vraiment.
+        bool envoye = await invitation.EnvoyerAsync(directeur.Valeur, email, centre.Nom, ct);
+        return Resultat<CentreCree>.Succes(new CentreCree(centre.Id, directeur.Valeur, envoye));
     }
 }
 

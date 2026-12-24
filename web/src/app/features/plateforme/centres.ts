@@ -6,7 +6,7 @@ import { PlateformeApi } from '../../core/api/centre-api';
 import { ForfaitsApi } from '../../core/api/forfaits-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { Session } from '../../core/session';
-import { CentrePlateforme, Forfait } from '../../core/modeles';
+import { CentrePlateforme, Forfait, InvitationRenvoyee } from '../../core/modeles';
 import { Notifications } from '../../core/notifications';
 import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
@@ -18,20 +18,18 @@ import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 import { PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { ChampsAbonnement, groupeAbonnement, lireAbonnement } from './champs-abonnement';
 import { FormulaireAbonnement } from './formulaire-abonnement';
-
-/** La même règle que le serveur pour un mot de passe : 10 caractères au moins. */
-export const LONGUEUR_MIN_MOT_DE_PASSE = 10;
+import { FormulaireInvitation, invitationExpiree } from './formulaire-invitation';
 
 /**
  * L'onglet Centres de l'administrateur de la plateforme : les centres de langues clients de Shwo.
  * Il en voit la taille et l'état, jamais les données. Il peut ouvrir un centre (avec son premier
- * directeur et son abonnement), changer son abonnement, le bloquer ou le débloquer.
+ * directeur, invité par e-mail, et son abonnement), changer son abonnement, le bloquer ou le débloquer.
  */
 @Component({
   selector: 'shwo-centres-plateforme',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ActionsPanneau, Bouton, Champ, ChampsAbonnement, Chargement, DatePipe, FormulaireAbonnement, Icone, PanneauFiche, Pastille, ReactiveFormsModule, SuiviSaisie,
+    ActionsPanneau, Bouton, Champ, ChampsAbonnement, Chargement, DatePipe, FormulaireAbonnement, FormulaireInvitation, Icone, PanneauFiche, Pastille, ReactiveFormsModule, SuiviSaisie,
   ],
   templateUrl: './centres.html',
   styleUrl: './centres.scss',
@@ -42,7 +40,6 @@ export class CentresPlateforme implements OnInit {
   private readonly notifications = inject(Notifications);
   private readonly session = inject(Session);
   protected readonly icones = { alerte: CircleAlert, ajouter: Plus, bloquer: LockKeyhole, debloquer: LockKeyholeOpen };
-  protected readonly longueurMin = LONGUEUR_MIN_MOT_DE_PASSE;
 
   protected readonly centres = signal<CentrePlateforme[]>([]);
   protected readonly chargement = signal(true);
@@ -51,6 +48,10 @@ export class CentresPlateforme implements OnInit {
   protected readonly forfaits = signal<Forfait[]>([]);
   /** Le centre dont le panneau « Abonnement » est ouvert. */
   protected readonly abonnementDe = signal<CentrePlateforme | null>(null);
+
+  /** Le centre dont on renvoie l'invitation du directeur. */
+  protected readonly invitationDe = signal<CentrePlateforme | null>(null);
+  protected readonly invitationExpiree = invitationExpiree;
 
   /** Le centre de l'administrateur : il ne peut pas le suspendre, il s'en couperait lui-même. */
   protected readonly monCentre = computed(() => this.session.utilisateur()?.centreId ?? null);
@@ -66,7 +67,6 @@ export class CentresPlateforme implements OnInit {
   protected readonly formulaire = inject(FormBuilder).nonNullable.group({
     nomCentre: ['', [Validators.required, Validators.maxLength(100)]],
     emailDirecteur: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
-    motDePasseDirecteur: ['', [Validators.required, Validators.minLength(LONGUEUR_MIN_MOT_DE_PASSE)]],
     abonnement: groupeAbonnement(),
   });
 
@@ -74,7 +74,7 @@ export class CentresPlateforme implements OnInit {
     await this.charger();
   }
 
-  protected erreurChamp(nom: 'nomCentre' | 'emailDirecteur' | 'motDePasseDirecteur'): string | null {
+  protected erreurChamp(nom: 'nomCentre' | 'emailDirecteur'): string | null {
     const champ = this.formulaire.controls[nom];
     if (!(this.tentee() || champ.touched) || champ.valid) {
       return null;
@@ -84,7 +84,6 @@ export class CentresPlateforme implements OnInit {
       emailDirecteur: champ.hasError('required')
         ? 'Saisissez l’adresse e-mail du directeur : c’est son identifiant de connexion.'
         : 'Cette adresse e-mail n’est pas valide.',
-      motDePasseDirecteur: `Le mot de passe provisoire doit compter au moins ${LONGUEUR_MIN_MOT_DE_PASSE} caractères.`,
     }[nom];
   }
 
@@ -109,14 +108,15 @@ export class CentresPlateforme implements OnInit {
     const v = this.formulaire.getRawValue();
     this.envoi.set(true);
     try {
-      await this.api.creer({
+      const { emailEnvoye } = await this.api.creer({
         nomCentre: v.nomCentre.trim(),
         emailDirecteur: v.emailDirecteur.trim(),
-        motDePasseDirecteur: v.motDePasseDirecteur,
         abonnement: lireAbonnement(this.formulaire.controls.abonnement),
       });
       this.notifications.afficher(
-        `Centre « ${v.nomCentre.trim()} » ouvert. Transmettez au directeur son e-mail et son mot de passe provisoire.`,
+        emailEnvoye
+          ? `Centre « ${v.nomCentre.trim()} » ouvert. Son directeur reçoit une invitation à ${v.emailDirecteur.trim()}.`
+          : `Centre « ${v.nomCentre.trim()} » ouvert, mais l’e-mail d’invitation n’est pas parti. Renvoyez-le depuis la liste.`,
       );
       this.formulaireOuvert.set(false);
       await this.charger();
@@ -137,6 +137,16 @@ export class CentresPlateforme implements OnInit {
     this.remplacer(apres);
     this.abonnementDe.set(null);
     this.notifications.afficher(`Abonnement de « ${apres.nom} » enregistré.`);
+  }
+
+  protected invitationRenvoyee({ centre, emailEnvoye }: InvitationRenvoyee): void {
+    this.remplacer(centre);
+    this.invitationDe.set(null);
+    this.notifications.afficher(
+      emailEnvoye
+        ? `Invitation renvoyée à ${centre.invitationDirecteur?.email}.`
+        : 'L’e-mail d’invitation n’est pas parti. Réessayez dans quelques minutes.',
+    );
   }
 
   private remplacer(apres: CentrePlateforme): void {

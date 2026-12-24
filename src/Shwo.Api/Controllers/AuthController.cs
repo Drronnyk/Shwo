@@ -117,7 +117,8 @@ public sealed class AuthController : ControllerBase
             site is null ? null : Guid.Parse(site),
             apprenant is null ? null : Guid.Parse(apprenant),
             centre is null ? null : Guid.Parse(centre),
-            User.HasClaim(GenerateurJeton.RevendicationAdministrateurPlateforme, "true"));
+            User.HasClaim(GenerateurJeton.RevendicationAdministrateurPlateforme, "true"),
+            User.FindFirst(GenerateurJeton.RevendicationNom)?.Value);
     }
 
     /// <summary>
@@ -140,9 +141,11 @@ public sealed class AuthController : ControllerBase
         return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
     }
 
-    /// <summary>Le membre invité choisit son mot de passe. Il se connecte ensuite normalement.</summary>
+    /// <summary>
+    /// La personne invitée choisit son mot de passe, et donne son nom si l'invitation le demande. Elle se connecte ensuite normalement.
+    /// </summary>
     /// <response code="204">Mot de passe enregistré.</response>
-    /// <response code="400">Lien plus valable, mots de passe différents, ou règles non respectées.</response>
+    /// <response code="400">Lien plus valable, nom manquant, mots de passe différents, ou règles non respectées.</response>
     [HttpPost("invitation/acceptation")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

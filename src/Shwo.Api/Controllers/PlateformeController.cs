@@ -23,9 +23,9 @@ public sealed class PlateformeController : ControllerBase
     public async Task<IReadOnlyList<CentrePlateformeDto>> ListerCentres([FromServices] ListerCentres lister, CancellationToken ct) =>
         await lister.ExecuterAsync(ct);
 
-    /// <summary>Ouvre un centre et crée son premier directeur, dans ce nouveau centre, en une seule transaction.</summary>
+    /// <summary>Ouvre un centre et y crée son premier directeur, puis envoie à celui-ci l'invitation qui active son compte.</summary>
     /// <response code="201">Le centre et son directeur sont créés.</response>
-    /// <response code="400">Nom de centre, forfait, dates, adresse e-mail ou mot de passe refusé : rien n'est créé.</response>
+    /// <response code="400">Nom de centre, forfait, dates, ou adresse e-mail refusés : rien n'est créé.</response>
     /// <response code="409">L'adresse e-mail sert déjà sur la plateforme : rien n'est créé.</response>
     [HttpPost("centres")]
     [ProducesResponseType<CentreCree>(StatusCodes.Status201Created)]
@@ -41,6 +41,26 @@ public sealed class PlateformeController : ControllerBase
         return resultat.EstSucces
             ? Created($"/api/plateforme/centres/{resultat.Valeur!.CentreId}", resultat.Valeur)
             : this.VersProbleme(resultat.Erreur!);
+    }
+
+    /// <summary>
+    /// Renvoie l'invitation au directeur qui n'a pas encore activé son compte, à la même adresse ou à une adresse corrigée.
+    /// Le nouveau lien remplace l'ancien.
+    /// </summary>
+    /// <response code="400">L'adresse n'est pas valable.</response>
+    /// <response code="404">Le centre n'existe pas.</response>
+    /// <response code="409">Le directeur a déjà activé son compte, le centre est bloqué, ou l'adresse sert déjà.</response>
+    [HttpPost("centres/{id:guid}/invitation")]
+    [ProducesResponseType<InvitationRenvoyee>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<InvitationRenvoyee>> RenvoyerInvitation(
+        Guid id, RenvoyerInvitationRequete requete, [FromServices] InviterDirecteur inviter, CancellationToken ct)
+    {
+        Resultat<InvitationRenvoyee> resultat = await inviter.RenvoyerAsync(id, requete.Email, ct);
+
+        return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
     }
 
     /// <summary>Suspend un centre : ses comptes ne peuvent plus se connecter, leurs jetons sont refusés. Ses données restent.</summary>
@@ -77,3 +97,6 @@ public sealed class PlateformeController : ControllerBase
     private ActionResult<CentrePlateformeDto> Repondre(Resultat<CentrePlateformeDto> resultat) =>
         resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
 }
+
+/// <param name="Email">L'adresse du directeur, éventuellement corrigée.</param>
+public sealed record RenvoyerInvitationRequete(string? Email);

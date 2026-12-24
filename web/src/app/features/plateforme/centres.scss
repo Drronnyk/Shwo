@@ -20,7 +20,20 @@
   color: var(--texte-doux);
 }
 
-.centres__abonnement {
+.centres__invitation {
+  display: flex;
+  gap: var(--e2);
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+  white-space: nowrap;
+
+  &--expiree {
+    font-weight: 600;
+    color: var(--rouge);
+  }
+}
+
+.centres__lien {
   padding: 0;
   border: 0;
   background: none;

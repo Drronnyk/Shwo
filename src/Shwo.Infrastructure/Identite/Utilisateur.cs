@@ -42,6 +42,12 @@ public sealed class Utilisateur : IdentityUser<Guid>
     public Guid? MembrePersonnelId { get; set; }
 
     /// <summary>
+    /// Le nom saisi par le directeur en acceptant son invitation, pour le saluer. Null pour les autres comptes :
+    /// le personnel et les apprenants ont le leur sur leur fiche.
+    /// </summary>
+    public string? Nom { get; set; }
+
+    /// <summary>
     /// L'empreinte SHA-256 du jeton de l'invitation en cours. Le jeton lui-même n'est que dans l'e-mail :
     /// quelqu'un qui lirait la base ne pourrait pas s'en servir. Null quand aucune invitation n'attend.
     /// </summary>

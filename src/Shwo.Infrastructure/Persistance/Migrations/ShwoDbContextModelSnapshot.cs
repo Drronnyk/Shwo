@@ -1179,6 +1179,10 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<Guid?>("MembrePersonnelId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Nom")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
                     b.Property<string>("NormalizedEmail")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");

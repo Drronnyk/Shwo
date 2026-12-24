@@ -17,7 +17,7 @@ describe('Créer mon mot de passe (lien d’invitation)', () => {
     vi.unstubAllGlobals();
   });
 
-  async function ouvrir(jeton: string | undefined = 'jeton-1', valable = true, mode: ModeMotDePasse = 'invitation') {
+  async function ouvrir(jeton: string | undefined = 'jeton-1', valable = true, mode: ModeMotDePasse = 'invitation', nomDemande = false) {
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     serveur = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(CreerMotDePasse);
@@ -36,7 +36,7 @@ describe('Créer mon mot de passe (lien d’invitation)', () => {
       );
       expect(verification.request.body).toEqual({ jeton });
       if (valable) {
-        verification.flush({ email: 'awa@shwo.cm' });
+        verification.flush({ email: 'awa@shwo.cm', nomDemande });
       } else {
         verification.flush(
           { title: 'saisie-invalide', status: 400, detail: 'Ce lien n’est plus valable.' },
@@ -95,13 +95,36 @@ describe('Créer mon mot de passe (lien d’invitation)', () => {
     await attendre();
 
     const acceptation = serveur.expectOne('/api/auth/invitation/acceptation');
-    expect(acceptation.request.body).toEqual({ jeton: 'jeton-1', motDePasse: 'Bienvenue2027!', confirmation: 'Bienvenue2027!' });
+    expect(acceptation.request.body).toEqual({ jeton: 'jeton-1', motDePasse: 'Bienvenue2027!', confirmation: 'Bienvenue2027!', nom: null });
     acceptation.flush(null, { status: 204, statusText: 'No Content' });
     await attendre();
     await attendre();
 
     expect(element.querySelector('h1')!.textContent).toContain('Mot de passe enregistré');
     expect(element.querySelector('a[href="/connexion"]')).not.toBeNull();
+  });
+
+  it('demande aussi son nom au directeur d’un nouveau centre', async () => {
+    const { element, saisir, attendre } = await ouvrir('jeton-1', true, 'invitation', true);
+    expect(element.querySelector('h1')!.textContent).toContain('Activez votre compte');
+    const envoyer = async () => {
+      element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+      await attendre();
+    };
+
+    await saisir('mot-de-passe', 'Bienvenue2027!');
+    await saisir('confirmation', 'Bienvenue2027!');
+    await envoyer();
+    expect(element.textContent).toContain('Saisissez votre nom.');
+
+    await saisir('nom', ' Awa Ndongo ');
+    await envoyer();
+    const acceptation = serveur.expectOne('/api/auth/invitation/acceptation');
+    expect(acceptation.request.body.nom).toBe('Awa Ndongo');
+    acceptation.flush(null, { status: 204, statusText: 'No Content' });
+    await attendre();
+    await attendre();
+    expect(element.querySelector('h1')!.textContent).toContain('Compte activé');
   });
 
   it('dit quoi faire quand le lien a expiré ou a déjà été utilisé', async () => {
