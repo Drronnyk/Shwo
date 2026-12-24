@@ -45,7 +45,15 @@
             <input id="motDePasseDirecteur" type="text" formControlName="motDePasseDirecteur" autocomplete="new-password" spellcheck="false" aria-required="true" aria-describedby="motDePasseDirecteur-message" />
           </shwo-champ>
         </div>
+
+        <shwo-champs-abonnement [groupe]="formulaire.controls.abonnement" [forfaits]="forfaits()" [tentee]="tentee()" />
       </form>
+    </shwo-panneau-fiche>
+  }
+
+  @if (abonnementDe(); as c) {
+    <shwo-panneau-fiche [titre]="'Abonnement de ' + c.nom" [initiales]="c.nom.charAt(0)" (fermer)="abonnementDe.set(null)">
+      <shwo-formulaire-abonnement [centre]="c" [forfaits]="forfaits()" (enregistre)="abonnementEnregistre($event)" (annuler)="abonnementDe.set(null)" />
     </shwo-panneau-fiche>
   }
 
@@ -75,6 +83,7 @@
               <tr>
                 <th scope="col">Centre</th>
                 <th scope="col">Ouvert le</th>
+                <th scope="col">Abonnement</th>
                 <th scope="col" class="nombre">Sites</th>
                 <th scope="col" class="nombre">Apprenants</th>
                 <th scope="col">État</th>
@@ -91,31 +100,50 @@
                     }
                   </td>
                   <td>{{ c.creeLe | date: 'd MMMM y' }}</td>
+                  <td>
+                    <button type="button" class="centres__abonnement" [attr.aria-label]="'Modifier l’abonnement de ' + c.nom" (click)="abonnementDe.set(c)">
+                      {{ c.abonnement?.forfait ?? 'Choisir un forfait' }}
+                    </button>
+                    @if (c.abonnement; as a) {
+                      <span class="centres__echeance" [class.centres__echeance--proche]="a.etat === 'BientotFini' || a.etat === 'Termine'">
+                        @switch (a.etat) {
+                          @case ('AVenir') { À partir du {{ a.debut | date: 'd MMM y' }} }
+                          @case ('Termine') { Terminé le {{ a.fin | date: 'd MMM y' }} }
+                          @default { Jusqu’au {{ a.fin | date: 'd MMM y' }} }
+                        }
+                      </span>
+                    }
+                  </td>
                   <td class="nombre">{{ c.nombreSites }}</td>
                   <td class="nombre">{{ c.nombreApprenants }}</td>
                   <td>
-                    <shwo-pastille [ton]="c.actif ? 'actif' : 'alerte'">{{ c.actif ? 'Actif' : 'Suspendu' }}</shwo-pastille>
+                    <shwo-pastille [ton]="c.actif && !aEcheance(c) ? 'actif' : 'alerte'">{{ c.actif && !aEcheance(c) ? 'Actif' : 'Bloqué' }}</shwo-pastille>
                   </td>
                   <td class="centres__action">
-                    @if (c.id !== monCentre()) {
+                    @if (c.actif && aEcheance(c)) {
+                      <button shwoBouton variante="secondaire" type="button" [attr.aria-label]="'Renouveler l’abonnement de ' + c.nom" (click)="abonnementDe.set(c)">
+                        <shwo-icone [icone]="icones.debloquer" taille="1.1em" />
+                        Renouveler
+                      </button>
+                    } @else if (c.id !== monCentre()) {
                       <button
                         shwoBouton
                         [variante]="c.actif ? 'danger' : 'secondaire'"
                         type="button"
                         [chargement]="enCours() === c.id"
                         [desactive]="enCours() !== null && enCours() !== c.id"
-                        [attr.aria-label]="(c.actif ? 'Suspendre ' : 'Réactiver ') + c.nom"
+                        [attr.aria-label]="(c.actif ? 'Bloquer ' : 'Débloquer ') + c.nom"
                         (click)="changerEtat(c)"
                       >
-                        <shwo-icone [icone]="c.actif ? icones.suspendre : icones.reactiver" taille="1.1em" />
-                        {{ c.actif ? 'Suspendre' : 'Réactiver' }}
+                        <shwo-icone [icone]="c.actif ? icones.bloquer : icones.debloquer" taille="1.1em" />
+                        {{ c.actif ? 'Bloquer' : 'Débloquer' }}
                       </button>
                     }
                   </td>
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="6">Aucun centre pour l’instant.</td>
+                  <td colspan="7">Aucun centre pour l’instant.</td>
                 </tr>
               }
             </tbody>

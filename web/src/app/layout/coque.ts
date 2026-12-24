@@ -9,6 +9,7 @@ import { Session } from '../core/session';
 import { Icone } from '../shared/ui/icone';
 import { Logo } from '../shared/ui/logo';
 import { BarreHaute } from './barre-haute';
+import { CadenasAbonnement } from './cadenas-abonnement';
 import { HoteFiche } from './hote-fiche';
 import { navigationPour } from './navigation';
 
@@ -25,7 +26,7 @@ const ECRAN_ETROIT = '(max-width: 900px)';
 @Component({
   selector: 'shwo-coque',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, BarreHaute, HoteFiche, Icone, Logo],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, BarreHaute, CadenasAbonnement, HoteFiche, Icone, Logo],
   templateUrl: './coque.html',
   styleUrl: './coque.scss',
 })

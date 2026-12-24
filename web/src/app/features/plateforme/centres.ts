@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { CircleAlert, Pause, Play, Plus } from 'lucide';
+import { CircleAlert, LockKeyhole, LockKeyholeOpen, Plus } from 'lucide';
 import { PlateformeApi } from '../../core/api/centre-api';
+import { ForfaitsApi } from '../../core/api/forfaits-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { Session } from '../../core/session';
-import { CentrePlateforme } from '../../core/modeles';
+import { CentrePlateforme, Forfait } from '../../core/modeles';
 import { Notifications } from '../../core/notifications';
 import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
@@ -15,6 +16,8 @@ import { Icone } from '../../shared/ui/icone';
 import { Pastille } from '../../shared/ui/pastille';
 import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 import { PanneauFiche } from '../../shared/ui/panneau-fiche';
+import { ChampsAbonnement, groupeAbonnement, lireAbonnement } from './champs-abonnement';
+import { FormulaireAbonnement } from './formulaire-abonnement';
 
 /** La même règle que le serveur pour un mot de passe : 10 caractères au moins. */
 export const LONGUEUR_MIN_MOT_DE_PASSE = 10;
@@ -22,26 +25,32 @@ export const LONGUEUR_MIN_MOT_DE_PASSE = 10;
 /**
  * L'onglet Centres de l'administrateur de la plateforme : les centres de langues clients de Shwo.
  * Il en voit la taille et l'état, jamais les données. Il peut ouvrir un centre (avec son premier
- * directeur), le suspendre ou le réactiver.
+ * directeur et son abonnement), changer son abonnement, le bloquer ou le débloquer.
  */
 @Component({
   selector: 'shwo-centres-plateforme',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActionsPanneau, Bouton, Champ, Chargement, DatePipe, Icone, PanneauFiche, Pastille, ReactiveFormsModule, SuiviSaisie],
+  imports: [
+    ActionsPanneau, Bouton, Champ, ChampsAbonnement, Chargement, DatePipe, FormulaireAbonnement, Icone, PanneauFiche, Pastille, ReactiveFormsModule, SuiviSaisie,
+  ],
   templateUrl: './centres.html',
   styleUrl: './centres.scss',
 })
 export class CentresPlateforme implements OnInit {
   private readonly api = inject(PlateformeApi);
+  private readonly forfaitsApi = inject(ForfaitsApi);
   private readonly notifications = inject(Notifications);
   private readonly session = inject(Session);
-  protected readonly icones = { alerte: CircleAlert, ajouter: Plus, suspendre: Pause, reactiver: Play };
+  protected readonly icones = { alerte: CircleAlert, ajouter: Plus, bloquer: LockKeyhole, debloquer: LockKeyholeOpen };
   protected readonly longueurMin = LONGUEUR_MIN_MOT_DE_PASSE;
 
   protected readonly centres = signal<CentrePlateforme[]>([]);
   protected readonly chargement = signal(true);
   protected readonly echecChargement = signal<string | null>(null);
-  protected readonly actifs = computed(() => this.centres().filter((c) => c.actif).length);
+  protected readonly actifs = computed(() => this.centres().filter((c) => c.actif && !this.aEcheance(c)).length);
+  protected readonly forfaits = signal<Forfait[]>([]);
+  /** Le centre dont le panneau « Abonnement » est ouvert. */
+  protected readonly abonnementDe = signal<CentrePlateforme | null>(null);
 
   /** Le centre de l'administrateur : il ne peut pas le suspendre, il s'en couperait lui-même. */
   protected readonly monCentre = computed(() => this.session.utilisateur()?.centreId ?? null);
@@ -58,6 +67,7 @@ export class CentresPlateforme implements OnInit {
     nomCentre: ['', [Validators.required, Validators.maxLength(100)]],
     emailDirecteur: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
     motDePasseDirecteur: ['', [Validators.required, Validators.minLength(LONGUEUR_MIN_MOT_DE_PASSE)]],
+    abonnement: groupeAbonnement(),
   });
 
   async ngOnInit(): Promise<void> {
@@ -103,6 +113,7 @@ export class CentresPlateforme implements OnInit {
         nomCentre: v.nomCentre.trim(),
         emailDirecteur: v.emailDirecteur.trim(),
         motDePasseDirecteur: v.motDePasseDirecteur,
+        abonnement: lireAbonnement(this.formulaire.controls.abonnement),
       });
       this.notifications.afficher(
         `Centre « ${v.nomCentre.trim()} » ouvert. Transmettez au directeur son e-mail et son mot de passe provisoire.`,
@@ -117,16 +128,31 @@ export class CentresPlateforme implements OnInit {
     }
   }
 
+  /** L'échéance est passée : le centre est bloqué, même si l'administrateur ne l'a pas bloqué lui-même. */
+  protected aEcheance(centre: CentrePlateforme): boolean {
+    return centre.abonnement?.etat === 'Termine';
+  }
+
+  protected abonnementEnregistre(apres: CentrePlateforme): void {
+    this.remplacer(apres);
+    this.abonnementDe.set(null);
+    this.notifications.afficher(`Abonnement de « ${apres.nom} » enregistré.`);
+  }
+
+  private remplacer(apres: CentrePlateforme): void {
+    this.centres.update((liste) => liste.map((c) => (c.id === apres.id ? apres : c)));
+  }
+
   protected async changerEtat(centre: CentrePlateforme): Promise<void> {
     this.erreurEtat.set(null);
     this.enCours.set(centre.id);
     try {
       const apres = centre.actif ? await this.api.suspendre(centre.id) : await this.api.reactiver(centre.id);
-      this.centres.update((liste) => liste.map((c) => (c.id === apres.id ? apres : c)));
+      this.remplacer(apres);
       this.notifications.afficher(
         apres.actif
-          ? `« ${apres.nom} » est réactivé : ses comptes retrouvent l’accès.`
-          : `« ${apres.nom} » est suspendu : ses comptes ne peuvent plus se connecter. Ses données restent.`,
+          ? `« ${apres.nom} » est débloqué : ses comptes retrouvent l’accès.`
+          : `« ${apres.nom} » est bloqué : ses comptes ne peuvent plus se connecter. Ses données restent.`,
       );
     } catch (e) {
       const probleme = lireProbleme(e);
@@ -138,7 +164,9 @@ export class CentresPlateforme implements OnInit {
 
   private async charger(): Promise<void> {
     try {
-      this.centres.set(await this.api.lister());
+      const [centres, forfaits] = await Promise.all([this.api.lister(), this.forfaitsApi.lister()]);
+      this.centres.set(centres);
+      this.forfaits.set(forfaits);
       this.echecChargement.set(null);
     } catch (e) {
       this.echecChargement.set(lireProbleme(e).title);

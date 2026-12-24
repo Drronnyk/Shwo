@@ -8,6 +8,7 @@ import { lireProbleme } from '../../core/api/problemes';
 import { SessionsApi } from '../../core/api/sessions-api';
 import { Niveau, SessionFormation } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
+import { aujourdhuiIso } from '../../shared/format/dates';
 import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
 import { Chargement } from '../../shared/ui/chargement';
@@ -22,12 +23,6 @@ export interface PassageAuNiveauSuivant {
   inscriptionId: string;
   langueId: string;
   niveau: Niveau;
-}
-
-/** La date du jour au format de l'API (« 2027-01-10 »), dans le fuseau du navigateur. */
-export function aujourdhuiIso(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 /**

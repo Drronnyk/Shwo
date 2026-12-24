@@ -3,6 +3,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, CanMatchFn, Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { URL_API } from './api/configuration';
+import { lireProbleme } from './api/problemes';
 import { Role } from './modeles';
 import { Session } from './session';
 
@@ -26,6 +27,10 @@ export const intercepteurJeton: HttpInterceptorFn = (requete, suivant) => {
       const connexion = requete.url.endsWith('/auth/connexion') || requete.url.endsWith('/auth/google');
       if (erreur instanceof HttpErrorResponse && erreur.status === 401 && !connexion) {
         session.deconnecter();
+      }
+      // 402 : l'abonnement du centre est terminé. Le cadenas s'affiche par-dessus toute l'application.
+      if (erreur instanceof HttpErrorResponse && erreur.status === 402 && versApi) {
+        session.signalerAbonnementTermine(lireProbleme(erreur).detail ?? 'L’abonnement de votre centre à Shwo est terminé.');
       }
       return throwError(() => erreur);
     }),

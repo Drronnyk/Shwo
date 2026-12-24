@@ -73,6 +73,27 @@ export interface CentrePlateforme {
   creeLe: string;
   nombreSites: number;
   nombreApprenants: number;
+  /** Null : un centre ouvert avant les abonnements. Rien ne lui est fermé. */
+  abonnement: AbonnementCentre | null;
+}
+
+export type EtatAbonnement = 'AVenir' | 'EnCours' | 'BientotFini' | 'Termine';
+
+/** Ce que l'administrateur choisit pour un centre. Dates au format « 2027-01-31 ». */
+export interface SaisieAbonnement {
+  forfaitId: string;
+  debut: string;
+  /** L'échéance : l'accès se ferme ce jour-là. */
+  fin: string;
+}
+
+/** Le forfait d'un centre et où il en est aujourd'hui. */
+export interface AbonnementCentre extends SaisieAbonnement {
+  /** Le nom du forfait. */
+  forfait: string;
+  etat: EtatAbonnement;
+  /** Zéro le jour de l'échéance, négatif ensuite. */
+  joursRestants: number;
 }
 
 /** Ce que comprend un forfait. Null : sans limite. Zéro e-mail ou zéro SMS : non compris. */
@@ -106,6 +127,7 @@ export interface NouveauCentre {
   nomCentre: string;
   emailDirecteur: string;
   motDePasseDirecteur: string;
+  abonnement: SaisieAbonnement;
 }
 
 /** Un jour de la semaine, tel que l'API le nomme. */
