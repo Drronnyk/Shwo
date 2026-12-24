@@ -38,13 +38,10 @@ const TOUS = '*';
     }
 
     @if (langue().niveaux.length === 0) {
-      <p class="etat">Cette langue ne propose encore aucun niveau : cochez-les d'abord dans l'onglet Niveaux.</p>
+      <p class="etat">Aucun niveau : cochez-les d'abord dans l'onglet Niveaux.</p>
     } @else {
       <div [shwoSaisie]="modifiee()">
-        <h3 class="prix__titre">Prix du niveau, par site</h3>
-        <p class="formulaire__aide">
-          Le prix du niveau entier, en FCFA. Il se règle en un ou plusieurs versements, jusqu'à la fin du niveau.
-        </p>
+        <h3 class="prix__titre">Prix du niveau (FCFA)</h3>
       </div>
       <div class="grille__defilement">
         <table class="tableau grille">
@@ -95,7 +92,7 @@ const TOUS = '*';
           <div class="copie">
             <shwo-icone [icone]="icones.copier" taille="1.1em" />
             <label class="copie__champ">
-              <span>Appliquer les prix de</span>
+              <span>Copier les prix de</span>
               <select class="saisie-compacte" (change)="choisirSource($any($event.target).value)"
                 aria-label="Site dont on copie les prix">
                 @for (s of sites(); track s.id) {
@@ -115,11 +112,11 @@ const TOUS = '*';
                 }
               </select>
             </label>
-            <button shwoBouton variante="secondaire" type="button" (click)="copier()">Appliquer</button>
+            <button shwoBouton variante="secondaire" type="button" (click)="copier()">Copier</button>
           </div>
         }
 
-        <p class="formulaire__aide grille__note">Les inscriptions déjà faites gardent leur prix. Une case vide retire le prix de ce niveau sur ce site.</p>
+        <p class="formulaire__aide grille__note">Sans effet sur les inscriptions en cours.</p>
         <div class="prix__confirmer">
           <button shwoBouton type="button" [chargement]="envoi()" [desactive]="!modifiee()" (click)="enregistrer()">
             <shwo-icone [icone]="icones.enregistrer" taille="1.1em" />
@@ -130,13 +127,11 @@ const TOUS = '*';
     }
 
     <section class="frais" [shwoSaisie]="peutModifier() && frais() !== fraisServeur()" aria-labelledby="titre-frais">
-      <h3 id="titre-frais" class="prix__titre">Frais d'inscription</h3>
-      <p class="formulaire__aide">Payés une seule fois, au début de chaque inscription à {{ langue().nom }}.</p>
+      <h3 id="titre-frais" class="prix__titre">Frais d'inscription (FCFA)</h3>
       @if (peutModifier()) {
         <div class="frais__saisie">
           <input class="saisie-compacte" type="number" min="0" step="500" inputmode="numeric" [value]="frais()"
             aria-label="Frais d'inscription en FCFA" (input)="frais.set($any($event.target).value)" />
-          <span>FCFA</span>
         </div>
         <div class="prix__confirmer">
           <button shwoBouton type="button" [chargement]="envoiFrais()" [desactive]="frais() === fraisServeur()" (click)="enregistrerFrais()">

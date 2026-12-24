@@ -49,7 +49,7 @@ export const QUANTITE_MAX_VENTE = 20;
       @if (catalogue.isLoading() && !catalogue.hasValue()) {
         <p class="formulaire__aide">Chargement des documents…</p>
       } @else if (proposes().length === 0) {
-        <p class="formulaire__aide">Aucun document au catalogue. Les documents s’ajoutent depuis l’onglet Documents.</p>
+        <p class="formulaire__aide">Aucun document au catalogue.</p>
       } @else {
         <fieldset class="formulaire__choix">
           <legend>Document</legend>
@@ -108,12 +108,11 @@ export const QUANTITE_MAX_VENTE = 20;
         @if (mobileMoney()) {
           <div class="formulaire__ligne">
             <shwo-champ
-              libelle="Référence de la transaction"
+              libelle="Référence"
               pour="reference-vente"
-              aide="Elle figure dans le SMS de confirmation."
               [erreur]="erreurReference()"
             >
-              <input id="reference-vente" formControlName="reference" autocomplete="off" spellcheck="false"
+              <input id="reference-vente" placeholder="Ex. MP250108.1234.A56789" formControlName="reference" autocomplete="off" spellcheck="false"
                      aria-describedby="reference-vente-message" />
             </shwo-champ>
           </div>
@@ -246,7 +245,7 @@ export class FormulaireVente {
 
   protected aideQuantite(): string {
     const choisi = this.choisi();
-    return choisi ? `${exemplaires(choisi.quantite)} dans le site.` : 'Choisissez d’abord le document.';
+    return choisi ? `Stock : ${choisi.quantite}` : '';
   }
 
   protected erreurQuantite(): string | null {

@@ -22,25 +22,19 @@
     <p class="formulaire__legende"><span aria-hidden="true">*</span> Champ obligatoire</p>
 
     <section class="chapitre" aria-labelledby="chapitre-identite">
-      <div>
-        <h3 id="chapitre-identite" class="chapitre__titre">Identité</h3>
-        <p class="chapitre__aide">Telle qu’elle figure sur la pièce d’identité : ce nom est imprimé sur les reçus.</p>
-      </div>
+      <h3 id="chapitre-identite" class="chapitre__titre">Identité</h3>
       <div class="formulaire__ligne">
         <shwo-champ libelle="Prénom" pour="prenom" [obligatoire]="true" [erreur]="erreurChamp('prenom')">
           <input id="prenom" formControlName="prenom" autocomplete="off" placeholder="Ex. Aïcha" aria-required="true" aria-describedby="prenom-message" />
         </shwo-champ>
-        <shwo-champ libelle="Nom de famille" pour="nom" [obligatoire]="true" [erreur]="erreurChamp('nom')">
+        <shwo-champ libelle="Nom" pour="nom" [obligatoire]="true" [erreur]="erreurChamp('nom')">
           <input id="nom" formControlName="nom" autocomplete="off" placeholder="Ex. Mbarga" aria-required="true" aria-describedby="nom-message" />
         </shwo-champ>
       </div>
     </section>
 
     <section class="chapitre" aria-labelledby="chapitre-contact">
-      <div>
-        <h3 id="chapitre-contact" class="chapitre__titre">Contact</h3>
-        <p class="chapitre__aide">Le téléphone permet de retrouver l’apprenant et de le joindre en cas de relance.</p>
-      </div>
+      <h3 id="chapitre-contact" class="chapitre__titre">Contact</h3>
       <div class="formulaire__colonne">
         <shwo-champ libelle="Téléphone" pour="telephone" [obligatoire]="true" [erreur]="erreurChamp('telephone')">
           <div class="telephone">
@@ -57,17 +51,14 @@
             />
           </div>
         </shwo-champ>
-        <shwo-champ libelle="Adresse e-mail" pour="email" [facultatif]="true" [erreur]="erreurChamp('email')">
+        <shwo-champ libelle="E-mail" pour="email" [erreur]="erreurChamp('email')">
           <input id="email" type="email" inputmode="email" formControlName="email" placeholder="Ex. aicha.mbarga@gmail.com" aria-describedby="email-message" />
         </shwo-champ>
       </div>
     </section>
 
     <section class="chapitre" aria-labelledby="chapitre-langue">
-      <div>
-        <h3 id="chapitre-langue" class="chapitre__titre">Langue des documents</h3>
-        <p class="chapitre__aide">Les reçus et les messages sont rédigés dans cette langue.</p>
-      </div>
+      <h3 id="chapitre-langue" class="chapitre__titre">Langue des documents</h3>
       <div class="formulaire__options" role="radiogroup" aria-labelledby="chapitre-langue">
         <label class="option">
           <input type="radio" formControlName="langueInterface" value="Francais" />
@@ -82,18 +73,8 @@
 
     @if (siteFiche() ?? siteCourantId(); as siteId) {
       <section class="chapitre" aria-labelledby="chapitre-site">
-        <div>
-          <h3 id="chapitre-site" class="chapitre__titre">Site</h3>
-          <p class="chapitre__aide">
-            {{ enModification() ? 'Le site d’inscription ne se modifie pas ici.' : 'L’apprenant est rattaché au site affiché.' }}
-          </p>
-        </div>
-        <p>
-          <strong>{{ referentiel.nomSite(siteId) }}</strong>&ngsp;
-          @if (!enModification() && peutChangerDeSite()) {
-            <span class="formulaire__aide">Pour un autre site, sélectionnez-le d’abord en haut de l’écran.</span>
-          }
-        </p>
+        <h3 id="chapitre-site" class="chapitre__titre">Site</h3>
+        <p><strong>{{ referentiel.nomSite(siteId) }}</strong></p>
       </section>
     }
   </form>

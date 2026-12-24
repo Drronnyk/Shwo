@@ -81,12 +81,12 @@ type Choix = LangueCatalogue | 'autre' | null;
 
           @if (choix() === 'autre') {
             <div class="formulaire__ligne">
-              <shwo-champ libelle="Nom de la langue" pour="langue-nom" [obligatoire]="true"
+              <shwo-champ libelle="Nom" pour="langue-nom" [obligatoire]="true"
                 [erreur]="tentee() && formulaire.controls.nom.invalid ? 'Le nom est obligatoire.' : null">
                 <input id="langue-nom" formControlName="nom" maxlength="50" autocomplete="off" placeholder="Swahili"
                   (input)="nomTape()" />
               </shwo-champ>
-              <shwo-champ libelle="Code" pour="langue-code" [obligatoire]="true" aide="Deux lettres, tirées du nom."
+              <shwo-champ libelle="Code" pour="langue-code" [obligatoire]="true"
                 [erreur]="tentee() && formulaire.controls.code.invalid ? 'Deux lettres, ex. SW.' : null">
                 <input id="langue-code" formControlName="code" maxlength="2" autocomplete="off" class="boite-langue__code-saisie" />
               </shwo-champ>
@@ -118,8 +118,7 @@ type Choix = LangueCatalogue | 'autre' | null;
           }
         }
 
-        <shwo-champ libelle="Frais d'inscription" pour="langue-frais" [obligatoire]="true"
-          aide="En FCFA, payés une seule fois au début de chaque inscription. 0 : aucuns."
+        <shwo-champ libelle="Frais d'inscription (FCFA)" pour="langue-frais" [obligatoire]="true"
           [erreur]="tentee() && formulaire.controls.frais.invalid ? 'Un montant entier, 0 ou plus.' : null">
           <input id="langue-frais" type="number" min="0" step="500" inputmode="numeric" formControlName="frais" />
         </shwo-champ>
@@ -139,14 +138,13 @@ type Choix = LangueCatalogue | 'autre' | null;
           </div>
         </fieldset>
 
-        <shwo-champ libelle="Description" pour="langue-description" [facultatif]="true" aide="Les objectifs du cours et le public concerné.">
+        <shwo-champ libelle="Description" pour="langue-description">
           <textarea id="langue-description" formControlName="description" rows="2" maxlength="500"></textarea>
         </shwo-champ>
 
         @if (!langue() && nomSite(); as site) {
           <p class="formulaire__aide">
-            Elle sera ouverte sur le site {{ site }}, avec les niveaux A1 à C2 en 12 semaines.
-            Vous les ajusterez, ainsi que les autres sites, dans sa fiche.
+            Ouverte sur {{ site }}, niveaux A1 à C2.
           </p>
         }
         </form>

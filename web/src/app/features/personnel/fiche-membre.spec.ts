@@ -79,7 +79,8 @@ describe('Fiche d’un membre du personnel', () => {
     const contenu = element.querySelector('.panneau__contenu')!.textContent!;
     expect(contenu).toContain('Akwa');
     expect(contenu).toContain('Anglais');
-    expect(contenu).toContain('Changer le rôle ou le site');
+    // L'action de l'en-tête suit l'onglet.
+    expect(element.querySelector('.panneau__actions')!.textContent).toContain('Changer le rôle ou le site');
   });
 
   it('modifie sur place : le formulaire s’ouvre dans le panneau, ses boutons en bas à droite', async () => {

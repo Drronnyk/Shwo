@@ -105,7 +105,7 @@ describe('Onglet Sites', () => {
     heures[1].dispatchEvent(new Event('input'));
     await attendre();
 
-    element.querySelector<HTMLFormElement>('form.formulaire-site')!.dispatchEvent(new Event('submit'));
+    element.querySelector<HTMLFormElement>('#formulaire-site')!.dispatchEvent(new Event('submit'));
     await attendre();
     expect(element.textContent).toContain('La fermeture doit suivre l’ouverture.');
     serveur.expectNone('/api/sites');
@@ -114,7 +114,7 @@ describe('Onglet Sites', () => {
     heures[0].dispatchEvent(new Event('input'));
     heures[1].value = '18:00';
     heures[1].dispatchEvent(new Event('input'));
-    element.querySelector<HTMLFormElement>('form.formulaire-site')!.dispatchEvent(new Event('submit'));
+    element.querySelector<HTMLFormElement>('#formulaire-site')!.dispatchEvent(new Event('submit'));
     await attendre();
 
     const creation = serveur.expectOne((r) => r.method === 'POST' && r.url === '/api/sites');

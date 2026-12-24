@@ -1,0 +1,321 @@
+// L'intérieur des fiches (shwo-panneau-fiche) : les onglets, puis les formes que toutes les fiches partagent.
+// Ici plutôt que dans chaque composant : une fiche d'apprenant, de langue ou de session se lit de la même façon.
+// La règle est celle des listes : une seule surface, des filets pour séparer, pas de cadres empilés.
+
+// ─── Les onglets, à la verticale ────────────────────────────────────────────────────────────
+.panneau__onglets {
+  min-width: 0;
+  overflow-y: auto;
+  padding: var(--e4) var(--e3);
+  border-right: var(--filet) solid var(--trait);
+  background: color-mix(in srgb, var(--brume) 55%, var(--surface));
+  scrollbar-width: thin;
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--e1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.panneau__onglet {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  width: 100%;
+  min-height: var(--hauteur-champ);
+  padding: var(--e2) var(--e3);
+  border: 0;
+  border-radius: var(--rayon-controle);
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--texte-doux);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duree), color var(--duree);
+
+  &:hover:not(:disabled) {
+    background: var(--lavande);
+    color: var(--encre);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset var(--focus);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+}
+
+.panneau__libelle {
+  flex: 1;
+  min-width: 0;
+}
+
+// L'onglet ouvert : fond lavande et un trait sur le bord, comme une section des Paramètres.
+.panneau__onglet--actif {
+  background: var(--lavande);
+  color: var(--encre);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: var(--e2) auto var(--e2) 0;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--couleur-fiche, var(--amethyste));
+  }
+
+  shwo-icone {
+    color: var(--couleur-fiche, var(--amethyste));
+  }
+}
+
+.panneau__compteur {
+  min-width: 1.4rem;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--lavande);
+  color: var(--amethyste-fonce);
+  font-size: var(--taille-xs);
+  text-align: center;
+  line-height: 1.3rem;
+
+  .panneau__onglet--actif & {
+    background: var(--surface);
+  }
+}
+
+.panneau__alerte {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rouge);
+}
+
+.panneau__bientot {
+  padding: 1px var(--e2);
+  border-radius: 999px;
+  background: var(--lavande);
+  font-size: var(--taille-xs);
+}
+
+// Écran étroit : plus la place d'une colonne, les onglets passent en bande au-dessus du contenu.
+@media (max-width: 760px) {
+  .panneau__onglets {
+    overflow: auto hidden;
+    padding: var(--e2) var(--e3);
+    border-right: 0;
+    border-bottom: var(--filet) solid var(--trait);
+
+    ul {
+      flex-direction: row;
+    }
+  }
+
+  .panneau__onglet {
+    gap: var(--e2);
+    white-space: nowrap;
+  }
+
+  .panneau__onglet--actif::before {
+    inset: auto var(--e3) 0;
+    width: auto;
+    height: 3px;
+  }
+}
+
+// ─── Le contenu d'une fiche ─────────────────────────────────────────────────────────────────
+// Une rubrique par sujet, un filet entre deux.
+.rubrique {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+
+  & + & {
+    margin-top: var(--e5);
+    padding-top: var(--e5);
+    border-top: 1px solid var(--trait);
+  }
+}
+
+// Le titre à gauche, l'action ou l'état à droite.
+.rubrique__entete {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--e2) var(--e4);
+}
+
+.rubrique__titre {
+  font-size: var(--taille-m);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.rubrique__aide {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+// Des lignes séparées par un filet : inscrits, paiements, sites, personnel…
+.rangees {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li + li {
+    border-top: 1px solid var(--trait);
+  }
+}
+
+.rangee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e2) var(--e3);
+  width: 100%;
+  min-height: 3rem;
+  padding: var(--e2) var(--e1);
+}
+
+// Une ligne qui ouvre quelque chose : elle s'éclaire sous la souris, comme celle d'un tableau.
+.rangee--lien {
+  border: 0;
+  border-radius: var(--rayon-controle);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--duree);
+
+  &:hover {
+    background: var(--brume);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+}
+
+.rangee__textes {
+  display: flex;
+  flex: 1 1 10rem;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rangee__nom {
+  font-weight: 600;
+  color: var(--encre);
+  overflow-wrap: anywhere;
+}
+
+.rangee__detail {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+
+  &--manque {
+    color: var(--ocre);
+  }
+
+  &--pret {
+    color: var(--vert);
+  }
+}
+
+.rangee__drapeau {
+  flex: none;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--trait);
+}
+
+// Les coordonnées et réglages : le libellé à gauche, la valeur à droite, un filet entre deux lignes.
+.panneau__contenu .fiche {
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 0;
+
+  dt,
+  dd {
+    padding: 0.625rem 0;
+  }
+
+  dt {
+    font-weight: 400;
+  }
+
+  dd {
+    font-weight: 500;
+    color: var(--encre);
+  }
+
+  dt:not(:first-child),
+  dt:not(:first-child) + dd {
+    border-top: 1px solid var(--trait);
+  }
+
+  @media (max-width: 520px) {
+    grid-template-columns: minmax(0, 1fr);
+
+    dt {
+      margin: 0;
+      padding-bottom: 0;
+      font-size: var(--taille-s);
+    }
+
+    dd {
+      padding-top: 0;
+    }
+
+    dt:not(:first-child) {
+      margin: 0;
+    }
+
+    dt:not(:first-child) + dd {
+      border-top: 0;
+    }
+  }
+}
+
+// Quelques chiffres de front, comme les indicateurs d'une liste.
+.chiffres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--e4) 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    display: flex;
+    flex-direction: column;
+    padding-inline: var(--e4);
+    border-left: 1px solid var(--trait);
+  }
+}
+
+.chiffres__libelle {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.chiffres__valeur {
+  font-size: var(--taille-xxl);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  color: var(--encre);
+}

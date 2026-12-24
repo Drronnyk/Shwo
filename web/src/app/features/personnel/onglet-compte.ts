@@ -29,76 +29,57 @@ const STATUTS: Record<StatutCompteMembre, { libelle: string; ton: TonPastille }>
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Bouton, Champ, DatePipe, FormsModule, Icone, Pastille, SuiviSaisie],
   template: `
-    <div class="onglet-compte__entete">
-      <h3 class="onglet-compte__titre">Compte de connexion</h3>
-      @if (compte.value(); as c) {
-        <shwo-pastille [ton]="statuts[c.statut].ton">{{ statuts[c.statut].libelle }}</shwo-pastille>
-      }
-    </div>
-
     @if (compte.error()) {
       <p class="etat etat--erreur" role="alert">
         <shwo-icone [icone]="icones.alerte" taille="1.15em" />
-        <span>Le compte de ce membre n'a pas pu être chargé. Réessayez dans un instant.</span>
+        <span>Le compte n'a pas pu être chargé. Réessayez dans un instant.</span>
       </p>
     } @else if (compte.value(); as c) {
-      <section class="feuille" aria-label="Compte de connexion">
-        @switch (c.statut) {
-          @case ('Actif') {
-            <dl class="fiche">
-              <dt>Identifiant</dt>
-              <dd>{{ c.email }}</dd>
-            </dl>
-            <p class="onglet-compte__texte">{{ membre().prenom }} se connecte avec cette adresse et son propre mot de passe.</p>
-          }
-          @case ('Desactive') {
-            <p class="onglet-compte__texte">Ce compte est désactivé : {{ membre().prenom }} ne peut plus se connecter.</p>
-          }
-          @default {
-            @if (c.statut === 'Aucun') {
-              <p class="onglet-compte__texte">
-                {{ membre().prenom }} n'a pas encore de compte. Envoyez une invitation : le lien reçu par e-mail permet de
-                choisir son propre mot de passe.
-              </p>
-            } @else {
-              <p class="onglet-compte__texte">
-                Invitation envoyée le {{ c.invitationEnvoyeeLe | date: "d MMMM y 'à' HH'h'mm" }} à <strong>{{ c.email }}</strong>.
-                @if (c.statut === 'InvitationEnvoyee') {
-                  Le lien est valable jusqu'au {{ c.invitationExpireLe | date: "d MMMM 'à' HH'h'mm" }}.
-                } @else {
-                  Le lien a expiré sans être utilisé : renvoyez l'invitation.
-                }
-              </p>
-            }
+      <section class="rubrique" aria-labelledby="titre-compte">
+        <div class="rubrique__entete">
+          <h3 id="titre-compte" class="rubrique__titre">Compte de connexion</h3>
+          <shwo-pastille [ton]="statuts[c.statut].ton">{{ statuts[c.statut].libelle }}</shwo-pastille>
+        </div>
 
-            @if (membre().actif) {
-              <form class="onglet-compte__formulaire" [shwoSaisie]="email() !== (compte.value()?.email ?? '')" (ngSubmit)="inviter()" novalidate>
-                <shwo-champ
-                  libelle="Adresse e-mail"
-                  pour="email-invitation"
-                  aide="L'adresse de la fiche, modifiable. Elle devient celle de la fiche et l'identifiant du compte."
-                  [erreur]="erreurEmail()"
-                >
-                  <input
-                    id="email-invitation"
-                    name="email"
-                    type="email"
-                    inputmode="email"
-                    autocomplete="off"
-                    placeholder="prenom@exemple.com"
-                    [ngModel]="email()"
-                    (ngModelChange)="email.set($event)"
-                    aria-describedby="email-invitation-message"
-                  />
-                </shwo-champ>
-                <button shwoBouton type="submit" [chargement]="envoi()">
-                  <shwo-icone [icone]="icones.envoyer" taille="1.1em" />
-                  {{ c.statut === 'Aucun' ? 'Envoyer une invitation' : "Renvoyer l'invitation" }}
-                </button>
-              </form>
-            } @else {
-              <p class="onglet-compte__texte">Réactivez ce membre pour lui envoyer une invitation.</p>
-            }
+        @if (c.statut === 'Actif') {
+          <dl class="fiche">
+            <dt>Identifiant</dt>
+            <dd>{{ c.email }}</dd>
+          </dl>
+        } @else if (c.statut !== 'Desactive') {
+          @if (c.statut !== 'Aucun') {
+            <dl class="fiche">
+              <dt>Envoyée à</dt>
+              <dd>{{ c.email }}</dd>
+              <dt>Envoyée le</dt>
+              <dd>{{ c.invitationEnvoyeeLe | date: "d MMMM y 'à' HH'h'mm" }}</dd>
+              <dt>{{ c.statut === 'InvitationEnvoyee' ? 'Expire le' : 'Expirée le' }}</dt>
+              <dd>{{ c.invitationExpireLe | date: "d MMMM y 'à' HH'h'mm" }}</dd>
+            </dl>
+          }
+
+          @if (membre().actif) {
+            <form class="invitation" [shwoSaisie]="email() !== (compte.value()?.email ?? '')" (ngSubmit)="inviter()" novalidate>
+              <shwo-champ libelle="E-mail" pour="email-invitation" aide="Sera son identifiant." [erreur]="erreurEmail()">
+                <input
+                  id="email-invitation"
+                  name="email"
+                  type="email"
+                  inputmode="email"
+                  autocomplete="off"
+                  placeholder="prenom@exemple.com"
+                  [ngModel]="email()"
+                  (ngModelChange)="email.set($event)"
+                  aria-describedby="email-invitation-message"
+                />
+              </shwo-champ>
+              <button shwoBouton type="submit" [chargement]="envoi()">
+                <shwo-icone [icone]="icones.envoyer" taille="1.1em" />
+                {{ c.statut === 'Aucun' ? 'Envoyer une invitation' : "Renvoyer l'invitation" }}
+              </button>
+            </form>
+          } @else {
+            <p class="rubrique__aide">Réactivez ce membre pour l'inviter.</p>
           }
         }
       </section>
@@ -107,41 +88,8 @@ const STATUTS: Record<StatutCompteMembre, { libelle: string; ton: TonPastille }>
     }
   `,
   styles: `
-    .onglet-compte__entete {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: var(--e3);
-      margin-bottom: var(--e4);
-    }
-
-    .onglet-compte__titre {
-      font-size: var(--taille-l);
-      color: var(--encre);
-    }
-
-    .onglet-compte__texte {
-      color: var(--texte-doux);
-      line-height: 1.5;
-    }
-
-    .onglet-compte__texte + .onglet-compte__formulaire,
-    .fiche + .onglet-compte__texte {
-      margin-top: var(--e4);
-    }
-
-    .onglet-compte__formulaire {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: var(--e4);
-
-      shwo-champ {
-        align-self: stretch;
-        max-width: 28rem;
-      }
-    }
+    .invitation { display: flex; flex-direction: column; align-items: flex-end; gap: var(--e4); }
+    .invitation shwo-champ { align-self: stretch; }
   `,
 })
 export class OngletCompte {

@@ -10,6 +10,7 @@ import { ApercuSite, Langue, Site } from '../../core/modeles';
 import { Notifications } from '../../core/notifications';
 import { Referentiel } from '../../core/referentiel';
 import { TelephonePipe } from '../../shared/format/pipes';
+import { Avatar } from '../../shared/ui/avatar';
 import { Bouton } from '../../shared/ui/bouton';
 import { Icone } from '../../shared/ui/icone';
 import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
@@ -24,7 +25,7 @@ import { JOURS, enHeure } from './horaires';
 @Component({
   selector: 'shwo-fiche-site',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TelephonePipe, Bouton, Icone, PanneauFiche, Pastille, FormulaireSite],
+  imports: [TelephonePipe, Avatar, Bouton, Icone, PanneauFiche, Pastille, FormulaireSite],
   templateUrl: './fiche-site.html',
   styleUrl: './fiche-site.scss',
 })

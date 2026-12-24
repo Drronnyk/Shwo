@@ -26,44 +26,52 @@ import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
       <button shwoBouton type="submit" form="formulaire-examen" [chargement]="envoi()">{{ examen() ? 'Enregistrer' : 'Ajouter au catalogue' }}</button>
     </ng-template>
 
-    <form id="formulaire-examen" class="formulaire" [formGroup]="formulaire" [shwoSaisie]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+    <form id="formulaire-examen" [formGroup]="formulaire" [shwoSaisie]="formulaire" (ngSubmit)="enregistrer()" novalidate>
       @if (erreur(); as message) {
-        <p class="etat etat--erreur" role="alert">
+        <p class="etat etat--erreur formulaire__erreur" role="alert">
           <shwo-icone [icone]="icones.alerte" taille="1.15em" />
           <span>{{ message }}</span>
         </p>
       }
 
-      <shwo-champ libelle="Nom de l’examen" pour="examen-nom" [obligatoire]="true"
-                  [erreur]="invalide('nom') ? 'Saisissez le nom de l’examen, en 100 caractères au plus.' : null">
-        <input id="examen-nom" formControlName="nom" placeholder="Ex. Goethe-Zertifikat B1" aria-required="true" aria-describedby="examen-nom-message" />
-      </shwo-champ>
+      <p class="formulaire__legende"><span aria-hidden="true">*</span> Champ obligatoire</p>
 
-      <shwo-champ libelle="Organisme" pour="examen-organisme" [facultatif]="true"
-                  [erreur]="invalide('organisme') ? 'Le nom de l’organisme ne peut pas dépasser 100 caractères.' : null">
-        <input id="examen-organisme" formControlName="organisme" placeholder="Ex. Goethe-Institut" aria-describedby="examen-organisme-message" />
-      </shwo-champ>
-
-      @if (!examen()) {
-        <div class="formulaire__ligne">
-          <shwo-champ libelle="Langue" pour="examen-langue" [obligatoire]="true" [erreur]="invalide('langueId') ? 'Choisissez la langue.' : null">
-            <select id="examen-langue" formControlName="langueId" aria-required="true" aria-describedby="examen-langue-message">
-              <option value="">Choisir…</option>
-              @for (l of referentiel.langues(); track l.id) {
-                <option [value]="l.id">{{ l.nom }}</option>
-              }
-            </select>
+      <section class="chapitre" aria-labelledby="chapitre-examen">
+        <h3 id="chapitre-examen" class="chapitre__titre">Examen</h3>
+        <div class="formulaire__colonne">
+          <shwo-champ libelle="Nom" pour="examen-nom" [obligatoire]="true"
+                      [erreur]="invalide('nom') ? 'Saisissez le nom de l’examen, en 100 caractères au plus.' : null">
+            <input id="examen-nom" formControlName="nom" placeholder="Ex. Goethe-Zertifikat B1" aria-required="true" aria-describedby="examen-nom-message" />
           </shwo-champ>
-          <shwo-champ libelle="Niveau visé" pour="examen-niveau" [obligatoire]="true" [erreur]="invalide('niveau') ? 'Choisissez le niveau visé.' : null"
-                      aide="Un examen à plusieurs niveaux s’ajoute une fois par niveau.">
-            <select id="examen-niveau" formControlName="niveau" aria-required="true" aria-describedby="examen-niveau-message">
-              <option value="">Choisir…</option>
-              @for (n of niveaux(); track n) {
-                <option [value]="n">{{ n }}</option>
-              }
-            </select>
+          <shwo-champ libelle="Organisme" pour="examen-organisme"
+                      [erreur]="invalide('organisme') ? 'Le nom de l’organisme ne peut pas dépasser 100 caractères.' : null">
+            <input id="examen-organisme" formControlName="organisme" placeholder="Ex. Goethe-Institut" aria-describedby="examen-organisme-message" />
           </shwo-champ>
         </div>
+      </section>
+
+      @if (!examen()) {
+        <section class="chapitre" aria-labelledby="chapitre-niveau">
+          <h3 id="chapitre-niveau" class="chapitre__titre">Niveau visé</h3>
+          <div class="formulaire__ligne">
+            <shwo-champ libelle="Langue" pour="examen-langue" [obligatoire]="true" [erreur]="invalide('langueId') ? 'Choisissez la langue.' : null">
+              <select id="examen-langue" formControlName="langueId" aria-required="true" aria-describedby="examen-langue-message">
+                <option value="">Choisir…</option>
+                @for (l of referentiel.langues(); track l.id) {
+                  <option [value]="l.id">{{ l.nom }}</option>
+                }
+              </select>
+            </shwo-champ>
+            <shwo-champ libelle="Niveau" pour="examen-niveau" [obligatoire]="true" [erreur]="invalide('niveau') ? 'Choisissez le niveau visé.' : null">
+              <select id="examen-niveau" formControlName="niveau" aria-required="true" aria-describedby="examen-niveau-message">
+                <option value="">Choisir…</option>
+                @for (n of niveaux(); track n) {
+                  <option [value]="n">{{ n }}</option>
+                }
+              </select>
+            </shwo-champ>
+          </div>
+        </section>
       }
     </form>
   `,

@@ -76,7 +76,8 @@ async function ouvrir<T>(composant: Type<T>, role: 'Directeur' | 'Secretaire', e
     await attendre();
     return requete.request;
   };
-  return { fixture, element, attendre, texte, bouton, cliquer, saisir, envoyer, repondre };
+  const lignes = () => Array.from(element.querySelectorAll<HTMLElement>('.liste__tableau tbody tr'));
+  return { fixture, element, lignes, attendre, texte, bouton, cliquer, saisir, envoyer, repondre };
 }
 
 beforeAll(imiterLesDialogues);
@@ -87,23 +88,42 @@ afterEach(() => {
 
 describe('Onglet Sessions', () => {
   it('montre les sessions du site et les cherche par cours, examen ou créneau', async () => {
-    const { element, texte, repondre, saisir } = await ouvrir(ListeSessions, 'Secretaire');
+    const { element, lignes, texte, repondre, saisir } = await ouvrir(ListeSessions, 'Secretaire');
     const requete = await repondre('/api/sessions', [
       uneSession({ creneau: SOIR }),
       uneSession({ id: 'x2', type: 'Preparation', langueId: 'l2', examenId: 'g1', examen: 'Goethe-Zertifikat B1', etat: 'AVenir', prix: null, refus: 'Sans prix' }),
     ]);
 
     expect(requete.params.get('siteId')).toBe('s1');
-    expect(texte()).toContain('à Akwa. 1 en cours, 1 à venir.');
-    const cartes = Array.from(element.querySelectorAll('.carte')).map((c) => texte(c));
-    expect(cartes[0]).toContain('Anglais B1');
-    expect(cartes[0]).toContain('Soir, 17 h – 19 h');
-    expect(cartes[0]).toContain('12 inscrits sur 15');
-    expect(cartes[1]).toContain('Goethe-Zertifikat B1');
-    expect(cartes[1]).toContain('Prix à fixer');
+    const chiffres = Array.from(element.querySelectorAll('.indicateur__textes')).map((i) => texte(i).trim());
+    expect(chiffres).toEqual(['En cours1', 'À venir1', 'Inscriptions ouvertes1', 'Complètes0']);
+    const textes = lignes().map((l) => texte(l));
+    expect(textes[0]).toContain('Anglais B1');
+    expect(textes[0]).toContain('Soir, 17 h – 19 h');
+    expect(textes[0]).toContain('12 / 15');
+    expect(textes[1]).toContain('Goethe-Zertifikat B1');
+    expect(textes[1]).toContain('Prix à fixer');
 
     await saisir('input[type="search"]', 'soir');
-    expect(element.querySelectorAll('.carte')).toHaveLength(1);
+    expect(lignes()).toHaveLength(1);
+  });
+
+  it('filtre d’un clic sur un indicateur, et ne charge les terminées que sur demande', async () => {
+    const { lignes, bouton, cliquer, repondre, saisir } = await ouvrir(ListeSessions, 'Secretaire');
+    const sessions = [uneSession(), uneSession({ id: 'x2', etat: 'AVenir', niveau: 'A1' })];
+    const requete = await repondre('/api/sessions', sessions);
+    expect(requete.params.get('terminees')).not.toBe('true');
+
+    await cliquer(bouton('À venir'));
+    expect(lignes().map((l) => l.textContent!.includes('Anglais A1'))).toEqual([true]);
+    // Un second clic relâche le filtre.
+    await cliquer(bouton('À venir'));
+    expect(lignes()).toHaveLength(2);
+
+    await saisir('select[name="vue"]', 'Terminees');
+    const relecture = await repondre('/api/sessions', [...sessions, uneSession({ id: 'x3', etat: 'Terminee', niveau: 'A1' })]);
+    expect(relecture.params.get('terminees')).toBe('true');
+    expect(lignes()).toHaveLength(1);
   });
 
   it('ouvre un cours : la fin suit la durée du niveau, et le directeur fixe le retard admis', async () => {
@@ -125,9 +145,9 @@ describe('Onglet Sessions', () => {
     ]);
     await saisir('#session-debut', '2027-01-06');
     expect(element.querySelector<HTMLInputElement>('#session-fin')!.value).toBe('2027-02-17');
-    expect(texte()).toContain('Prix du niveau sur ce site : 60 000 FCFA');
+    expect(texte()).toContain('Prix : 60 000 FCFA');
     // Ni l'enseignant d'un autre site, ni celui d'un autre niveau ; ni le créneau retiré.
-    expect(Array.from(element.querySelectorAll('#session-enseignant option')).map((o) => o.textContent)).toEqual(['À désigner plus tard', 'Brice Fotso']);
+    expect(Array.from(element.querySelectorAll('#session-enseignant option')).map((o) => o.textContent)).toEqual(['À désigner', 'Brice Fotso']);
     expect(element.querySelectorAll('#session-creneau option')).toHaveLength(2);
 
     await saisir('#session-retard', '5');
@@ -160,7 +180,7 @@ describe('Onglet Sessions', () => {
 
     expect(element.querySelector('#session-prix')).toBeNull();
     expect(element.querySelector('#session-retard')).toBeNull();
-    expect(texte()).toContain('doit fixer le prix avant la première inscription');
+    expect(texte()).toContain('Prix à fixer par le directeur.');
 
     await saisir('#session-examen', 'g1');
     await repondre('/api/langues/l2/enseignants', []);
@@ -180,7 +200,7 @@ describe('Onglet Sessions', () => {
   it('ouvre la fiche avec ses inscrits et ferme les inscriptions', async () => {
     const { element, texte, bouton, cliquer, repondre } = await ouvrir(ListeSessions, 'Secretaire');
     await repondre('/api/sessions', [uneSession()]);
-    await cliquer(element.querySelector<HTMLElement>('.carte')!);
+    await cliquer(element.querySelector<HTMLElement>('.personne__nom')!);
     const inscrit = {
       inscriptionId: 'i1', apprenantId: 'a1', nom: 'Mbarga', prenom: 'Aïcha', telephone: '+237677123456', statut: 'Active',
       dateDebut: '2027-01-08', resteAPayer: 25000, enRetard: false,
@@ -232,7 +252,7 @@ describe('S’inscrire à une session', () => {
   it('dit où ouvrir une session quand il n’y en a pas', async () => {
     const { element, texte, repondre } = await ouvrir(FormulaireInscription, 'Secretaire', { apprenantId: 'a1', siteId: 's1' });
     await repondre('/api/sessions', []);
-    expect(texte()).toContain('Aucune session n’est en cours ni à venir');
+    expect(texte()).toContain('Aucune session sur le site Akwa');
     expect(element.querySelector('a[href="/sessions"]')).not.toBeNull();
   });
 
@@ -261,7 +281,7 @@ describe('S’inscrire à une session', () => {
 
 describe('Onglet Certifications et examens', () => {
   it('range le catalogue par langue et ouvre une préparation depuis l’examen', async () => {
-    const { element, texte, bouton, cliquer, repondre } = await ouvrir(ListeExamens, 'Secretaire');
+    const { element, lignes, texte, bouton, cliquer, repondre } = await ouvrir(ListeExamens, 'Secretaire');
     await repondre('/api/examens', [
       { ...GOETHE, id: 'i1', nom: 'IELTS', organisme: null, langueId: 'l1' },
       GOETHE,
@@ -269,9 +289,12 @@ describe('Onglet Certifications et examens', () => {
     ]);
     await repondre('/api/sessions', [uneSession({ type: 'Preparation', langueId: 'l2', examenId: 'g1', examen: GOETHE.nom })]);
 
-    expect(Array.from(element.querySelectorAll('.rubrique h2')).map((h) => h.textContent!.trim())).toEqual(['Allemand', 'Anglais']);
-    expect(texte()).toContain('1 préparation ouverte');
-    expect(texte()).toContain('Afficher les retirés (1)');
+    // Rangé par langue ; l'examen retiré n'apparaît que sur demande.
+    expect(Array.from(element.querySelectorAll('.personne__nom')).map((n) => n.textContent!.trim())).toEqual(['Goethe-Zertifikat B1', 'IELTS']);
+    expect(texte(lignes()[0])).toContain('1 ouverte');
+    await cliquer(bouton('Retirés'));
+    expect(lignes().map((l) => l.textContent!.includes('Ancien examen'))).toEqual([true]);
+    await cliquer(bouton('Réinitialiser'));
     expect(bouton('Nouvel examen')).toBeUndefined();
 
     await cliquer(bouton('Goethe-Zertifikat B1'));
@@ -297,7 +320,7 @@ describe('Onglet Certifications et examens', () => {
     await envoyer('#formulaire-examen');
     const requete = await repondre('/api/examens', GOETHE);
     expect(requete.body).toEqual({ nom: 'Goethe-Zertifikat B1', organisme: null, langueId: 'l2', niveau: 'B1' });
-    expect(texte()).toContain('Sessions de préparation à Akwa');
+    expect(texte()).toContain('Préparations à Akwa');
   });
 });
 

@@ -2,7 +2,7 @@
   <header class="page__entete">
     <div>
       <h1>Sessions</h1>
-      <p>Les cours et les préparations d’examen à {{ site()?.nom ?? '…' }}. {{ resume() }}</p>
+      <p>Les cours et préparations d’examen à {{ site()?.nom ?? '…' }}.</p>
     </div>
     <div class="actions">
       <button shwoBouton class="bouton--icone" variante="secondaire" type="button" title="Actualiser" aria-label="Actualiser"
@@ -16,69 +16,181 @@
     </div>
   </header>
 
-  <div class="barre">
-    <label class="barre__recherche">
-      <shwo-icone [icone]="icones.recherche" taille="1.1em" />
-      <span class="visuellement-cache">Rechercher une session</span>
-      <input type="search" placeholder="Cours, examen, enseignant, créneau" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
-    </label>
-    <label class="barre__type">
-      <span class="visuellement-cache">Type de session</span>
-      <select [ngModel]="type()" (ngModelChange)="type.set($event)">
-        <option value="">Cours et préparations</option>
-        <option value="Cours">Cours de langue</option>
-        <option value="Preparation">Préparations d’examen</option>
-      </select>
-    </label>
-    <label class="barre__case">
-      <input type="checkbox" [ngModel]="voirTerminees()" (ngModelChange)="voirTerminees.set($event)" />
-      Afficher les terminées
-    </label>
-  </div>
+  <section class="feuille liste" aria-labelledby="titre-liste">
+    <h2 id="titre-liste" class="visuellement-cache">Liste des sessions</h2>
 
-  @if (erreur(); as message) {
-    <p class="etat etat--erreur" role="alert">
-      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
-      <span>{{ message }}</span>
-    </p>
-  }
-
-  <ul class="cartes" aria-label="Sessions du site">
-    @for (c of cartes(); track c.session.id) {
-      @let s = c.session;
-      <li>
-        <button type="button" class="carte" [class.carte--retiree]="s.etat === 'Terminee'" (click)="ouverte.set(s.id)">
-          <span class="carte__entete">
-            @if (c.drapeau) {
-              <img [src]="'drapeaux/' + c.drapeau + '.svg'" alt="" width="28" height="20" />
-            }
-            <span class="carte__titres">
-              <span class="carte__titre">{{ referentiel.nomFormation(s) }}</span>
-              <span class="carte__detail">{{ s.type === 'Preparation' ? 'Préparation d’examen' : 'Cours de langue' }}{{ s.etat === 'EnCours' ? ', en cours' : s.etat === 'AVenir' ? ', à venir' : '' }}</span>
+    <!-- Un clic sur un chiffre filtre la liste. -->
+    <ul class="indicateurs" aria-label="Indicateurs">
+      @for (i of indicateurs; track i.vue) {
+        <li>
+          <button type="button" class="indicateur indicateur--{{ i.ton }}" [attr.aria-pressed]="vue() === i.vue"
+                  [class.indicateur--actif]="vue() === i.vue" (click)="vue.set(vue() === i.vue ? '' : i.vue)">
+            <span class="indicateur__textes">
+              <span class="indicateur__libelle">{{ i.libelle }}</span>
+              <span class="indicateur__valeur">{{ sessions.hasValue() ? nombre(i.vue) : '–' }}</span>
             </span>
-          </span>
-          <span class="carte__corps">
-            <span>Du {{ s.dateDebut | date: 'd MMM' }} au {{ s.dateFin | date: 'd MMM y' }}</span>
-            <span>{{ emploiDuTemps(s) ?? 'Horaires à fixer' }}</span>
-            <span>{{ s.enseignant ?? 'Enseignant à désigner' }}</span>
-          </span>
-          <span class="carte__pied">
-            <strong>{{ places(s) }}</strong>
-            <shwo-pastille [ton]="etat(s).ton">{{ etat(s).libelle }}</shwo-pastille>
-          </span>
-        </button>
-      </li>
-    } @empty {
-      @if (!sessions.isLoading() && !erreur()) {
-        <li class="cartes__vide">
-          {{ recherche().trim() || type() ? 'Aucune session ne correspond à cette recherche.' : 'Aucune session en cours ni à venir : ouvrez la première pour pouvoir inscrire des apprenants.' }}
+            <span class="indicateur__icone"><shwo-icone [icone]="i.icone" /></span>
+          </button>
         </li>
       }
-    }
-  </ul>
+    </ul>
+
+    <div class="filtres" role="search">
+      <div class="filtres__recherche">
+        <label for="recherche-sessions" class="visuellement-cache">Rechercher une session</label>
+        <shwo-icone [icone]="icones.recherche" taille="1.15em" />
+        <input id="recherche-sessions" type="search" placeholder="Cours, enseignant ou créneau" autocomplete="off" spellcheck="false"
+               [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+      </div>
+
+      <label class="filtres__choix">
+        <span class="visuellement-cache">Type</span>
+        <select [ngModel]="type()" (ngModelChange)="type.set($event)" name="type">
+          <option value="">Tous les types</option>
+          <option value="Cours">Cours</option>
+          <option value="Preparation">Préparations</option>
+        </select>
+      </label>
+
+      <label class="filtres__choix">
+        <span class="visuellement-cache">Langue</span>
+        <select [ngModel]="langue()" (ngModelChange)="langue.set($event)" name="langue">
+          <option value="">Toutes les langues</option>
+          @for (l of referentiel.langues(); track l.id) {
+            <option [value]="l.id">{{ l.nom }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="filtres__choix">
+        <span class="visuellement-cache">État</span>
+        <select [ngModel]="vue()" (ngModelChange)="vue.set($event)" name="vue">
+          <option value="">En cours et à venir</option>
+          @for (v of vues; track v.vue) {
+            <option [value]="v.vue">{{ v.libelle }}</option>
+          }
+        </select>
+      </label>
+
+      @if (filtresActifs()) {
+        <button type="button" class="filtres__reinitialiser" (click)="reinitialiser()">
+          <shwo-icone [icone]="icones.reinitialiser" taille="1.05em" />
+          Réinitialiser
+        </button>
+      }
+    </div>
+
+    <div aria-live="polite">
+      @if (erreur(); as message) {
+        <p class="etat etat--erreur" role="alert">
+          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+          <span>{{ message }}</span>
+        </p>
+      }
+      @if (sessions.hasValue()) {
+        @if (lignes().length === 0) {
+          <div class="liste__vide">
+            @if (filtresActifs()) {
+              <p>Aucun résultat.</p>
+              <button shwoBouton variante="secondaire" type="button" (click)="reinitialiser()">Réinitialiser les filtres</button>
+            } @else {
+              <p>Aucune session en cours ni à venir.</p>
+              <button shwoBouton type="button" [desactive]="!site()" (click)="creation.set(true)">Ouvrir la première session</button>
+            }
+          </div>
+        } @else {
+          <div class="liste__defilement">
+            <table class="tableau liste__tableau" [class.liste__tableau--chargement]="sessions.isLoading()">
+              <caption class="visuellement-cache">Sessions, en cours puis à venir</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Session</th>
+                  <th scope="col">Dates</th>
+                  <th scope="col">Horaires</th>
+                  <th scope="col">Enseignant</th>
+                  <th scope="col">Places</th>
+                  <th scope="col">Inscriptions</th>
+                  <th scope="col"><span class="visuellement-cache">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of lignes(); track l.session.id) {
+                  @let s = l.session;
+                  <tr [class.ligne--retiree]="s.etat === 'Terminee'">
+                    <td>
+                      <div class="personne">
+                        @if (l.drapeau) {
+                          <img class="personne__drapeau" [src]="'drapeaux/' + l.drapeau + '.svg'" alt="" width="28" height="21" />
+                        }
+                        <div class="personne__textes">
+                          <button type="button" class="personne__nom" (click)="voir(s.id)">{{ referentiel.nomFormation(s) }}</button>
+                          <span class="personne__email">{{ s.type === 'Preparation' ? 'Préparation' : 'Cours' }}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="cellule">
+                        <span>{{ s.dateDebut | date: 'd MMM' }} → {{ s.dateFin | date: 'd MMM y' }}</span>
+                        <span class="cellule__detail">{{ libellesEtats[s.etat] }}</span>
+                      </span>
+                    </td>
+                    <td>
+                      @if (s.creneau || s.jours.length > 0) {
+                        <span class="cellule">
+                          <span>{{ s.creneau ? s.creneau.nom + ', ' + heures(s.creneau) : 'Créneau à fixer' }}</span>
+                          <span class="cellule__detail">{{ jours(s.jours) || 'Jours à fixer' }}</span>
+                        </span>
+                      } @else {
+                        <span class="liste__aucune">À fixer</span>
+                      }
+                    </td>
+                    <td>
+                      @if (s.enseignant) {
+                        {{ s.enseignant }}
+                      } @else {
+                        <span class="liste__aucune">À désigner</span>
+                      }
+                    </td>
+                    <td>
+                      <div class="jauge places">
+                        <span class="jauge__texte">{{ s.placesPrises }}{{ s.places === null ? (s.placesPrises > 1 ? ' inscrits' : ' inscrit') : ' / ' + s.places }}</span>
+                        @if (s.places) {
+                          <span class="jauge__barre" aria-hidden="true"><span [style.width.%]="(100 * s.placesPrises) / s.places"></span></span>
+                        }
+                      </div>
+                    </td>
+                    <td><shwo-pastille [ton]="l.etat.ton">{{ l.etat.libelle }}</shwo-pastille></td>
+                    <td class="liste__menu">
+                      <shwo-menu-ligne [libelle]="'Actions pour ' + referentiel.nomFormation(s)">
+                        <button type="button" role="menuitem" class="menu-ligne__choix" (click)="voir(s.id)">
+                          <shwo-icone [icone]="icones.voir" taille="1.1em" />
+                          Voir la fiche
+                        </button>
+                        @if (s.etat !== 'Terminee') {
+                          <button type="button" role="menuitem" class="menu-ligne__choix" (click)="voir(s.id, true)">
+                          <shwo-icone [icone]="icones.modifier" taille="1.1em" />
+                          Modifier
+                        </button>
+                        }
+                      </shwo-menu-ligne>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <footer class="pagination">
+            <p class="pagination__plage">{{ lignes().length }} {{ lignes().length > 1 ? 'sessions' : 'session' }}</p>
+          </footer>
+        }
+      } @else if (!erreur()) {
+        <p class="liste__chargement">Chargement des sessions…</p>
+      }
+    </div>
+  </section>
 
   @if (ouverte(); as id) {
-    <shwo-fiche-session [id]="id" (fermer)="ouverte.set(null)" (modifie)="sessions.reload()" />
+    <shwo-fiche-session [id]="id" [edition]="edition()" (fermer)="ouverte.set(null)" (modifie)="sessions.reload()" />
   }
 
   @if (creation() && site(); as s) {

@@ -32,20 +32,17 @@ interface LigneNiveau {
     }
 
     @if (peutModifier()) {
-      <p class="formulaire__aide niveaux__aide">
-        Un niveau retiré n'est plus proposé à l'inscription. Les apprenants qui le suivent déjà ne sont pas concernés.
-      </p>
       <ng-template shwoActionsPanneau>
         <button shwoBouton type="button" [chargement]="envoi()" [desactive]="!modifie()" (click)="enregistrer()">
           <shwo-icone [icone]="icones.enregistrer" taille="1.1em" />
-          Enregistrer les niveaux
+          Enregistrer
         </button>
       </ng-template>
     }
 
-    <ul class="niveaux" [shwoSaisie]="modifie()" [style.--couleur-langue]="langue().couleur">
+    <ul class="rangees" [shwoSaisie]="modifie()" [style.--couleur-langue]="langue().couleur">
       @for (l of lignes(); track l.niveau; let i = $index) {
-        <li class="niveau" [class.niveau--propose]="l.propose">
+        <li class="rangee niveau" [class.niveau--propose]="l.propose">
           @if (peutModifier()) {
             <label class="niveau__case">
               <input type="checkbox" [checked]="l.propose" (change)="basculer(i, $event)" />
@@ -69,17 +66,8 @@ interface LigneNiveau {
     </ul>
   `,
   styles: `
-    .niveaux { display: flex; flex-direction: column; gap: var(--e2); margin: 0; padding: 0; list-style: none; }
-    .niveau {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--e2) var(--e4);
-      padding: var(--e3) var(--e4); border: var(--filet) solid var(--trait); border-radius: var(--rayon-controle);
-      background: var(--surface); color: var(--texte-doux);
-    }
-    .niveau--propose {
-      border-color: color-mix(in srgb, var(--couleur-langue) 40%, var(--trait));
-      background: color-mix(in srgb, var(--couleur-langue) 6%, var(--surface));
-      color: var(--texte);
-    }
+    .niveau { color: var(--texte-doux); }
+    .niveau--propose { color: var(--texte); }
     .niveau__case { display: flex; align-items: center; gap: var(--e3); cursor: pointer; }
     .niveau__case input { width: 1.1rem; height: 1.1rem; accent-color: var(--couleur-langue); }
     .niveau__code {
@@ -90,7 +78,6 @@ interface LigneNiveau {
     .niveau__libelle { font-weight: 550; }
     .niveau__duree { display: flex; align-items: center; gap: var(--e2); margin-left: auto; font-size: var(--taille-s); }
     .niveau__duree input { width: 4.5rem; text-align: right; }
-    .niveaux__aide { margin-bottom: var(--e4); }
   `,
 })
 export class OngletNiveaux {

@@ -27,7 +27,7 @@ import { Referentiel } from '../../core/referentiel';
             {{ l.nom }}
           </label>
         } @empty {
-          <p class="choix-langues__vide">Aucune langue n'est encore enregistrée dans le référentiel.</p>
+          <p class="choix-langues__vide">Aucune langue.</p>
         }
       </div>
       @if (erreur(); as message) {

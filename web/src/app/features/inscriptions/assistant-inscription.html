@@ -32,13 +32,13 @@
             </li>
           } @empty {
             <li class="assistant__aide">
-              {{ saisie() ? 'Aucun apprenant ne correspond. Enregistrez-le s’il s’agit d’un nouvel apprenant.' : 'Aucun apprenant sur ce site.' }}
+              {{ saisie() ? 'Aucun résultat.' : 'Aucun apprenant sur ce site.' }}
             </li>
           }
         </ul>
         @if (apprenants.value().totalFiltre > apprenants.value().apprenants.length) {
           <p class="assistant__aide">
-            {{ apprenants.value().totalFiltre }} apprenants : précisez le nom ou le téléphone pour réduire la liste.
+            {{ apprenants.value().totalFiltre }} apprenants : précisez la recherche.
           </p>
         }
       } @else {
@@ -73,8 +73,8 @@
       <div class="etat etat--succes" role="status">
         <shwo-icone [icone]="icones.ok" taille="1.3em" />
         <p>
-          <strong>Inscription enregistrée.</strong> Vous pouvez encaisser dès à présent les frais d’inscription et un premier
-          versement, ou y revenir depuis <a [routerLink]="['/inscriptions', inscription.value().id]">le dossier</a>.
+          <strong>Inscription enregistrée.</strong>
+          <a [routerLink]="['/inscriptions', inscription.value().id]">Voir le dossier</a>
         </p>
       </div>
       <shwo-formulaire-encaissement [inscriptionId]="inscription.value().id" [resteAPayer]="inscription.value().resteAPayer"

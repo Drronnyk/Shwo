@@ -2,9 +2,7 @@
   <header class="page__entete">
     <div>
       <h1>Documents</h1>
-      <p>
-        Les manuels et documents vendus par le centre, et leur stock à {{ site()?.nom ?? '…' }}. {{ resume() }}
-      </p>
+      <p>Les manuels en vente et leur stock à {{ site()?.nom ?? '…' }}.</p>
     </div>
     <div class="actions">
       <button shwoBouton class="bouton--icone" variante="secondaire" type="button" title="Actualiser" aria-label="Actualiser"
@@ -20,74 +18,152 @@
     </div>
   </header>
 
-  <div class="documents__barre">
-    <label class="documents__recherche">
-      <shwo-icone [icone]="icones.recherche" taille="1.1em" />
-      <span class="visuellement-cache">Rechercher un document</span>
-      <input type="search" placeholder="Titre ou langue" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
-    </label>
-    @if (retires() > 0) {
-      <label class="documents__retires">
-        <input type="checkbox" [ngModel]="voirRetires()" (ngModelChange)="voirRetires.set($event)" />
-        Afficher les retirés ({{ retires() }})
-      </label>
-    }
-  </div>
+  <section class="feuille liste" aria-labelledby="titre-liste">
+    <h2 id="titre-liste" class="visuellement-cache">Liste des documents</h2>
 
-  @if (erreur(); as message) {
-    <p class="etat etat--erreur" role="alert">
-      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
-      <span>{{ message }}</span>
-    </p>
-  }
-
-  <ul class="documents" aria-label="Documents du catalogue">
-    @for (c of cartes(); track c.document.id) {
-      <li>
-        <button type="button" class="document" [class.document--retire]="!c.document.actif" (click)="ouvert.set(c.document.id)">
-          <span class="document__entete">
-            @if (c.drapeau) {
-              <img [src]="'drapeaux/' + c.drapeau + '.svg'" alt="" width="28" height="20" />
-            }
-            <span class="document__titres">
-              <span class="document__titre">{{ c.document.titre }}</span>
-              <span class="document__rattachement">{{ c.rattachement }}</span>
+    <!-- Un clic sur un chiffre filtre la liste. -->
+    <ul class="indicateurs" aria-label="Indicateurs">
+      @for (i of indicateurs; track i.vue) {
+        <li>
+          <button type="button" class="indicateur indicateur--{{ i.ton }}" [attr.aria-pressed]="vue() === i.vue"
+                  [class.indicateur--actif]="vue() === i.vue" (click)="vue.set(vue() === i.vue ? '' : i.vue)">
+            <span class="indicateur__textes">
+              <span class="indicateur__libelle">{{ i.libelle }}</span>
+              <span class="indicateur__valeur">{{ catalogue.hasValue() ? nombre(i.vue) : '–' }}</span>
             </span>
-          </span>
-          <span class="document__pied">
-            <span class="document__prix">{{ c.document.prix | fcfa }}</span>
-            @if (c.document.actif) {
-              <span class="document__stock">
-                {{ exemplaires(c.quantite) }}
-                <shwo-pastille [ton]="c.etat.ton">{{ c.etat.libelle }}</shwo-pastille>
-              </span>
-            } @else {
-              <shwo-pastille ton="neutre">Retiré</shwo-pastille>
-            }
-          </span>
-        </button>
-      </li>
-    } @empty {
-      @if (!catalogue.isLoading()) {
-        <li class="documents__vide">
-          @if (recherche().trim()) {
-            Aucun document ne correspond à « {{ recherche().trim() }} ».
-          } @else if (estDirecteur()) {
-            Aucun document pour le moment : ajoutez le premier manuel au catalogue.
-          } @else {
-            Aucun document au catalogue pour le moment.
-          }
+            <span class="indicateur__icone"><shwo-icone [icone]="i.icone" /></span>
+          </button>
         </li>
       }
-    }
-  </ul>
+    </ul>
+
+    <div class="filtres" role="search">
+      <div class="filtres__recherche">
+        <label for="recherche-documents" class="visuellement-cache">Rechercher un document</label>
+        <shwo-icone [icone]="icones.recherche" taille="1.15em" />
+        <input id="recherche-documents" type="search" placeholder="Titre ou langue" autocomplete="off" spellcheck="false"
+               [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+      </div>
+
+      <label class="filtres__choix">
+        <span class="visuellement-cache">Langue</span>
+        <select [ngModel]="langue()" (ngModelChange)="langue.set($event)" name="langue">
+          <option value="">Toutes les langues</option>
+          @for (l of referentiel.langues(); track l.id) {
+            <option [value]="l.id">{{ l.nom }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="filtres__choix">
+        <span class="visuellement-cache">État</span>
+        <select [ngModel]="vue()" (ngModelChange)="vue.set($event)" name="vue">
+          <option value="">Tout le catalogue</option>
+          @for (v of vues; track v.vue) {
+            <option [value]="v.vue">{{ v.libelle }}</option>
+          }
+        </select>
+      </label>
+
+      @if (filtresActifs()) {
+        <button type="button" class="filtres__reinitialiser" (click)="reinitialiser()">
+          <shwo-icone [icone]="icones.reinitialiser" taille="1.05em" />
+          Réinitialiser
+        </button>
+      }
+    </div>
+
+    <div aria-live="polite">
+      @if (erreur(); as message) {
+        <p class="etat etat--erreur" role="alert">
+          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+          <span>{{ message }}</span>
+        </p>
+      }
+      @if (catalogue.hasValue()) {
+        @if (lignes().length === 0) {
+          <div class="liste__vide">
+            @if (filtresActifs()) {
+              <p>Aucun résultat.</p>
+              <button shwoBouton variante="secondaire" type="button" (click)="reinitialiser()">Réinitialiser les filtres</button>
+            } @else {
+              <p>Aucun document au catalogue.</p>
+              @if (estDirecteur()) {
+                <button shwoBouton type="button" (click)="creation.set(true)">Ajouter le premier document</button>
+              }
+            }
+          </div>
+        } @else {
+          <div class="liste__defilement">
+            <table class="tableau liste__tableau" [class.liste__tableau--chargement]="catalogue.isLoading()">
+              <caption class="visuellement-cache">Documents, par ordre alphabétique</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Document</th>
+                  <th scope="col" class="nombre">Prix</th>
+                  <th scope="col" class="nombre">Stock</th>
+                  <th scope="col">État</th>
+                  <th scope="col"><span class="visuellement-cache">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of lignes(); track l.document.id) {
+                  <tr [class.ligne--retiree]="!l.document.actif">
+                    <td>
+                      <div class="personne">
+                        @if (l.drapeau) {
+                          <img class="personne__drapeau" [src]="'drapeaux/' + l.drapeau + '.svg'" alt="" width="28" height="21" />
+                        }
+                        <div class="personne__textes">
+                          <button type="button" class="personne__nom" (click)="voir(l.document.id)">{{ l.document.titre }}</button>
+                          <span class="personne__email">{{ l.rattachement }}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="nombre"><shwo-montant [valeur]="l.document.prix" /></td>
+                    <td class="nombre">{{ exemplaires(l.quantite) }}</td>
+                    <td>
+                      @if (l.document.actif) {
+                        <shwo-pastille [ton]="l.etat.ton">{{ l.etat.libelle }}</shwo-pastille>
+                      } @else {
+                        <shwo-pastille ton="neutre">Retiré</shwo-pastille>
+                      }
+                    </td>
+                    <td class="liste__menu">
+                      <shwo-menu-ligne [libelle]="'Actions pour ' + l.document.titre">
+                        <button type="button" role="menuitem" class="menu-ligne__choix" (click)="voir(l.document.id)">
+                          <shwo-icone [icone]="icones.voir" taille="1.1em" />
+                          Voir la fiche
+                        </button>
+                        @if (estDirecteur()) {
+                          <button type="button" role="menuitem" class="menu-ligne__choix" (click)="voir(l.document.id, true)">
+                          <shwo-icone [icone]="icones.modifier" taille="1.1em" />
+                          Modifier
+                        </button>
+                        }
+                      </shwo-menu-ligne>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <footer class="pagination">
+            <p class="pagination__plage">{{ lignes().length }} {{ lignes().length > 1 ? 'documents' : 'document' }}</p>
+          </footer>
+        }
+      } @else if (!erreur()) {
+        <p class="liste__chargement">Chargement des documents…</p>
+      }
+    </div>
+  </section>
 
   @if (documentOuvert(); as d) {
-    <shwo-fiche-document [document]="d" (fermer)="ouvert.set(null)" (modifie)="retenir($event)" />
+    <shwo-fiche-document [document]="d" [edition]="edition()" (fermer)="ouvert.set(null)" (modifie)="retenir($event)" />
   }
 
   @if (creation()) {
-    <shwo-panneau-fiche titre="Nouveau document" sousTitre="Il est en vente dès sa création, sans stock." initiales="+" (fermer)="creation.set(false)">
+    <shwo-panneau-fiche titre="Nouveau document" initiales="+" (fermer)="creation.set(false)">
       <shwo-formulaire-document (enregistre)="documentCree($event)" (annuler)="creation.set(false)" />
     </shwo-panneau-fiche>
   }

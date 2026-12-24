@@ -17,7 +17,7 @@ type CleOnglet = 'niveaux' | 'prix' | 'sites' | 'enseignants' | 'statistiques';
 
 /**
  * La fiche d'une langue, dans le volet qui glisse depuis la droite (le même que pour un apprenant) :
- * son drapeau, son nom et son code, puis cinq onglets — Niveaux, Prix, Sites autorisés, Enseignants, Statistiques.
+ * son drapeau, son nom et son code, puis cinq onglets : Niveaux, Prix, Sites, Enseignants, Statistiques.
  */
 @Component({
   selector: 'shwo-fiche-langue',
@@ -42,12 +42,11 @@ type CleOnglet = 'niveaux' | 'prix' | 'sites' | 'enseignants' | 'statistiques';
           </button>
         }
 
-        @if (l.description) {
-          <p class="fiche-langue__description">{{ l.description }}</p>
-        }
-
         @switch (onglet()) {
           @case ('niveaux') {
+            @if (l.description) {
+              <p class="fiche-langue__description">{{ l.description }}</p>
+            }
             <shwo-onglet-niveaux [langue]="l" [peutModifier]="peutModifier()" (change)="changee()" />
           }
           @case ('prix') {
@@ -70,8 +69,7 @@ type CleOnglet = 'niveaux' | 'prix' | 'sites' | 'enseignants' | 'statistiques';
   `,
   styles: `
     .fiche-langue__description {
-      margin-bottom: var(--e5); padding: var(--e3) var(--e4); border-radius: var(--rayon-controle);
-      background: var(--brume); color: var(--texte);
+      margin-bottom: var(--e4); color: var(--texte-doux);
     }
   `,
 })
@@ -104,8 +102,8 @@ export class FicheLangue {
     const l = this.langue();
     return [
       { cle: 'niveaux', libelle: 'Niveaux', icone: GraduationCap, compteur: l?.niveaux.length ?? 0 },
-      { cle: 'prix', libelle: 'Prix et frais', icone: Coins, alerte: this.prixManquants() },
-      { cle: 'sites', libelle: 'Sites autorisés', icone: Building2, compteur: l?.sitesActifs.length ?? 0 },
+      { cle: 'prix', libelle: 'Prix', icone: Coins, alerte: this.prixManquants() },
+      { cle: 'sites', libelle: 'Sites', icone: Building2, compteur: l?.sitesActifs.length ?? 0 },
       { cle: 'enseignants', libelle: 'Enseignants', icone: BookOpen },
       { cle: 'statistiques', libelle: 'Statistiques', icone: ChartColumn },
     ];

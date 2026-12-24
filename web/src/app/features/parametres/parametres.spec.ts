@@ -169,7 +169,7 @@ describe('Onglet Paramètres', () => {
     await attendre();
 
     serveur.expectNone('/api/centre');
-    expect(element.textContent).toContain('Sans logo, les reçus portent celui de Shwo');
-    expect(element.textContent).toContain('au moins 500 × 500 pixels');
+    expect(element.textContent).toContain('En tête des reçus');
+    expect(element.textContent).toContain('500 × 500 pixels au moins');
   });
 });

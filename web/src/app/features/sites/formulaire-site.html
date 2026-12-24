@@ -3,52 +3,58 @@
   <button shwoBouton type="submit" form="formulaire-site" [chargement]="envoi()">{{ modification() ? 'Enregistrer' : 'Créer le site' }}</button>
 </ng-template>
 
-<form id="formulaire-site" class="formulaire formulaire-site" [formGroup]="formulaire" [shwoSaisie]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+<form id="formulaire-site" [formGroup]="formulaire" [shwoSaisie]="formulaire" (ngSubmit)="enregistrer()" novalidate>
   @if (erreur(); as message) {
-    <p class="etat etat--erreur" role="alert">
+    <p class="etat etat--erreur formulaire__erreur" role="alert">
       <shwo-icone [icone]="icones.alerte" taille="1.15em" />
       <span>{{ message }}</span>
     </p>
   }
 
-  <div class="formulaire__ligne">
-    <shwo-champ libelle="Nom du site" pour="site-nom" [obligatoire]="true" [erreur]="erreurChamp('nom')">
-      <input id="site-nom" formControlName="nom" placeholder="Ex. Akwa" aria-required="true" aria-describedby="site-nom-message" />
-    </shwo-champ>
-    <shwo-champ libelle="Ville" pour="site-ville" [obligatoire]="true" [erreur]="erreurChamp('ville')">
-      <input id="site-ville" formControlName="ville" autocomplete="address-level2" placeholder="Ex. Douala" aria-required="true" aria-describedby="site-ville-message" />
-    </shwo-champ>
-  </div>
+  <p class="formulaire__legende"><span aria-hidden="true">*</span> Champ obligatoire</p>
 
-  <shwo-champ libelle="Adresse" pour="site-adresse" [facultatif]="true" [erreur]="erreurChamp('adresse')">
-    <input id="site-adresse" formControlName="adresse" autocomplete="street-address" placeholder="Ex. Rue Joss, face à la pharmacie" aria-describedby="site-adresse-message" />
-  </shwo-champ>
-
-  <div class="formulaire__ligne">
-    <shwo-champ libelle="Téléphone" pour="site-telephone" [facultatif]="true" [erreur]="erreurChamp('telephone')">
-      <div class="telephone">
-        <shwo-selecteur-indicatif formControlName="indicatif" />
-        <input id="site-telephone" type="tel" inputmode="tel" formControlName="telephone" placeholder="2 33 42 00 00" aria-describedby="site-telephone-message" />
+  <section class="chapitre" aria-labelledby="chapitre-site">
+    <h3 id="chapitre-site" class="chapitre__titre">Site</h3>
+    <div class="formulaire__colonne">
+      <div class="formulaire__ligne">
+        <shwo-champ libelle="Nom" pour="site-nom" [obligatoire]="true" [erreur]="erreurChamp('nom')">
+          <input id="site-nom" formControlName="nom" placeholder="Ex. Akwa" aria-required="true" aria-describedby="site-nom-message" />
+        </shwo-champ>
+        <shwo-champ libelle="Ville" pour="site-ville" [obligatoire]="true" [erreur]="erreurChamp('ville')">
+          <input id="site-ville" formControlName="ville" autocomplete="address-level2" placeholder="Ex. Douala" aria-required="true" aria-describedby="site-ville-message" />
+        </shwo-champ>
       </div>
-    </shwo-champ>
+      @if (modification()) {
+        <shwo-champ libelle="Responsable" pour="site-responsable">
+          <select id="site-responsable" formControlName="responsableId">
+            <option value="">Personne</option>
+            @for (m of personnel(); track m.id) {
+              <option [value]="m.id">{{ m.prenom }} {{ m.nom }}{{ m.role === 'Directeur' ? ' (directeur)' : m.role === 'Secretaire' ? ' (secrétaire)' : ' (enseignant)' }}</option>
+            }
+          </select>
+        </shwo-champ>
+      }
+    </div>
+  </section>
 
-    @if (modification()) {
-      <shwo-champ libelle="Responsable du site" pour="site-responsable" [facultatif]="true"
-                  aide="Une personne du personnel de ce site, ou un directeur.">
-        <select id="site-responsable" formControlName="responsableId" aria-describedby="site-responsable-message">
-          <option value="">Personne</option>
-          @for (m of personnel(); track m.id) {
-            <option [value]="m.id">{{ m.prenom }} {{ m.nom }}{{ m.role === 'Directeur' ? ' (directeur)' : m.role === 'Secretaire' ? ' (secrétaire)' : ' (enseignant)' }}</option>
-          }
-        </select>
+  <section class="chapitre" aria-labelledby="chapitre-contact">
+    <h3 id="chapitre-contact" class="chapitre__titre">Contact</h3>
+    <div class="formulaire__colonne">
+      <shwo-champ libelle="Téléphone" pour="site-telephone" [erreur]="erreurChamp('telephone')">
+        <div class="telephone">
+          <shwo-selecteur-indicatif formControlName="indicatif" />
+          <input id="site-telephone" type="tel" inputmode="tel" formControlName="telephone" placeholder="2 33 42 00 00" aria-describedby="site-telephone-message" />
+        </div>
       </shwo-champ>
-    }
-  </div>
+      <shwo-champ libelle="Adresse" pour="site-adresse" [erreur]="erreurChamp('adresse')">
+        <input id="site-adresse" formControlName="adresse" autocomplete="street-address" placeholder="Ex. Rue Joss" aria-describedby="site-adresse-message" />
+      </shwo-champ>
+    </div>
+  </section>
 
-  <fieldset class="horaires" formArrayName="horaires">
-    <legend>Horaires d’ouverture</legend>
-    <p class="horaires__aide">Cochez les jours d’ouverture, puis leurs heures. Un jour non coché est un jour de fermeture.</p>
-
+  <section class="chapitre" aria-labelledby="chapitre-horaires" formArrayName="horaires">
+    <h3 id="chapitre-horaires" class="chapitre__titre">Horaires</h3>
+    <div class="formulaire__colonne">
     <ul class="horaires__jours">
       @for (j of jours; track j.cle; let i = $index) {
         <li class="jour" [formGroupName]="i" [class.jour--ouvert]="horaires.at(i).value.ouvert">
@@ -81,8 +87,9 @@
     @if (joursCoches() > 1) {
       <button type="button" class="horaires__recopier" (click)="recopierHeures()">
         <shwo-icone [icone]="icones.copier" taille="1em" />
-        Mêmes heures pour tous les jours cochés
+        Mêmes heures partout
       </button>
     }
-  </fieldset>
+    </div>
+  </section>
 </form>

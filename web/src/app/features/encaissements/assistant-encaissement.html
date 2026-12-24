@@ -78,7 +78,7 @@
               </li>
             } @empty {
               <li class="assistant__aide">
-                {{ filtre() ? 'Aucun apprenant ne correspond à ce filtre.' : 'Aucun solde à régler en ' + cours() + '.' }}
+                {{ filtre() ? 'Aucun résultat.' : 'Aucun solde à régler en ' + cours() + '.' }}
               </li>
             }
           </ul>
@@ -87,9 +87,9 @@
         }
       </section>
     } @else if (langue()) {
-      <p class="assistant__aide">Choisissez le niveau : la liste affichera les apprenants qui ont un solde à régler.</p>
+      <p class="assistant__aide">Choisissez le niveau.</p>
     } @else {
-      <p class="assistant__aide">Choisissez la langue puis le niveau du cours.</p>
+      <p class="assistant__aide">Choisissez la langue.</p>
     }
   }
 

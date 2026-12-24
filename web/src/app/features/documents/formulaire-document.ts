@@ -26,45 +26,50 @@ import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
       <button shwoBouton type="submit" form="formulaire-document" [chargement]="envoi()">{{ document() ? 'Enregistrer' : 'Ajouter au catalogue' }}</button>
     </ng-template>
 
-    <form id="formulaire-document" class="formulaire" [formGroup]="formulaire" [shwoSaisie]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+    <form id="formulaire-document" [formGroup]="formulaire" [shwoSaisie]="formulaire" (ngSubmit)="enregistrer()" novalidate>
       @if (erreur(); as message) {
-        <p class="etat etat--erreur" role="alert">
+        <p class="etat etat--erreur formulaire__erreur" role="alert">
           <shwo-icone [icone]="icones.alerte" taille="1.15em" />
           <span>{{ message }}</span>
         </p>
       }
 
-      <shwo-champ libelle="Titre" pour="document-titre" [obligatoire]="true" [erreur]="erreurChamp('titre')">
-        <input id="document-titre" formControlName="titre" placeholder="Ex. Menschen A1 – livre de l’élève"
-               aria-required="true" aria-describedby="document-titre-message" />
-      </shwo-champ>
+      <p class="formulaire__legende"><span aria-hidden="true">*</span> Champ obligatoire</p>
 
-      <shwo-champ libelle="Prix de vente d’un exemplaire (FCFA)" pour="document-prix" [obligatoire]="true" [erreur]="erreurChamp('prix')">
-        <input id="document-prix" type="number" inputmode="numeric" min="1" step="1" formControlName="prix"
-               placeholder="Ex. 15000" aria-required="true" aria-describedby="document-prix-message" />
-      </shwo-champ>
+      <section class="chapitre" aria-labelledby="chapitre-document">
+        <h3 id="chapitre-document" class="chapitre__titre">Document</h3>
+        <div class="formulaire__colonne">
+          <shwo-champ libelle="Titre" pour="document-titre" [obligatoire]="true" [erreur]="erreurChamp('titre')">
+            <input id="document-titre" formControlName="titre" placeholder="Ex. Menschen A1" aria-required="true" aria-describedby="document-titre-message" />
+          </shwo-champ>
+          <shwo-champ libelle="Prix (FCFA)" pour="document-prix" [obligatoire]="true" [erreur]="erreurChamp('prix')">
+            <input id="document-prix" type="number" inputmode="numeric" min="1" step="1" formControlName="prix"
+                   placeholder="Ex. 15000" aria-required="true" aria-describedby="document-prix-message" />
+          </shwo-champ>
+        </div>
+      </section>
 
-      <div class="formulaire__ligne">
-        <shwo-champ libelle="Langue" pour="document-langue" [facultatif]="true"
-                    aide="Le document sera proposé en premier aux inscriptions dans cette langue.">
-          <select id="document-langue" formControlName="langueId" aria-describedby="document-langue-message">
-            <option value="">Aucune (document général)</option>
-            @for (l of referentiel.langues(); track l.id) {
-              <option [value]="l.id">{{ l.nom }}</option>
-            }
-          </select>
-        </shwo-champ>
-
-        <shwo-champ libelle="Niveau" pour="document-niveau" [facultatif]="true"
-                    [aide]="langueChoisie() ? 'Laissez « Tous niveaux » pour un document de la langue entière.' : 'Choisissez d’abord une langue.'">
-          <select id="document-niveau" formControlName="niveau" aria-describedby="document-niveau-message">
-            <option value="">Tous niveaux</option>
-            @for (n of niveaux(); track n) {
-              <option [value]="n">{{ n }}</option>
-            }
-          </select>
-        </shwo-champ>
-      </div>
+      <section class="chapitre" aria-labelledby="chapitre-cours">
+        <h3 id="chapitre-cours" class="chapitre__titre">Cours</h3>
+        <div class="formulaire__ligne">
+          <shwo-champ libelle="Langue" pour="document-langue">
+            <select id="document-langue" formControlName="langueId">
+              <option value="">Toutes</option>
+              @for (l of referentiel.langues(); track l.id) {
+                <option [value]="l.id">{{ l.nom }}</option>
+              }
+            </select>
+          </shwo-champ>
+          <shwo-champ libelle="Niveau" pour="document-niveau">
+            <select id="document-niveau" formControlName="niveau">
+              <option value="">Tous</option>
+              @for (n of niveaux(); track n) {
+                <option [value]="n">{{ n }}</option>
+              }
+            </select>
+          </shwo-champ>
+        </div>
+      </section>
     </form>
   `,
 })

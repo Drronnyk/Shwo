@@ -70,7 +70,12 @@ describe('Onglet Documents', () => {
       champ.dispatchEvent(new Event('change', { bubbles: true }));
       await attendre();
     };
-    return { element, attendre, texte, bouton, saisir };
+    const lignes = () => Array.from(element.querySelectorAll<HTMLElement>('.liste__tableau tbody tr'));
+    const onglet = async (libelle: string) => {
+      Array.from(element.querySelectorAll<HTMLButtonElement>('.panneau__onglet')).find((o) => o.textContent!.includes(libelle))!.click();
+      await attendre();
+    };
+    return { element, attendre, texte, bouton, saisir, lignes, onglet };
   }
 
   afterEach(() => {
@@ -79,39 +84,45 @@ describe('Onglet Documents', () => {
   });
 
   it('montre à la secrétaire le stock de son site, sans les documents retirés ni le bouton de création', async () => {
-    const { element, texte, bouton } = await ouvrir('Secretaire');
+    const { element, lignes, texte, bouton } = await ouvrir('Secretaire');
 
-    const cartes = Array.from(element.querySelectorAll('.document')).map((c) => texte(c));
-    expect(cartes).toHaveLength(2);
-    expect(cartes[0]).toContain('Dictionnaire bilingue');
-    expect(cartes[0]).toContain('Document général');
-    expect(cartes[0]).toContain('Aucun exemplaire');
-    expect(cartes[0]).toContain('Épuisé');
-    expect(cartes[1]).toContain('Menschen A1');
-    expect(cartes[1]).toContain('Allemand A1');
-    expect(cartes[1]).toContain('15 000 FCFA');
-    expect(cartes[1]).toContain('12 exemplaires');
-    expect(cartes[1]).toContain('En stock');
-    expect(texte()).toContain('leur stock à Akwa. 2 en vente, dont 1 à recommander.');
+    const textes = lignes().map((l) => texte(l));
+    expect(textes).toHaveLength(2);
+    expect(textes[0]).toContain('Dictionnaire bilingue');
+    expect(textes[0]).toContain('Document général');
+    expect(textes[0]).toContain('Aucun exemplaire');
+    expect(textes[0]).toContain('Épuisé');
+    expect(textes[1]).toContain('Menschen A1');
+    expect(textes[1]).toContain('Allemand A1');
+    expect(textes[1]).toMatch(/15 000 ?FCFA/);
+    expect(textes[1]).toContain('12 exemplaires');
+    expect(textes[1]).toContain('En stock');
+    const chiffres = Array.from(element.querySelectorAll('.indicateur__textes')).map((i) => texte(i).trim());
+    expect(chiffres).toEqual(['En vente2', 'Stock bas0', 'Épuisés1', 'Retirés1']);
     expect(bouton('Nouveau document')).toBeUndefined();
   });
 
-  it('cherche par titre ou par langue, et montre les retirés sur demande', async () => {
-    const { element, saisir, attendre } = await ouvrir('Secretaire');
+  it('cherche par titre ou par langue, et filtre d’un clic sur un indicateur', async () => {
+    const { element, lignes, bouton, saisir, attendre } = await ouvrir('Secretaire');
 
     await saisir('input[type="search"]', 'allem');
-    expect(element.querySelectorAll('.document')).toHaveLength(1);
+    expect(lignes()).toHaveLength(1);
 
     await saisir('input[type="search"]', '');
-    const retires = element.querySelector<HTMLInputElement>('.documents__retires input')!;
-    retires.click();
+    bouton('Retirés').click();
     await attendre();
-    expect(element.querySelectorAll('.document')).toHaveLength(3);
-    expect(element.querySelector('.document--retire')!.textContent).toContain('Retiré');
+    expect(lignes()).toHaveLength(1);
+    expect(lignes()[0].textContent).toContain('Ancien manuel');
+    // Le menu « État » dit la même chose que l'indicateur.
+    expect(element.querySelector<HTMLSelectElement>('select[name="vue"]')!.value).toBe('Retires');
+
+    bouton('Réinitialiser').click();
+    await attendre();
+    expect(lignes()).toHaveLength(2);
   });
 
   it('met en stock les exemplaires reçus dans le site de la secrétaire', async () => {
-    const { element, texte, bouton, saisir, attendre } = await ouvrir('Secretaire');
+    const { element, lignes, texte, bouton, onglet, saisir, attendre } = await ouvrir('Secretaire');
 
     bouton('Menschen A1').click();
     await attendre();
@@ -120,7 +131,9 @@ describe('Onglet Documents', () => {
     ]);
     await attendre();
     expect(texte()).toContain('Stock à Akwa');
+    await onglet('Historique');
     expect(texte()).toContain('+12 reçus');
+    await onglet('Stock');
     // La secrétaire ne voit pas le détail des autres sites.
     expect(element.querySelector('.par-site')).toBeNull();
 
@@ -135,7 +148,7 @@ describe('Onglet Documents', () => {
     await attendre();
 
     expect(texte(element.querySelector('.stock-site')!)).toContain('20 exemplaires');
-    expect(texte(element.querySelector('.documents')!)).toContain('20 exemplaires');
+    expect(texte(lignes()[1])).toContain('20 exemplaires');
   });
 
   it('refuse une quantité nulle sans appeler l’API', async () => {
@@ -170,8 +183,21 @@ describe('Onglet Documents', () => {
     ]);
   });
 
+  it('ouvre directement la modification depuis le menu de la ligne', async () => {
+    const { element, bouton, attendre } = await ouvrir('Directeur');
+
+    element.querySelector<HTMLElement>('button[aria-label="Actions pour Menschen A1"]')!.click();
+    await attendre();
+    bouton('Modifier').click();
+    await attendre();
+    serveur.expectOne('/api/documents/d1/mouvements').flush([]);
+    await attendre();
+
+    expect(element.querySelector<HTMLInputElement>('#document-titre')!.value).toBe('Menschen A1');
+  });
+
   it('laisse le directeur ajouter un manuel au catalogue, avec un niveau de la langue choisie', async () => {
-    const { element, texte, bouton, saisir, attendre } = await ouvrir('Directeur');
+    const { element, lignes, texte, bouton, saisir, attendre } = await ouvrir('Directeur');
 
     bouton('Nouveau document').click();
     await attendre();
@@ -185,7 +211,7 @@ describe('Onglet Documents', () => {
     await saisir('#document-titre', '  Menschen A2 ');
     await saisir('#document-prix', '16000');
     await saisir('#document-langue', 'l1');
-    expect(Array.from(element.querySelectorAll('#document-niveau option')).map((o) => o.textContent)).toEqual(['Tous niveaux', 'A1', 'A2']);
+    expect(Array.from(element.querySelectorAll('#document-niveau option')).map((o) => o.textContent)).toEqual(['Tous', 'A1', 'A2']);
     await saisir('#document-niveau', 'A2');
     bouton('Ajouter au catalogue').click();
     await attendre();
@@ -197,7 +223,7 @@ describe('Onglet Documents', () => {
     serveur.expectOne('/api/documents/d4/mouvements').flush([]);
     await attendre();
 
-    expect(texte(element.querySelector('.documents')!)).toContain('Menschen A2');
+    expect(lignes().map((l) => texte(l)).join()).toContain('Menschen A2');
     expect(texte()).toContain('Stock à Akwa');
   });
 });

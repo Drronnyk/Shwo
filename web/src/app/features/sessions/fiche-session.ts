@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, resource, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, resource, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CalendarDays, CircleAlert, Lock, LockOpen, Pencil, UsersRound } from 'lucide';
 import { lireProbleme } from '../../core/api/problemes';
@@ -15,7 +15,7 @@ import { Icone } from '../../shared/ui/icone';
 import { Montant } from '../../shared/ui/montant';
 import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { Pastille } from '../../shared/ui/pastille';
-import { etatInscriptions, placesRestantes, resumeEmploiDuTemps, resumePlaces } from './affichage';
+import { etatInscriptions, resumeEmploiDuTemps, resumePlaces } from './affichage';
 import { FormulaireSession } from './formulaire-session';
 
 /** La fiche d'une session, dans le volet de droite : ses inscrits, et ses réglages que l'on peut modifier. */
@@ -24,10 +24,11 @@ import { FormulaireSession } from './formulaire-session';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Avatar, Bouton, DatePipe, FcfaPipe, FormulaireSession, Icone, Montant, PanneauFiche, Pastille, RouterLink, TelephonePipe],
   templateUrl: './fiche-session.html',
-  styleUrl: './fiche-session.scss',
 })
 export class FicheDeSession {
   readonly id = input.required<string>();
+  /** Ouvre directement les réglages en modification (le « Modifier » du menu ⋮). */
+  readonly edition = input(false);
   readonly fermer = output<void>();
   /** Un réglage a changé : la liste derrière se recharge. */
   readonly modifie = output<void>();
@@ -39,7 +40,6 @@ export class FicheDeSession {
   protected readonly etat = etatInscriptions;
   protected readonly emploiDuTemps = resumeEmploiDuTemps;
   protected readonly places = resumePlaces;
-  protected readonly restantes = placesRestantes;
   protected readonly libelleStatut = libelleStatut;
   protected readonly tonStatut = tonStatut;
 
@@ -47,12 +47,12 @@ export class FicheDeSession {
   protected readonly session = computed(() => (this.fiche.hasValue() ? this.fiche.value().session : null));
   protected readonly inscrits = computed(() => (this.fiche.hasValue() ? this.fiche.value().inscrits : []));
 
-  protected readonly onglet = signal('inscrits');
-  protected readonly onglets: OngletFiche[] = [
-    { cle: 'inscrits', libelle: 'Inscrits', icone: UsersRound },
+  protected readonly onglet = linkedSignal<string>(() => (this.edition() ? 'reglages' : 'inscrits'));
+  protected readonly onglets = computed<OngletFiche[]>(() => [
+    { cle: 'inscrits', libelle: 'Inscrits', icone: UsersRound, compteur: this.fiche.hasValue() ? this.inscrits().length : null },
     { cle: 'reglages', libelle: 'Réglages', icone: CalendarDays },
-  ];
-  protected readonly enEdition = signal(false);
+  ]);
+  protected readonly enEdition = linkedSignal(() => this.edition());
   protected readonly envoi = signal(false);
   private readonly echec = signal<string | null>(null);
   protected readonly erreur = computed(() => {

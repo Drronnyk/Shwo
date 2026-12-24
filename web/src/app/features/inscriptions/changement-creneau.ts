@@ -35,14 +35,14 @@ const refusDeChangement = (s: SessionFormation): string | null =>
         </p>
       }
       <p class="formulaire__aide">
-        Créneau actuel : {{ emploiDuTemps(actuelle()) ?? 'à fixer' }}<br />Ses paiements et ce qu’il reste à payer ne changent pas.
+        Créneau actuel : {{ emploiDuTemps(actuelle()) ?? 'à fixer' }}
       </p>
       @if (candidates().length > 0) {
         <shwo-choix-session [sessions]="candidates()" legende="Nouveau créneau" [refus]="refus" [(choisie)]="choisie" />
       } @else if (sessions.hasValue()) {
         <p class="etat etat--attention">
           <shwo-icone [icone]="icones.alerte" taille="1.15em" />
-          <span>Aucune autre session de ce cours n’a les mêmes dates sur ce site : il n’y a pas d’autre créneau pour le moment.</span>
+          <span>Aucun autre créneau pour ce cours à ces dates.</span>
         </p>
       }
     </form>

@@ -103,7 +103,7 @@ describe('Formulaire d’un membre du personnel', () => {
     await saisir('#nom', 'Tchoumi');
     await saisir('#telephone', '699887766');
     await saisir('#role', 'Directeur');
-    expect(element.textContent).toContain('Un directeur travaille sur tous les sites.');
+    expect(element.textContent).toContain('Tous les sites');
 
     bouton().click();
     const requete = serveur.expectOne('/api/personnel');
@@ -118,7 +118,8 @@ describe('Formulaire d’un membre du personnel', () => {
     await attendre();
     await attendre();
 
-    expect(element.querySelector<HTMLSelectElement>('#role')!.disabled).toBe(true);
+    // Le poste se change ailleurs (« Changer le rôle ou le site ») : ici, seules les langues restent.
+    expect(element.querySelector('#role')).toBeNull();
     expect(element.querySelectorAll('input[type="checkbox"]:checked').length).toBe(1);
     await saisir('#nom', 'Ngo Bayiha Mvogo');
 

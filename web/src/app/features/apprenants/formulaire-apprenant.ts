@@ -33,7 +33,6 @@ function telephoneValide(groupe: AbstractControl): ValidationErrors | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ActionsPanneau, Bouton, Champ, Icone, ReactiveFormsModule, SuiviSaisie, SelecteurIndicatif],
   templateUrl: './formulaire-apprenant.html',
-  styleUrl: './formulaire-apprenant.scss',
 })
 export class FormulaireApprenant implements OnInit {
   /** L'apprenant à corriger. Absent : c'est un nouvel apprenant. */
@@ -55,7 +54,6 @@ export class FormulaireApprenant implements OnInit {
    * Le directeur qui veut enregistrer à Bastos passe d'abord sur Bastos : pas de choix dans le formulaire.
    */
   protected readonly siteCourantId = this.siteCourant.id;
-  protected readonly peutChangerDeSite = this.siteCourant.peutChanger;
 
   /** En modification : le site de la fiche, affiché sans pouvoir le changer. */
   protected readonly siteFiche = signal<string | null>(null);
