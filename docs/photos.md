@@ -30,26 +30,38 @@ Rangées dans `web/public/images/vitrine/` et déclarées dans `web/src/app/feat
 
 | Fichiers | Origine | Licence |
 | --- | --- | --- |
-| `amphi-boucles.webp`, `amphi-brune.webp` | Recadrages de `amphitheatre.webp` | Unsplash |
-| `chemise-blanche.webp`, `corail.webp` | Recadrages de `participation-lagos.webp` | Unsplash |
-| `costume.webp`, `profil.webp` | Recadrages de `groupe-lagos.webp` | Unsplash |
+| `amphi-boucles.webp` | Recadrage de `amphitheatre.webp` | Unsplash |
 | `chapeau.webp` | Recadrage de [ft2uNDDP0HU](https://unsplash.com/photos/ft2uNDDP0HU), par [Jaunt and Joy](https://unsplash.com/@jauntandjoy) | Unsplash |
 | `foulard.webp` | Recadrage de [tWFf49D_Ol4](https://unsplash.com/photos/woman-in-brown-hijab-smiling-tWFf49D_Ol4), par [Adi Probo](https://unsplash.com/@adiprobo) | Unsplash |
 | `wax.webp` | Recadrage de [Q_OZvYusj0w](https://unsplash.com/photos/a-man-with-a-beard-and-glasses-smiling-Q_OZvYusj0w), par [Chuxie Daniels](https://unsplash.com/@chuxiedaniels) | Unsplash |
 | `cheveux-blancs.webp` | Recadrage de [SDfkKh7MSbs](https://unsplash.com/photos/smiling-older-woman-with-grey-hair-and-floral-dress-SDfkKh7MSbs), par [Susanna Marsiglia](https://unsplash.com/@sushimi) | Unsplash |
 | `turban.webp` | Recadrage de [vKlY5TzTV1s](https://unsplash.com/photos/vKlY5TzTV1s), par [Gursimrat Ganda](https://unsplash.com/@gurysimrat) | Unsplash |
 | `lunettes.webp` | Recadrage de [ZOPIJ2m7cPY](https://unsplash.com/photos/young-man-with-glasses-smiles-warmly-at-the-camera-ZOPIJ2m7cPY), par [Vitaly Gariev](https://unsplash.com/@silverkblack) | Unsplash |
-| `dessin-*.webp` | Dessins [Open Peeps](https://www.openpeeps.com/) de Pablo Stanley | CC0 1.0 (domaine public) |
-| `ecran-apprenants.webp` | Capture de Shwo avec les données de démonstration | Propre au projet |
+| `casque.webp` | Recadrage de [dPQBwZ6d-NU](https://unsplash.com/photos/a-smiling-student-with-backpack-and-books-walks-outside-dPQBwZ6d-NU), par [Oluwaseyi Akinlolu](https://unsplash.com/@seyilostboy) | Unsplash |
+| `sac-a-dos.webp` | Recadrage de [_zcd3GxArvM](https://unsplash.com/photos/_zcd3GxArvM), par [Impress Bashyal](https://unsplash.com/@imimpress) | Unsplash |
+| `locks.webp` | Recadrage de [IJrIeCs3D4g](https://unsplash.com/photos/selective-focus-of-man-smiling-near-building-IJrIeCs3D4g), par [Yingchou Han](https://unsplash.com/@hyingchou) | Unsplash |
+| `sac-jaune.webp` | Recadrage de [kHWqxJXkEio](https://unsplash.com/photos/woman-in-white-dress-shirt-and-blue-denim-jeans-sitting-on-green-grass-field-during-daytime-kHWqxJXkEio), par [Gabrielle Henderson](https://unsplash.com/@gabriellefaithhenderson) | Unsplash |
+| `chemise-bleue.webp` | Recadrage de [WC7KIHo13Fc](https://unsplash.com/photos/man-in-denim-shirt-at-desk-WC7KIHo13Fc), par [Juan Encalada](https://unsplash.com/@juanencalada) | Unsplash |
+| `rousse.webp` | Recadrage de [Sb_wTccnqo0](https://unsplash.com/photos/young-woman-with-red-hair-smiles-at-camera-Sb_wTccnqo0), par [Grace Anne Bobadilla](https://unsplash.com/@graceannefully) | Unsplash |
+| `capuche.webp` | Recadrage de [wYvCXc-xUTg](https://unsplash.com/photos/wYvCXc-xUTg), par [Gabriel Arancibia](https://unsplash.com/@gabrieeel) | Unsplash |
+| `cahiers.webp` | Recadrage de [3g9VyuI2sd0](https://unsplash.com/photos/a-woman-with-a-backpack-and-a-book-smiling-3g9VyuI2sd0), par [Bangun Stock Production](https://unsplash.com/@bangunstockproductions) | Unsplash |
+| `sac-rouge.webp` | Recadrage de [h3BWE-uMJUY](https://unsplash.com/photos/woman-in-white-long-sleeve-shirt-wearing-black-framed-eyeglasses-h3BWE-uMJUY), par [thapanee srisawat](https://unsplash.com/@noonths) | Unsplash |
+| `parc.webp` | Recadrage de [Ve7xjKImd28](https://unsplash.com/photos/selective-focus-photography-of-man-in-gray-crew-neck-shirt-Ve7xjKImd28), par [Mubarak Showole](https://unsplash.com/@mubarak4show) | Unsplash |
+| `veste-en-jean.webp` | Recadrage de [uIJ_SJpp-Fw](https://unsplash.com/photos/woman-in-blue-denim-jacket-smiling-uIJ_SJpp-Fw), par [Joshua Tsu](https://unsplash.com/@joshdatsu) | Unsplash |
+| `chemise-verte.webp` | Recadrage de [71NgiXcdTzE](https://unsplash.com/photos/man-standing-beside-wall-71NgiXcdTzE), par [Johm Kann](https://unsplash.com/@johmkann) | Unsplash |
+| `dossier-orange.webp` | Recadrage de [FcLyt7lW5wg](https://unsplash.com/photos/smiling-woman-standing-while-holding-orange-folder-FcLyt7lW5wg), par [Icons8 Team](https://unsplash.com/@icons8) | Unsplash |
+| `cours.webp` | Photo [iQPr1XkF5F0](https://unsplash.com/photos/woman-carrying-white-and-green-textbook-iQPr1XkF5F0), par [javier trueba](https://unsplash.com/@javotrueba) | Unsplash |
+| `ecran-apprenants.webp` | Capture de Shwo avec les données de démonstration, les visages remplacés par des initiales | Propre au projet |
 
-Licence des six portraits lue sur leur page source le 24 décembre 2026 : « Free to use under the Unsplash License », sans
-badge Unsplash+. Tous les visages du défilé sont des photos ; les dessins servent aux exemples.
+Licence de chaque portrait lue sur sa page source le 24 décembre 2026 : « Free to use under the Unsplash License », sans
+badge Unsplash+.
 
-La page montre aussi `groupe-lagos`, `amphitheatre`, `tutorat-lagos` et `participation-lagos` en entier.
+La page montre aussi `amphitheatre`, `tutorat-lagos` et `participation-lagos` en entier. Elle n'a aucun personnage dessiné :
+c'est un site professionnel (choix de Ronny).
 
-Une vraie personne y illustre un cours ou un salut, rien d'autre : jamais de nom, de dette ni de témoignage à côté de sa
-photo. La licence Unsplash ne permet pas de laisser croire qu'elle recommande Shwo. Les exemples avec un nom ou un montant
-utilisent les dessins.
+Une vraie personne y illustre un cours, un salut ou un métier, rien d'autre : jamais de nom, de dette ni de témoignage à
+côté de sa photo. La licence Unsplash ne permet pas de laisser croire qu'elle recommande Shwo. Les exemples avec un nom ou
+un montant dû utilisent les initiales (`<shwo-avatar>`), comme l'application quand une fiche n'a pas de photo.
 
 ## Photos des fiches
 

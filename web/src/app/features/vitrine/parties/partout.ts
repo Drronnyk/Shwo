@@ -1,14 +1,16 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { Avatar } from '../../../shared/ui/avatar';
 
 /** « Au guichet, en classe, dans la poche » : l'espace de l'apprenant sur un téléphone, devant une grande bulle. */
 @Component({
   selector: 'shwo-vitrine-partout',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Avatar],
   template: `
     <div class="anneau" aria-hidden="true"></div>
     <div class="vit-cadre vit-section vit-duo contenu">
       <div class="vit-texte">
-        <h2 class="vit-titre">Au guichet, en classe, dans la poche</h2>
+        <h2 class="vit-titre">Au guichet, en&nbsp;classe, dans la poche</h2>
         <p>
           Sur ordinateur, sur tablette ou dans l’application mobile, Shwo parle français et anglais, et suit votre centre
           partout.
@@ -18,7 +20,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
       <div class="appareil" role="img" aria-label="L’espace d’une apprenante sur téléphone : son prochain cours, sa progression, ce qu’il lui reste à payer.">
         <div class="affichage">
           <div class="bonjour">
-            <img src="/images/vitrine/dessin-awa.webp" alt="" width="50" height="50" />
+            <shwo-avatar prenom="Awa" nom="Diallo" taille="2.75rem" />
             <span>Bonjour<br /><strong>Awa</strong></span>
           </div>
           <div class="cours">Prochain cours<strong>Allemand A2</strong>Lundi, 17 h 30, salle 3</div>
@@ -47,7 +49,6 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
       font-size: 0.875rem; line-height: 1.4;
     }
     .bonjour { display: flex; align-items: center; gap: 0.75rem; }
-    .bonjour img { border-radius: var(--bulle); background: var(--soleil); }
     .bonjour strong { font-size: 1.2rem; }
     .cours { display: grid; padding: 1.1rem; border-radius: 20px 20px 20px 5px; background: var(--violet-500); color: var(--blanc); }
     .cours strong { font-size: 1.3rem; }

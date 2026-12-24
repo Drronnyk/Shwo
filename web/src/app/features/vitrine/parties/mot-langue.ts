@@ -31,10 +31,10 @@ import { LANGUE_EN_TOUTES_LANGUES } from '../contenu';
     :host { position: relative; display: block; overflow: clip; background: radial-gradient(60% 80% at 50% 50%, var(--violet-100), var(--blanc)); }
     .contenu {
       position: relative; display: grid; justify-items: center; gap: 1.6rem;
-      padding-block: clamp(6rem, 11vw, 10.5rem); text-align: center;
+      padding-block: clamp(5.5rem, 8vw, 7.5rem); text-align: center;
     }
-    .titre { font-size: clamp(3.2rem, 10vw, 9rem); line-height: 1; }
-    p { max-width: 44ch; font-size: 1.25rem; text-wrap: balance; }
+    .titre { font-size: clamp(2.5rem, 5.8vw, 5rem); line-height: 1.1; }
+    p { max-width: 44ch; font-size: 1.125rem; text-wrap: balance; }
     .fenetre { display: block; height: 1.2em; overflow: hidden; color: var(--amethyste); }
     /* Le premier mot est répété à la fin : le rouleau revient au début sans qu'on le voie. */
     .rouleau {
@@ -46,7 +46,7 @@ import { LANGUE_EN_TOUTES_LANGUES } from '../contenu';
     @keyframes mot { from { transform: translateY(60%) rotate(4deg); } 22% { transform: none; } }
     .mot img { width: 0.68em; height: 0.68em; }
 
-    .ciel img { position: absolute; width: 5rem; height: 5rem; box-shadow: 0 0 0 5px var(--blanc), 0 14px 34px rgb(63 29 130 / 0.24); animation: flotte 7s ease-in-out infinite; }
+    .ciel img { position: absolute; width: 3.9rem; height: 3.9rem; box-shadow: 0 0 0 4px var(--blanc), 0 14px 34px rgb(63 29 130 / 0.24); animation: flotte 7s ease-in-out infinite; }
     @keyframes flotte { 50% { transform: translateY(-14px); } }
     .ciel img:nth-child(1) { top: 14%; left: 5%; }
     .ciel img:nth-child(2) { top: 56%; left: 11%; scale: 0.8; animation-delay: -1.3s; }

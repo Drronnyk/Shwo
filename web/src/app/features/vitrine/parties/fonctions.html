@@ -31,16 +31,20 @@
         }
       </div>
       <h3>Emplois du temps</h3>
-      <p>Cours, salles et enseignants se placent sans se marcher dessus.</p>
+      <p>Cours, salles et enseignants s’organisent sans conflit.</p>
     </article>
 
     <article class="vignette">
       <div class="vue vue--classe" aria-hidden="true">
-        @for (eleve of classe; track eleve.dessin) {
+        @for (photo of classe; track $index) {
           <span class="eleve">
-            <img [src]="'/images/vitrine/dessin-' + eleve.dessin + '.webp'" [style.background]="'var(--' + eleve.fond + ')'" alt="" />
-            <span class="coche" [class.coche--non]="!eleve.present" [style.animation-delay]="$index * 0.45 + 's'">
-              <shwo-icone [icone]="eleve.present ? icones.oui : icones.non" />
+            @if (photo) {
+              <img [src]="'/images/vitrine/' + photo + '.webp'" alt="" width="68" height="68" loading="lazy" />
+            } @else {
+              <shwo-avatar prenom="Mireille" nom="Tchoupo" taille="4rem" />
+            }
+            <span class="coche" [class.coche--non]="!photo" [style.animation-delay]="$index * 0.45 + 's'">
+              <shwo-icone [icone]="photo ? icones.oui : icones.non" />
             </span>
           </span>
         }
@@ -58,7 +62,7 @@
         </div>
       </div>
       <h3>Paiement mobile</h3>
-      <p>Orange Money ou MTN Mobile Money&nbsp;: l’argent arrive, le dossier se met à jour.</p>
+      <p>Orange Money ou MTN Mobile Money&nbsp;: le paiement est confirmé, le dossier se met à jour.</p>
     </article>
 
     <article class="vignette">
@@ -97,12 +101,26 @@
       <h3>Relances</h3>
       <p>SMS, WhatsApp ou e-mail, dans la langue de chacun.</p>
     </article>
+
+    <article class="vignette vignette--pleine">
+      <div>
+        <h3>Un site aujourd’hui, d’autres demain</h3>
+        <p>Shwo est complet dès le premier site. Si vous en ouvrez un autre, il rejoint le même espace, avec son équipe et ses tarifs.</p>
+      </div>
+      <div class="sites" aria-hidden="true">
+        @for (site of sites; track site) {
+          <span class="site" [class.site--futur]="!$first" [style.animation-delay]="$index * 1.4 + 's'">
+            <shwo-icone [icone]="icones.site" taille="1.25rem" />{{ site }}
+          </span>
+        }
+      </div>
+    </article>
   </div>
 
   <div class="familles">
     @for (famille of familles; track famille.titre) {
-      <div>
-        <h3>{{ famille.titre }}</h3>
+      <div class="famille" [id]="famille.ancre">
+        <h3><shwo-icone [icone]="famille.icone" taille="1.35rem" />{{ famille.titre }}</h3>
         <ul>
           @for (fonction of famille.fonctions; track fonction) {
             <li><shwo-icone [icone]="icones.oui" />{{ fonction }}</li>

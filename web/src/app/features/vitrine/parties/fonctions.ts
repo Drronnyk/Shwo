@@ -1,18 +1,19 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { Check, X } from 'lucide';
+import { Building2, Check, X } from 'lucide';
+import { Avatar } from '../../../shared/ui/avatar';
 import { Icone } from '../../../shared/ui/icone';
 import { FAMILLES } from '../contenu';
 
-/** Les fonctions de Shwo : sept vignettes animées, puis la liste complète. Les vignettes illustrent, le texte dit tout. */
+/** Les fonctions de Shwo : huit vignettes animées, puis la liste complète. Les vignettes illustrent, le texte dit tout. */
 @Component({
   selector: 'shwo-vitrine-fonctions',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icone],
+  imports: [Avatar, Icone],
   templateUrl: './fonctions.html',
   styleUrl: './fonctions.scss',
 })
 export class Fonctions {
-  protected readonly icones = { oui: Check, non: X };
+  protected readonly icones = { oui: Check, non: X, site: Building2 };
   protected readonly familles = FAMILLES;
 
   protected readonly etapesInscription = ['Apprenant', 'Cours et niveau', 'Premier paiement'];
@@ -30,16 +31,10 @@ export class Fonctions {
     { jour: 5, creneau: 3, langue: 'Espagnol', niveau: 'A2', drapeau: 'es' },
   ];
 
-  protected readonly classe = [
-    { dessin: 'awa', fond: 'soleil', present: true },
-    { dessin: 'jin', fond: 'prairie', present: true },
-    { dessin: 'grace', fond: 'ciel', present: true },
-    { dessin: 'lena', fond: 'corail', present: true },
-    { dessin: 'kofi', fond: 'lagon', present: true },
-    { dessin: 'mei', fond: 'lilas', present: false },
-    { dessin: 'amina', fond: 'peche', present: true },
-    { dessin: 'paul', fond: 'soleil', present: true },
-  ];
+  /** Le visage sans photo est l'apprenant absent : ses initiales, comme dans l'application. */
+  protected readonly classe = ['veste-en-jean', 'chemise-verte', 'amphi-boucles', 'chapeau', 'lunettes', null, 'casque', 'parc'];
+
+  protected readonly sites = ['Votre centre', 'Un deuxième site', 'Un troisième site'];
 
   protected readonly niveaux = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 

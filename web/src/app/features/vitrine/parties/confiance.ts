@@ -38,15 +38,14 @@ import { GARANTIES, QUESTIONS } from '../contenu';
     .donnees { background: var(--blanc); }
     .questions { background: var(--brume); }
     .duo { display: grid; grid-template-columns: 1fr 1.35fr; gap: 2.5rem 4.5rem; }
-    h2 { font-size: clamp(2.9rem, 5.4vw, 5rem); }
     ul { display: grid; gap: 1.9rem; margin: 0; padding: 0; list-style: none; }
     li { display: flex; gap: 1.1rem; }
     li shwo-icone { color: var(--amethyste); }
-    h3 { margin-bottom: 0.25rem; font-size: 1.3125rem; }
+    h3 { margin-bottom: 0.25rem; font-size: 1.1875rem; }
     details { border-bottom: 1px solid var(--violet-200); }
     summary {
       display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1.25rem; color: var(--encre);
-      font-size: 1.125rem; font-weight: 600; list-style: none; cursor: pointer;
+      font-size: 1.0625rem; font-weight: 600; list-style: none; cursor: pointer;
     }
     summary::-webkit-details-marker { display: none; }
     summary shwo-icone { color: var(--amethyste); transition: transform var(--duree); }

@@ -1,48 +1,16 @@
-<header class="vit-entete">
-  <div class="vit-cadre vit-entete__ligne">
-    <shwo-logo [sousTitre]="null" taille="2.4rem" />
-    <nav class="vit-entete__menu" aria-label="Principale">
-      <a href="#fonctions">Fonctions</a>
-      <a href="#tarifs">Tarifs</a>
-      <a href="#questions">Questions</a>
-    </nav>
-    <div class="vit-entete__actions">
-      <a class="vit-entete__connexion" routerLink="/connexion">Se connecter</a>
-      <a class="vit-bouton vit-bouton--lilas" href="#demo">Demander une démo</a>
-    </div>
-  </div>
-</header>
+<shwo-vitrine-entete />
 
 <main>
-  <shwo-vitrine-heros />
+  <shwo-vitrine-heros id="haut" />
   <shwo-vitrine-mot-langue />
   <shwo-vitrine-histoire-impaye />
   <shwo-vitrine-fonctions id="fonctions" />
   <shwo-vitrine-equipe />
-  <shwo-vitrine-demarrage />
+  <shwo-vitrine-demarrage id="demarrage" />
   <shwo-vitrine-tarifs id="tarifs" />
   <shwo-vitrine-partout />
   <shwo-vitrine-confiance />
   <shwo-vitrine-demo id="demo" />
 </main>
 
-<footer class="vit-pied">
-  <div class="vit-cadre">
-    <div class="vit-pied__haut">
-      <div>
-        <shwo-logo [sousTitre]="null" taille="2.25rem" />
-        <p>La gestion des centres de langues</p>
-      </div>
-      <nav aria-label="Pied de page">
-        <a href="#fonctions">Fonctions</a>
-        <a href="#tarifs">Tarifs</a>
-        <a href="#questions">Questions</a>
-        <a routerLink="/connexion">Se connecter</a>
-      </nav>
-    </div>
-    <div class="vit-pied__bas">
-      <span>© {{ annee }} KR Mind. Tous droits réservés.</span>
-      <span>Shwo est une création de <strong>KR Mind</strong>.</span>
-    </div>
-  </div>
-</footer>
+<shwo-vitrine-pied />

@@ -54,13 +54,13 @@ import { SALUTS } from '../contenu';
         <span>Reçu REC-000042 envoyé</span>
       </div>
       <div class="scene__carte scene__carte--inscription">
-        <img src="/images/vitrine/dessin-mei.webp" alt="" width="56" height="56" />
-        <span><strong>Nouvelle inscription</strong><br />Mei, Français A1</span>
+        <img src="/images/vitrine/chemise-verte.webp" alt="" width="56" height="56" />
+        <span><strong>Nouvelle inscription</strong><br />Français A1</span>
       </div>
     </div>
   `,
   styles: `
-    :host { position: relative; display: block; overflow: clip; padding-top: 5.5rem; background: var(--violet-950); color: var(--blanc); }
+    :host { position: relative; display: block; overflow: clip; padding-top: 6rem; background: var(--violet-950); color: var(--blanc); }
     .aurore {
       position: absolute; inset: -20%;
       background:
@@ -72,12 +72,12 @@ import { SALUTS } from '../contenu';
     @keyframes aurore { from { transform: translate(-5%, -2%); } to { transform: translate(6%, 4%) scale(1.16); } }
 
     .promesse {
-      position: relative; display: grid; justify-items: center; gap: 1.75rem;
-      padding-block: clamp(2.5rem, 4vw, 4rem) 1.75rem; text-align: center;
+      position: relative; display: grid; justify-items: center; gap: 1.4rem;
+      padding-block: clamp(2.5rem, 4vw, 3.75rem) 2rem; text-align: center;
     }
-    .titre { font-size: clamp(3.4rem, 9.4vw, 8.4rem); line-height: 0.86; }
+    .titre { font-size: clamp(2.5rem, 5.2vw, 4.5rem); line-height: 1.06; }
     .titre span { display: block; }
-    .accroche { max-width: 50ch; font-size: clamp(1.125rem, 1.6vw, 1.375rem); color: var(--violet-200); text-wrap: balance; }
+    .accroche { max-width: 50ch; font-size: clamp(1.0625rem, 1.3vw, 1.1875rem); color: var(--violet-200); text-wrap: balance; }
     .actions-heros { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
 
     .defile { position: relative; overflow: hidden; padding-block: 0.75rem; }
@@ -85,13 +85,13 @@ import { SALUTS } from '../contenu';
     .defile:hover .defile__piste { animation-play-state: paused; }
     @keyframes defile { to { transform: translateX(-50%); } }
     .defile__serie { display: flex; gap: 1.75rem; margin: 0; padding: 0 1.75rem 0 0; list-style: none; }
-    .salut { position: relative; width: clamp(9.5rem, 14vw, 12.5rem); padding-top: 3.1rem; }
+    .salut { position: relative; width: clamp(8.25rem, 11vw, 10.25rem); padding-top: 2.75rem; }
     .salut__bulle { display: block; overflow: hidden; border-radius: 50% 50% 50% 9%; aspect-ratio: 1; }
     .salut__bulle img { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .salut__drapeau { position: absolute; right: 0.25rem; bottom: 0; width: 3rem; height: 3rem; }
+    .salut__drapeau { position: absolute; right: 0.25rem; bottom: 0; width: 2.4rem; height: 2.4rem; }
     .salut__mot {
-      position: absolute; z-index: 1; top: 0; left: 35%; padding: 0.5rem 1.1rem; border-radius: 20px 20px 20px 4px;
-      background: var(--blanc); color: var(--encre); font-size: 1.125rem; font-weight: 700; white-space: nowrap;
+      position: absolute; z-index: 1; top: 0; left: 35%; padding: 0.4rem 0.95rem; border-radius: 18px 18px 18px 4px;
+      background: var(--blanc); color: var(--encre); font-size: 1rem; font-weight: 700; white-space: nowrap;
       transform-origin: 0 100%; animation: salut 9s infinite;
     }
     @keyframes salut {
@@ -109,12 +109,12 @@ import { SALUTS } from '../contenu';
       top: 34%; right: 0; display: grid; gap: 0.25rem; padding: 1.4rem 1.6rem; border-radius: 26px 26px 6px 26px;
       background: var(--violet-500);
     }
-    .scene__carte--paiement strong { font-size: 2.25rem; }
+    .scene__carte--paiement strong { font-size: 1.7rem; }
     .scene__carte--inscription {
       bottom: 9%; left: 0; display: flex; align-items: center; gap: 0.9rem; padding: 1.1rem 1.5rem 1.1rem 1.1rem;
       border-radius: 26px 26px 26px 6px; background: var(--blanc); color: var(--encre); animation-delay: -3s;
     }
-    .scene__carte--inscription img { border-radius: var(--bulle); background: var(--violet-300); }
+    .scene__carte--inscription img { border-radius: var(--bulle); object-fit: cover; }
 
     /* L'écran part penché et se redresse en entrant : seulement si le navigateur sait lier une animation au défilement. */
     @supports (animation-timeline: view()) {

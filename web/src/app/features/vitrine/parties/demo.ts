@@ -47,10 +47,10 @@ import { lireProbleme } from '../../../core/api/problemes';
     }
     .contenu {
       position: relative; z-index: 1; display: grid; justify-items: start; gap: 1.5rem;
-      padding-block: clamp(6rem, 11vw, 11rem);
+      padding-block: clamp(5.5rem, 9vw, 8.5rem);
     }
-    h2 { max-width: 11ch; font-size: clamp(3.2rem, 8.4vw, 8rem); }
-    p { font-size: 1.25rem; }
+    h2 { max-width: 14ch; font-size: clamp(2.3rem, 4.4vw, 3.9rem); }
+    p { font-size: 1.125rem; }
     form { display: flex; flex-wrap: wrap; gap: 0.75rem; width: 100%; max-width: 36rem; }
     input {
       flex: 1 1 16rem; min-width: 0; min-height: 3.25rem; padding-inline: 1.1rem; border: 0; border-radius: 12px;

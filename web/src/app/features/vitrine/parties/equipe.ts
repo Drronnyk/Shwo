@@ -13,7 +13,7 @@ import { Logo } from '../../../shared/ui/logo';
           @for (role of roles; track role.nom) {
             <div class="place">
               <div class="role">
-                <img [src]="'/images/vitrine/dessin-' + role.dessin + '.webp'" [style.background]="'var(--' + role.fond + ')'" alt="" width="92" height="92" />
+                <img [src]="'/images/vitrine/' + role.photo + '.webp'" alt="" width="92" height="92" />
                 <span>{{ role.nom }}</span>
               </div>
             </div>
@@ -22,10 +22,10 @@ import { Logo } from '../../../shared/ui/logo';
         <shwo-logo [avecNom]="false" taille="clamp(5rem, 9vw, 8rem)" />
       </div>
       <div class="vit-texte">
-        <h2 class="vit-titre">Chacun sa porte, une seule maison</h2>
+        <h2 class="vit-titre">À chacun son espace, dans un même outil</h2>
         <p>
-          La direction voit tous les sites. Le secrétariat tient son guichet. L’enseignant suit ses groupes. L’apprenant
-          retrouve ses cours, ses paiements et ses progrès. Personne ne voit ce qui ne le regarde pas.
+          La direction suit toute l’activité. Le secrétariat inscrit et encaisse. L’enseignant suit ses groupes. L’apprenant
+          retrouve ses cours, ses paiements et ses progrès. Chacun n’accède qu’à ce qui le concerne.
         </p>
       </div>
     </div>
@@ -55,9 +55,9 @@ import { Logo } from '../../../shared/ui/logo';
 })
 export class Equipe {
   protected readonly roles = [
-    { nom: 'Direction', dessin: 'rose', fond: 'soleil' },
-    { nom: 'Secrétariat', dessin: 'jin', fond: 'prairie' },
-    { nom: 'Enseignant', dessin: 'youssef', fond: 'corail' },
-    { nom: 'Apprenante', dessin: 'giulia', fond: 'ciel' },
+    { nom: 'Direction', photo: 'cheveux-blancs' },
+    { nom: 'Secrétariat', photo: 'dossier-orange' },
+    { nom: 'Enseignant', photo: 'wax' },
+    { nom: 'Apprenante', photo: 'cahiers' },
   ];
 }

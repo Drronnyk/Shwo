@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { SALUTS } from './contenu';
+import { FAMILLES, SALUTS } from './contenu';
 import { Forfait, Forfaits } from './forfaits';
 import { Vitrine } from './vitrine';
 
@@ -47,7 +47,7 @@ describe('Page d’accueil publique', () => {
     expect(element.querySelector('header a[href="/connexion"]')).not.toBeNull();
     const pied = element.querySelector('footer')!.textContent;
     expect(pied).toContain(`© ${new Date().getFullYear()} KR Mind. Tous droits réservés.`);
-    expect(pied).toContain('Shwo est une création de KR Mind.');
+    expect(pied).not.toContain('création de KR Mind');
   });
 
   it('chaque lien interne mène à une partie qui existe', async () => {
@@ -58,6 +58,40 @@ describe('Page d’accueil publique', () => {
     for (const ancre of new Set(ancres)) {
       expect(element.querySelector(ancre), ancre).not.toBeNull();
     }
+  });
+
+  it('le menu du haut s’ouvre sur les familles de fonctions, puis se ferme avec Échap ou en choisissant', async () => {
+    const { element, attendre } = await ouvrir();
+    const bouton = element.querySelector<HTMLButtonElement>('header button[aria-controls="menu-fonctions"]')!;
+    const cliquer = async (cible: HTMLElement) => {
+      cible.click();
+      await attendre();
+    };
+    expect(bouton.getAttribute('aria-expanded')).toBe('false');
+    expect(element.querySelector('#menu-fonctions')).toBeNull();
+
+    await cliquer(bouton);
+    expect(bouton.getAttribute('aria-expanded')).toBe('true');
+    const liens = [...element.querySelectorAll<HTMLAnchorElement>('#menu-fonctions .famille')];
+    expect(liens.map((lien) => lien.getAttribute('href'))).toEqual(FAMILLES.map((f) => `#${f.ancre}`));
+    for (const famille of FAMILLES) {
+      expect(element.querySelector(`main #${famille.ancre}`), famille.ancre).not.toBeNull();
+    }
+
+    bouton.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await attendre();
+    expect(element.querySelector('#menu-fonctions')).toBeNull();
+
+    await cliquer(bouton);
+    await cliquer(element.querySelector<HTMLElement>('#menu-fonctions .famille')!);
+    expect(element.querySelector('#menu-fonctions')).toBeNull();
+  });
+
+  it('ne met jamais de photo à côté d’une dette', async () => {
+    const { element } = await ouvrir();
+
+    expect(element.querySelector('shwo-vitrine-histoire-impaye img')).toBeNull();
+    expect(element.querySelector('shwo-vitrine-partout .appareil img')).toBeNull();
   });
 
   it('le défilé n’est lu qu’une fois par les lecteurs d’écran, chaque salut dans sa langue', async () => {

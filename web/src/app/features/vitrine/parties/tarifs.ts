@@ -12,8 +12,8 @@ import { Forfaits, lignesForfait } from '../forfaits';
   template: `
     <div class="vit-cadre vit-section ensemble">
       <div class="entete">
-        <h2 class="vit-titre">Petit centre ou grand réseau, votre prix</h2>
-        <p>Commencez à votre taille. Changez quand vous grandissez.</p>
+        <h2 class="vit-titre">Un forfait à la taille de votre centre</h2>
+        <p>Choisissez selon votre nombre d’étudiants, et changez de forfait quand votre centre grandit.</p>
       </div>
       <div class="forfaits">
         @for (forfait of forfaits(); track forfait.code) {
@@ -36,19 +36,19 @@ import { Forfaits, lignesForfait } from '../forfaits';
           </article>
         }
       </div>
-      <p class="note">L’import de vos données se paie une seule fois.</p>
+      <p class="note">Vous avez déjà des fichiers&nbsp;? Notre équipe peut importer vos données au démarrage, en option.</p>
     </div>
   `,
   styles: `
     :host { display: block; background: var(--blanc); }
     .ensemble { display: grid; gap: 2.75rem; }
     .entete { display: grid; justify-items: center; gap: 1rem; text-align: center; }
-    .entete p { font-size: 1.125rem; }
+    .entete p { font-size: 1.0625rem; text-wrap: balance; }
     .forfaits { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1.25rem; }
     .forfait { display: flex; flex-direction: column; padding: 2rem 1.75rem; border-radius: 24px; box-shadow: inset 0 0 0 1px var(--violet-200); }
-    .forfait h3 { font-size: 1.5rem; color: inherit; }
+    .forfait h3 { font-size: 1.25rem; color: inherit; }
     .prix { margin-block: 1.4rem; }
-    .prix strong { font-size: clamp(2.2rem, 3.2vw, 2.9rem); }
+    .prix strong { font-size: clamp(1.6rem, 2.2vw, 2rem); }
     ul { display: grid; gap: 0.8rem; margin: 0 0 1.75rem; padding: 0; list-style: none; }
     li { display: flex; gap: 0.7rem; }
     li shwo-icone { margin-top: 0.15em; color: var(--amethyste); }
