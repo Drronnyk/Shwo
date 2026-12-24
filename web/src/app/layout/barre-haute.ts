@@ -68,7 +68,7 @@ export class BarreHaute {
   });
   protected readonly nomDuSite = computed(() => {
     const id = this.site.id();
-    return id ? this.referentiel.nomSite(id) : 'Chargement…';
+    return id ? this.referentiel.nomSite(id) : this.referentiel.sansSite() ? 'Aucun site' : 'Chargement…';
   });
 
   // Les relances : combien de dossiers sont en retard sur le site affiché, pour la cloche.

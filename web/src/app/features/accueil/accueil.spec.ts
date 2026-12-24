@@ -19,12 +19,12 @@ describe('Accueil', () => {
   });
   afterAll(() => vi.unstubAllGlobals());
 
-  async function ouvrir(role: Role) {
+  async function ouvrir(role: Role, sites = [{ id: 's1', nom: 'Akwa', ville: 'Douala' }]) {
     sessionStorage.setItem(
       'shwo.session',
       JSON.stringify({
         jeton: { valeur: 'j', expiration: new Date(Date.now() + 86_400_000).toISOString() },
-        utilisateur: { id: 'u1', email: 'awa@shwo.cm', role, siteId: 's1' },
+        utilisateur: { id: 'u1', email: 'awa@shwo.cm', role, siteId: role === 'Directeur' ? null : 's1' },
       }),
     );
     TestBed.configureTestingModule({
@@ -37,7 +37,7 @@ describe('Accueil', () => {
       fixture.detectChanges();
     };
     await attendre();
-    serveur.expectOne('/api/sites').flush([{ id: 's1', nom: 'Akwa', ville: 'Douala' }]);
+    serveur.expectOne('/api/sites').flush(sites);
     serveur.expectOne('/api/langues').flush([{ id: 'l1', nom: 'Anglais', code: 'en', niveaux: [], sitesActifs: [] }]);
     serveur.expectOne('/api/tarifs').flush([]);
     await attendre();
@@ -77,6 +77,15 @@ describe('Accueil', () => {
 
     expect(element.textContent).toContain('Aucun dossier en retard de paiement.');
     expect(element.querySelector('[role="alert"]')!.textContent).toContain('Les encaissements n’ont pas pu être chargés');
+  });
+
+  it('guide le directeur d’un centre sans site vers la création du premier, au lieu de charger sans fin', async () => {
+    const { element } = await ouvrir('Directeur', []);
+
+    expect(element.textContent).toContain('Commencez par votre premier site');
+    expect(element.querySelector('a[href="/sites?nouveau=1"]')).not.toBeNull();
+    expect(element.textContent).not.toContain('Chargement');
+    expect(element.querySelector('.bienvenue__actions')).toBeNull();
   });
 
   it('ne demande pas les paiements pour un enseignant et lui propose ce qu’il peut consulter', async () => {

@@ -36,6 +36,8 @@
                 }
               </button>
             </li>
+          } @empty {
+            <li><a class="choix" routerLink="/sites" [queryParams]="{ nouveau: 1 }" (click)="menuSite.fermer()">Créer un site</a></li>
           }
         </ul>
       </shwo-deroulant>

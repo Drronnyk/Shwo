@@ -6,7 +6,7 @@
       <h1 id="titre-accueil" class="bienvenue__titre">{{ salutation() }}</h1>
       <p class="bienvenue__mission">{{ mission() }}</p>
     </div>
-    @if (tientLeGuichet()) {
+    @if (tientLeGuichet() && !referentiel.sansSite()) {
       <div class="actions bienvenue__actions">
         <a shwoBouton variante="secondaire" routerLink="/inscriptions">Nouvelle inscription</a>
         <button shwoBouton type="button" (click)="creer()">
@@ -17,7 +17,9 @@
     }
   </section>
 
-  @if (tientLeGuichet()) {
+  @if (referentiel.sansSite()) {
+    <shwo-premiers-pas />
+  } @else if (tientLeGuichet()) {
     <div class="journee">
       <section class="feuille liste" aria-labelledby="titre-relances">
         <header class="journee__entete">

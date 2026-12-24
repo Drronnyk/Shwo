@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, resource, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, resource, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { CircleAlert, Eye, LayoutGrid, MapPin, Pencil, Phone, Plus, RefreshCw, Rows3 } from 'lucide';
 import { lireProbleme } from '../../core/api/problemes';
@@ -36,6 +36,8 @@ type Vue = 'cartes' | 'tableau';
 export class ListeSites {
   /** Lu dans l'adresse (?vue=tableau). */
   readonly vue = input<string>();
+  /** ?nouveau=1 ouvre tout de suite le formulaire : c'est là que mène l'accueil d'un centre sans site. */
+  readonly nouveau = input<string>();
 
   private readonly api = inject(SitesApi);
   private readonly router = inject(Router);
@@ -78,6 +80,13 @@ export class ListeSites {
 
   constructor() {
     void this.referentiel.charger().catch(() => undefined);
+    effect(() => {
+      if (this.nouveau()) {
+        this.creation.set(true);
+        // L'adresse redevient /sites : actualiser la page ne rouvre pas le formulaire.
+        void this.router.navigate([], { queryParams: { nouveau: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      }
+    });
   }
 
   protected changerDeVue(vue: Vue): void {
