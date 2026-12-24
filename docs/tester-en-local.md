@@ -64,6 +64,17 @@ powershell -ExecutionPolicy Bypass -File scripts\donnees-demo.ps1
 
 `-ExecutionPolicy Bypass` autorise ce script-là sans changer le réglage de Windows. Si le mot de passe du
 directeur n'est pas `Directeur2026!`, l'ajouter : `... -File scripts\donnees-demo.ps1 -MotDePasse "le-vôtre"`.
+Pour un autre compte directeur, ajouter aussi `-Email "son-adresse"`.
+
+Si la connexion échoue, le script dit pourquoi :
+
+| Message | Cause | Que faire |
+| --- | --- | --- |
+| « L'API ne répond pas » | API arrêtée, ou lancée sur un autre port | la lancer (terminal 1), ou ajouter `-Api "http://localhost:PORT/api"` |
+| « refuse le compte » | mauvais e-mail ou mot de passe, ou compte bloqué 15 minutes après 5 essais | passer `-Email` et `-MotDePasse` du compte qui ouvre http://localhost:4200 |
+| « erreur 500 » ou « il manque sans doute une migration » | PostgreSQL arrêté, ou base pas à jour | démarrer PostgreSQL, puis `dotnet ef database update` (voir « Après chaque fusion ») |
+
+Changer les user-secrets ne change pas un compte déjà créé : ils ne servent qu'au premier démarrage, sur une base vide.
 
 Le script crée, en passant par l'API :
 - les sites Akwa et Bonapriso (Douala) et Bastos (Yaoundé), l'anglais et l'allemand, six tarifs (A1 à B1) ;
