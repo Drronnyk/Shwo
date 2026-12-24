@@ -75,6 +75,9 @@ builder.Services.AddScoped<Shwo.Application.Abstractions.IPerimetreUtilisateur, 
 // Le centre de langues de la personne connectée, lu dans son jeton : la base ne montre que ses données.
 builder.Services.AddScoped<Shwo.Application.Abstractions.ICentreCourant, CentreHttp>();
 
+// Qui agit, pour le journal d'activité.
+builder.Services.AddScoped<Shwo.Application.Abstractions.IAuteurCourant, AuteurHttp>();
+
 // Autorisation : qui a le droit de faire quoi (voir Common/Politiques.cs).
 builder.Services.AddAuthorizationBuilder().AjouterPolitiquesShwo();
 

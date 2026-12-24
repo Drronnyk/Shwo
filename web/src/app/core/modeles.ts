@@ -947,3 +947,21 @@ export interface NouvelleSession {
   niveau: Niveau | null;
   reglages: ReglagesSession;
 }
+
+export type CategorieJournal = 'Argent' | 'Reglages' | 'Acces';
+
+/** Une ligne du journal d'activité : le serveur l'écrit à chaque action, personne ne la modifie. */
+export interface EntreeJournal {
+  id: string;
+  le: string;
+  categorie: CategorieJournal;
+  /** L'e-mail de la personne qui a agi. */
+  auteur: string;
+  texte: string;
+}
+
+export interface PageJournal {
+  entrees: EntreeJournal[];
+  /** Vrai s'il reste des actions plus anciennes. */
+  suite: boolean;
+}

@@ -718,6 +718,41 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.ToTable("ventes_documents", (string)null);
                 });
 
+            modelBuilder.Entity("Shwo.Domain.Journal.EntreeJournal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Auteur")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("Categorie")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid>("CentreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Le")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Texte")
+                        .IsRequired()
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CentreId");
+
+                    b.HasIndex("CentreId", "Le");
+
+                    b.ToTable("journal", (string)null);
+                });
+
             modelBuilder.Entity("Shwo.Domain.Personnel.MembrePersonnel", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1405,6 +1440,15 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .WithMany("Ventes")
                         .HasForeignKey("InscriptionId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Journal.EntreeJournal", b =>
+                {
+                    b.HasOne("Shwo.Domain.Centres.Centre", null)
+                        .WithMany()
+                        .HasForeignKey("CentreId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

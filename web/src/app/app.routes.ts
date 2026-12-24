@@ -97,6 +97,11 @@ export const routes: Routes = [
             loadComponent: () => import('./features/parametres/section-utilisateurs').then((m) => m.SectionUtilisateurs),
           },
           {
+            path: 'journal',
+            title: 'Journal d’activité · Paramètres · Shwo',
+            loadComponent: () => import('./features/parametres/section-journal').then((m) => m.SectionJournal),
+          },
+          {
             path: 'niveaux',
             title: 'Langues et niveaux · Paramètres · Shwo',
             loadComponent: () => import('./features/parametres/section-niveaux').then((m) => m.SectionNiveaux),

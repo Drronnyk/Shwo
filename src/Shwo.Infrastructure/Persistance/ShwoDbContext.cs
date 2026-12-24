@@ -9,6 +9,7 @@ using Shwo.Domain.Documents;
 using Shwo.Domain.Examens;
 using Shwo.Domain.Images;
 using Shwo.Domain.Inscriptions;
+using Shwo.Domain.Journal;
 using Shwo.Domain.Personnel;
 using Shwo.Domain.Referentiel;
 using Shwo.Domain.Sessions;
@@ -26,7 +27,11 @@ namespace Shwo.Infrastructure.Persistance;
 /// cachée « CentreId » : posée à l'enregistrement d'après le centre de la personne connectée, et ajoutée
 /// en filtre à chaque requête. Les entités du domaine et les cas d'usage n'en savent rien.
 /// </remarks>
-public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICentreCourant? centreCourant = null)
+public sealed class ShwoDbContext(
+    DbContextOptions<ShwoDbContext> options,
+    ICentreCourant? centreCourant = null,
+    IAuteurCourant? auteurCourant = null,
+    TimeProvider? horloge = null)
     : IdentityDbContext<Utilisateur, IdentityRole<Guid>, Guid>(options), IUniteDeTravail
 {
     /// <summary>Le nom de la colonne cachée qui rattache une ligne à son centre.</summary>
@@ -42,7 +47,7 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
         typeof(Inscription), typeof(Echeance), typeof(Paiement), typeof(MembrePersonnel),
         typeof(Document), typeof(StockDocument), typeof(MouvementStock), typeof(VenteDocument),
         typeof(Session), typeof(Creneau), typeof(Examen), typeof(Photo),
-        typeof(JourFerme),
+        typeof(JourFerme), typeof(EntreeJournal),
     ];
 
     /// <summary>
@@ -50,6 +55,9 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
     /// avant que le jeton soit lu. Null : aucun filtre (connexion, démarrage, migrations).
     /// </summary>
     private Guid? CentreFiltre => centreCourant?.CentreId;
+
+    /// <summary>Les comptes créés pendant cette requête, dont le rôle s'enregistre juste après.</summary>
+    private readonly HashSet<Guid> _comptesCrees = [];
 
     /// <summary>Les centres de langues clients de Shwo (les tenants).</summary>
     public DbSet<Centre> Centres => Set<Centre>();
@@ -74,6 +82,8 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
     public DbSet<Creneau> Creneaux => Set<Creneau>();
 
     public DbSet<JourFerme> JoursFermes => Set<JourFerme>();
+
+    public DbSet<EntreeJournal> Journal => Set<EntreeJournal>();
 
     public DbSet<Examen> Examens => Set<Examen>();
 
@@ -120,7 +130,7 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
             .ToList();
         if (aNumeroter.Count == 0)
         {
-            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            return await EnregistrerAvecJournalAsync(acceptAllChangesOnSuccess, cancellationToken);
         }
 
         // Le compteur du centre et le paiement s'enregistrent ensemble : si le paiement échoue, le numéro n'est pas
@@ -141,13 +151,41 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
             entree.Property(nameof(Paiement.NumeroRecu)).CurrentValue = numero.Single();
         }
 
-        int lignes = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        int lignes = await EnregistrerAvecJournalAsync(acceptAllChangesOnSuccess, cancellationToken);
         if (transaction is not null)
         {
             await transaction.CommitAsync(cancellationToken);
         }
 
         return lignes;
+    }
+
+    /// <summary>
+    /// Ajoute au même enregistrement les lignes du journal d'activité qui racontent ce qui change. Appelé après la
+    /// numérotation : la ligne d'un paiement cite son reçu.
+    /// </summary>
+    private async Task<int> EnregistrerAvecJournalAsync(bool acceptAllChangesOnSuccess, CancellationToken ct)
+    {
+        RedacteurJournal redacteur = new(this, auteurCourant, (horloge ?? TimeProvider.System).GetUtcNow(), _comptesCrees);
+        List<Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<EntreeJournal>> ajoutees = [];
+        foreach ((Guid centreId, EntreeJournal entree) in await redacteur.RedigerAsync(ct))
+        {
+            // Le centre de ce qui change, pas celui de la personne : l'administrateur de la plateforme agit chez les autres.
+            Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<EntreeJournal> ligne = Journal.Add(entree);
+            ligne.Property(ColonneCentre).CurrentValue = centreId;
+            ajoutees.Add(ligne);
+        }
+
+        try
+        {
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, ct);
+        }
+        catch
+        {
+            // L'action a échoué : si l'appelant réessaie, la ligne sera rédigée de nouveau.
+            ajoutees.ForEach(l => l.State = EntityState.Detached);
+            throw;
+        }
     }
 
     /// <summary>
@@ -224,6 +262,7 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
         RattacherAuCentre<Session>(modelBuilder);
         RattacherAuCentre<Creneau>(modelBuilder);
         RattacherAuCentre<JourFerme>(modelBuilder);
+        RattacherAuCentre<EntreeJournal>(modelBuilder);
         RattacherAuCentre<Examen>(modelBuilder);
         RattacherAuCentre<Photo>(modelBuilder);
 
