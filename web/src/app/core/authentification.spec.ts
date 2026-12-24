@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRouteSnapshot, PartialMatchRouteSnapshot, provideRouter, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
-import { estVisiteur, exigeConnexion, exigeDeconnexion, exigeRole, exigeVerrouillage, intercepteurJeton } from './authentification';
+import { estVisiteur, exigeConnexion, exigeDeconnexion, exigeRole, exigeUnSite, exigeVerrouillage, intercepteurJeton } from './authentification';
+import { ReferentielApi } from './api/referentiel-api';
 import { Session } from './session';
 
 describe('Session et intercepteur', () => {
@@ -276,5 +277,24 @@ describe('Verrouillage', () => {
     expect(session.estVerrouillee()).toBe(false);
     expect(session.utilisateur()).toBeNull();
     expect(sessionStorage.getItem('shwo.session')).toBeNull();
+  });
+});
+
+describe('exigeUnSite', () => {
+  async function garder(charger: () => Promise<unknown>) {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ReferentielApi, useValue: { charger } }] });
+    return TestBed.runInInjectionContext(() => exigeUnSite({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot));
+  }
+
+  it('ramène à l’accueil un centre sans site, et laisse passer les autres', async () => {
+    const vide = await garder(() => Promise.resolve({ sites: [], langues: [], tarifs: [] }));
+    expect((vide as UrlTree).toString()).toBe('/');
+
+    TestBed.resetTestingModule();
+    expect(await garder(() => Promise.resolve({ sites: [{ id: 's1' }], langues: [], tarifs: [] }))).toBe(true);
+  });
+
+  it('laisse la page dire son erreur quand la liste des sites ne répond pas', async () => {
+    expect(await garder(() => Promise.reject(new Error('réseau coupé')))).toBe(true);
   });
 });

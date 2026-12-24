@@ -16,9 +16,11 @@ describe('Référentiel', () => {
     expect(referentiel.enChargement()).toBe(false);
     const chargement = referentiel.charger();
     expect(referentiel.enChargement()).toBe(true);
+    expect(referentiel.sansSite()).toBe(false);
     repondre({ sites: [], langues: [], tarifs: [] });
     await chargement;
     expect(referentiel.enChargement()).toBe(false);
+    expect(referentiel.sansSite()).toBe(true);
   });
 
   it('ne charge plus après un échec', async () => {
@@ -27,5 +29,6 @@ describe('Référentiel', () => {
     echouer(new Error('réseau coupé'));
     await expect(chargement).rejects.toThrow('réseau coupé');
     expect(referentiel.enChargement()).toBe(false);
+    expect(referentiel.sansSite()).toBe(false);
   });
 });

@@ -5,6 +5,7 @@ import { catchError, throwError } from 'rxjs';
 import { URL_API } from './api/configuration';
 import { lireProbleme } from './api/problemes';
 import { Role } from './modeles';
+import { Referentiel } from './referentiel';
 import { Session } from './session';
 
 /**
@@ -79,6 +80,18 @@ export const exigeRole =
   (...roles: Role[]): CanActivateFn =>
   () =>
     inject(Session).aLeRole(...roles) ? true : inject(Router).createUrlTree(['/']);
+
+/**
+ * Les pages qui montrent les données d'un site n'ont rien à montrer tant que le centre n'en a aucun : elles
+ * chargeraient sans fin. On revient à l'accueil, qui guide vers la création du premier site.
+ */
+export const exigeUnSite: CanActivateFn = async () => {
+  const referentiel = inject(Referentiel);
+  const router = inject(Router);
+  // Une lecture qui échoue ne prouve rien : la page s'ouvre et affiche elle-même son erreur.
+  await referentiel.charger().catch(() => undefined);
+  return referentiel.sansSite() ? router.createUrlTree(['/']) : true;
+};
 
 /** L'espace de l'administrateur de la plateforme. L'API refuse de toute façon (403) à qui ne l'est pas. */
 export const exigeAdministrateurPlateforme: CanActivateFn = () =>

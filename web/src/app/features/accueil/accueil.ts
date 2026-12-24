@@ -20,6 +20,7 @@ import { CarrouselFond } from '../../shared/ui/carrousel-fond';
 import { Visage } from '../../shared/ui/visage';
 import { PHOTOS_ACCUEIL } from '../../shared/photos-fond';
 import { libelleRetard } from '../impayes/tri';
+import { PremiersPas } from './premiers-pas';
 
 /** Ce qu'on montre de chaque liste : la suite est à un clic. */
 const NOMBRE_DE_LIGNES = 5;
@@ -60,7 +61,7 @@ const MISSIONS: Record<Role, string> = {
 @Component({
   selector: 'shwo-accueil',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Chargement, RouterLink, DatePipe, Bouton, CarrouselFond, Icone, Montant, Visage],
+  imports: [Chargement, RouterLink, DatePipe, Bouton, CarrouselFond, Icone, Montant, PremiersPas, Visage],
   templateUrl: './accueil.html',
   styleUrl: './accueil.scss',
 })

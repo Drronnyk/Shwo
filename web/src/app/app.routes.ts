@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import {
-  estVisiteur, exigeAdministrateurPlateforme, exigeConnexion, exigeDeconnexion, exigeRole, exigeVerrouillage,
+  estVisiteur, exigeAdministrateurPlateforme, exigeConnexion, exigeDeconnexion, exigeRole, exigeUnSite, exigeVerrouillage,
 } from './core/authentification';
 import { ouvrirFiche } from './core/ouvrir-fiche';
 
@@ -58,6 +58,7 @@ export const routes: Routes = [
       {
         path: 'apprenants',
         title: 'Apprenants · Shwo',
+        canActivate: [exigeUnSite],
         loadComponent: () => import('./features/apprenants/liste').then((m) => m.ListeApprenants),
       },
       // Les fiches et leurs formulaires s'ouvrent en panneau par-dessus la liste : ces adresses y mènent.
@@ -156,7 +157,7 @@ export const routes: Routes = [
       {
         path: 'personnel',
         title: 'Personnel · Shwo',
-        canActivate: [exigeRole('Directeur')],
+        canActivate: [exigeRole('Directeur'), exigeUnSite],
         loadComponent: () => import('./features/personnel/liste-personnel').then((m) => m.ListePersonnel),
       },
       {
@@ -192,19 +193,19 @@ export const routes: Routes = [
       {
         path: 'tableau-de-bord',
         title: 'Tableau de bord · Shwo',
-        canActivate: [exigeRole('Directeur', 'Secretaire')],
+        canActivate: [exigeRole('Directeur', 'Secretaire'), exigeUnSite],
         loadComponent: () => import('./features/tableau-de-bord/tableau-de-bord').then((m) => m.TableauDeBord),
       },
       {
         path: 'inscriptions',
         title: 'Inscriptions · Shwo',
-        canActivate: [exigeRole('Directeur', 'Secretaire')],
+        canActivate: [exigeRole('Directeur', 'Secretaire'), exigeUnSite],
         loadComponent: () => import('./features/inscriptions/registre-inscriptions').then((m) => m.RegistreInscriptions),
       },
       {
         path: 'sessions',
         title: 'Sessions · Shwo',
-        canActivate: [exigeRole('Directeur', 'Secretaire')],
+        canActivate: [exigeRole('Directeur', 'Secretaire'), exigeUnSite],
         loadComponent: () => import('./features/sessions/liste-sessions').then((m) => m.ListeSessions),
       },
       {
@@ -216,13 +217,13 @@ export const routes: Routes = [
       {
         path: 'encaissements',
         title: 'Encaissements · Shwo',
-        canActivate: [exigeRole('Directeur', 'Secretaire')],
+        canActivate: [exigeRole('Directeur', 'Secretaire'), exigeUnSite],
         loadComponent: () => import('./features/encaissements/liste-encaissements').then((m) => m.ListeEncaissements),
       },
       {
         path: 'impayes',
         title: 'Impayés · Shwo',
-        canActivate: [exigeRole('Directeur', 'Secretaire')],
+        canActivate: [exigeRole('Directeur', 'Secretaire'), exigeUnSite],
         loadComponent: () => import('./features/impayes/impayes').then((m) => m.ListeDesImpayes),
       },
       {

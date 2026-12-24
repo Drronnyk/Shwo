@@ -31,7 +31,7 @@ describe('Onglet Sites', () => {
     };
   });
 
-  async function ouvrir(vue?: string) {
+  async function ouvrir(vue?: string, nouveau?: string) {
     sessionStorage.setItem(
       'shwo.session',
       JSON.stringify({
@@ -45,6 +45,7 @@ describe('Onglet Sites', () => {
     serveur = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(ListeSites);
     fixture.componentRef.setInput('vue', vue);
+    fixture.componentRef.setInput('nouveau', nouveau);
     const attendre = async () => {
       await new Promise((r) => setTimeout(r));
       fixture.detectChanges();
@@ -68,6 +69,12 @@ describe('Onglet Sites', () => {
   afterEach(() => {
     serveur.verify();
     sessionStorage.clear();
+  });
+
+  it('ouvre tout de suite le formulaire quand on arrive de l’accueil pour créer un site', async () => {
+    const { element } = await ouvrir(undefined, '1');
+    serveur.expectOne('villes/CM.json').flush([]);
+    expect(element.querySelector('shwo-formulaire-site')).not.toBeNull();
   });
 
   it('montre chaque site avec son état, ses horaires, ses effectifs, son personnel et ses langues', async () => {

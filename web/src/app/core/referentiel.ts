@@ -12,6 +12,7 @@ export class Referentiel {
   private readonly donnees = signal<DonneesReferentiel>({ sites: [], langues: [], tarifs: [] });
   private chargement: Promise<void> | null = null;
   private readonly attente = signal(false);
+  private readonly lu = signal(false);
 
   readonly sites = computed(() => this.donnees().sites);
   readonly langues = computed(() => this.donnees().langues);
@@ -20,6 +21,9 @@ export class Referentiel {
   /** Vrai pendant la première lecture : une liste vide ne veut alors pas dire « aucun site ». */
   readonly enChargement = this.attente.asReadonly();
 
+  /** Vrai seulement quand on le sait : la liste est lue, et le centre n'a encore aucun site. */
+  readonly sansSite = computed(() => this.lu() && this.sites().length === 0);
+
   /** Sans effet si c'est déjà fait. En cas d'échec, le prochain appel réessaie. */
   charger(): Promise<void> {
     if (!this.chargement) {
@@ -27,6 +31,7 @@ export class Referentiel {
       this.chargement = this.api.charger().then(
         (donnees) => {
           this.donnees.set(donnees);
+          this.lu.set(true);
           this.attente.set(false);
         },
         (erreur: unknown) => {
@@ -42,6 +47,7 @@ export class Referentiel {
   /** Relit tout depuis l'API, après une modification du référentiel (langue, niveaux, prix…). */
   async recharger(): Promise<void> {
     this.donnees.set(await this.api.charger());
+    this.lu.set(true);
     this.chargement = Promise.resolve();
   }
 
