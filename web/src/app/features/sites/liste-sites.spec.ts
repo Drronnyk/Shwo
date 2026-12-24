@@ -195,6 +195,21 @@ describe('Onglet Sites', () => {
     await attendre();
   });
 
+  it('ouvre la localisation du site, sans « Modifier » qui ferait perdre un point pas encore enregistré', async () => {
+    const { element, attendre, bouton } = await ouvrir();
+
+    (element.querySelector('.carte') as HTMLButtonElement).click();
+    await attendre();
+    serveur.expectOne((r) => r.url === '/api/personnel/liste').flush(PERSONNEL_VIDE);
+    await attendre();
+    expect(bouton('Modifier')).toBeDefined();
+
+    bouton('Localisation').click();
+    await attendre();
+    expect(element.querySelector('shwo-carte-position')).not.toBeNull();
+    expect(bouton('Modifier')).toBeUndefined();
+  });
+
   it('ferme une langue sur le site avec son interrupteur', async () => {
     const { element, attendre, bouton } = await ouvrir();
 

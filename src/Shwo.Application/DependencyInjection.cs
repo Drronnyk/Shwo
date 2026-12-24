@@ -77,6 +77,7 @@ public static class DependencyInjection
         services.AddScoped<SeConnecterAvecGoogle>();
         services.AddScoped<CreerUtilisateur>();
         services.AddScoped<ChangerEtatSite>();
+        services.AddScoped<LocaliserSite>();
         services.AddScoped<ApercuSites>();
         services.AddScoped<ListerCentres>();
         services.AddScoped<CreerCentre>();

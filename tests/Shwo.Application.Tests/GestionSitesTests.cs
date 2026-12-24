@@ -121,6 +121,49 @@ public class GestionSitesTests
         Assert.Equal("saisie-invalide", resultat.Erreur!.Code);
     }
 
+    // ---------- Position sur la carte ----------
+
+    private LocaliserSite Localiser() => new(_sites, _uniteDeTravail);
+
+    [Fact]
+    public async Task Un_site_se_place_sur_la_carte_puis_s_en_retire()
+    {
+        SiteDto place = (await Localiser().PlacerAsync(_akwa.Id, 4.0511m, 9.7021m)).Valeur!;
+        Assert.Equal(new PositionDto(4.0511m, 9.7021m), place.Position);
+
+        SiteDto retire = (await Localiser().RetirerAsync(_akwa.Id)).Valeur!;
+        Assert.Null(retire.Position);
+        Assert.Equal(2, _uniteDeTravail.NombreDeSauvegardes);
+    }
+
+    [Fact]
+    public async Task Modifier_les_informations_d_un_site_garde_sa_position()
+    {
+        await Localiser().PlacerAsync(_akwa.Id, 4.0511m, 9.7021m);
+
+        SiteDto site = (await Modifier().ExecuterAsync(new ModifierSiteCommande(_akwa.Id, "Akwa Nord", "Douala"))).Valeur!;
+
+        Assert.Equal(new PositionDto(4.0511m, 9.7021m), site.Position);
+    }
+
+    [Fact]
+    public async Task Une_position_impossible_laisse_l_ancienne_en_place()
+    {
+        await Localiser().PlacerAsync(_akwa.Id, 4.0511m, 9.7021m);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => Localiser().PlacerAsync(_akwa.Id, 97m, 9.7021m));
+
+        Assert.Equal(PositionGeographique.Creer(4.0511m, 9.7021m), _akwa.Position);
+        Assert.Equal(1, _uniteDeTravail.NombreDeSauvegardes);
+    }
+
+    [Fact]
+    public async Task Un_site_inconnu_ne_se_place_pas()
+    {
+        Assert.Equal("introuvable", (await Localiser().PlacerAsync(Guid.NewGuid(), 4m, 9m)).Erreur!.Code);
+        Assert.Equal("introuvable", (await Localiser().RetirerAsync(Guid.NewGuid())).Erreur!.Code);
+    }
+
     // ---------- Fermeture ----------
 
     [Fact]

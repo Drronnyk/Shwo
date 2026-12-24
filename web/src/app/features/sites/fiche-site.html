@@ -1,7 +1,8 @@
 <shwo-panneau-fiche [titre]="site().nom" [sousTitre]="site().ville + (site().actif === false ? ' · site fermé' : '')"
                     [initiales]="site().nom.slice(0, 2).toUpperCase()" [badge]="site().actif === false ? 'Fermé' : null"
                     [onglets]="onglets()" [(onglet)]="onglet" (fermer)="fermer.emit()">
-  @if (!enEdition()) {
+  <!-- L'onglet Localisation a ses propres boutons : « Modifier » y ferait perdre un point pas encore enregistré. -->
+  @if (!enEdition() && onglet() !== 'localisation') {
     <button panneauAction shwoBouton variante="secondaire" type="button" (click)="modifier()">
       <shwo-icone [icone]="icones.modifier" taille="1.1em" />
       Modifier
@@ -65,6 +66,10 @@
           }
         </section>
       }
+    }
+
+    @case ('localisation') {
+      <shwo-localisation-site [site]="site()" />
     }
 
     @case ('langues') {

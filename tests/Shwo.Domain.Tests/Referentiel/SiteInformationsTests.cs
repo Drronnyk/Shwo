@@ -65,6 +65,19 @@ public class SiteInformationsTests
         Assert.Null(site.ResponsableId);
     }
 
+    [Fact]
+    public void Un_site_se_place_sur_la_carte_et_s_en_retire()
+    {
+        Site site = Akwa();
+        Assert.Null(site.Position);
+
+        site.Localiser(PositionGeographique.Creer(4.0511m, 9.7021m));
+        Assert.Equal(PositionGeographique.Creer(4.0511m, 9.7021m), site.Position);
+
+        site.Localiser(null);
+        Assert.Null(site.Position);
+    }
+
     // ---------- Horaires ----------
 
     [Fact]

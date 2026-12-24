@@ -1,0 +1,11 @@
+.saisie__ligne,
+.liens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e2);
+}
+
+.saisie__ligne input {
+  flex: 1 1 14rem;
+  min-width: 0;
+}

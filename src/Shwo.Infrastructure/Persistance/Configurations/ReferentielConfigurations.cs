@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Shwo.Domain.Referentiel;
+using Shwo.Domain.ValueObjects;
 
 namespace Shwo.Infrastructure.Persistance.Configurations;
 
@@ -18,6 +19,13 @@ internal sealed class SiteConfiguration : IEntityTypeConfiguration<Site>
 
         // Le responsable est un membre du personnel du centre ; jamais supprimé (on le désactive), d'où Restrict.
         builder.HasOne<Domain.Personnel.MembrePersonnel>().WithMany().HasForeignKey(s => s.ResponsableId).OnDelete(DeleteBehavior.Restrict);
+
+        // La position tient dans deux colonnes de la table sites, vides ensemble tant que le site n'est pas placé.
+        builder.OwnsOne(s => s.Position, position =>
+        {
+            position.Property(p => p.Latitude).HasColumnName("Latitude").HasPrecision(8, PositionGeographique.Decimales);
+            position.Property(p => p.Longitude).HasColumnName("Longitude").HasPrecision(9, PositionGeographique.Decimales);
+        });
 
         // Les horaires appartiennent au site : une table à part, un jour au plus par site.
         builder.OwnsMany(s => s.Horaires, horaires =>

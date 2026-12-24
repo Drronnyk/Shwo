@@ -28,6 +28,9 @@ public sealed class Site : Entite
 
     public Telephone? Telephone { get; private set; }
 
+    /// <summary>Le point exact du site sur la carte. Null tant que personne ne l'a placé.</summary>
+    public PositionGeographique? Position { get; private set; }
+
     /// <summary>Le membre du personnel qui dirige le site au quotidien. Null si personne n'est désigné.</summary>
     public Guid? ResponsableId { get; private set; }
 
@@ -78,6 +81,12 @@ public sealed class Site : Entite
 
         Adresse = adresseValide;
         Telephone = telephone;
+    }
+
+    /// <summary>Place le site sur la carte, ou l'en retire (null).</summary>
+    public void Localiser(PositionGeographique? position)
+    {
+        Position = position;
     }
 
     /// <summary>Désigne le responsable du site, ou n'en désigne plus (null). L'Application vérifie qui il est.</summary>
