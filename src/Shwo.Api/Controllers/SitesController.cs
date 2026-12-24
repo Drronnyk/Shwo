@@ -1,9 +1,11 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Shwo.Api.Common;
 using Shwo.Application.Common;
 using Shwo.Application.Sites;
+using Shwo.Infrastructure.Identite;
 
 namespace Shwo.Api.Controllers;
 
@@ -20,6 +22,9 @@ public sealed record ModifierSiteRequete(
 
 /// <summary>Le point exact du site, en degrés décimaux. Les deux sont obligatoires : une coordonnée oubliée ne vaut pas 0.</summary>
 public sealed record PlacerSiteRequete([Required] decimal? Latitude, [Required] decimal? Longitude);
+
+/// <summary>Ce dont le front a besoin pour dessiner la carte. CleGoogle null : il affiche OpenStreetMap.</summary>
+public sealed record ConfigurationCarte(string? CleGoogle);
 
 [ApiController]
 [Route("api/sites")]
@@ -106,6 +111,14 @@ public sealed class SitesController : ControllerBase
 
         return Repondre(resultat);
     }
+
+    /// <summary>La clé Google Maps de la carte des sites, si elle est configurée.</summary>
+    /// <remarks>Réservée au directeur, le seul à voir la carte : inutile de la montrer à d'autres.</remarks>
+    [HttpGet("carte/configuration")]
+    [Authorize(Policy = Politiques.Direction)]
+    [ProducesResponseType<ConfigurationCarte>(StatusCodes.Status200OK)]
+    public ActionResult<ConfigurationCarte> ConfigurationCarte([FromServices] IOptions<OptionsGoogle> options) =>
+        new ConfigurationCarte(string.IsNullOrWhiteSpace(options.Value.CleCartes) ? null : options.Value.CleCartes.Trim());
 
     /// <summary>Place le site à son point exact sur la carte, ou le déplace.</summary>
     /// <response code="200">Le site, avec sa position.</response>

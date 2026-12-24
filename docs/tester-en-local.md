@@ -32,7 +32,12 @@ Toutes les commandes se lancent à la racine du dépôt, sauf mention contraire.
    ```
    Sans clé, aucun e-mail ne part : l'API écrit chaque e-mail (destinataire, objet, texte) dans sa console.
    C'est là qu'on trouve le lien d'une invitation ou d'un « mot de passe oublié ».
-5. **Les dépendances du front** : `cd web; npm install; cd ..`
+5. **La carte Google Maps (facultatif)** : sans clé, la carte des sites est celle d'OpenStreetMap.
+   Pour créer la clé, gratuite et sans carte bancaire : `docs/google-maps.md`.
+   ```powershell
+   dotnet user-secrets set "Google:CleCartes" "la-clé" --project src/Shwo.Api
+   ```
+6. **Les dépendances du front** : `cd web; npm install; cd ..`
 
 ## Après chaque fusion
 

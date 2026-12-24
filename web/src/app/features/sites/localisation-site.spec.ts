@@ -23,6 +23,8 @@ describe('Onglet Localisation d’un site', () => {
       fixture.detectChanges();
     };
     await attendre();
+    serveur.expectOne('/api/sites/carte/configuration').flush({ cleGoogle: null });
+    await attendre();
     const element = fixture.nativeElement as HTMLElement;
     const bouton = (libelle: string) =>
       Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent!.includes(libelle));

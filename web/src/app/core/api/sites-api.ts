@@ -37,6 +37,11 @@ export class SitesApi {
     return firstValueFrom(this.http.delete<Site>(`${this.url}/${id}/position`));
   }
 
+  /** La clé Google Maps de la carte ; null : pas de clé, la carte est celle d'OpenStreetMap. */
+  configurationCarte(): Promise<{ cleGoogle: string | null }> {
+    return firstValueFrom(this.http.get<{ cleGoogle: string | null }>(`${this.url}/carte/configuration`));
+  }
+
   apercu(): Promise<ApercuSite[]> {
     return firstValueFrom(this.http.get<ApercuSite[]>(`${this.url}/apercu`));
   }

@@ -206,6 +206,7 @@ describe('Onglet Sites', () => {
 
     bouton('Localisation').click();
     await attendre();
+    serveur.expectOne('/api/sites/carte/configuration').flush({ cleGoogle: null });
     expect(element.querySelector('shwo-carte-position')).not.toBeNull();
     expect(bouton('Modifier')).toBeUndefined();
   });
