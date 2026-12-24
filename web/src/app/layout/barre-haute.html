@@ -87,6 +87,7 @@
                 le {{ a.fin | date: 'd MMMM y' }}. Sans renouvellement, l’accès de tous vos sites sera bloqué ce jour-là.
               </p>
             }
+            <a class="relances__lien" routerLink="/parametres/abonnement" (click)="menuRelances.fermer()">Voir la facture</a>
           </div>
         }
         <div class="relances">

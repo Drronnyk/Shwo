@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { InscriptionsApi, NatureRecu } from '../../core/api/inscriptions-api';
 import { lireProbleme } from '../../core/api/problemes';
+import { enregistrerFichier } from '../../core/enregistrer-fichier';
 import { Notifications } from '../../core/notifications';
 import { Chargement } from '../../shared/ui/chargement';
 
@@ -69,13 +70,8 @@ export class FeuilleRecu {
   async telecharger(): Promise<void> {
     this.telechargement.set(true);
     try {
-      const url = URL.createObjectURL(await this.api.fichierRecu(this.inscriptionId(), this.nature(), this.operationId(), 'pdf'));
-      const lien = document.createElement('a');
-      lien.href = url;
-      lien.download = `${this.numero()}.pdf`;
-      lien.click();
-      // Le navigateur a besoin d'un instant pour lire l'adresse avant qu'on la libère.
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      const pdf = await this.api.fichierRecu(this.inscriptionId(), this.nature(), this.operationId(), 'pdf');
+      enregistrerFichier(pdf, `${this.numero()}.pdf`);
     } catch (e) {
       this.notifications.afficher(`Le PDF n’a pas pu être préparé. ${lireProbleme(e).title}`, 'erreur');
     } finally {

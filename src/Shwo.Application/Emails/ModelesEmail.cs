@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Net;
 using Shwo.Application.Abstractions;
 using Shwo.Application.Plateforme;
+using Shwo.Application.Recus;
+using Shwo.Domain.Plateforme;
 
 namespace Shwo.Application.Emails;
 
@@ -163,13 +165,20 @@ public static class ModelesEmail
     }
 
     /// <summary>Le rappel envoyé au directeur avant l'échéance de l'abonnement de son centre.</summary>
-    public static MessageEmail FinAbonnement(string destinataire, string centre, AbonnementDto abonnement)
+    /// <param name="facture">Null : un forfait sans prix, que l'administrateur renouvelle lui-même.</param>
+    /// <param name="consignes">Comment payer. Null : on invite à répondre à l'e-mail.</param>
+    public static MessageEmail FinAbonnement(
+        string destinataire, string centre, AbonnementDto abonnement, Facture? facture = null, string? consignes = null)
     {
         string fin = abonnement.Fin.EnFrancais();
         string quand = abonnement.JoursRestants == 1 ? "demain" : $"dans {abonnement.JoursRestants} jours";
         const string suite = "Sans renouvellement, l'accès à Shwo sera bloqué ce jour-là pour toute votre équipe, sur tous vos sites. "
             + "Vos données resteront conservées.";
-        const string action = "Pour renouveler, répondez simplement à cet e-mail.";
+        string action = facture is null
+            ? "Pour renouveler, répondez simplement à cet e-mail."
+            : $"Votre facture {facture.NumeroLisible} de {RecuImprimable.Fcfa(facture.Montant.Valeur)} vous attend dans Shwo, "
+                + "menu Paramètres, rubrique Abonnement et factures. "
+                + (consignes is null ? "Pour savoir comment la régler, répondez simplement à cet e-mail." : $"Pour la régler : {consignes}");
 
         string texte = $"""
             Bonjour,
@@ -193,7 +202,7 @@ public static class ModelesEmail
                   <p style="margin:0 0 16px;">Bonjour,</p>
                   <p style="margin:0 0 16px;">L'abonnement <strong>{E(abonnement.Forfait)}</strong> de <strong>{E(centre)}</strong> à Shwo prend fin {quand}, le <strong>{fin}</strong>.</p>
                   <p style="margin:0 0 16px;">{suite}</p>
-                  <p style="margin:0;">{action}</p>
+                  <p style="margin:0;">{E(action).ReplaceLineEndings("<br>")}</p>
                 </td></tr>
               </table>
             </body>
