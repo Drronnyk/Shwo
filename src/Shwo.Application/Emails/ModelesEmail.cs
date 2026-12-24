@@ -98,6 +98,37 @@ public static class ModelesEmail
         return new MessageEmail(destinataire, objet, html, message, emailCentre, centre);
     }
 
+    /// <summary>Une demande de démo laissée sur la page d'accueil publique. Répondre à l'e-mail écrit au visiteur.</summary>
+    public static MessageEmail DemandeDemo(string destinataire, string emailVisiteur)
+    {
+        string texte = $"""
+            Bonjour,
+
+            Une personne demande une démo de Shwo depuis la page d'accueil.
+            Son adresse : {emailVisiteur}
+
+            Répondez à cet e-mail pour lui écrire.
+            """;
+
+        string html = $"""
+            <!DOCTYPE html>
+            <html lang="fr">
+            <body style="margin:0;padding:24px;background:#f7f5fd;font-family:Arial,Helvetica,sans-serif;color:#1c1236;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;">
+                <tr><td style="padding:32px;">
+                  <p style="margin:0 0 24px;font-size:20px;font-weight:bold;color:#6439d2;">Shwo</p>
+                  <p style="margin:0 0 16px;">Une personne demande une démo de Shwo depuis la page d'accueil.</p>
+                  <p style="margin:0 0 16px;">Son adresse : <strong>{E(emailVisiteur)}</strong></p>
+                  <p style="margin:0;font-size:14px;color:#5b5370;">Répondez à cet e-mail pour lui écrire.</p>
+                </td></tr>
+              </table>
+            </body>
+            </html>
+            """;
+
+        return new MessageEmail(destinataire, "Nouvelle demande de démo", html, texte, ReponseA: emailVisiteur);
+    }
+
     /// <summary>La mise en page commune : un message, un bouton, puis la durée du lien et quoi faire en cas d'erreur.</summary>
     /// <param name="introduction">Déjà en HTML : les noms saisis y sont échappés par l'appelant.</param>
     private static string Html(string introduction, string bouton, string lien, string validite, string sinon) => $"""

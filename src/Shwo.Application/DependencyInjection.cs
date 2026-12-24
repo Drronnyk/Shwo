@@ -79,6 +79,7 @@ public static class DependencyInjection
         services.AddScoped<ChangerEtatSite>();
         services.AddScoped<LocaliserSite>();
         services.AddScoped<ApercuSites>();
+        services.AddScoped<DemanderDemo>();
         services.AddScoped<ListerCentres>();
         services.AddScoped<CreerCentre>();
         services.AddScoped<ChangerEtatCentre>();

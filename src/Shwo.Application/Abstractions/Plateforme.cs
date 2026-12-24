@@ -18,6 +18,9 @@ public interface IPlateformeDepot
     Task<Centre?> TrouverCentreAsync(Guid id, CancellationToken ct);
 
     void AjouterCentre(Centre centre);
+
+    /// <summary>Les adresses des administrateurs de la plateforme dont le compte est actif.</summary>
+    Task<IReadOnlyList<string>> ListerEmailsAdministrateursAsync(CancellationToken ct);
 }
 
 /// <summary>Le centre de la personne connectée, pour l'onglet Paramètres et les reçus.</summary>
