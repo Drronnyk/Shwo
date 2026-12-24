@@ -1,3 +1,4 @@
+using Shwo.Application.Documents;
 using Shwo.Domain.Documents;
 
 namespace Shwo.Application.Abstractions;
@@ -15,6 +16,12 @@ public interface IDocumentDepot
 
     /// <summary>Les derniers mouvements d'un document, du plus récent au plus ancien, d'un site ou de tous.</summary>
     Task<IReadOnlyList<MouvementStock>> ListerMouvementsAsync(Guid documentId, Guid? siteId, int limite, CancellationToken ct);
+
+    /// <summary>
+    /// Pour chaque site où il s'est passé quelque chose (ou un seul) : les exemplaires vendus et remis, retours déduits,
+    /// et ceux encore dus aux inscriptions en cours.
+    /// </summary>
+    Task<IReadOnlyList<SortiesSiteDto>> CompterSortiesAsync(Guid documentId, Guid? siteId, CancellationToken ct);
 
     void Ajouter(Document document);
 }

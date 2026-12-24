@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { BookOpen, CircleAlert, History, Package, PackagePlus, Pencil, Power } from 'lucide';
 import { DocumentsApi } from '../../core/api/documents-api';
 import { lireProbleme } from '../../core/api/problemes';
-import { DocumentVendu } from '../../core/modeles';
+import { DocumentVendu, SortiesSite } from '../../core/modeles';
 import { Notifications } from '../../core/notifications';
 import { Referentiel } from '../../core/referentiel';
 import { Session } from '../../core/session';
@@ -90,6 +90,16 @@ export class FicheDocument {
     params: () => ({ id: this.document().id, stocks: this.document().stocks }),
     loader: ({ params }) => this.api.mouvements(params.id, null),
   });
+  /** Vendus et remis se comptent à part : les premiers sont en caisse, les seconds sont compris dans les frais. */
+  private readonly sorties = resource({
+    params: () => ({ id: this.document().id, stocks: this.document().stocks }),
+    loader: ({ params }) => this.api.sorties(params.id),
+  });
+  protected sortiesDe(siteId: string | null): SortiesSite | null {
+    if (!siteId || !this.sorties.hasValue()) return null;
+    return this.sorties.value().find((s) => s.siteId === siteId) ?? { siteId, vendus: 0, remis: 0, aRemettre: 0 };
+  }
+
   protected readonly nomSite = (id: string): string => this.referentiel.sites().find((s) => s.id === id)?.nom ?? 'Site supprimé';
 
   protected async mettreEnStock(): Promise<void> {

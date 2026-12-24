@@ -80,6 +80,10 @@ export const libelleMouvement = (m: Pick<MouvementStock, 'type' | 'quantite'>): 
       return { quantite: `−${m.quantite}`, texte: `vendu${s}` };
     case 'RetourVente':
       return { quantite: `+${m.quantite}`, texte: `rendu${s} (vente annulée)` };
+    case 'Remise':
+      return { quantite: `−${m.quantite}`, texte: 'remis, compris dans les frais' };
+    case 'RetourRemise':
+      return { quantite: `+${m.quantite}`, texte: `rendu${s} (remise annulée)` };
     default:
       return { quantite: `+${m.quantite}`, texte: `reçu${s}` };
   }

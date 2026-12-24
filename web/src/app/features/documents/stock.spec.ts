@@ -68,5 +68,7 @@ describe('Le stock des documents', () => {
     expect(libelleMouvement({ type: 'Entree', quantite: 20 })).toEqual({ quantite: '+20', texte: 'reçus' });
     expect(libelleMouvement({ type: 'Vente', quantite: 1 })).toEqual({ quantite: '−1', texte: 'vendu' });
     expect(libelleMouvement({ type: 'RetourVente', quantite: 2 })).toEqual({ quantite: '+2', texte: 'rendus (vente annulée)' });
+    expect(libelleMouvement({ type: 'Remise', quantite: 1 })).toEqual({ quantite: '−1', texte: 'remis, compris dans les frais' });
+    expect(libelleMouvement({ type: 'RetourRemise', quantite: 1 })).toEqual({ quantite: '+1', texte: 'rendu (remise annulée)' });
   });
 });

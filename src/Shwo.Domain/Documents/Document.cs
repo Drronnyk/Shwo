@@ -127,16 +127,7 @@ public sealed class Document : Entite, IAvecPhoto
             throw new InvalidOperationException($"« {Titre} » est retiré du catalogue : il ne se vend plus.");
         }
 
-        int disponible = QuantiteEnStock(siteId);
-        if (disponible < quantite)
-        {
-            throw new InvalidOperationException(disponible == 0
-                ? $"Il ne reste plus aucun exemplaire de « {Titre} » dans ce site."
-                : $"Il ne reste que {disponible} exemplaire{(disponible > 1 ? "s" : string.Empty)} de « {Titre} » dans ce site.");
-        }
-
-        StockDocument stock = StockDu(siteId);
-        stock.Retirer(quantite);
+        StockDocument stock = SortirDuStock(siteId, quantite);
 
         MouvementStock mouvement = MouvementStock.Creer(siteId, TypeMouvementStock.Vente, quantite, le, stock.Quantite, venteId);
         _mouvements.Add(mouvement);
@@ -159,6 +150,52 @@ public sealed class Document : Entite, IAvecPhoto
         MouvementStock mouvement = MouvementStock.Creer(siteId, TypeMouvementStock.RetourVente, quantite, le, stock.Quantite, venteId);
         _mouvements.Add(mouvement);
         return mouvement;
+    }
+
+    /// <summary>
+    /// Un livre compris dans les frais, remis à l'apprenant : un exemplaire sort du stock du site, sans vente.
+    /// Permis même si le document est retiré du catalogue : le livre a été promis à l'inscription.
+    /// </summary>
+    public MouvementStock SortirLivreCompris(Guid siteId, Guid livreComprisId, DateTimeOffset le)
+    {
+        Garde.IdObligatoire(siteId, "Le site", nameof(siteId));
+        Garde.IdObligatoire(livreComprisId, "Le livre compris", nameof(livreComprisId));
+
+        StockDocument stock = SortirDuStock(siteId, 1);
+        MouvementStock mouvement = MouvementStock.Creer(
+            siteId, TypeMouvementStock.Remise, 1, le, stock.Quantite, livreComprisId: livreComprisId);
+        _mouvements.Add(mouvement);
+        return mouvement;
+    }
+
+    /// <summary>Une remise annulée : l'exemplaire revient dans le stock du site.</summary>
+    public MouvementStock ReprendreLivreCompris(Guid siteId, Guid livreComprisId, DateTimeOffset le)
+    {
+        Garde.IdObligatoire(siteId, "Le site", nameof(siteId));
+        Garde.IdObligatoire(livreComprisId, "Le livre compris", nameof(livreComprisId));
+
+        StockDocument stock = StockDu(siteId);
+        stock.Ajouter(1);
+        MouvementStock mouvement = MouvementStock.Creer(
+            siteId, TypeMouvementStock.RetourRemise, 1, le, stock.Quantite, livreComprisId: livreComprisId);
+        _mouvements.Add(mouvement);
+        return mouvement;
+    }
+
+    /// <summary>Retire les exemplaires du stock du site, ou refuse s'il n'en reste pas assez.</summary>
+    private StockDocument SortirDuStock(Guid siteId, int quantite)
+    {
+        int disponible = QuantiteEnStock(siteId);
+        if (disponible < quantite)
+        {
+            throw new InvalidOperationException(disponible == 0
+                ? $"Il ne reste plus aucun exemplaire de « {Titre} » dans ce site."
+                : $"Il ne reste que {disponible} exemplaire{(disponible > 1 ? "s" : string.Empty)} de « {Titre} » dans ce site.");
+        }
+
+        StockDocument stock = StockDu(siteId);
+        stock.Retirer(quantite);
+        return stock;
     }
 
     private StockDocument StockDu(Guid siteId)

@@ -5,7 +5,11 @@ using Shwo.Domain.ValueObjects;
 
 namespace Shwo.Application.Referentiel;
 
-public sealed record NiveauLangueDto(Niveau Niveau, int DureeSemaines, string? Description = null);
+/// <param name="LivresCompris">
+/// Les documents donnés à chaque inscrit sans supplément. Null dans une commande : ceux du niveau ne changent pas.
+/// </param>
+public sealed record NiveauLangueDto(
+    Niveau Niveau, int DureeSemaines, string? Description = null, IReadOnlyList<Guid>? LivresCompris = null);
 
 /// <summary>Une langue, telle que tout le personnel la voit : ses informations, ses niveaux et ses sites.</summary>
 public sealed record LangueDto(
@@ -27,7 +31,7 @@ public sealed record LangueDto(
         langue.Couleur,
         langue.Description,
         langue.FraisInscription.Valeur,
-        langue.Niveaux.Select(n => new NiveauLangueDto(n.Niveau, n.DureeSemaines, n.Description)).ToList(),
+        langue.Niveaux.Select(n => new NiveauLangueDto(n.Niveau, n.DureeSemaines, n.Description, n.LivresCompris)).ToList(),
         langue.SitesActifs.ToList());
 }
 
@@ -128,8 +132,9 @@ public sealed record DefinirNiveauxLangueCommande(Guid LangueId, IReadOnlyList<N
 /// <summary>
 /// Le directeur choisit les niveaux CECRL proposés et leur durée en semaines.
 /// Retirer un niveau ne touche pas les inscriptions en cours : il n'est simplement plus proposé.
+/// Les livres compris valent, comme les prix, pour les prochaines inscriptions seulement.
 /// </summary>
-public sealed class DefinirNiveauxLangue(ILangueDepot langues, IUniteDeTravail uniteDeTravail)
+public sealed class DefinirNiveauxLangue(ILangueDepot langues, IDocumentDepot documents, IUniteDeTravail uniteDeTravail)
 {
     public async Task<Resultat<LangueDto>> ExecuterAsync(DefinirNiveauxLangueCommande commande, CancellationToken ct = default)
     {
@@ -139,7 +144,19 @@ public sealed class DefinirNiveauxLangue(ILangueDepot langues, IUniteDeTravail u
             return Erreur.Introuvable("La langue");
         }
 
-        langue.DefinirNiveaux(commande.Niveaux.Select(n => (n.Niveau, n.DureeSemaines, n.Description)));
+        HashSet<Guid> demandes = commande.Niveaux.SelectMany(n => n.LivresCompris ?? []).ToHashSet();
+        if (demandes.Count > 0)
+        {
+            demandes.ExceptWith((await documents.ListerAsync(ct)).Select(d => d.Id));
+            if (demandes.Count > 0)
+            {
+                return Erreur.Introuvable("Le livre compris");
+            }
+        }
+
+        langue.DefinirNiveaux(commande.Niveaux
+            .Select(n => (n.Niveau, n.DureeSemaines, n.Description, n.LivresCompris ?? langue.LivresCompris(n.Niveau)))
+            .ToList());
         await uniteDeTravail.SauvegarderAsync(ct);
 
         return Resultat<LangueDto>.Succes(LangueDto.Depuis(langue));

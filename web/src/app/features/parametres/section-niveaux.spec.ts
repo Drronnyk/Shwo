@@ -38,6 +38,8 @@ describe('Paramètres › Langues et niveaux', () => {
     const attendre = async () => {
       await new Promise((r) => setTimeout(r));
       fixture.detectChanges();
+      // L'onglet Niveaux lit le catalogue, pour les livres compris dans les frais.
+      serveur.match('/api/documents').forEach((r) => r.flush([]));
       await new Promise((r) => setTimeout(r));
       fixture.detectChanges();
     };
@@ -80,7 +82,7 @@ describe('Paramètres › Langues et niveaux', () => {
 
     const requete = serveur.expectOne('/api/langues/l1/niveaux');
     expect(requete.request.body).toEqual({
-      niveaux: [{ niveau: 'A1', dureeSemaines: 12, description: 'Saluer et se présenter.' }],
+      niveaux: [{ niveau: 'A1', dureeSemaines: 12, description: 'Saluer et se présenter.', livresCompris: [] }],
     });
     requete.flush(ALLEMAND);
     await attendre();

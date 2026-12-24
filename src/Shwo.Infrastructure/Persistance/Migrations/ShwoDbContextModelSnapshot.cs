@@ -450,6 +450,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<DateTimeOffset>("Le")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("LivreComprisId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Quantite")
                         .HasColumnType("integer");
 
@@ -470,6 +473,8 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CentreId");
+
+                    b.HasIndex("LivreComprisId");
 
                     b.HasIndex("SiteId");
 
@@ -691,6 +696,40 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.HasIndex("SiteId", "Statut");
 
                     b.ToTable("inscriptions", (string)null);
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Inscriptions.LivreCompris", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CentreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("InscriptionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("RemisLe")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Titre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CentreId");
+
+                    b.HasIndex("DocumentId");
+
+                    b.HasIndex("InscriptionId", "DocumentId")
+                        .IsUnique();
+
+                    b.ToTable("inscriptions_livres", (string)null);
                 });
 
             modelBuilder.Entity("Shwo.Domain.Inscriptions.Paiement", b =>
@@ -1684,6 +1723,11 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Shwo.Domain.Inscriptions.LivreCompris", null)
+                        .WithMany()
+                        .HasForeignKey("LivreComprisId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Shwo.Domain.Referentiel.Site", null)
                         .WithMany()
                         .HasForeignKey("SiteId")
@@ -1785,6 +1829,27 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .WithMany()
                         .HasForeignKey("SiteId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Inscriptions.LivreCompris", b =>
+                {
+                    b.HasOne("Shwo.Domain.Centres.Centre", null)
+                        .WithMany()
+                        .HasForeignKey("CentreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Shwo.Domain.Documents.Document", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Shwo.Domain.Inscriptions.Inscription", null)
+                        .WithMany("LivresCompris")
+                        .HasForeignKey("InscriptionId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
@@ -1991,6 +2056,10 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                             b1.Property<int>("DureeSemaines")
                                 .HasColumnType("integer");
 
+                            b1.PrimitiveCollection<Guid[]>("LivresCompris")
+                                .IsRequired()
+                                .HasColumnType("uuid[]");
+
                             b1.HasKey("LangueId", "Niveau");
 
                             b1.ToTable("langues_niveaux", (string)null);
@@ -2166,6 +2235,8 @@ namespace Shwo.Infrastructure.Persistance.Migrations
             modelBuilder.Entity("Shwo.Domain.Inscriptions.Inscription", b =>
                 {
                     b.Navigation("Echeances");
+
+                    b.Navigation("LivresCompris");
 
                     b.Navigation("Paiements");
 

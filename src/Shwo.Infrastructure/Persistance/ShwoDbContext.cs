@@ -46,7 +46,7 @@ public sealed class ShwoDbContext(
     [
         typeof(Site), typeof(Langue), typeof(Tarif), typeof(Apprenant),
         typeof(Inscription), typeof(Echeance), typeof(Paiement), typeof(MembrePersonnel),
-        typeof(Document), typeof(StockDocument), typeof(MouvementStock), typeof(VenteDocument),
+        typeof(Document), typeof(StockDocument), typeof(MouvementStock), typeof(VenteDocument), typeof(LivreCompris),
         typeof(Session), typeof(Creneau), typeof(Examen), typeof(Photo),
         typeof(JourFerme), typeof(EntreeJournal),
     ];
@@ -269,6 +269,7 @@ public sealed class ShwoDbContext(
         RattacherAuCentre<StockDocument>(modelBuilder);
         RattacherAuCentre<MouvementStock>(modelBuilder);
         RattacherAuCentre<VenteDocument>(modelBuilder);
+        RattacherAuCentre<LivreCompris>(modelBuilder);
         RattacherAuCentre<Session>(modelBuilder);
         RattacherAuCentre<Creneau>(modelBuilder);
         RattacherAuCentre<JourFerme>(modelBuilder);

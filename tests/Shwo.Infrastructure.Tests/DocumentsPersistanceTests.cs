@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Shwo.Application.Documents;
 using Shwo.Domain.Apprenants;
 using Shwo.Domain.Documents;
 using Shwo.Domain.Inscriptions;
@@ -171,6 +172,55 @@ public sealed class DocumentsPersistanceTests(BaseDeTestPostgres postgres) : ICl
         Assert.Equal(8, (await depot.TrouverAsync(document.Id, CancellationToken.None))!.QuantiteEnStock(akwa.Id));
         MouvementStock sortie = (await depot.ListerMouvementsAsync(document.Id, akwa.Id, 100, CancellationToken.None))[0];
         Assert.Equal((TypeMouvementStock.Vente, 2, 8, (Guid?)vente.Id), (sortie.Type, sortie.Quantite, sortie.StockApres, sortie.VenteId));
+    }
+
+    [Fact]
+    public async Task Une_remise_est_relue_comptee_a_part_des_ventes_et_ne_se_fait_pas_deux_fois_a_deux_guichets()
+    {
+        (Site akwa, _, Langue allemand) = await PreparerAsync();
+        Inscription remise = await InscriptionAsync(akwa, allemand);
+        (_, _, Langue autreLangue) = await PreparerAsync();
+        Inscription enAttente = await InscriptionAsync(akwa, autreLangue);
+        Document document = Document.Creer($"Menschen {Guid.NewGuid():N}", allemand.Id, Niveau.A1, Montant.Creer(15_000m));
+        document.MettreEnStock(akwa.Id, 10, Lundi);
+        DateOnly jour = DateOnly.FromDateTime(Lundi.Date);
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            db.Documents.Add(document);
+            (await db.Langues.SingleAsync(l => l.Id == allemand.Id)).DefinirNiveaux([(Niveau.A1, 12, null, [document.Id])]);
+            InscriptionDepot depot = new(db);
+            (await depot.TrouverAsync(remise.Id, CancellationToken.None))!.ComprendreLivre(document.Id, document.Titre);
+            (await depot.TrouverAsync(enAttente.Id, CancellationToken.None))!.ComprendreLivre(document.Id, document.Titre);
+            await db.SaveChangesAsync();
+        }
+
+        async Task RemettreAsync(ShwoDbContext db, Inscription inscription, Document stocke)
+        {
+            LivreCompris livre = inscription.RemettreLivre(inscription.LivresCompris[0].Id, jour);
+            stocke.SortirLivreCompris(akwa.Id, livre.Id, Lundi);
+            await db.SaveChangesAsync();
+        }
+
+        await using ShwoDbContext premier = postgres.NouveauContexte();
+        await using ShwoDbContext second = postgres.NouveauContexte();
+        Inscription vueParLePremier = (await new InscriptionDepot(premier).TrouverAsync(remise.Id, CancellationToken.None))!;
+        Inscription vueParLeSecond = (await new InscriptionDepot(second).TrouverAsync(remise.Id, CancellationToken.None))!;
+        Document stockDuPremier = await premier.Documents.SingleAsync(d => d.Id == document.Id);
+        Document stockDuSecond = await second.Documents.SingleAsync(d => d.Id == document.Id);
+        await RemettreAsync(premier, vueParLePremier, stockDuPremier);
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => RemettreAsync(second, vueParLeSecond, stockDuSecond));
+
+        await using ShwoDbContext lecture = postgres.NouveauContexte();
+        Assert.Equal([document.Id], (await lecture.Langues.SingleAsync(l => l.Id == allemand.Id)).LivresCompris(Niveau.A1));
+        LivreCompris relu = Assert.Single((await new InscriptionDepot(lecture).TrouverAsync(remise.Id, CancellationToken.None))!.LivresCompris);
+        Assert.Equal((document.Titre, (DateOnly?)jour), (relu.Titre, relu.RemisLe));
+
+        DocumentDepot documents = new(lecture);
+        Assert.Equal([new SortiesSiteDto(akwa.Id, 0, 1, 1)], await documents.CompterSortiesAsync(document.Id, null, CancellationToken.None));
+        Assert.Empty(await documents.CompterSortiesAsync(document.Id, Guid.NewGuid(), CancellationToken.None));
+        MouvementStock sortie = (await documents.ListerMouvementsAsync(document.Id, akwa.Id, 100, CancellationToken.None))
+            .Single(m => m.Type == TypeMouvementStock.Remise);
+        Assert.Equal((1, 9, (Guid?)relu.Id, (Guid?)null), (sortie.Quantite, sortie.StockApres, sortie.LivreComprisId, sortie.VenteId));
     }
 
     [Fact]

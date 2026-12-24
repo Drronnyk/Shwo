@@ -101,7 +101,7 @@ public class PerimetreSiteTests
         FauxSessionDepot sessions = new();
         Guid session = sessions.Cours(_bastos.Id, _tarif.LangueId, Niveau.A1, _horloge.AujourdHui());
         Resultat<Guid> resultat = await new InscrireApprenant(
-                _apprenants, sessions, new FauxExamenDepot(), _langues, _tarifs, _inscriptions, _uniteDeTravail, _horloge, _akwaSeulement, _sites)
+                _apprenants, sessions, new FauxExamenDepot(), _langues, _tarifs, _inscriptions, _uniteDeTravail, _horloge, _akwaSeulement, _sites, new FauxDocumentDepot())
             .ExecuterAsync(new InscrireApprenantCommande(_paulABastos.Id, session));
 
         Assert.Equal("introuvable", resultat.Erreur!.Code);

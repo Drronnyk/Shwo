@@ -254,6 +254,8 @@ export interface NiveauLangue {
   dureeSemaines: number;
   /** Ce qu'on y apprend, dans les mots du centre. */
   description?: string | null;
+  /** Les documents donnés à chaque inscrit, compris dans les frais. */
+  livresCompris?: string[];
 }
 
 /** Une langue du centre : créée une fois sur un site, puis ouverte sur les autres. */
@@ -579,6 +581,15 @@ export interface RecuVente {
   paiementId?: string | null;
 }
 
+/** Un livre compris dans les frais : remis à l'apprenant sans rien encaisser. */
+export interface LivreCompris {
+  id: string;
+  documentId: string;
+  titre: string;
+  /** Null : il reste à remettre. */
+  remisLe: string | null;
+}
+
 export interface Inscription {
   id: string;
   apprenantId: string;
@@ -600,6 +611,7 @@ export interface Inscription {
   echeances: Echeance[];
   paiements: Paiement[];
   ventes: VenteDocument[];
+  livresCompris?: LivreCompris[];
   niveauSuivant: Niveau | null;
   pretePourNiveauSuivant: boolean;
   /** Pour une préparation d'examen : le nom de l'examen, à afficher à la place de la langue et du niveau. */
@@ -642,6 +654,8 @@ export interface Recu {
   examen?: string | null;
   /** Les documents réglés en même temps que le cours, sur la même facture. */
   ventes?: VenteJointe[];
+  /** Les titres des livres compris dans les frais, sur la première facture seulement. */
+  livresCompris?: string[];
   /** Le cours et les documents joints. */
   total: number;
 }
@@ -1036,7 +1050,17 @@ export interface SaisieDocument {
   prix: number;
 }
 
-export type TypeMouvementStock = 'Entree' | 'Vente' | 'RetourVente';
+export type TypeMouvementStock = 'Entree' | 'Vente' | 'RetourVente' | 'Remise' | 'RetourRemise';
+
+/** Où sont passés les exemplaires d'un document, dans un site. */
+export interface SortiesSite {
+  siteId: string;
+  vendus: number;
+  /** Compris dans les frais et déjà donnés. */
+  remis: number;
+  /** Promis à des inscrits qui ne les ont pas encore. */
+  aRemettre: number;
+}
 
 /** Une ligne de l'historique du stock. */
 export interface MouvementStock {

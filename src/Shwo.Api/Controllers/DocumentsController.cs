@@ -110,6 +110,19 @@ public sealed class DocumentsController : ControllerBase
         return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
     }
 
+    /// <summary>Les exemplaires vendus, remis avec les frais et encore à remettre, site par site.</summary>
+    /// <response code="404">Le document n'existe pas.</response>
+    [HttpGet("{id:guid}/sorties")]
+    [Authorize(Policy = Politiques.Secretariat)]
+    [ProducesResponseType<IReadOnlyList<SortiesSiteDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<SortiesSiteDto>>> Sorties(
+        Guid id, [FromServices] CompterSortiesDocument compter, CancellationToken ct)
+    {
+        Resultat<IReadOnlyList<SortiesSiteDto>> resultat = await compter.ExecuterAsync(id, ct);
+        return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
+    }
+
     private ActionResult<DocumentDto> Repondre(Resultat<DocumentDto> resultat) =>
         resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
 }

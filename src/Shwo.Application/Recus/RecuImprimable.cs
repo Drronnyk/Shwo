@@ -13,7 +13,12 @@ public sealed record EnTeteRecu(string Nom, string Site, string? Adresse, string
 public sealed record LigneRecu(string Libelle, string Valeur);
 
 /// <summary>Ce qui a été réglé : « Frais de cours », « Cours d'allemand, niveau B1 », 50 000.</summary>
-public sealed record ArticleRecu(string Description, string Motif, decimal Montant);
+/// <param name="Montant">Zéro pour un livre compris dans les frais : il figure sur la facture sans changer le total.</param>
+public sealed record ArticleRecu(string Description, string Motif, decimal Montant)
+{
+    /// <summary>« 50 000 FCFA », ou « Compris ».</summary>
+    public string MontantAffiche => Montant == 0m ? "Compris" : RecuImprimable.Fcfa(Montant);
+}
 
 /// <summary>
 /// Tout ce qui s'imprime sur un reçu, déjà rédigé : le reçu d'un paiement et celui d'une vente ont la même forme.
@@ -63,11 +68,13 @@ public sealed record RecuImprimable(
             new("Reçu de", $"{recu.Apprenant}, {Telephone(recu.Telephone)}"),
             new("Pour", string.Join('\n', [
                 Ventes(recu).Count == 0 ? Formation(recu) : $"{Formation(recu)}, {Fcfa(recu.Montant)}",
-                .. Ventes(recu).Select(v => $"{v.Document}, {v.Quantite} × {Fcfa(v.PrixUnitaire)} ({v.Numero})")])),
+                .. Ventes(recu).Select(v => $"{v.Document}, {v.Quantite} × {Fcfa(v.PrixUnitaire)} ({v.Numero})"),
+                .. Compris(recu).Select(titre => $"{titre}, compris dans les frais")])),
             new("Règlement", Reglement(recu.Mode, recu.Reference)),
         ],
         [
             new(recu.Examen is null ? "Frais de cours" : "Frais de préparation", Formation(recu), recu.Montant),
+            .. Compris(recu).Select(titre => Livre(titre, 1, 0m, 0m)),
             .. Ventes(recu).Select(v => Livre(v.Document, v.Quantite, v.PrixUnitaire, v.Montant)),
         ],
         recu switch
@@ -104,6 +111,8 @@ public sealed record RecuImprimable(
     public static string DateLongue(DateOnly date) => date.ToString("d MMMM yyyy", Francais);
 
     private static IReadOnlyList<VenteJointeDto> Ventes(RecuDto recu) => recu.Ventes ?? [];
+
+    private static IReadOnlyList<string> Compris(RecuDto recu) => recu.LivresCompris ?? [];
 
     private static string Formation(RecuDto recu) =>
         recu.Examen is null ? $"Cours {De(recu.Langue)}, niveau {recu.Niveau}" : $"Préparation à l'examen {recu.Examen}";

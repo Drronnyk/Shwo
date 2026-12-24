@@ -72,6 +72,12 @@ internal sealed class LangueConfiguration : IEntityTypeConfiguration<Langue>
             niveaux.HasKey("LangueId", nameof(NiveauLangue.Niveau));
             niveaux.Property(n => n.DureeSemaines).IsRequired();
             niveaux.Property(n => n.Description).HasMaxLength(NiveauLangue.LongueurMaxDescription);
+
+            // Une colonne uuid[], comme les sites ouverts. Vide pour les niveaux d'avant ce réglage.
+            niveaux.PrimitiveCollection(n => n.LivresCompris)
+                .HasField("_livresCompris")
+                .UsePropertyAccessMode(PropertyAccessMode.Field)
+                .IsRequired();
         });
         builder.Navigation(l => l.Niveaux).HasField("_niveaux").UsePropertyAccessMode(PropertyAccessMode.Field);
     }

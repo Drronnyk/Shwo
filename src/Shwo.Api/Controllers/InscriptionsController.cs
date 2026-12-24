@@ -285,6 +285,28 @@ public sealed class InscriptionsController : ControllerBase
         CancellationToken ct) =>
         Repondre(await annuler.ExecuterAsync(new AnnulerVenteDocumentCommande(id, venteId, requete.Motif), ct));
 
+    /// <summary>Remet à l'apprenant un livre compris dans ses frais : un exemplaire sort du stock, sans rien encaisser.</summary>
+    /// <response code="409">Le livre a déjà été remis, ou il n'en reste plus dans le site.</response>
+    [HttpPost("{id:guid}/livres/{livreId:guid}/remise")]
+    [Authorize(Policy = Politiques.Secretariat)]
+    [ProducesResponseType<InscriptionDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<InscriptionDto>> RemettreLivre(
+        Guid id, Guid livreId, [FromServices] RemettreLivreCompris remettre, CancellationToken ct) =>
+        Repondre(await remettre.ExecuterAsync(id, livreId, ct));
+
+    /// <summary>Annule une remise : le livre est de nouveau à remettre, et l'exemplaire revient en stock.</summary>
+    /// <response code="409">Le livre n'a pas été remis.</response>
+    [HttpDelete("{id:guid}/livres/{livreId:guid}/remise")]
+    [Authorize(Policy = Politiques.Secretariat)]
+    [ProducesResponseType<InscriptionDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<InscriptionDto>> AnnulerRemise(
+        Guid id, Guid livreId, [FromServices] AnnulerRemiseLivre annuler, CancellationToken ct) =>
+        Repondre(await annuler.ExecuterAsync(id, livreId, ct));
+
     /// <summary>Suspend une inscription active (US-07) : une pause. Ce qui est dû ne change pas.</summary>
     /// <response code="409">L'inscription n'est pas active.</response>
     [HttpPost("{id:guid}/suspension")]

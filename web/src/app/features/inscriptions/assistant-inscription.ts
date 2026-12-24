@@ -4,7 +4,7 @@ import { BookOpen, CircleCheck, CreditCard, GraduationCap, Printer, Search, User
 import { ApprenantsApi } from '../../core/api/apprenants-api';
 import { FicheOuverte } from '../../core/fiche-ouverte';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
-import { LigneApprenant, PaiementEnregistre, VenteEnregistree } from '../../core/modeles';
+import { Inscription, LigneApprenant, PaiementEnregistre, VenteEnregistree } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
 import { FcfaPipe, TelephonePipe } from '../../shared/format/pipes';
 import { ActionsPanneau } from '../../shared/ui/actions-panneau';
@@ -16,6 +16,7 @@ import { Visage } from '../../shared/ui/visage';
 import { FormulaireEncaissement } from './formulaire-encaissement';
 import { FormulaireInscription } from './formulaire-inscription';
 import { FormulaireVente } from './formulaire-vente';
+import { LivresCompris } from './livres-compris';
 
 const DELAI_DE_FRAPPE = 250;
 
@@ -25,12 +26,13 @@ const DELAI_DE_FRAPPE = 250;
  * 2. Cours : le formulaire d'inscription habituel, avec ce que coûtera le cours.
  * 3. Paiement : facultatif, le premier encaissement, puis le reçu.
  * 4. Manuels : facultatif, la vente comptant du manuel du cours (proposé en premier), sur la même facture s'il est réglé avec le cours.
+ *    Un livre compris dans les frais s'y remet d'un clic.
  */
 @Component({
   selector: 'shwo-assistant-inscription',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Chargement, RouterLink, FcfaPipe, TelephonePipe, ActionsPanneau, Bouton, Icone, PanneauFiche, FormulaireInscription, FormulaireEncaissement,
-    FormulaireVente, Visage],
+    FormulaireVente, LivresCompris, Visage],
   templateUrl: './assistant-inscription.html',
   styleUrl: './assistant-inscription.scss',
 })
@@ -83,6 +85,11 @@ export class AssistantInscription {
     () => (this.inscription.hasValue() ? this.inscription.value().paiements?.find((p) => p.id === this.paiement()?.paiementId) : null) ?? null,
   );
 
+  protected readonly livresCompris = computed(() => (this.inscription.hasValue() ? (this.inscription.value().livresCompris ?? []) : []));
+  protected readonly idsCompris = computed(() => this.livresCompris().map((l) => l.documentId));
+  /** Avec un livre compris, la vente d'un autre manuel ne s'ouvre qu'à la demande. */
+  protected readonly venteOuverte = signal(false);
+
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.minuterie));
   }
@@ -117,6 +124,28 @@ export class AssistantInscription {
     this.modifie.emit();
   }
 
+  protected livreModifie(inscription: Inscription): void {
+    this.inscription.set(inscription);
+    this.modifie.emit();
+  }
+
+  /** « Plus tard » pour le paiement : s'il y a un livre à remettre, il attend à l'étape suivante. */
+  protected payerPlusTard(): void {
+    if (this.livresCompris().length > 0) {
+      this.onglet.set('manuels');
+    } else {
+      this.fermer.emit();
+    }
+  }
+
+  protected quitterVente(): void {
+    if (this.livresCompris().length > 0) {
+      this.venteOuverte.set(false);
+    } else {
+      this.onglet.set('paiement');
+    }
+  }
+
   protected venteEnregistree(resultat: VenteEnregistree): void {
     this.vente.set(resultat);
     this.modifie.emit();
@@ -128,6 +157,7 @@ export class AssistantInscription {
     this.inscriptionId.set(null);
     this.paiement.set(null);
     this.vente.set(null);
+    this.venteOuverte.set(false);
     this.onglet.set('apprenant');
   }
 }

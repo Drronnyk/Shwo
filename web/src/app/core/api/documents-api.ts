@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { DocumentVendu, MouvementStock, SaisieDocument } from '../modeles';
+import { DocumentVendu, MouvementStock, SaisieDocument, SortiesSite } from '../modeles';
 import { URL_API } from './configuration';
 
 /** /api/documents : le catalogue (directeur) et le stock des sites (directeur et secrétaire). */
@@ -33,6 +33,11 @@ export class DocumentsApi {
 
   mettreEnStock(id: string, siteId: string, quantite: number): Promise<DocumentVendu> {
     return firstValueFrom(this.http.post<DocumentVendu>(`${this.url}/${id}/stock`, { siteId, quantite }));
+  }
+
+  /** Les exemplaires vendus, remis et à remettre, site par site. */
+  sorties(id: string): Promise<SortiesSite[]> {
+    return firstValueFrom(this.http.get<SortiesSite[]>(`${this.url}/${id}/sorties`));
   }
 
   /** Les 100 derniers mouvements, du plus récent au plus ancien. */

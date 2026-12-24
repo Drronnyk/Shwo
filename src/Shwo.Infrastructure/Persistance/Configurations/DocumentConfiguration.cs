@@ -55,5 +55,8 @@ internal sealed class MouvementStockConfiguration : IEntityTypeConfiguration<Mou
 
         // Une sortie pour vente (ou son retour) pointe vers la vente : on retrouve le reçu depuis l'historique.
         builder.HasOne<Shwo.Domain.Inscriptions.VenteDocument>().WithMany().HasForeignKey(m => m.VenteId).OnDelete(DeleteBehavior.Restrict);
+
+        // De même, une remise pointe vers le livre compris de l'inscription.
+        builder.HasOne<Shwo.Domain.Inscriptions.LivreCompris>().WithMany().HasForeignKey(m => m.LivreComprisId).OnDelete(DeleteBehavior.Restrict);
     }
 }

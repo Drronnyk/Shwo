@@ -14,12 +14,17 @@ public sealed class NiveauLangue
 
     public const int LongueurMaxDescription = 200;
 
+    private readonly List<Guid> _livresCompris = [];
+
     public Niveau Niveau { get; private set; }
 
     public int DureeSemaines { get; private set; }
 
     /// <summary>Facultative : ce que l'apprenant sait faire à la fin du niveau.</summary>
     public string? Description { get; private set; }
+
+    /// <summary>Les documents donnés à chaque inscrit sans supplément. Vide : les livres se vendent à part.</summary>
+    public IReadOnlyList<Guid> LivresCompris => _livresCompris.AsReadOnly();
 
     private NiveauLangue(Niveau niveau, int dureeSemaines, string? description)
     {
@@ -28,7 +33,7 @@ public sealed class NiveauLangue
         DureeSemaines = dureeSemaines;
     }
 
-    internal static NiveauLangue Creer(Niveau niveau, int dureeSemaines, string? description)
+    internal static NiveauLangue Creer(Niveau niveau, int dureeSemaines, string? description, IEnumerable<Guid>? livresCompris = null)
     {
         if (!Enum.IsDefined(niveau))
         {
@@ -45,6 +50,13 @@ public sealed class NiveauLangue
             ? null
             : Garde.TexteObligatoire(description, $"La description du niveau {niveau}", LongueurMaxDescription, nameof(description));
 
-        return new NiveauLangue(niveau, dureeSemaines, descriptionValide);
+        NiveauLangue cree = new(niveau, dureeSemaines, descriptionValide);
+        foreach (Guid documentId in (livresCompris ?? []).Distinct())
+        {
+            Garde.IdObligatoire(documentId, "Le livre compris", nameof(livresCompris));
+            cree._livresCompris.Add(documentId);
+        }
+
+        return cree;
     }
 }

@@ -74,6 +74,8 @@ export const QUANTITE_MAX_VENTE = 20;
                   </span>
                   @if (p.quantite === 0) {
                     <shwo-pastille ton="alerte">Épuisé</shwo-pastille>
+                  } @else if (compris().includes(p.document.id)) {
+                    <shwo-pastille ton="neutre">Compris dans les frais</shwo-pastille>
                   } @else if (p.conseille) {
                     <shwo-pastille ton="actif">Du cours</shwo-pastille>
                   } @else if (etatStock(p.quantite).ton === 'attente') {
@@ -191,6 +193,8 @@ export class FormulaireVente {
   readonly niveau = input.required<Niveau>();
   /** Le paiement de cours fait juste avant : la vente reprend son règlement et rejoint sa facture. */
   readonly paiement = input<Paiement | null>(null);
+  /** Les documents déjà compris dans les frais : on peut les vendre (un livre perdu), mais on ne les propose pas d'avance. */
+  readonly compris = input<readonly string[]>([]);
   readonly libelleAnnuler = input('Annuler');
   readonly vendu = output<VenteEnregistree>();
   readonly annuler = output<void>();
@@ -266,7 +270,7 @@ export class FormulaireVente {
     });
     // Le manuel du cours, s'il est en stock, est choisi d'avance : le cas le plus courant se fait en un clic.
     effect(() => {
-      const premier = this.affiches().find((p) => p.quantite > 0);
+      const premier = this.affiches().find((p) => p.quantite > 0 && !this.compris().includes(p.document.id));
       if (premier && !this.formulaire.controls.documentId.value) {
         this.formulaire.controls.documentId.setValue(premier.document.id);
       }

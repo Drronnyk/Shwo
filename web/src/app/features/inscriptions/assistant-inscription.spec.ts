@@ -80,4 +80,34 @@ describe('Nouvelle inscription : la vente du manuel', () => {
     expect(actions()).toEqual(['Nouvelle inscription', 'Imprimer le reçu']);
     expect(element.querySelector('a[href="/inscriptions/i1/ventes/v1/recu"]')).not.toBeNull();
   });
+
+  it('remet le livre compris dans les frais sans rien vendre, même si le paiement attend', async () => {
+    const { fixture, element, attendre, actions } = await inscrire();
+    const livre = { id: 'x1', documentId: 'd1', titre: 'Headway B1', remisLe: null as string | null };
+    const dossier = { id: 'i1', siteId: 's1', langueId: 'l1', niveau: 'B1', resteAPayer: 85000, paiements: [], ventes: [], livresCompris: [livre] };
+    fixture.componentInstance['inscription'].reload();
+    await attendre();
+    serveur.expectOne('/api/inscriptions/i1').flush(dossier);
+    await attendre();
+    const bouton = (texte: string) => Array.from(element.querySelectorAll('button')).find((b) => b.textContent!.trim() === texte);
+
+    bouton('Plus tard')!.click();
+    await attendre();
+    serveur.expectOne('/api/documents').flush([
+      { id: 'd1', titre: 'Headway B1', langueId: 'l1', niveau: 'B1', prix: 12000, actif: true, stocks: [{ siteId: 's1', quantite: 4 }] },
+    ]);
+    await attendre();
+    expect(element.querySelector('form.vente')).toBeNull();
+    expect(element.textContent).toContain('4 exemplaires');
+
+    bouton('Remettre')!.click();
+    await attendre();
+    const envoi = serveur.expectOne('/api/inscriptions/i1/livres/x1/remise');
+    expect(envoi.request.method).toBe('POST');
+    envoi.flush({ ...dossier, livresCompris: [{ ...livre, remisLe: '2027-01-10' }] });
+    await attendre();
+    expect(bouton('Remettre')).toBeUndefined();
+    expect(bouton('Annuler la remise')).toBeDefined();
+    expect(actions()).toEqual(['Nouvelle inscription', 'Voir le dossier']);
+  });
 });

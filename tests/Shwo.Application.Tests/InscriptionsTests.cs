@@ -5,6 +5,7 @@ using Shwo.Application.Inscriptions;
 using Shwo.Application.Tests.Fakes;
 using Shwo.Domain.Apprenants;
 using Shwo.Domain.Centres;
+using Shwo.Domain.Documents;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Examens;
 using Shwo.Domain.Referentiel;
@@ -53,8 +54,10 @@ public class InscriptionsTests
         _sessions.Ajouter(_session);
     }
 
+    private readonly FauxDocumentDepot _documents = new();
+
     private InscrireApprenant Inscrire(Guid? siteImpose = null) =>
-        new(_apprenants, _sessions, _examens, _langues, _tarifs, _inscriptions, _uniteDeTravail, _horloge, new FauxPerimetre(siteImpose), new FauxSiteDepot());
+        new(_apprenants, _sessions, _examens, _langues, _tarifs, _inscriptions, _uniteDeTravail, _horloge, new FauxPerimetre(siteImpose), new FauxSiteDepot(), _documents);
 
     private Apprenant NouvelApprenant(string prenom)
     {
@@ -85,6 +88,23 @@ public class InscriptionsTests
         Assert.Equal((new DateOnly(2027, 4, 5), new DateOnly(2027, 6, 14)), (inscription.DateDebut, inscription.DateFinNiveau));
         Assert.Equal(Montant.Creer(85_000m), inscription.ResteAPayer);
         Assert.Contains(_session.Id, _sessions.Verrouillees);
+    }
+
+    [Fact]
+    public async Task Les_livres_compris_du_niveau_sont_promis_a_l_inscrit_sans_changer_ce_qu_il_doit()
+    {
+        Document headway = Document.Creer("Headway B1", _anglais.Id, Niveau.B1, Montant.Creer(12_000m));
+        Document retire = Document.Creer("Ancien manuel", _anglais.Id, Niveau.B1, Montant.Creer(9_000m));
+        retire.Retirer();
+        _documents.Ajouter(headway);
+        _documents.Ajouter(retire);
+        _anglais.DefinirNiveaux([(Niveau.B1, 10, null, [headway.Id, retire.Id])]);
+
+        Inscription inscription = await InscriptionDAicha();
+
+        LivreCompris livre = Assert.Single(inscription.LivresCompris); // un livre retiré du catalogue n'est plus promis
+        Assert.Equal((headway.Id, "Headway B1", (DateOnly?)null), (livre.DocumentId, livre.Titre, livre.RemisLe));
+        Assert.Equal(Montant.Creer(85_000m), inscription.TotalDu);
     }
 
     [Fact]

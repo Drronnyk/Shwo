@@ -353,4 +353,22 @@ describe('Dossier d’inscription', () => {
     expect(element.textContent).toContain('annulée : Manuel rendu');
     expect(element.querySelector('form.annulation')).toBeNull();
   });
+
+  it('garde un livre épuisé à remettre, sans bouton pour le donner', async () => {
+    const { fixture, element, attendre } = await ouvrir();
+    fixture.componentInstance['inscription'].set({
+      ...INSCRIPTION, ventes: [], livresCompris: [{ id: 'x1', documentId: 'd1', titre: 'Headway B1', remisLe: null }],
+    });
+    fixture.componentInstance['ongletActif'].set(3);
+    await attendre();
+    serveur.expectOne('/api/documents').flush([
+      { id: 'd1', titre: 'Headway B1', langueId: 'l1', niveau: 'B1', prix: 12000, actif: true, stocks: [{ siteId: 's1', quantite: 0 }] },
+    ]);
+    await attendre();
+
+    expect(element.querySelectorAll('[role="tab"]')[3].textContent).toContain('1 livre à remettre');
+    const livres = element.querySelector('shwo-livres-compris')!;
+    expect(livres.textContent).toContain('Épuisé');
+    expect(livres.querySelector('button')).toBeNull();
+  });
 });

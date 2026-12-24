@@ -82,6 +82,12 @@
               <dd>{{ v.document }}, {{ v.quantite }} × {{ v.prixUnitaire | fcfa }} (reçu {{ v.numero }})</dd>
             </div>
           }
+          @for (titre of r.livresCompris; track titre) {
+            <div>
+              <dt>Livre</dt>
+              <dd>{{ titre }}, compris dans les frais</dd>
+            </div>
+          }
           <div>
             <dt>Règlement</dt>
             <dd>{{ libelleMode(r.mode) }}{{ r.reference ? ', référence ' + r.reference : '' }}</dd>

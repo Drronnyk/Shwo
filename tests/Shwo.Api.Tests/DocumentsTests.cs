@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 
 namespace Shwo.Api.Tests;
@@ -124,6 +125,51 @@ public sealed class DocumentsTests(ApiShwo api) : IClassFixture<ApiShwo>
 
         JsonElement document = (await secretaire.LireAsync("/api/documents")).EnumerateArray().Single(d => d.Champ("id") == documentId);
         Assert.Equal(3, document.GetProperty("stocks")[0].GetProperty("quantite").GetInt32());
+    }
+
+    [Fact]
+    public async Task Un_livre_compris_se_remet_une_fois_sans_rien_encaisser_et_se_compte_a_part()
+    {
+        HttpClient directeur = await api.DirecteurAsync();
+        int n = Outils.Unique();
+        Guid siteId = (await directeur.PosterAsync("/api/sites", new { nom = $"Akwa livres {n}", ville = "Douala" }, HttpStatusCode.Created)).EnGuid();
+        Guid langueId = (await directeur.PosterAsync(
+            "/api/langues", new { nom = $"Allemand livres {n}", code = Outils.CodeLangue(), sites = new[] { siteId } }, HttpStatusCode.Created)).EnGuid();
+        await directeur.PosterAsync("/api/tarifs", new { langueId, siteId, niveau = "A1", prix = 60_000 }, HttpStatusCode.Created);
+        Guid documentId = (await directeur.PosterAsync(
+            "/api/documents", new { titre = $"Menschen compris {n}", langueId, niveau = "A1", prix = 15000 }, HttpStatusCode.Created)).Champ("id");
+        HttpResponseMessage reglage = await directeur.PutAsJsonAsync(
+            $"/api/langues/{langueId}/niveaux", new { niveaux = new[] { new { niveau = "A1", dureeSemaines = 12, livresCompris = new[] { documentId } } } });
+        Assert.Equal(HttpStatusCode.OK, reglage.StatusCode);
+
+        Guid apprenantId = (await directeur.PosterAsync(
+            "/api/apprenants",
+            new { nom = "Ndongo", prenom = "Paul", telephone = "677 00 11 22", langueInterface = "Francais", siteId, profil = Outils.Profil() },
+            HttpStatusCode.Created)).Champ("apprenantId");
+        Guid inscriptionId = (await directeur.InscrireAsync(apprenantId, siteId, langueId, "A1")).EnGuid();
+        JsonElement fiche = await directeur.LireAsync($"/api/inscriptions/{inscriptionId}");
+        Assert.Equal(60_000m, fiche.GetProperty("totalDu").GetDecimal());
+        string remise = $"/api/inscriptions/{inscriptionId}/livres/{fiche.GetProperty("livresCompris")[0].Champ("id")}/remise";
+
+        // Épuisé : l'inscription est faite, le livre attend. Dès qu'il arrive, il se remet, une seule fois.
+        await directeur.PosterAsync(remise, new { }, HttpStatusCode.Conflict);
+        await directeur.PosterAsync($"/api/documents/{documentId}/stock", new { siteId, quantite = 3 }, HttpStatusCode.OK);
+        JsonElement remis = await directeur.PosterAsync(remise, new { }, HttpStatusCode.OK);
+        Assert.Equal(JsonValueKind.String, remis.GetProperty("livresCompris")[0].GetProperty("remisLe").ValueKind);
+        Assert.Equal(0, remis.GetProperty("ventes").GetArrayLength());
+        await directeur.PosterAsync(remise, new { }, HttpStatusCode.Conflict);
+
+        JsonElement sorties = await directeur.LireAsync($"/api/documents/{documentId}/sorties");
+        Assert.Equal((0, 1, 0), (sorties[0].GetProperty("vendus").GetInt32(), sorties[0].GetProperty("remis").GetInt32(), sorties[0].GetProperty("aRemettre").GetInt32()));
+        Assert.Equal(0m, (await directeur.LireAsync($"/api/encaissements?siteId={siteId}")).GetProperty("montantTotal").GetDecimal());
+
+        Assert.Equal(HttpStatusCode.OK, (await directeur.DeleteAsync(remise)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await directeur.DeleteAsync(remise)).StatusCode);
+        JsonElement document = (await directeur.LireAsync("/api/documents")).EnumerateArray().Single(d => d.Champ("id") == documentId);
+        Assert.Equal(3, document.GetProperty("stocks")[0].GetProperty("quantite").GetInt32());
+
+        JsonElement journal = await directeur.LireAsync("/api/journal");
+        Assert.Contains($"Livre « Menschen compris {n} » compris dans les frais : remis à Paul Ndongo", journal.GetRawText().Replace("\u00AB", "«").Replace("\u00BB", "»").Replace("\u00E0", "à"));
     }
 
     [Fact]

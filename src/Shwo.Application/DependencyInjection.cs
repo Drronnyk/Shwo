@@ -72,6 +72,9 @@ public static class DependencyInjection
         services.AddScoped<ObtenirRecu>();
         services.AddScoped<VendreDocument>();
         services.AddScoped<AnnulerVenteDocument>();
+        services.AddScoped<RemettreLivreCompris>();
+        services.AddScoped<AnnulerRemiseLivre>();
+        services.AddScoped<Documents.CompterSortiesDocument>();
         services.AddScoped<ObtenirRecuVente>();
         services.AddScoped<SeConnecter>();
         services.AddScoped<SeConnecterAvecGoogle>();
