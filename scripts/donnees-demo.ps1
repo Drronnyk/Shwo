@@ -371,7 +371,7 @@ function Profil($a, [int]$rang) {
             ville = $(if ($a.site -eq $bastos) { 'Yaoundé' } else { 'Douala' }); quartier = $quartiers[$a.site][$rang % $quartiers[$a.site].Count]
         }
         niveauEtudes = @('Baccalaureat', 'Licence', 'BacPlus2', 'Probatoire', 'Master')[$rang % 5]
-        profession = @('Étudiant', 'Commerçant', 'Infirmier', 'Comptable')[$rang % 4]
+        profession = @('Comptable', 'Fonctionnaire', 'Libraire', 'Journaliste')[$rang % 4]
         objectif = @('Visa', 'Etudes', 'Travail', 'RegroupementFamilial', 'Examen')[$rang % 5]
     }
     if ($mineur) {
