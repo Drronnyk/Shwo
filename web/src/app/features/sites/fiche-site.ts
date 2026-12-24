@@ -18,6 +18,7 @@ import { Pastille } from '../../shared/ui/pastille';
 import { Visage } from '../../shared/ui/visage';
 import { FormulaireSite } from './formulaire-site';
 import { JOURS, enHeure } from './horaires';
+import { nomDuLieu } from './localisation';
 import { LocalisationSite } from './localisation-site';
 
 /**
@@ -46,6 +47,7 @@ export class FicheSite {
   private readonly notifications = inject(Notifications);
   private readonly fiche = inject(FicheOuverte);
   protected readonly referentiel = inject(Referentiel);
+  protected readonly nomDuLieu = nomDuLieu;
   protected readonly icones = { alerte: CircleAlert, modifier: Pencil, etat: Power };
   protected readonly jours = JOURS;
   protected readonly enHeure = enHeure;

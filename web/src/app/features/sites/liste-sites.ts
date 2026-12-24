@@ -17,6 +17,7 @@ import { Pastille } from '../../shared/ui/pastille';
 import { FicheSite } from './fiche-site';
 import { FormulaireSite } from './formulaire-site';
 import { resumeHoraires } from './horaires';
+import { nomDuLieu } from './localisation';
 
 type Vue = 'cartes' | 'tableau';
 
@@ -40,6 +41,7 @@ export class ListeSites {
   private readonly router = inject(Router);
   private readonly notifications = inject(Notifications);
   protected readonly referentiel = inject(Referentiel);
+  protected readonly nomDuLieu = nomDuLieu;
   protected readonly icones = {
     nouveau: Plus, actualiser: RefreshCw, alerte: CircleAlert, adresse: MapPin, telephone: Phone,
     cartes: LayoutGrid, tableau: Rows3, voir: Eye, modifier: Pencil,

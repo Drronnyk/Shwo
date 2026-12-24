@@ -126,7 +126,12 @@ describe('Onglet Sites', () => {
       champ.dispatchEvent(new Event('input'));
     };
     saisir('#site-nom', 'Bonapriso');
-    saisir('#site-ville', 'Douala');
+    serveur.expectOne('villes/CM.json').flush([['Douala', 4.048, 9.704], ['Yaoundé', 3.867, 11.517]]);
+    element.querySelector<HTMLButtonElement>('#site-ville')!.click();
+    await attendre();
+    saisir('.choix-recherche__recherche', 'doua');
+    await attendre();
+    element.querySelector<HTMLElement>('.choix-recherche__option')!.click();
     const lundi = element.querySelectorAll<HTMLInputElement>('.jour input[type="checkbox"]')[0];
     lundi.click();
     await attendre();
@@ -151,7 +156,7 @@ describe('Onglet Sites', () => {
 
     const creation = serveur.expectOne((r) => r.method === 'POST' && r.url === '/api/sites');
     expect(creation.request.body).toEqual({
-      nom: 'Bonapriso', ville: 'Douala', adresse: null, telephone: null, responsableId: null,
+      nom: 'Bonapriso', pays: 'CM', ville: 'Douala', adresse: null, telephone: null, responsableId: null,
       horaires: [{ jour: 'Monday', ouverture: '08:00:00', fermeture: '18:00:00' }],
     });
     creation.flush('s3');
@@ -205,6 +210,9 @@ describe('Onglet Sites', () => {
     expect(bouton('Modifier')).toBeDefined();
 
     bouton('Localisation').click();
+    await attendre();
+    serveur.expectOne('villes/CM.json').flush([['Douala', 4.048, 9.704]]);
+    await attendre();
     await attendre();
     serveur.expectOne('/api/sites/carte/configuration').flush({ cleGoogle: null });
     expect(element.querySelector('shwo-carte-position')).not.toBeNull();

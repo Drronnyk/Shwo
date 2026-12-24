@@ -71,11 +71,39 @@ public class SiteInformationsTests
         Site site = Akwa();
         Assert.Null(site.Position);
 
-        site.Localiser(PositionGeographique.Creer(4.0511m, 9.7021m));
+        site.Localiser("CM", "Douala", PositionGeographique.Creer(4.0511m, 9.7021m));
         Assert.Equal(PositionGeographique.Creer(4.0511m, 9.7021m), site.Position);
 
-        site.Localiser(null);
+        site.Localiser("CM", "Douala", null);
         Assert.Null(site.Position);
+    }
+
+    [Fact]
+    public void Un_site_est_au_Cameroun_sauf_mention_contraire_et_peut_changer_de_pays()
+    {
+        Assert.Equal("CM", Akwa().Pays);
+
+        Site site = Site.Creer("Plateau", "Dakar", " sn ");
+        Assert.Equal("SN", site.Pays);
+
+        site.Localiser("GA", "Libreville", null);
+        Assert.Equal(("GA", "Libreville"), (site.Pays, site.Ville));
+    }
+
+    [Theory]
+    [InlineData("", "Douala")]
+    [InlineData("Cameroun", "Douala")]
+    [InlineData("C1", "Douala")]
+    [InlineData("GA", " ")]
+    public void Une_localisation_invalide_ne_change_rien(string pays, string ville)
+    {
+        Site site = Akwa();
+        site.Localiser("CM", "Douala", PositionGeographique.Creer(4.0511m, 9.7021m));
+
+        Assert.Throws<ArgumentException>(() => site.Localiser(pays, ville, null));
+
+        Assert.Equal(("CM", "Douala"), (site.Pays, site.Ville));
+        Assert.NotNull(site.Position);
     }
 
     // ---------- Horaires ----------

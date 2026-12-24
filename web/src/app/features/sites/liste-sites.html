@@ -51,7 +51,7 @@
             <span class="carte__entete">
               <span class="carte__titres">
                 <span class="carte__nom">{{ c.site.nom }}</span>
-                <span class="carte__ville">{{ c.site.ville }}</span>
+                <span class="carte__ville">{{ nomDuLieu(c.site) }}</span>
               </span>
               <shwo-pastille [ton]="c.site.actif === false ? 'attente' : 'actif'">{{ c.site.actif === false ? 'Fermé' : 'Ouvert' }}</shwo-pastille>
             </span>
@@ -119,7 +119,7 @@
                 <td>
                   <div class="personne__textes">
                     <button type="button" class="personne__nom" (click)="voir(c.site.id)">{{ c.site.nom }}</button>
-                    <span class="personne__email">{{ c.site.ville }}</span>
+                    <span class="personne__email">{{ nomDuLieu(c.site) }}</span>
                   </div>
                 </td>
                 <td class="liste__telephone">

@@ -1,33 +1,60 @@
-import { PositionSite } from '../../core/modeles';
+import { PositionSite, Site } from '../../core/modeles';
+import { Ville } from '../../core/villes';
+import { PAYS } from '../../shared/format/indicatifs';
+import { simplifier } from '../../shared/format/recherche';
 
 /** Où la carte s'ouvre : un centre et un niveau de zoom (6 = un pays, 13 = une ville, 18 = un bâtiment). */
 export interface VueCarte extends PositionSite {
   zoom: number;
 }
 
-const CAMEROUN: VueCarte = { latitude: 5.7, longitude: 12.4, zoom: 6 };
+/** Le pays et la ville d'un site. */
+export interface Lieu {
+  /** Code ISO à deux lettres : « CM ». */
+  pays: string;
+  ville: string;
+  /** Le centre de la ville choisie dans la liste : il départage deux villes du même nom. */
+  centre?: PositionSite;
+}
 
-/** Le centre approximatif des grandes villes : de quoi ouvrir la carte au bon endroit, jamais une position de site. */
-const VILLES: Record<string, [latitude: number, longitude: number]> = {
-  douala: [4.051, 9.768],
-  yaounde: [3.848, 11.502],
-  bafoussam: [5.478, 10.418],
-  bamenda: [5.963, 10.159],
-  garoua: [9.301, 13.398],
-  maroua: [10.596, 14.325],
-  ngaoundere: [7.328, 13.585],
-  bertoua: [4.577, 13.685],
-  ebolowa: [2.9, 11.15],
-  buea: [4.153, 9.241],
-  limbe: [4.023, 9.195],
-  kribi: [2.941, 9.91],
-};
+/** Le pays d'un site quand rien n'est précisé, comme dans l'API. */
+export const PAYS_PAR_DEFAUT = 'CM';
 
-/** La carte d'un site pas encore placé : sa ville si on la connaît, sinon tout le Cameroun. */
-export function vueDeDepart(ville: string): VueCarte {
-  const cle = ville.trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
-  const connue = Object.hasOwn(VILLES, cle) ? VILLES[cle] : null;
-  return connue ? { latitude: connue[0], longitude: connue[1], zoom: 13 } : CAMEROUN;
+export const lieuDuSite = (site: Site): Lieu => ({ pays: site.pays ?? PAYS_PAR_DEFAUT, ville: site.ville });
+
+export const nomDuPays = (iso: string): string => PAYS.find((p) => p.iso === iso)?.nom ?? iso;
+
+/** « Douala », ou « Dakar, Sénégal » : le pays n'apprend rien quand c'est celui de tous les jours. */
+export function nomDuLieu(site: Site): string {
+  const { pays, ville } = lieuDuSite(site);
+  return pays === PAYS_PAR_DEFAUT ? ville : `${ville}, ${nomDuPays(pays)}`;
+}
+
+const LE_MONDE: VueCarte = { latitude: 10, longitude: 10, zoom: 2 };
+
+/** La carte s'ouvre sur la ville si on sait où elle est, sinon sur tout le pays. */
+export function vueDuLieu({ ville, centre }: Lieu, villes: readonly Ville[]): VueCarte {
+  const cle = simplifier(ville.trim());
+  const connue = centre ?? villes.find((v) => simplifier(v.nom) === cle);
+  return connue ? { latitude: connue.latitude, longitude: connue.longitude, zoom: 13 } : vueDuPays(villes);
+}
+
+/** Le milieu des villes du pays, et un zoom selon leur étendue. La médiane ignore les îles lointaines. */
+function vueDuPays(villes: readonly Ville[]): VueCarte {
+  if (villes.length === 0) {
+    return LE_MONDE;
+  }
+  const trier = (degres: number[]): number[] => degres.sort((a, b) => a - b);
+  const latitudes = trier(villes.map((v) => v.latitude));
+  const longitudes = trier(villes.map((v) => v.longitude));
+  const part = (degres: number[], p: number): number => degres[Math.round((degres.length - 1) * p)];
+  const etendue = (degres: number[]): number => part(degres, 0.98) - part(degres, 0.02);
+  const largeur = Math.max(etendue(latitudes), etendue(longitudes), 0.1);
+  return {
+    latitude: part(latitudes, 0.5),
+    longitude: part(longitudes, 0.5),
+    zoom: Math.min(12, Math.max(3, Math.round(Math.log2(360 / largeur)) + 1)),
+  };
 }
 
 const arrondir = (degres: number): number => Math.round(degres * 1e6) / 1e6;
@@ -88,17 +115,4 @@ function decoder(lien: string): string {
 /** Un lien « Partager » de Google Maps : il ne contient pas la position, seul Google sait où il mène. */
 export function estLienCourt(saisie: string): boolean {
   return /^https?:\/\/(maps\.app\.goo\.gl|goo\.gl)\//i.test(saisie.trim());
-}
-
-/**
- * Les liens officiels vers Google Maps (« Maps URLs »), gratuits et sans clé.
- * https://developers.google.com/maps/documentation/urls/get-started
- */
-export function liensGoogleMaps(position: PositionSite): { lieu: string; itineraire: string; satellite: string } {
-  const point = encodeURIComponent(`${position.latitude},${position.longitude}`);
-  return {
-    lieu: `https://www.google.com/maps/search/?api=1&query=${point}`,
-    itineraire: `https://www.google.com/maps/dir/?api=1&destination=${point}`,
-    satellite: `https://www.google.com/maps/@?api=1&map_action=map&center=${point}&zoom=19&basemap=satellite`,
-  };
 }

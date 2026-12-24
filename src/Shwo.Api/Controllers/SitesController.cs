@@ -20,8 +20,11 @@ public sealed record ModifierSiteRequete(
     Guid? ResponsableId = null,
     IReadOnlyList<HoraireDto>? Horaires = null);
 
-/// <summary>Le point exact du site, en degrés décimaux. Les deux sont obligatoires : une coordonnée oubliée ne vaut pas 0.</summary>
-public sealed record PlacerSiteRequete([Required] decimal? Latitude, [Required] decimal? Longitude);
+/// <summary>Un point, en degrés décimaux. Les deux sont obligatoires : une coordonnée oubliée ne vaut pas 0.</summary>
+public sealed record PointRequete([Required] decimal? Latitude, [Required] decimal? Longitude);
+
+/// <summary>Où est le site : pays, ville, et le point exact (null : pas sur la carte).</summary>
+public sealed record LocaliserSiteRequete([Required] string Pays, [Required] string Ville, PointRequete? Position = null);
 
 /// <summary>Ce dont le front a besoin pour dessiner la carte. CleGoogle null : il affiche OpenStreetMap.</summary>
 public sealed record ConfigurationCarte(string? CleGoogle);
@@ -120,27 +123,21 @@ public sealed class SitesController : ControllerBase
     public ActionResult<ConfigurationCarte> ConfigurationCarte([FromServices] IOptions<OptionsGoogle> options) =>
         new ConfigurationCarte(string.IsNullOrWhiteSpace(options.Value.CleCartes) ? null : options.Value.CleCartes.Trim());
 
-    /// <summary>Place le site à son point exact sur la carte, ou le déplace.</summary>
-    /// <response code="200">Le site, avec sa position.</response>
-    /// <response code="400">Une coordonnée manque ou sort du globe.</response>
+    /// <summary>Dit où est le site : pays, ville et point exact sur la carte. Sans point, le site n'est plus sur la carte.</summary>
+    /// <response code="200">Le site, avec sa nouvelle localisation.</response>
+    /// <response code="400">Le pays ou la ville manque, ou une coordonnée manque ou sort du globe.</response>
     /// <response code="404">Le site n'existe pas.</response>
-    [HttpPut("{id:guid}/position")]
+    [HttpPut("{id:guid}/localisation")]
     [Authorize(Policy = Politiques.Direction)]
     [ProducesResponseType<SiteDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<SiteDto>> Placer(
-        Guid id, PlacerSiteRequete requete, [FromServices] LocaliserSite localiser, CancellationToken ct) =>
-        Repondre(await localiser.PlacerAsync(id, requete.Latitude!.Value, requete.Longitude!.Value, ct));
-
-    /// <summary>Retire le site de la carte.</summary>
-    /// <response code="404">Le site n'existe pas.</response>
-    [HttpDelete("{id:guid}/position")]
-    [Authorize(Policy = Politiques.Direction)]
-    [ProducesResponseType<SiteDto>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<SiteDto>> RetirerDeLaCarte(Guid id, [FromServices] LocaliserSite localiser, CancellationToken ct) =>
-        Repondre(await localiser.RetirerAsync(id, ct));
+    public async Task<ActionResult<SiteDto>> Localiser(
+        Guid id, LocaliserSiteRequete requete, [FromServices] LocaliserSite localiser, CancellationToken ct)
+    {
+        PositionDto? position = requete.Position is { } p ? new PositionDto(p.Latitude!.Value, p.Longitude!.Value) : null;
+        return Repondre(await localiser.ExecuterAsync(new LocaliserSiteCommande(id, requete.Pays, requete.Ville, position), ct));
+    }
 
     private ActionResult<SiteDto> Repondre(Resultat<SiteDto> resultat) =>
         resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);

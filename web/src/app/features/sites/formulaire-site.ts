@@ -12,7 +12,9 @@ import { Champ } from '../../shared/ui/champ';
 import { Icone } from '../../shared/ui/icone';
 import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 import { SelecteurIndicatif } from '../../shared/ui/selecteur-indicatif';
+import { ChoixLieu } from './choix-lieu';
 import { JOURS } from './horaires';
+import { Lieu, PAYS_PAR_DEFAUT } from './localisation';
 
 /** Le téléphone est facultatif ; s'il est saisi, il doit être valide pour l'indicatif choisi. */
 function telephoneValide(groupe: AbstractControl): ValidationErrors | null {
@@ -37,13 +39,13 @@ const versChamp = (heure: string): string => heure.slice(0, 5);
 const versApi = (heure: string): string => (heure.length === 5 ? `${heure}:00` : heure);
 
 /**
- * Le formulaire d'un site, pour le créer ou le modifier : nom, ville, adresse, téléphone, responsable
- * (à la modification, parmi le personnel du site) et horaires, jour par jour.
+ * Le formulaire d'un site, pour le créer ou le modifier : nom, pays et ville (à la création), adresse, téléphone,
+ * responsable (à la modification, parmi le personnel du site) et horaires, jour par jour.
  */
 @Component({
   selector: 'shwo-formulaire-site',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActionsPanneau, Bouton, Champ, Icone, ReactiveFormsModule, SuiviSaisie, SelecteurIndicatif],
+  imports: [ActionsPanneau, Bouton, Champ, ChoixLieu, Icone, ReactiveFormsModule, SuiviSaisie, SelecteurIndicatif],
   templateUrl: './formulaire-site.html',
   styleUrl: './formulaire-site.scss',
 })
@@ -81,6 +83,8 @@ export class FormulaireSite implements OnInit {
     { validators: [telephoneValide] },
   );
 
+  /** Le lieu d'un nouveau site ; sa ville est recopiée dans le formulaire, qui la valide. */
+  protected readonly lieu = signal<Lieu>({ pays: PAYS_PAR_DEFAUT, ville: '' });
   protected readonly tentee = signal(false);
   protected readonly envoi = signal(false);
   protected readonly erreur = signal<string | null>(null);
@@ -112,6 +116,12 @@ export class FormulaireSite implements OnInit {
     });
   }
 
+  protected changerLieu(lieu: Lieu): void {
+    this.lieu.set(lieu);
+    this.formulaire.controls.ville.setValue(lieu.ville);
+    this.formulaire.markAsDirty();
+  }
+
   protected erreurChamp(nom: 'nom' | 'ville' | 'adresse' | 'telephone'): string | null {
     const champ = this.formulaire.controls[nom];
     const refuse = champ.invalid || (nom === 'telephone' && this.formulaire.hasError('telephone'));
@@ -120,7 +130,7 @@ export class FormulaireSite implements OnInit {
     }
     return {
       nom: champ.hasError('required') ? 'Saisissez le nom du site.' : 'Le nom ne peut pas dépasser 100 caractères.',
-      ville: champ.hasError('required') ? 'Saisissez la ville du site.' : 'La ville ne peut pas dépasser 100 caractères.',
+      ville: champ.hasError('required') ? 'Choisissez la ville du site.' : 'La ville ne peut pas dépasser 100 caractères.',
       adresse: 'L’adresse ne peut pas dépasser 200 caractères.',
       telephone:
         this.formulaire.controls.indicatif.value === INDICATIF_PAR_DEFAUT
@@ -174,7 +184,7 @@ export class FormulaireSite implements OnInit {
     this.envoi.set(true);
     try {
       const site = this.site();
-      const id = site ? (await this.api.modifier(site.id, saisie)).id : await this.api.creer(saisie);
+      const id = site ? (await this.api.modifier(site.id, saisie)).id : await this.api.creer({ ...saisie, pays: this.lieu().pays });
       // Le site sert partout (choix du site, filtres) : le référentiel en a besoin tout de suite.
       await this.referentiel.recharger();
       this.enregistre.emit(id);

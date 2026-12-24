@@ -94,3 +94,10 @@ Ouvrir ensuite **Sites**, un site, **Localisation** : le logo Google apparaît e
 Aucun message et toujours OpenStreetMap : l'API n'a pas reçu la clé. Vérifier le nom de la variable (deux traits de
 soulignement) et le service. Après une correction, recharger la page : un refus est retenu jusque-là. Google peut mettre
 quelques minutes à appliquer un changement.
+
+## 6. D'où viennent les pays et les villes
+
+La carte s'ouvre sur la ville choisie juste au-dessus. Les villes ne viennent pas de Google : ce sont des fichiers
+servis avec le front (`web/public/villes`, un par pays), tirés de [GeoNames](https://www.geonames.org), licence
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Ils ne coûtent rien et ne comptent pas dans le quota. Pour les
+rafraîchir, voir `scripts/generer-villes.mjs`. Une ville absente de la liste peut s'écrire à la main.

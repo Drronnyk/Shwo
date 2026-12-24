@@ -1,5 +1,5 @@
 /** « Aïcha » → « aicha » : sans accents ni majuscules, comme on tape au guichet. */
-const simplifier = (texte: string): string =>
+export const simplifier = (texte: string): string =>
   texte.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 /**

@@ -14,6 +14,7 @@ internal sealed class SiteConfiguration : IEntityTypeConfiguration<Site>
         builder.Property(s => s.Id).ValueGeneratedNever();
         builder.Property(s => s.Nom).HasMaxLength(Site.LongueurMaxNom).IsRequired();
         builder.Property(s => s.Ville).HasMaxLength(Site.LongueurMaxVille).IsRequired();
+        builder.Property(s => s.Pays).HasMaxLength(2).IsFixedLength().IsRequired();
         builder.Property(s => s.Adresse).HasMaxLength(Site.LongueurMaxAdresse);
         builder.Property(s => s.Actif).IsRequired();
 

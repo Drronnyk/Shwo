@@ -889,6 +889,12 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("Pays")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character(2)")
+                        .IsFixedLength();
+
                     b.Property<Guid?>("ResponsableId")
                         .HasColumnType("uuid");
 

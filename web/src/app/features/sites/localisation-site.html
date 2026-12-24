@@ -1,7 +1,7 @@
 @if (modifiee()) {
   <ng-template shwoActionsPanneau>
     <button shwoBouton variante="secondaire" type="button" [desactive]="envoi()" (click)="annuler()">Annuler</button>
-    <button shwoBouton type="button" [chargement]="envoi()" (click)="enregistrer()">Enregistrer la position</button>
+    <button shwoBouton type="button" [chargement]="envoi()" (click)="enregistrer()">Enregistrer</button>
   </ng-template>
 }
 
@@ -12,7 +12,9 @@
   </p>
 }
 
-<section class="rubrique" aria-label="Carte" [shwoSaisie]="modifiee()">
+<section class="rubrique" aria-label="Localisation" [shwoSaisie]="modifiee()">
+  <shwo-choix-lieu [lieu]="lieu()" [erreurVille]="erreurVille()" (choisir)="changerLieu($event)" />
+
   <div class="rubrique__entete">
     <p class="rubrique__aide">
       {{ brouillon() ? 'Glissez le repère, ou cliquez ailleurs, pour ajuster.' : 'Cliquez sur la carte à l’endroit exact du site.' }}
@@ -23,7 +25,9 @@
     </button>
   </div>
 
-  <shwo-carte-position [position]="brouillon()" [depart]="depart()" (choisir)="choisir($event)" />
+  @if (depart(); as vue) {
+    <shwo-carte-position [position]="brouillon()" [depart]="vue" (choisir)="choisir($event)" />
+  }
 
   @if (precision(); as metres) {
     <p class="etat" [class.etat--attention]="metres > 50" role="status">
@@ -32,8 +36,7 @@
   }
 
   <form class="saisie" (submit)="placerDepuisLaSaisie($event)">
-    <shwo-champ libelle="Coordonnées ou lien Google Maps" pour="site-position" [erreur]="erreurSaisie()"
-                aide="Dans Google Maps, un clic droit sur le lieu affiche ses coordonnées : cliquez dessus pour les copier.">
+    <shwo-champ libelle="Coordonnées" pour="site-position" [erreur]="erreurSaisie()">
       <div class="saisie__ligne">
         <input #champ id="site-position" autocomplete="off" placeholder="Ex. 4.0511, 9.7021" aria-describedby="site-position-message"
                [value]="coordonnees()" (input)="erreurSaisie.set(null)" />
@@ -42,26 +45,6 @@
     </shwo-champ>
   </form>
 </section>
-
-@if (liens(); as l) {
-  <section class="rubrique" aria-labelledby="titre-google">
-    <h3 id="titre-google" class="rubrique__titre">Dans Google Maps</h3>
-    <div class="liens">
-      <a shwoBouton variante="secondaire" [href]="l.itineraire" target="_blank" rel="noopener">
-        <shwo-icone [icone]="icones.itineraire" taille="1.1em" />
-        Itinéraire
-      </a>
-      <a shwoBouton variante="secondaire" [href]="l.lieu" target="_blank" rel="noopener">
-        <shwo-icone [icone]="icones.lieu" taille="1.1em" />
-        Voir le lieu
-      </a>
-      <a shwoBouton variante="secondaire" [href]="l.satellite" target="_blank" rel="noopener">
-        <shwo-icone [icone]="icones.satellite" taille="1.1em" />
-        Vue satellite
-      </a>
-    </div>
-  </section>
-}
 
 @if (site().position && !modifiee()) {
   <section class="rubrique" aria-label="Retirer de la carte">
