@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ActivatedRouteSnapshot, provideRouter, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
-import { exigeConnexion, exigeDeconnexion, exigeRole, exigeVerrouillage, intercepteurJeton } from './authentification';
+import { ActivatedRouteSnapshot, PartialMatchRouteSnapshot, provideRouter, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
+import { estVisiteur, exigeConnexion, exigeDeconnexion, exigeRole, exigeVerrouillage, intercepteurJeton } from './authentification';
 import { Session } from './session';
 
 describe('Session et intercepteur', () => {
@@ -245,6 +245,16 @@ describe('Verrouillage', () => {
   it('envoie une page de l’application vers l’écran de verrouillage, pas vers la connexion', () => {
     session.verrouiller('/');
     expect(garder(exigeConnexion)).toBe('/verrouillage?retour=%2Fapprenants');
+  });
+
+  it('ne montre la page d’accueil publique qu’à un visiteur : ni connecté, ni verrouillé', () => {
+    const visiteur = () => TestBed.runInInjectionContext(() => estVisiteur({}, [], {} as PartialMatchRouteSnapshot));
+
+    expect(visiteur()).toBe(false);
+    session.verrouiller('/');
+    expect(visiteur()).toBe(false);
+    session.deconnecter();
+    expect(visiteur()).toBe(true);
   });
 
   it('n’ouvre l’écran de verrouillage que pour une session verrouillée', () => {

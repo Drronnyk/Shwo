@@ -24,6 +24,24 @@ de large, entre 140 et 225 Ko.
 
 Connexion : `groupe-lagos`, `participation-lagos`. Accueil : `formation-abuja`, `tutorat-lagos`, `amphitheatre`.
 
+## Images de la page d'accueil publique
+
+Rangées dans `web/public/images/vitrine/` et déclarées dans `web/src/app/features/vitrine/contenu.ts`.
+
+| Fichiers | Origine | Licence |
+| --- | --- | --- |
+| `amphi-boucles.webp`, `amphi-brune.webp` | Recadrages de `amphitheatre.webp` | Unsplash |
+| `chemise-blanche.webp`, `corail.webp` | Recadrages de `participation-lagos.webp` | Unsplash |
+| `costume.webp`, `profil.webp` | Recadrages de `groupe-lagos.webp` | Unsplash |
+| `dessin-*.webp` | Dessins [Open Peeps](https://www.openpeeps.com/) de Pablo Stanley | CC0 1.0 (domaine public) |
+| `ecran-apprenants.webp` | Capture de Shwo avec les données de démonstration | Propre au projet |
+
+La page montre aussi `groupe-lagos`, `amphitheatre`, `tutorat-lagos` et `participation-lagos` en entier.
+
+Une vraie personne y illustre un cours ou un salut, rien d'autre : jamais de nom, de dette ni de témoignage à côté de sa
+photo. La licence Unsplash ne permet pas de laisser croire qu'elle recommande Shwo. Les exemples avec un nom ou un montant
+utilisent les dessins.
+
 ## Photos des fiches
 
 Le visage d'un apprenant ou d'un membre du personnel, le logo d'un examen et la couverture d'un document s'ajoutent

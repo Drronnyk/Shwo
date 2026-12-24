@@ -1,0 +1,122 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { SALUTS } from './contenu';
+import { Forfait, Forfaits } from './forfaits';
+import { Vitrine } from './vitrine';
+
+const FORFAIT: Forfait = {
+  code: 'essai', nom: 'Forfait d’essai', pourQui: 'Pour essayer', prixMensuelFcfa: 25000,
+  etudiants: 1, comptes: 2, emplacements: 1, emailsParMois: null, smsParMois: 100, support: 'Support par e-mail',
+};
+
+describe('Page d’accueil publique', () => {
+  let serveur: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    serveur = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => serveur.verify());
+
+  async function ouvrir() {
+    const fixture = TestBed.createComponent(Vitrine);
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    const attendre = async () => {
+      await new Promise((r) => setTimeout(r));
+      fixture.detectChanges();
+    };
+    const demander = async (email: string) => {
+      const champ = element.querySelector<HTMLInputElement>('#demo-email')!;
+      champ.value = email;
+      champ.dispatchEvent(new Event('input'));
+      element.querySelector<HTMLButtonElement>('#demo button[type="submit"]')!.click();
+      await attendre();
+    };
+    return { element, attendre, demander };
+  }
+
+  it('a un seul grand titre, mène à la connexion et porte les mentions de KR Mind', async () => {
+    const { element } = await ouvrir();
+
+    expect(element.querySelectorAll('h1')).toHaveLength(1);
+    expect(element.querySelector('header a[href="/connexion"]')).not.toBeNull();
+    const pied = element.querySelector('footer')!.textContent;
+    expect(pied).toContain(`© ${new Date().getFullYear()} KR Mind. Tous droits réservés.`);
+    expect(pied).toContain('Shwo est une création de KR Mind.');
+  });
+
+  it('chaque lien interne mène à une partie qui existe', async () => {
+    const { element } = await ouvrir();
+    const ancres = [...element.querySelectorAll('a[href^="#"]')].map((a) => a.getAttribute('href')!);
+
+    expect(ancres.length).toBeGreaterThan(0);
+    for (const ancre of new Set(ancres)) {
+      expect(element.querySelector(ancre), ancre).not.toBeNull();
+    }
+  });
+
+  it('le défilé n’est lu qu’une fois par les lecteurs d’écran, chaque salut dans sa langue', async () => {
+    const { element } = await ouvrir();
+    const lus = [...element.querySelectorAll('.defile__serie:not([aria-hidden]) .salut__mot')];
+
+    expect(lus.map((mot) => [mot.getAttribute('lang'), mot.textContent])).toEqual(SALUTS.map((s) => [s.langue, s.mot]));
+  });
+
+  it('affiche les forfaits que donne le service, avec leur prix ou « Prix sur demande »', async () => {
+    const liste = signal([FORFAIT, { ...FORFAIT, code: 'autre', prixMensuelFcfa: null }]).asReadonly();
+    Object.assign(TestBed.inject(Forfaits), { liste });
+    const { element } = await ouvrir();
+    const [avecPrix, sansPrix] = [...element.querySelectorAll('.forfait')].map((f) => f.textContent!.replace(/\s/g, ' '));
+
+    expect(avecPrix).toContain('Forfait d’essai');
+    expect(avecPrix).toContain('25 000 FCFA par mois');
+    expect(avecPrix).toContain('1 étudiant');
+    expect(avecPrix).not.toContain('1 étudiants');
+    expect(avecPrix).toContain('E-mails illimités');
+    expect(sansPrix).toContain('Prix sur demande');
+    expect(sansPrix).not.toContain('FCFA');
+  });
+
+  it('envoie la demande de démo puis la confirme', async () => {
+    const { element, attendre, demander } = await ouvrir();
+
+    await demander(' centre@exemple.cm ');
+    const requete = serveur.expectOne('/api/demandes-demo');
+    expect(requete.request.body).toEqual({ email: 'centre@exemple.cm' });
+    requete.flush(null, { status: 202, statusText: 'Accepted' });
+    await attendre();
+
+    expect(element.querySelector('#demo [role="status"]')!.textContent).toContain('centre@exemple.cm');
+    expect(element.querySelector('#demo form')).toBeNull();
+  });
+
+  it.each([
+    ['', 'Saisissez votre adresse e-mail.'],
+    ['centre', 'Cette adresse e-mail n’est pas valide.'],
+  ])('n’envoie rien pour l’adresse « %s »', async (email, message) => {
+    const { element, demander } = await ouvrir();
+
+    await demander(email);
+
+    expect(element.querySelector('#demo [role="alert"]')!.textContent).toContain(message);
+  });
+
+  it('garde l’adresse saisie et dit pourquoi la demande n’est pas partie', async () => {
+    const { element, attendre, demander } = await ouvrir();
+
+    await demander('centre@exemple.cm');
+    serveur.expectOne('/api/demandes-demo').flush(
+      { title: 'trop-de-demandes', status: 429, detail: 'Trop de demandes ont été envoyées. Réessayez dans une heure.' },
+      { status: 429, statusText: 'Too Many Requests' },
+    );
+    await attendre();
+
+    expect(element.querySelector('#demo [role="alert"]')!.textContent).toContain('Réessayez dans une heure');
+    expect(element.querySelector<HTMLInputElement>('#demo-email')!.value).toBe('centre@exemple.cm');
+  });
+});
