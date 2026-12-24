@@ -129,7 +129,7 @@ export class DossierInscription {
     const valides = this.paiementsValides();
     const dernier = valides.at(-1);
     return dernier
-      ? `Dernier : ${formaterFcfa(dernier.montant)} FCFA en ${libelleMode(dernier.mode)}, le ${this.date(dernier.datePaiement, 'd MMMM')}`
+      ? `Dernier : ${formaterFcfa(dernier.montant)} FCFA ${dernier.mode === 'VirementBancaire' ? 'par' : 'en'} ${libelleMode(dernier.mode)}, le ${this.date(dernier.datePaiement, 'd MMMM')}`
       : 'Aucun paiement encore';
   });
 

@@ -48,6 +48,23 @@ public sealed class ParametresCentreTests(ApiShwo api) : IClassFixture<ApiShwo>
     }
 
     [Fact]
+    public async Task Le_directeur_active_les_moyens_de_paiement_et_la_secretaire_les_lit()
+    {
+        HttpClient directeur = await api.DirecteurDUnAutreCentreAsync();
+        HttpClient secretaire = await SecretaireAsync(directeur);
+
+        Assert.Equal(4, (await secretaire.LireAsync("/api/centre")).GetProperty("modesPaiement").GetArrayLength());
+
+        await directeur.ModifierAsync("/api/centre/modes-paiement", new { modes = new[] { "Especes", "VirementBancaire" } }, HttpStatusCode.OK);
+        JsonElement lu = await secretaire.LireAsync("/api/centre");
+        Assert.Equal(["Especes", "VirementBancaire"], lu.GetProperty("modesPaiement").EnumerateArray().Select(m => m.GetString()));
+
+        await directeur.ModifierAsync("/api/centre/modes-paiement", new { modes = Array.Empty<string>() }, HttpStatusCode.BadRequest);
+        await directeur.ModifierAsync("/api/centre/modes-paiement", new { }, HttpStatusCode.BadRequest);
+        await secretaire.ModifierAsync("/api/centre/modes-paiement", new { modes = new[] { "Especes" } }, HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
     public async Task Le_logo_s_importe_se_lit_et_se_retire()
     {
         HttpClient directeur = await api.DirecteurDUnAutreCentreAsync();

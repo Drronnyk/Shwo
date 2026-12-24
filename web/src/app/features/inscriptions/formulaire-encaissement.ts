@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CircleAlert } from 'lucide';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { ModePaiement, PaiementEnregistre } from '../../core/modeles';
+import { MoyensPaiement, demandeReference, erreurDeReference, exempleReference } from '../../core/moyens-paiement';
+import { libelleMode } from '../../shared/format/libelles';
 import { FcfaPipe } from '../../shared/format/pipes';
 import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
@@ -11,16 +13,9 @@ import { Champ } from '../../shared/ui/champ';
 import { Icone } from '../../shared/ui/icone';
 import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 
-/** Les modes de paiement du guichet, dans l'ordre où ils s'affichent. */
-export const MODES: { valeur: ModePaiement; libelle: string }[] = [
-  { valeur: 'Especes', libelle: 'Espèces' },
-  { valeur: 'OrangeMoney', libelle: 'Orange Money' },
-  { valeur: 'MtnMobileMoney', libelle: 'MTN MoMo' },
-];
-
 /**
- * Le formulaire d'encaissement d'une inscription : le mode, le montant reçu et, pour le Mobile Money,
- * la référence du SMS. Le même partout où l'on encaisse : le dossier d'une inscription et l'assistant
+ * Le formulaire d'encaissement d'une inscription : le mode, le montant reçu et, sauf pour les espèces,
+ * la référence de la transaction ou du virement. Le même partout où l'on encaisse : le dossier d'une inscription et l'assistant
  * « Faire un encaissement » de l'onglet Encaissements.
  * Le montant est prérempli avec ce qui reste dû ; un montant plus élevé devient une avance.
  */
@@ -48,10 +43,10 @@ export const MODES: { valeur: ModePaiement; libelle: string }[] = [
       <fieldset class="formulaire__choix">
         <legend>Mode de paiement</legend>
         <div class="formulaire__options">
-          @for (m of modes; track m.valeur) {
+          @for (m of modes(); track m) {
             <label class="option">
-              <input type="radio" formControlName="mode" [value]="m.valeur" />
-              {{ m.libelle }}
+              <input type="radio" formControlName="mode" [value]="m" />
+              {{ libelleMode(m) }}
             </label>
           }
         </div>
@@ -66,13 +61,13 @@ export const MODES: { valeur: ModePaiement; libelle: string }[] = [
         >
           <input id="montant" type="number" inputmode="numeric" min="1" step="1" formControlName="montant" aria-describedby="montant-message" />
         </shwo-champ>
-        @if (mobileMoney()) {
+        @if (avecReference()) {
           <shwo-champ
             libelle="Référence"
             pour="reference"
             [erreur]="erreurReference()"
           >
-            <input id="reference" placeholder="Ex. MP250108.1234.A56789" formControlName="reference" autocomplete="off" spellcheck="false" aria-describedby="reference-message" />
+            <input id="reference" [placeholder]="exempleReference()" formControlName="reference" autocomplete="off" spellcheck="false" aria-describedby="reference-message" />
           </shwo-champ>
         }
       </div>
@@ -93,7 +88,9 @@ export class FormulaireEncaissement implements OnInit {
 
   private readonly api = inject(InscriptionsApi);
   protected readonly icones = { alerte: CircleAlert };
-  protected readonly modes = MODES;
+  private readonly moyens = inject(MoyensPaiement);
+  protected readonly modes = this.moyens.acceptes;
+  protected readonly libelleMode = libelleMode;
 
   protected readonly envoi = signal(false);
   protected readonly tentee = signal(false);
@@ -102,17 +99,25 @@ export class FormulaireEncaissement implements OnInit {
   protected readonly formulaire = inject(FormBuilder).nonNullable.group({
     montant: [null as number | null, [Validators.required, Validators.min(1)]],
     mode: ['Especes' as ModePaiement],
-    reference: ['', Validators.maxLength(50)],
+    reference: [''],
   });
   private readonly mode = signal<ModePaiement>('Especes');
-  protected readonly mobileMoney = computed(() => this.mode() !== 'Especes');
+  protected readonly avecReference = computed(() => demandeReference(this.mode()));
+  protected readonly exempleReference = computed(() => exempleReference(this.mode()));
 
   constructor() {
     this.formulaire.controls.mode.valueChanges.subscribe((m) => this.mode.set(m));
+    void this.moyens.actualiser();
+    // Le mode choisi vient d'être désactivé : on passe au premier qui reste.
+    effect(() => {
+      if (!this.modes().includes(this.mode())) {
+        this.formulaire.controls.mode.setValue(this.modes()[0]);
+      }
+    });
   }
 
   ngOnInit(): void {
-    this.formulaire.reset({ montant: this.resteAPayer() || null, mode: 'Especes', reference: '' });
+    this.formulaire.reset({ montant: this.resteAPayer() || null, mode: this.modes()[0], reference: '' });
   }
 
   protected erreurMontant(): string | null {
@@ -122,10 +127,7 @@ export class FormulaireEncaissement implements OnInit {
   }
 
   protected erreurReference(): string | null {
-    if (!this.tentee() || !this.mobileMoney()) return null;
-    return this.formulaire.controls.reference.value.trim()
-      ? null
-      : 'Recopiez la référence du SMS de confirmation : elle permet de retrouver la transaction.';
+    return this.tentee() ? erreurDeReference(this.mode(), this.formulaire.controls.reference.value) : null;
   }
 
   protected async encaisser(): Promise<void> {
@@ -145,7 +147,7 @@ export class FormulaireEncaissement implements OnInit {
       const resultat = await this.api.encaisser(this.inscriptionId(), {
         montant,
         mode,
-        reference: mode === 'Especes' ? null : reference.trim(),
+        reference: demandeReference(mode) ? reference.trim() : null,
       });
       this.encaisse.emit(resultat);
     } catch (e) {

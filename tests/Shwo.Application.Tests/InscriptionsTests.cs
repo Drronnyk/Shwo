@@ -4,6 +4,7 @@ using Shwo.Application.Common;
 using Shwo.Application.Inscriptions;
 using Shwo.Application.Tests.Fakes;
 using Shwo.Domain.Apprenants;
+using Shwo.Domain.Centres;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Examens;
 using Shwo.Domain.Referentiel;
@@ -62,7 +63,10 @@ public class InscriptionsTests
         return apprenant;
     }
 
-    private EnregistrerPaiement Payer() => new(_inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous, NullLogger<EnregistrerPaiement>.Instance);
+    private readonly FauxCentreDepot _centres = new();
+
+    private EnregistrerPaiement Payer(Guid? centreId = null) => new(
+        _inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous, _centres, new FauxCentreCourant(centreId), NullLogger<EnregistrerPaiement>.Instance);
 
     private async Task<Inscription> InscriptionDAicha()
     {
@@ -238,6 +242,25 @@ public class InscriptionsTests
         Assert.Equal(65_000m, resultat.Valeur!.ResteAPayer);
         Paiement paiement = Assert.Single(inscription.Paiements);
         Assert.Equal(new DateOnly(2027, 3, 20), paiement.DatePaiement);
+    }
+
+    [Fact]
+    public async Task Un_moyen_de_paiement_desactive_par_le_centre_est_refuse_au_guichet()
+    {
+        Inscription inscription = await InscriptionDAicha();
+        Centre centre = Centre.Creer("BingDeutsch", _horloge.GetUtcNow());
+        centre.ChoisirModesPaiement([ModePaiement.Especes, ModePaiement.VirementBancaire]);
+        _centres.Centres.Add(centre);
+
+        Resultat<PaiementEnregistre> orange = await Payer(centre.Id).ExecuterAsync(
+            new EnregistrerPaiementCommande(inscription.Id, 20_000m, ModePaiement.OrangeMoney, "OM-4521"));
+        Assert.Equal("conflit", orange.Erreur!.Code);
+        Assert.Empty(inscription.Paiements);
+
+        Resultat<PaiementEnregistre> virement = await Payer(centre.Id).ExecuterAsync(
+            new EnregistrerPaiementCommande(inscription.Id, 20_000m, ModePaiement.VirementBancaire, " VIR-2027-031 "));
+        Assert.True(virement.EstSucces);
+        Assert.Equal("VIR-2027-031", Assert.Single(inscription.Paiements).Reference);
     }
 
     [Fact]

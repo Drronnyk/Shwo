@@ -5,9 +5,11 @@ import { CircleAlert } from 'lucide';
 import { DocumentsApi } from '../../core/api/documents-api';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
 import { lireProbleme } from '../../core/api/problemes';
-import { ModePaiement, Niveau, VenteEnregistree } from '../../core/modeles';
+import { Niveau, VenteEnregistree } from '../../core/modeles';
+import { MoyensPaiement, demandeReference, erreurDeReference, exempleReference } from '../../core/moyens-paiement';
 import { Referentiel } from '../../core/referentiel';
 import { aVendre, etatStock, exemplaires, rattachement } from '../documents/stock';
+import { libelleMode } from '../../shared/format/libelles';
 import { FcfaPipe } from '../../shared/format/pipes';
 import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
@@ -16,7 +18,6 @@ import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { Pastille } from '../../shared/ui/pastille';
 import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
-import { MODES } from './formulaire-encaissement';
 
 /** Au-delà, ce n'est plus une vente au guichet (la même limite que le serveur). */
 export const QUANTITE_MAX_VENTE = 20;
@@ -97,23 +98,23 @@ export const QUANTITE_MAX_VENTE = 20;
         <fieldset class="formulaire__choix">
           <legend>Mode de paiement</legend>
           <div class="formulaire__options">
-            @for (m of modes; track m.valeur) {
+            @for (m of modes(); track m) {
               <label class="option">
-                <input type="radio" formControlName="mode" [value]="m.valeur" />
-                {{ m.libelle }}
+                <input type="radio" formControlName="mode" [value]="m" />
+                {{ libelleMode(m) }}
               </label>
             }
           </div>
         </fieldset>
 
-        @if (mobileMoney()) {
+        @if (avecReference()) {
           <div class="formulaire__ligne">
             <shwo-champ
               libelle="Référence"
               pour="reference-vente"
               [erreur]="erreurReference()"
             >
-              <input id="reference-vente" placeholder="Ex. MP250108.1234.A56789" formControlName="reference" autocomplete="off" spellcheck="false"
+              <input id="reference-vente" [placeholder]="exempleReference()" formControlName="reference" autocomplete="off" spellcheck="false"
                      aria-describedby="reference-vente-message" />
             </shwo-champ>
           </div>
@@ -194,7 +195,9 @@ export class FormulaireVente {
   private readonly inscriptionsApi = inject(InscriptionsApi);
   protected readonly referentiel = inject(Referentiel);
   protected readonly icones = { alerte: CircleAlert };
-  protected readonly modes = MODES;
+  private readonly moyens = inject(MoyensPaiement);
+  protected readonly modes = this.moyens.acceptes;
+  protected readonly libelleMode = libelleMode;
   protected readonly rattachement = rattachement;
   protected readonly exemplaires = exemplaires;
   protected readonly etatStock = etatStock;
@@ -220,11 +223,13 @@ export class FormulaireVente {
   protected readonly formulaire = inject(FormBuilder).nonNullable.group({
     documentId: ['', Validators.required],
     quantite: [1 as number | null, [Validators.required, Validators.min(1)]],
-    mode: ['Especes' as ModePaiement],
-    reference: ['', Validators.maxLength(50)],
+    mode: [this.modes()[0]],
+    reference: [''],
   });
   private readonly valeurs = toSignal(this.formulaire.valueChanges, { initialValue: this.formulaire.getRawValue() });
-  protected readonly mobileMoney = computed(() => (this.valeurs().mode ?? 'Especes') !== 'Especes');
+  private readonly mode = computed(() => this.valeurs().mode ?? this.modes()[0]);
+  protected readonly avecReference = computed(() => demandeReference(this.mode()));
+  protected readonly exempleReference = computed(() => exempleReference(this.mode()));
   protected readonly choisi = computed(() => this.proposes().find((p) => p.document.id === this.valeurs().documentId) ?? null);
   protected readonly quantiteMax = computed(() => Math.min(this.choisi()?.quantite ?? QUANTITE_MAX_VENTE, QUANTITE_MAX_VENTE));
   protected readonly total = computed(() => {
@@ -235,6 +240,13 @@ export class FormulaireVente {
 
   constructor() {
     void this.referentiel.charger().catch(() => undefined);
+    void this.moyens.actualiser();
+    // Le mode choisi vient d'être désactivé : on passe au premier qui reste.
+    effect(() => {
+      if (!this.modes().includes(this.mode())) {
+        this.formulaire.controls.mode.setValue(this.modes()[0]);
+      }
+    });
     // Le manuel du cours, s'il est en stock, est choisi d'avance : le cas le plus courant se fait en un clic.
     effect(() => {
       const premier = this.affiches().find((p) => p.quantite > 0);
@@ -262,10 +274,7 @@ export class FormulaireVente {
   }
 
   protected erreurReference(): string | null {
-    if (!this.tentee() || !this.mobileMoney()) return null;
-    return this.formulaire.controls.reference.value.trim()
-      ? null
-      : 'Recopiez la référence du SMS de confirmation : elle permet de retrouver la transaction.';
+    return this.tentee() ? erreurDeReference(this.mode(), this.formulaire.controls.reference.value) : null;
   }
 
   protected async vendre(): Promise<void> {
@@ -281,7 +290,7 @@ export class FormulaireVente {
         documentId: choisi.document.id,
         quantite: quantite!,
         mode,
-        reference: mode === 'Especes' ? null : reference.trim(),
+        reference: demandeReference(mode) ? reference.trim() : null,
       });
       this.vendu.emit(resultat);
     } catch (e) {

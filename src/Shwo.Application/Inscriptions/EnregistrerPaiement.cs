@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Shwo.Application.Abstractions;
+using Shwo.Application.Centres;
 using Shwo.Application.Common;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.ValueObjects;
@@ -23,6 +24,8 @@ public sealed class EnregistrerPaiement(
     IUniteDeTravail uniteDeTravail,
     TimeProvider horloge,
     IPerimetreUtilisateur perimetre,
+    ICentreDepot centres,
+    ICentreCourant centreCourant,
     ILogger<EnregistrerPaiement> journal)
 {
     public async Task<Resultat<PaiementEnregistre>> ExecuterAsync(
@@ -34,6 +37,11 @@ public sealed class EnregistrerPaiement(
         if (inscription is null || !perimetre.Autorise(inscription.SiteId))
         {
             return Erreur.Introuvable("L'inscription");
+        }
+
+        if (await MoyenDePaiement.RefusAsync(centres, centreCourant, commande.Mode, ct) is Erreur refus)
+        {
+            return refus;
         }
 
         DateOnly aujourdHui = horloge.AujourdHui();

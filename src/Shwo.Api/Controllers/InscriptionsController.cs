@@ -14,7 +14,7 @@ public sealed record PaiementRequete(decimal Montant, ModePaiement Mode, string?
 /// <summary>Corps de la requête d'annulation d'un paiement.</summary>
 public sealed record AnnulationRequete(string Motif);
 
-/// <summary>Corps de la requête de vente d'un document à l'apprenant. La référence n'est demandée qu'en Mobile Money.</summary>
+/// <summary>Corps de la requête de vente d'un document à l'apprenant. La référence est demandée pour tout sauf les espèces.</summary>
 public sealed record VenteDocumentRequete(Guid DocumentId, int Quantite, ModePaiement Mode, string? Reference);
 
 /// <summary>Corps de la requête de fin d'inscription. Sans date, la fin est aujourd'hui.</summary>

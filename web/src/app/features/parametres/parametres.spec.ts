@@ -7,6 +7,7 @@ import { ParametresCentre } from '../../core/modeles';
 import { Parametres } from './parametres';
 import { SectionCentre } from './section-centre';
 import { COTE_MIN_LOGO, SectionLogo, TAILLE_MAX_LOGO, refusDimensionsLogo, refusLogo } from './section-logo';
+import { SectionPaiements } from './section-paiements';
 import { SectionRecus } from './section-recus';
 import { GROUPES_PARAMETRES } from './sections';
 
@@ -19,6 +20,7 @@ const CENTRE: ParametresCentre = {
   mentionsRecu: 'Aucun remboursement.',
   aLogo: false,
   logoModifieLe: null,
+  modesPaiement: ['Especes', 'OrangeMoney', 'MtnMobileMoney', 'VirementBancaire'],
 };
 
 describe('refusLogo', () => {
@@ -67,6 +69,7 @@ describe('Onglet Paramètres', () => {
               { path: '', pathMatch: 'full', redirectTo: 'centre' },
               { path: 'centre', component: SectionCentre },
               { path: 'logo', component: SectionLogo },
+              { path: 'paiements', component: SectionPaiements },
               { path: 'recus', component: SectionRecus },
             ],
           },
@@ -107,6 +110,29 @@ describe('Onglet Paramètres', () => {
     expect(navigation.querySelector('[aria-current="page"]')!.textContent).toContain('Identité du centre');
     expect(element.querySelector('h2')!.textContent).toContain('Identité du centre');
     expect(element.querySelector<HTMLInputElement>('#nom')!.value).toBe('BingDeutsch');
+  });
+
+  it('active et désactive les moyens de paiement, mais jamais le dernier', async () => {
+    const { element, attendre } = await ouvrir('/parametres/paiements');
+    const interrupteurs = () => Array.from(element.querySelectorAll<HTMLInputElement>('input[role="switch"]'));
+    expect(interrupteurs().map((i) => i.checked)).toEqual([true, true, true, true]);
+
+    interrupteurs()[1].click();
+    const requete = serveur.expectOne('/api/centre/modes-paiement');
+    expect(requete.request.body).toEqual({ modes: ['Especes', 'MtnMobileMoney', 'VirementBancaire'] });
+    requete.flush({ ...CENTRE, modesPaiement: ['VirementBancaire'] });
+    await attendre();
+
+    expect(interrupteurs().map((i) => i.checked)).toEqual([false, false, false, true]);
+    expect(interrupteurs()[3].disabled).toBe(true);
+    expect(element.textContent).toContain('Gardez au moins un moyen');
+
+    // Refusé par le serveur : l'interrupteur revient à sa place.
+    interrupteurs()[0].click();
+    serveur.expectOne('/api/centre/modes-paiement').flush({ title: 'Impossible' }, { status: 400, statusText: 'Bad Request' });
+    await attendre();
+    expect(interrupteurs()[0].checked).toBe(false);
+    expect(element.querySelector('[role="alert"]')).not.toBeNull();
   });
 
   it('enregistre l’identité nettoyée sans toucher aux mentions des reçus', async () => {

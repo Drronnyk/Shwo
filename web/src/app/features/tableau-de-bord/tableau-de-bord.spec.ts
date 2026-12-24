@@ -14,7 +14,7 @@ const DONNEES: Donnees = {
   periode: 'Mois',
   debut: '2026-12-01',
   fin: '2026-12-31',
-  finances: { recettes: 450_000, recettesPeriodePrecedente: 400_000, nombrePaiements: 18, especes: 250_000, orangeMoney: 150_000, mtnMobileMoney: 50_000 },
+  finances: { recettes: 450_000, recettesPeriodePrecedente: 400_000, nombrePaiements: 18, especes: 250_000, orangeMoney: 150_000, mtnMobileMoney: 50_000, virementBancaire: 0 },
   impayes: { montant: 60_000, dossiers: 3, frais: 20_000, cours: 40_000 },
   effectifs: {
     nouvellesInscriptions: 6, nouvellesPeriodePrecedente: 0, actives: 42, suspendues: 2,

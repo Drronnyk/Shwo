@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Shwo.Domain.Centres;
+using Shwo.Infrastructure.Persistance.Conversions;
 
 namespace Shwo.Infrastructure.Persistance.Configurations;
 
@@ -17,6 +18,11 @@ internal sealed class CentreConfiguration : IEntityTypeConfiguration<Centre>
         builder.Property(c => c.MentionsRecu).HasMaxLength(Centre.LongueurMaxMentionsRecu);
         builder.Property(c => c.CreeLe).IsRequired();
         builder.Property(c => c.Actif).IsRequired();
+
+        builder.Property(c => c.ModesPaiement)
+            .HasConversion<ModesPaiementConverter, ModesPaiementComparer>()
+            .HasMaxLength(200)
+            .IsRequired();
 
         // Le logo vit dans sa propre table : la liste des centres et la vérification des jetons n'en lisent pas les octets.
         builder.OwnsOne(c => c.Logo, logo =>

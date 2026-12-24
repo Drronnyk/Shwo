@@ -26,7 +26,8 @@ public sealed record FinancesDto(
     int NombrePaiements,
     decimal Especes,
     decimal OrangeMoney,
-    decimal MtnMobileMoney);
+    decimal MtnMobileMoney,
+    decimal VirementBancaire);
 
 /// <summary>Ce qui est en retard aujourd'hui, quelle que soit la période : une dette d'avril encore due en juin compte en juin.</summary>
 /// <param name="Frais">La part due au titre des frais d'inscription.</param>
@@ -126,7 +127,8 @@ public sealed class ObtenirTableauDeBord(
             dePeriode.Count,
             Total(dePeriode.Where(p => p.Mode == ModePaiement.Especes)),
             Total(dePeriode.Where(p => p.Mode == ModePaiement.OrangeMoney)),
-            Total(dePeriode.Where(p => p.Mode == ModePaiement.MtnMobileMoney)));
+            Total(dePeriode.Where(p => p.Mode == ModePaiement.MtnMobileMoney)),
+            Total(dePeriode.Where(p => p.Mode == ModePaiement.VirementBancaire)));
 
         List<Inscription> actives = duSite.Where(i => i.Statut == StatutInscription.Active).ToList();
         EffectifsDto effectifs = new(

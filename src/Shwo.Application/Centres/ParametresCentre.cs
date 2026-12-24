@@ -1,6 +1,7 @@
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
 using Shwo.Domain.Centres;
+using Shwo.Domain.Inscriptions;
 using Shwo.Domain.ValueObjects;
 
 namespace Shwo.Application.Centres;
@@ -8,6 +9,7 @@ namespace Shwo.Application.Centres;
 /// <summary>Ce que l'onglet Paramètres affiche, et ce que les reçus impriment en tête.</summary>
 /// <param name="ALogo">Faux : les reçus portent le logo de Shwo.</param>
 /// <param name="LogoModifieLe">Le moment du dernier import : le front s'en sert pour rafraîchir l'image.</param>
+/// <param name="ModesPaiement">Les moyens de paiement proposés au guichet.</param>
 public sealed record CentreDto(
     Guid Id,
     string Nom,
@@ -16,7 +18,8 @@ public sealed record CentreDto(
     string? Email,
     string? MentionsRecu,
     bool ALogo,
-    DateTimeOffset? LogoModifieLe)
+    DateTimeOffset? LogoModifieLe,
+    IReadOnlyList<ModePaiement> ModesPaiement)
 {
     public static CentreDto Depuis(Centre centre) => new(
         centre.Id,
@@ -26,7 +29,8 @@ public sealed record CentreDto(
         centre.Email,
         centre.MentionsRecu,
         centre.Logo is not null,
-        centre.LogoModifieLe);
+        centre.LogoModifieLe,
+        centre.ModesPaiement);
 }
 
 /// <summary>Un champ vide efface l'ancienne valeur ; seul le nom est obligatoire.</summary>
@@ -77,6 +81,46 @@ public sealed class ModifierCentre(ICentreDepot centres, ICentreCourant courant,
 
     internal static string SansNomDeParametre(ArgumentException erreur) =>
         erreur.ParamName is null ? erreur.Message : erreur.Message.Replace($" (Parameter '{erreur.ParamName}')", string.Empty, StringComparison.Ordinal);
+}
+
+/// <summary>La liste complète des moyens à garder : ceux qui n'y sont pas ne se proposent plus au guichet.</summary>
+public sealed record ChoisirModesPaiementCommande(IReadOnlyList<ModePaiement> Modes);
+
+/// <summary>Le directeur active ou désactive les moyens de paiement de son centre.</summary>
+public sealed class ChoisirModesPaiement(ICentreDepot centres, ICentreCourant courant, IUniteDeTravail uniteDeTravail)
+{
+    public async Task<Resultat<CentreDto>> ExecuterAsync(ChoisirModesPaiementCommande commande, CancellationToken ct = default)
+    {
+        Centre? centre = await CentreDeLaPersonne.TrouverAsync(centres, courant, ct);
+        if (centre is null)
+        {
+            return Erreur.Introuvable("Le centre");
+        }
+
+        try
+        {
+            centre.ChoisirModesPaiement(commande.Modes);
+        }
+        catch (ArgumentException erreur)
+        {
+            return Erreur.Invalide(ModifierCentre.SansNomDeParametre(erreur));
+        }
+
+        await uniteDeTravail.SauvegarderAsync(ct);
+        return Resultat<CentreDto>.Succes(CentreDto.Depuis(centre));
+    }
+}
+
+/// <summary>
+/// La règle commune aux paiements et aux ventes : on n'encaisse que par un moyen activé dans les Paramètres.
+/// Le guichet ne propose déjà que ceux-là ; ce contrôle couvre l'écran resté ouvert pendant que le directeur change le réglage.
+/// </summary>
+internal static class MoyenDePaiement
+{
+    public static async Task<Erreur?> RefusAsync(ICentreDepot centres, ICentreCourant courant, ModePaiement mode, CancellationToken ct) =>
+        await CentreDeLaPersonne.TrouverAsync(centres, courant, ct) is Centre centre && Enum.IsDefined(mode) && !centre.Accepte(mode)
+            ? Erreur.Conflit("Ce moyen de paiement est désactivé dans les paramètres du centre. Choisissez-en un autre.")
+            : null;
 }
 
 /// <summary>Le directeur importe le logo de son centre, qui remplace celui de Shwo sur les reçus.</summary>

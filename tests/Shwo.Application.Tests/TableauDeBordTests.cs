@@ -101,16 +101,18 @@ public class TableauDeBordTests
         Paiement errone = Payer(aicha, 50_000m, ModePaiement.Especes, new DateOnly(2027, 5, 3));
         aicha.AnnulerPaiement(errone.Id, "Montant mal saisi");
         Payer(aicha, 10_000m, ModePaiement.MtnMobileMoney, new DateOnly(2027, 5, 31));
+        Payer(aicha, 5_000m, ModePaiement.VirementBancaire, new DateOnly(2027, 5, 31));
         Inscription paul = Inscrire(_bastos, new DateOnly(2027, 5, 1));
         Payer(paul, 20_000m, ModePaiement.Especes, new DateOnly(2027, 5, 1));       // autre site
 
         FinancesDto finances = (await Obtenir(_akwa.Id)).Valeur!.Finances;
 
-        Assert.Equal(25_000m, finances.Recettes);
-        Assert.Equal(2, finances.NombrePaiements);
+        Assert.Equal(30_000m, finances.Recettes);
+        Assert.Equal(3, finances.NombrePaiements);
         Assert.Equal(0m, finances.Especes);
         Assert.Equal(15_000m, finances.OrangeMoney);
         Assert.Equal(10_000m, finances.MtnMobileMoney);
+        Assert.Equal(5_000m, finances.VirementBancaire);
         Assert.Equal(35_000m, finances.RecettesPeriodePrecedente);
     }
 

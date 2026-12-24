@@ -33,7 +33,7 @@ const RECU: Recu = {
     email: 'contact@bingdeutsch.cm',
     mentionsRecu: 'Aucun remboursement après le début du niveau.',
     aLogo: false,
-    logoModifieLe: null,
+    logoModifieLe: null, modesPaiement: ['Especes'],
   },
 };
 

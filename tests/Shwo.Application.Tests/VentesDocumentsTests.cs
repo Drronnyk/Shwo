@@ -4,6 +4,7 @@ using Shwo.Application.Common;
 using Shwo.Application.Inscriptions;
 using Shwo.Application.Tests.Fakes;
 using Shwo.Domain.Apprenants;
+using Shwo.Domain.Centres;
 using Shwo.Domain.Documents;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Referentiel;
@@ -51,8 +52,9 @@ public class VentesDocumentsTests
         _documents.Ajouter(_menschen);
     }
 
-    private VendreDocument Vendre(Guid? siteImpose = null) => new(
-        _inscriptions, _documents, _sites, _uniteDeTravail, _horloge, new FauxPerimetre(siteImpose), NullLogger<VendreDocument>.Instance);
+    private VendreDocument Vendre(Guid? siteImpose = null, Guid? centreId = null) => new(
+        _inscriptions, _documents, _sites, _uniteDeTravail, _horloge, new FauxPerimetre(siteImpose),
+        _centres, new FauxCentreCourant(centreId), NullLogger<VendreDocument>.Instance);
 
     private AnnulerVenteDocument Annuler(Guid? siteImpose = null) => new(
         _inscriptions, _documents, _uniteDeTravail, _horloge, new FauxPerimetre(siteImpose), NullLogger<AnnulerVenteDocument>.Instance);
@@ -64,6 +66,21 @@ public class VentesDocumentsTests
         Vendre(_akwa.Id).ExecuterAsync(new VendreDocumentCommande(_inscription.Id, _menschen.Id, quantite, mode, reference));
 
     // ---------- Vendre ----------
+
+    [Fact]
+    public async Task Une_vente_par_un_moyen_desactive_est_refusee_et_ne_touche_pas_au_stock()
+    {
+        Centre centre = Centre.Creer("BingDeutsch", _horloge.GetUtcNow());
+        centre.ChoisirModesPaiement([ModePaiement.Especes]);
+        _centres.Centres.Add(centre);
+
+        Resultat<VenteEnregistree> resultat = await Vendre(_akwa.Id, centre.Id).ExecuterAsync(
+            new VendreDocumentCommande(_inscription.Id, _menschen.Id, 1, ModePaiement.VirementBancaire, "VIR-1"));
+
+        Assert.Equal("conflit", resultat.Erreur!.Code);
+        Assert.Equal(10, _menschen.QuantiteEnStock(_akwa.Id));
+        Assert.Empty(_inscription.Ventes);
+    }
 
     [Fact]
     public async Task La_secretaire_vend_deux_manuels_et_le_stock_du_site_baisse_aussitot()
