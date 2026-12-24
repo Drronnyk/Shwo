@@ -1,5 +1,6 @@
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
+using Shwo.Application.Relances;
 using Shwo.Domain.Centres;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.ValueObjects;
@@ -9,6 +10,7 @@ namespace Shwo.Application.Centres;
 /// <summary>Ce que l'onglet Paramètres affiche, et ce que les reçus impriment en tête.</summary>
 /// <param name="ALogo">Faux : les reçus portent le logo de Shwo.</param>
 /// <param name="LogoModifieLe">Le moment du dernier import : le front s'en sert pour rafraîchir l'image.</param>
+/// <param name="MessageRelance">Le texte des relances : celui du centre, ou celui de Shwo tant qu'il n'en a pas.</param>
 /// <param name="ModesPaiement">Les moyens de paiement proposés au guichet.</param>
 public sealed record CentreDto(
     Guid Id,
@@ -22,7 +24,8 @@ public sealed record CentreDto(
     IReadOnlyList<ModePaiement> ModesPaiement,
     string? NumeroAgrement,
     string? NumeroContribuable,
-    StyleRecu StyleRecu)
+    StyleRecu StyleRecu,
+    string MessageRelance)
 {
     public static CentreDto Depuis(Centre centre) => new(
         centre.Id,
@@ -36,7 +39,8 @@ public sealed record CentreDto(
         centre.ModesPaiement,
         centre.NumeroAgrement,
         centre.NumeroContribuable,
-        centre.StyleRecu);
+        centre.StyleRecu,
+        TexteRelance.Du(centre));
 }
 
 /// <summary>Un champ vide efface l'ancienne valeur ; seul le nom est obligatoire.</summary>
@@ -106,6 +110,34 @@ public sealed class ModifierMentionsLegales(ICentreDepot centres, ICentreCourant
         try
         {
             centre.ModifierMentionsLegales(commande.NumeroAgrement, commande.NumeroContribuable);
+        }
+        catch (ArgumentException erreur)
+        {
+            return Erreur.Invalide(ModifierCentre.SansNomDeParametre(erreur));
+        }
+
+        await uniteDeTravail.SauvegarderAsync(ct);
+        return Resultat<CentreDto>.Succes(CentreDto.Depuis(centre));
+    }
+}
+
+/// <param name="Message">Vide : le centre reprend le texte de Shwo.</param>
+public sealed record ModifierMessageRelanceCommande(string? Message);
+
+/// <summary>Le directeur rédige le texte proposé à chaque relance.</summary>
+public sealed class ModifierMessageRelance(ICentreDepot centres, ICentreCourant courant, IUniteDeTravail uniteDeTravail)
+{
+    public async Task<Resultat<CentreDto>> ExecuterAsync(ModifierMessageRelanceCommande commande, CancellationToken ct = default)
+    {
+        Centre? centre = await CentreDeLaPersonne.TrouverAsync(centres, courant, ct);
+        if (centre is null)
+        {
+            return Erreur.Introuvable("Le centre");
+        }
+
+        try
+        {
+            centre.ModifierMessageRelance(commande.Message);
         }
         catch (ArgumentException erreur)
         {

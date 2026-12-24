@@ -233,6 +233,36 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
     }
 
     [Fact]
+    public async Task La_secretaire_relance_un_impaye_par_e_mail_et_la_liste_retient_la_date()
+    {
+        (Guid siteId, Guid langueId, _, HttpClient secretaire) = await PreparerCentreAsync();
+        HttpClient directeur = await api.DirecteurAsync();
+        string email = $"relance{Outils.Unique()}@tests.cm";
+        Guid apprenantId = (await secretaire.PosterAsync(
+            "/api/apprenants",
+            new { nom = "Ngono", prenom = "Paul", telephone = $"699 {Outils.Unique():000000}", email, langueInterface = "Francais", siteId },
+            HttpStatusCode.Created)).Champ("apprenantId");
+        DateOnly debut = Outils.AujourdHui.AddDays(-20);
+        Guid sessionId = await directeur.OuvrirSessionAsync(siteId, langueId, "B1", debut);
+        Guid inscriptionId = (await directeur.PosterAsync(
+            "/api/inscriptions", new { apprenantId, sessionId, dateArrivee = debut }, HttpStatusCode.Created)).EnGuid();
+        string adresse = $"/api/impayes/{inscriptionId}/relance";
+
+        await secretaire.ModifierAsync("/api/centre/relances/message", new { message = "Bonjour" }, HttpStatusCode.Forbidden);
+        string message = (await secretaire.LireAsync(adresse)).GetProperty("message").GetString()!;
+        Assert.Contains("10 000 FCFA", message);
+        Assert.Empty(api.BoiteDEnvoi.Pour(email));
+
+        await secretaire.PosterAsync(adresse, new { message = "" }, HttpStatusCode.BadRequest);
+        await secretaire.PosterAsync(adresse, new { message }, HttpStatusCode.OK);
+
+        Assert.Equal(message, Assert.Single(api.BoiteDEnvoi.Pour(email)).Texte);
+        JsonElement dossier = Assert.Single((await secretaire.LireAsync("/api/impayes")).GetProperty("dossiers").EnumerateArray());
+        Assert.Equal(email, dossier.GetProperty("email").GetString());
+        Assert.NotEqual(JsonValueKind.Null, dossier.GetProperty("relanceLe").ValueKind);
+    }
+
+    [Fact]
     public async Task Une_saisie_invalide_donne_un_400_lisible()
     {
         (Guid siteId, _, _, HttpClient secretaire) = await PreparerCentreAsync();

@@ -2,7 +2,10 @@ namespace Shwo.Application.Abstractions;
 
 /// <summary>Un e-mail prêt à partir : un destinataire, un objet, et le même contenu en HTML et en texte brut.</summary>
 /// <param name="Texte">La version sans mise en forme : lue par les messageries qui n'affichent pas le HTML, et bien vue des filtres anti-spam.</param>
-public sealed record MessageEmail(string Destinataire, string Objet, string Html, string Texte);
+/// <param name="ReponseA">L'adresse qui reçoit les réponses (celle du centre). Null : l'adresse d'expédition.</param>
+/// <param name="NomExpediteur">Le nom affiché à la place de « Shwo », quand le message vient d'un centre.</param>
+public sealed record MessageEmail(
+    string Destinataire, string Objet, string Html, string Texte, string? ReponseA = null, string? NomExpediteur = null);
 
 /// <summary>
 /// Envoie les e-mails transactionnels (bienvenue, mot de passe oublié…). L'Application ne sait pas par qui :

@@ -25,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<Centres.ObtenirCentre>();
         services.AddScoped<Centres.ModifierCentre>();
         services.AddScoped<Centres.ModifierMentionsLegales>();
+        services.AddScoped<Centres.ModifierMessageRelance>();
         services.AddScoped<Centres.ChoisirStyleRecu>();
         services.AddScoped<Recus.ImprimerRecu>();
         services.AddScoped<Recus.ImprimerRecuVente>();
@@ -58,6 +59,8 @@ public static class DependencyInjection
         services.AddScoped<ListerInscriptionsApprenant>();
         services.AddScoped<CreerCompteApprenant>();
         services.AddScoped<ListerImpayes>();
+        services.AddScoped<Relances.PreparerRelance>();
+        services.AddScoped<Relances.EnvoyerRelance>();
         services.AddScoped<ListerEncaissements>();
         services.AddScoped<ListerAEncaisser>();
         services.AddScoped<PasserAuNiveauSuivant>();

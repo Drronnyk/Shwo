@@ -18,6 +18,8 @@ public sealed record ListerImpayesRequete(Guid? SiteId);
 /// <param name="ResteAPayer">Tout ce qui reste dû sur le dossier, retards et échéances encore dans leur délai.</param>
 /// <param name="TypesEnRetard">Ce qui est en retard, de la plus ancienne échéance à la plus récente : de quoi dire à l'apprenant ce qu'on lui réclame.</param>
 /// <param name="DateFinNiveau">La fin du niveau : le solde du niveau est en retard dès le lendemain.</param>
+/// <param name="Email">Null : on ne peut pas le relancer par e-mail, il faut l'appeler.</param>
+/// <param name="RelanceLe">La dernière relance envoyée. Null : jamais relancé.</param>
 public sealed record ImpayeDto(
     Guid InscriptionId,
     Guid ApprenantId,
@@ -36,7 +38,9 @@ public sealed record ImpayeDto(
     IReadOnlyList<TypeEcheance> TypesEnRetard,
     DateOnly DateFinNiveau,
     DateTimeOffset? PhotoModifieeLe,
-    string? Examen = null);
+    string? Examen = null,
+    string? Email = null,
+    DateTimeOffset? RelanceLe = null);
 
 /// <summary>La liste du jour, du retard le plus ancien au plus récent, avec le total à recouvrer.</summary>
 public sealed record ListeImpayesDto(DateOnly Date, decimal MontantTotal, IReadOnlyList<ImpayeDto> Dossiers);
@@ -112,6 +116,8 @@ public sealed class ListerImpayes(
             retards.Select(r => r.Echeance.Type).ToList(),
             inscription.DateFinNiveau,
             apprenant.PhotoModifieeLe,
-            inscription.Examen);
+            inscription.Examen,
+            apprenant.Email,
+            inscription.RelanceLe);
     }
 }

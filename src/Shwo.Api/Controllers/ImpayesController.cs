@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shwo.Api.Common;
+using Shwo.Application.Common;
 using Shwo.Application.Impayes;
+using Shwo.Application.Relances;
 
 namespace Shwo.Api.Controllers;
 
@@ -25,4 +27,35 @@ public sealed class ImpayesController : ControllerBase
         [FromServices] ListerImpayes lister,
         CancellationToken ct) =>
         Ok(await lister.ExecuterAsync(new ListerImpayesRequete(siteId), ct));
+
+    /// <summary>L'e-mail de relance d'un dossier, déjà rempli : rien n'est envoyé.</summary>
+    /// <response code="404">Dossier inconnu, ou d'un autre site pour une secrétaire.</response>
+    /// <response code="409">Rien n'est en retard sur ce dossier, ou l'apprenant n'a pas d'e-mail.</response>
+    [HttpGet("{inscriptionId:guid}/relance")]
+    [Authorize(Policy = Politiques.Secretariat)]
+    [ProducesResponseType<RelanceDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<RelanceDto>> PreparerRelance(
+        Guid inscriptionId, [FromServices] PreparerRelance preparer, CancellationToken ct)
+    {
+        Resultat<RelanceDto> resultat = await preparer.ExecuterAsync(inscriptionId, ct);
+        return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
+    }
+
+    /// <summary>Envoie la relance à l'apprenant, avec le message relu par la personne connectée.</summary>
+    /// <response code="400">Message vide ou trop long.</response>
+    /// <response code="409">Rien n'est en retard, pas d'e-mail, ou l'e-mail n'a pas pu partir : le dossier n'est pas noté relancé.</response>
+    [HttpPost("{inscriptionId:guid}/relance")]
+    [Authorize(Policy = Politiques.Secretariat)]
+    [ProducesResponseType<RelanceEnvoyeeDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<RelanceEnvoyeeDto>> EnvoyerRelance(
+        Guid inscriptionId, EnvoyerRelanceCommande commande, [FromServices] EnvoyerRelance envoyer, CancellationToken ct)
+    {
+        Resultat<RelanceEnvoyeeDto> resultat = await envoyer.ExecuterAsync(inscriptionId, commande, ct);
+        return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
+    }
 }

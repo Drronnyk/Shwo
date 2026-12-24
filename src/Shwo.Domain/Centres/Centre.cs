@@ -19,6 +19,7 @@ public sealed class Centre : Entite
     public const int LongueurMaxEmail = 254;
     public const int LongueurMaxMentionsRecu = 500;
     public const int LongueurMaxNumeroOfficiel = 50;
+    public const int LongueurMaxMessageRelance = 1000;
 
     public string Nom { get; private set; }
 
@@ -39,6 +40,9 @@ public sealed class Centre : Entite
 
     /// <summary>Le numéro de contribuable (NIU), imprimé en tête des documents. Null : rien ne s'imprime.</summary>
     public string? NumeroContribuable { get; private set; }
+
+    /// <summary>Le texte des relances rédigé par le centre, avec ses mots à remplacer ({montant}…). Null : le texte proposé par Shwo.</summary>
+    public string? MessageRelance { get; private set; }
 
     public DateTimeOffset CreeLe { get; private set; }
 
@@ -99,6 +103,12 @@ public sealed class Centre : Entite
 
         NumeroAgrement = agrementValide;
         NumeroContribuable = contribuableValide;
+    }
+
+    /// <summary>Remplace le texte des relances. Un texte vide revient à celui de Shwo.</summary>
+    public void ModifierMessageRelance(string? message)
+    {
+        MessageRelance = TexteFacultatif(message, "Le message de relance", LongueurMaxMessageRelance, nameof(message));
     }
 
     public void ChoisirStyleRecu(StyleRecu style)
