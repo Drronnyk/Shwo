@@ -75,4 +75,14 @@ describe('Connexion avec Google', () => {
       'La connexion avec Google n’est pas ouverte à votre compte',
     );
   });
+
+  it('propose à qui n’a pas de compte de demander une démo sur la page d’accueil', async () => {
+    const fixture = await ouvrir();
+
+    const lien = [...(fixture.nativeElement as HTMLElement).querySelectorAll('a')]
+      .find((a) => a.textContent?.trim() === 'Demander une démo');
+
+    expect(lien?.getAttribute('href')).toBe('/#demo');
+    expect(lien?.parentElement?.textContent).toContain('Pas encore de compte ?');
+  });
 });
