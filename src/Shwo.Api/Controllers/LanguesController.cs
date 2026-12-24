@@ -10,7 +10,7 @@ namespace Shwo.Api.Controllers;
 /// <summary>Les nouvelles informations d'une langue. Le code ne change pas.</summary>
 public sealed record ModifierLangueRequete(string Nom, string? Drapeau, string? Couleur, string? Description, decimal FraisInscription);
 
-/// <summary>Les niveaux proposés et leur durée en semaines. Ils remplacent les anciens.</summary>
+/// <summary>Les niveaux proposés, leur durée en semaines et leur description. Ils remplacent les anciens.</summary>
 public sealed record DefinirNiveauxRequete(IReadOnlyList<NiveauLangueDto> Niveaux);
 
 /// <summary>Les cases de la grille niveau × site. Un prix vide retire le prix de la case.</summary>
@@ -70,7 +70,7 @@ public sealed class LanguesController : ControllerBase
         return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
     }
 
-    /// <summary>Remplace les niveaux proposés et leur durée en semaines.</summary>
+    /// <summary>Remplace les niveaux proposés, leur durée en semaines et leur description.</summary>
     /// <response code="200">La langue avec ses nouveaux niveaux.</response>
     /// <response code="400">Un niveau en double ou une durée impossible.</response>
     /// <response code="404">La langue n'existe pas.</response>

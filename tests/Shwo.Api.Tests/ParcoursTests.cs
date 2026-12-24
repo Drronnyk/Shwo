@@ -351,8 +351,10 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
         // Un niveau A1 ajouté sans prix : la langue redevient « à compléter » sur le site.
         await directeur.ModifierAsync(
             $"/api/langues/{langueId}/niveaux",
-            new { niveaux = new[] { new { niveau = "A1", dureeSemaines = 10 }, new { niveau = "B1", dureeSemaines = 12 } } },
+            new { niveaux = new[] { new { niveau = "A1", dureeSemaines = 10, description = "Se présenter." }, new { niveau = "B1", dureeSemaines = 12, description = "" } } },
             HttpStatusCode.OK);
+        JsonElement relue = (await secretaire.LireAsync("/api/langues")).EnumerateArray().Single(l => l.Champ("id") == langueId);
+        Assert.Equal("Se présenter.", relue.GetProperty("niveaux")[0].GetProperty("description").GetString());
         JsonElement apercu = (await secretaire.LireAsync($"/api/langues/apercu")).EnumerateArray()
             .Single(a => a.GetProperty("langueId").GetGuid() == langueId);
         JsonElement site = apercu.GetProperty("sites").EnumerateArray().Single();

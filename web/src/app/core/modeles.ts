@@ -117,6 +117,8 @@ export interface ApercuSite {
 export interface NiveauLangue {
   niveau: Niveau;
   dureeSemaines: number;
+  /** Ce qu'on y apprend, dans les mots du centre. */
+  description?: string | null;
 }
 
 /** Une langue du centre : créée une fois sur un site, puis ouverte sur les autres. */

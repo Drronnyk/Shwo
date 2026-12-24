@@ -13,10 +13,12 @@ interface LigneNiveau {
   niveau: Niveau;
   propose: boolean;
   duree: number;
+  description: string;
 }
 
 /**
- * L'onglet Niveaux : les six niveaux du CECRL, cochés s'ils sont proposés, avec leur durée en semaines.
+ * L'onglet Niveaux : les six niveaux du CECRL, cochés s'ils sont proposés, avec leur durée en semaines
+ * et une courte description.
  * La secrétaire les lit ; le directeur les coche, règle les durées et enregistre d'un coup.
  */
 @Component({
@@ -54,19 +56,26 @@ interface LigneNiveau {
                 [attr.aria-label]="'Durée du niveau ' + l.niveau + ' en semaines'" (input)="changerDuree(i, $event)" />
               semaines
             </label>
+            @if (l.propose) {
+              <input class="saisie-compacte niveau__description" type="text" maxlength="200" placeholder="Ce qu’on y apprend"
+                [value]="l.description" [attr.aria-label]="'Description du niveau ' + l.niveau" (input)="decrire(i, $event)" />
+            }
           } @else {
             <span class="niveau__case">
               <span class="niveau__code">{{ l.niveau }}</span>
               <span class="niveau__libelle">{{ libelles[l.niveau] }}</span>
             </span>
             <span class="niveau__duree">{{ l.propose ? semaines(l.duree) : 'Non proposé' }}</span>
+            @if (l.propose && l.description) {
+              <span class="niveau__description">{{ l.description }}</span>
+            }
           }
         </li>
       }
     </ul>
   `,
   styles: `
-    .niveau { color: var(--texte-doux); }
+    .niveau { flex-wrap: wrap; color: var(--texte-doux); }
     .niveau--propose { color: var(--texte); }
     .niveau__case { display: flex; align-items: center; gap: var(--e3); cursor: pointer; }
     .niveau__case input { width: 1.1rem; height: 1.1rem; accent-color: var(--couleur-langue); }
@@ -78,6 +87,7 @@ interface LigneNiveau {
     .niveau__libelle { font-weight: 550; }
     .niveau__duree { display: flex; align-items: center; gap: var(--e2); margin-left: auto; font-size: var(--taille-s); }
     .niveau__duree input { width: 4.5rem; text-align: right; }
+    .niveau__description { flex: 1 0 100%; min-width: 0; font-size: var(--taille-s); }
   `,
 })
 export class OngletNiveaux {
@@ -116,6 +126,11 @@ export class OngletNiveaux {
     this.lignes.update((l) => l.map((ligne, i) => (i === index ? { ...ligne, duree } : ligne)));
   }
 
+  protected decrire(index: number, evenement: Event): void {
+    const description = (evenement.target as HTMLInputElement).value;
+    this.lignes.update((l) => l.map((ligne, i) => (i === index ? { ...ligne, description } : ligne)));
+  }
+
   protected async enregistrer(): Promise<void> {
     this.erreur.set(null);
     const proposes = this.lignes().filter((l) => l.propose);
@@ -127,7 +142,7 @@ export class OngletNiveaux {
     try {
       const langue = await this.api.definirNiveaux(
         this.langue().id,
-        proposes.map((l) => ({ niveau: l.niveau, dureeSemaines: l.duree })),
+        proposes.map((l) => ({ niveau: l.niveau, dureeSemaines: l.duree, description: l.description.trim() || null })),
       );
       this.change.emit(langue);
     } catch (e) {
@@ -141,7 +156,7 @@ export class OngletNiveaux {
   private depuis(langue: Langue): LigneNiveau[] {
     return NIVEAUX.map((niveau) => {
       const n = langue.niveaux.find((x) => x.niveau === niveau);
-      return { niveau, propose: !!n, duree: n?.dureeSemaines ?? 12 };
+      return { niveau, propose: !!n, duree: n?.dureeSemaines ?? 12, description: n?.description ?? '' };
     });
   }
 }

@@ -41,7 +41,7 @@ describe('refusLogo', () => {
 describe('Sections des paramètres', () => {
   it('rangent chaque réglage dans un groupe, avec un titre, une phrase et une adresse uniques', () => {
     const sections = GROUPES_PARAMETRES.flatMap((g) => g.sections);
-    expect(GROUPES_PARAMETRES.map((g) => g.titre)).toEqual(['Organisation', 'Guichet']);
+    expect(GROUPES_PARAMETRES.map((g) => g.titre)).toEqual(['Organisation', 'Enseignement', 'Guichet']);
     expect(sections.every((s) => s.titre && s.sousTitre)).toBe(true);
     expect(new Set(sections.map((s) => s.lien)).size).toBe(sections.length);
   });

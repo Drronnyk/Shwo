@@ -191,6 +191,29 @@ public class LangueParametrageTests
     }
 
     [Fact]
+    public void Un_niveau_garde_sa_description_nettoyee_et_un_texte_vide_vaut_aucune()
+    {
+        Langue langue = Anglais();
+
+        langue.DefinirNiveaux([(Niveau.A1, 12, "  Se présenter.  "), (Niveau.A2, 12, "   ")]);
+
+        Assert.Equal("Se présenter.", langue.Niveaux[0].Description);
+        Assert.Null(langue.Niveaux[1].Description);
+    }
+
+    [Fact]
+    public void Une_description_de_niveau_trop_longue_est_refusee_sans_toucher_aux_niveaux()
+    {
+        Langue langue = Anglais();
+        langue.DefinirNiveaux([(Niveau.A1, 12)]);
+        string longue = new('a', NiveauLangue.LongueurMaxDescription + 1);
+
+        Assert.Throws<ArgumentException>(() => langue.DefinirNiveaux([(Niveau.B1, 12, longue)]));
+
+        Assert.Equal(Niveau.A1, Assert.Single(langue.Niveaux).Niveau);
+    }
+
+    [Fact]
     public void Redefinir_les_niveaux_remplace_les_anciens()
     {
         Langue langue = Anglais();
