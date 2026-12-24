@@ -53,7 +53,7 @@ describe('Panneaux par-dessus la page', () => {
     await saisir('nom', 'Ndongo');
     await saisir('telephone', '677123456');
 
-    element.querySelector<HTMLButtonElement>('.panneau__actions button[type="submit"]')!.click();
+    element.querySelector<HTMLButtonElement>('.panneau__pied button[type="submit"]')!.click();
     serveur.expectOne('/api/apprenants').flush({ apprenantId: 'a9', telephoneDejaConnu: false });
     await attendre();
 

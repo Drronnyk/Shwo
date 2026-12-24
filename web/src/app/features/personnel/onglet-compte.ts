@@ -134,7 +134,7 @@ const STATUTS: Record<StatutCompteMembre, { libelle: string; ton: TonPastille }>
     .onglet-compte__formulaire {
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
+      align-items: flex-end;
       gap: var(--e4);
 
       shwo-champ {

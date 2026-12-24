@@ -311,7 +311,7 @@ a {
   }
 }
 
-// La règle des actions : toujours en haut à droite, l'action principale au bout.
+// Les actions d'une page : en haut à droite, l'action principale au bout. Un panneau confirme en bas (panneau-fiche.ts).
 .actions {
   display: flex;
   flex: none;
@@ -324,22 +324,6 @@ a {
 
     > :last-child:not(.bouton--icone) {
       flex: 1;
-    }
-  }
-}
-
-// Dans l'en-tête d'un panneau, elles gardent leur largeur : sur téléphone, sans icône, elles tiennent sur la ligne.
-@media (max-width: 640px) {
-  .panneau__actions .actions {
-    width: auto;
-    gap: var(--e1);
-
-    > :last-child:not(.bouton--icone) {
-      flex: none;
-    }
-
-    > :not(.bouton--icone) shwo-icone {
-      display: none;
     }
   }
 }

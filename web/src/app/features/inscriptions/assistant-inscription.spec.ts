@@ -26,7 +26,7 @@ describe('Nouvelle inscription : la vente du manuel', () => {
     await attendre();
     const element: HTMLElement = fixture.nativeElement;
     const actions = () =>
-      Array.from(element.querySelectorAll('.panneau__actions :is(button, a):not(.panneau__fermer)')).map((b) => b.textContent!.trim());
+      Array.from(element.querySelectorAll('.panneau__pied :is(button, a)')).map((b) => b.textContent!.trim());
     return { fixture, element, attendre, actions };
   }
 

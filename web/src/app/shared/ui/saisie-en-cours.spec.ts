@@ -131,9 +131,9 @@ describe('Panneau avec un formulaire en cours de saisie', () => {
     expect(hote.fermetures).toBe(1);
   });
 
-  it('place les boutons du formulaire dans l’en-tête, reliés à lui, et les retire avec lui', async () => {
+  it('place les boutons du formulaire en bas du panneau, reliés à lui, et les retire avec lui', async () => {
     const { hote, element, cliquer, attendre } = await monter();
-    expect(element.querySelector('.panneau__actions .enregistrer')).not.toBeNull();
+    expect(element.querySelector('.panneau__pied .enregistrer')).not.toBeNull();
     await cliquer('.enregistrer');
     expect(hote.envois).toBe(1);
 

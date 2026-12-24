@@ -149,7 +149,10 @@ l'icône à quatre tailles et la gamme violette.
 
 - Icônes Lucide uniquement, jamais d'emoji.
 - Les libellés en minuscules (casse de phrase), jamais en capitales espacées.
-- Les actions sont toujours en haut à droite, dans la page (`.actions`) comme dans un panneau, l'action principale au bout.
+- Dans une page (`.actions`) et dans l'en-tête d'une fiche (`panneauAction`), les actions sont en haut à droite, la principale au bout.
+- Un formulaire se confirme en bas à droite, « Annuler » puis l'action principale : dans un panneau, `shwoActionsPanneau` place
+  les boutons dans un pied qui reste visible ; dans les Paramètres, c'est l'emplacement `confirmation`.
+- Les actions d'une ligne (Modifier, Retirer…) se rangent dans le menu ⋮ (`shwo-menu-ligne`), jamais en boutons exposés.
 - Un formulaire ne prend jamais une page : il s'ouvre dans `shwo-panneau-fiche`. Il déclare `shwoSaisie`, pour que
   quitter le panneau avec des modifications non enregistrées demande d'abord d'abandonner ou de continuer.
 - Les phrases sont courtes, neutres et professionnelles : dire ce qui se passe et où agir, sans renvoyer à une personne.

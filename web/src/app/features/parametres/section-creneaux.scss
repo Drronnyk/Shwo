@@ -12,14 +12,30 @@
 
 .creneau {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--e2) var(--e4);
+  gap: var(--e3);
   padding: var(--e3) 0;
 }
 
+.creneau__pastille {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--rayon-controle);
+  background: var(--lavande);
+  color: var(--amethyste);
+}
+
+.creneau__textes {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .creneau__nom {
-  min-width: 9rem;
+  overflow-wrap: anywhere;
   font-weight: 600;
   color: var(--encre);
 }
@@ -30,8 +46,18 @@
   color: var(--texte-doux);
 }
 
-.creneau__actions {
-  display: flex;
+.creneau__heures {
+  font-size: var(--taille-s);
+}
+
+// Retiré : la ligne s'efface, la pastille d'état dit pourquoi.
+.creneau--retire .creneau__pastille {
+  background: var(--brume);
+  color: var(--texte-doux);
+}
+
+.creneau__menu {
+  flex: none;
   margin-left: auto;
 }
 

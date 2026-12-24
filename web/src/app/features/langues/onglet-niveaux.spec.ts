@@ -55,7 +55,7 @@ describe('Onglet Niveaux', () => {
     await fixture.whenStable();
 
     expect(caseDe(el, 'A2').checked).toBe(false);
-    expect(el.querySelector<HTMLButtonElement>('.niveaux__actions button')!.disabled).toBe(false);
+    expect(el.querySelector<HTMLButtonElement>('button')!.disabled).toBe(false);
   });
 
   it('repart du serveur quand ses niveaux ont vraiment changé', async () => {

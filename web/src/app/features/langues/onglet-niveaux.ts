@@ -4,6 +4,7 @@ import { LanguesApi } from '../../core/api/langues-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { LIBELLES_NIVEAUX, NIVEAUX, semaines } from '../../core/langues';
 import { Langue, Niveau } from '../../core/modeles';
+import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
 import { Icone } from '../../shared/ui/icone';
 import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
@@ -21,7 +22,7 @@ interface LigneNiveau {
 @Component({
   selector: 'shwo-onglet-niveaux',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Bouton, Icone, SuiviSaisie],
+  imports: [ActionsPanneau, Bouton, Icone, SuiviSaisie],
   template: `
     @if (erreur(); as message) {
       <p class="etat etat--erreur" role="alert">
@@ -31,15 +32,15 @@ interface LigneNiveau {
     }
 
     @if (peutModifier()) {
-      <div class="niveaux__actions">
-        <p class="formulaire__aide">
-          Un niveau retiré n'est plus proposé à l'inscription. Les apprenants qui le suivent déjà ne sont pas concernés.
-        </p>
+      <p class="formulaire__aide niveaux__aide">
+        Un niveau retiré n'est plus proposé à l'inscription. Les apprenants qui le suivent déjà ne sont pas concernés.
+      </p>
+      <ng-template shwoActionsPanneau>
         <button shwoBouton type="button" [chargement]="envoi()" [desactive]="!modifie()" (click)="enregistrer()">
           <shwo-icone [icone]="icones.enregistrer" taille="1.1em" />
           Enregistrer les niveaux
         </button>
-      </div>
+      </ng-template>
     }
 
     <ul class="niveaux" [shwoSaisie]="modifie()" [style.--couleur-langue]="langue().couleur">
@@ -89,8 +90,7 @@ interface LigneNiveau {
     .niveau__libelle { font-weight: 550; }
     .niveau__duree { display: flex; align-items: center; gap: var(--e2); margin-left: auto; font-size: var(--taille-s); }
     .niveau__duree input { width: 4.5rem; text-align: right; }
-    .niveaux__actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--e3); margin-bottom: var(--e4); }
-    .niveaux__actions p { flex: 1 1 16rem; }
+    .niveaux__aide { margin-bottom: var(--e4); }
   `,
 })
 export class OngletNiveaux {

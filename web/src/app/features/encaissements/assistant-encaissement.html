@@ -129,19 +129,19 @@
     }
   }
 
-  <!-- Les actions de l'étape, en haut à droite : un seul élément par bloc, pour qu'Angular le projette bien. -->
+  <!-- Les actions de l'étape, en bas à droite. Un formulaire affiché place les siennes lui-même. -->
   @if (onglet() === 'apprenant') {
-    <button panneauAction shwoBouton type="button" [desactive]="!choisi()" (click)="passerALEncaissement()">
-      Passer à l’encaissement
-    </button>
+    <ng-template shwoActionsPanneau>
+      <button shwoBouton type="button" [desactive]="!choisi()" (click)="passerALEncaissement()">Passer à l’encaissement</button>
+    </ng-template>
   }
   @if (onglet() === 'encaissement' && paiement(); as p) {
-    <div panneauAction class="actions">
+    <ng-template shwoActionsPanneau>
       <button shwoBouton variante="secondaire" type="button" (click)="encaisserUnAutre()">Nouvel encaissement</button>
       <a shwoBouton [routerLink]="['/inscriptions', choisi()!.inscriptionId, 'paiements', p.paiementId, 'recu']">
         <shwo-icone [icone]="icones.imprimer" taille="1.1em" />
         Imprimer le reçu
       </a>
-    </div>
+    </ng-template>
   }
 </shwo-panneau-fiche>

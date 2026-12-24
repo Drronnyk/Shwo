@@ -88,6 +88,8 @@ describe('Panneau d’une fiche', () => {
     expect(boite.querySelector('.panneau__initiales')).toBeNull();
     expect(boite.querySelector('.panneau__badge')!.textContent).toBe('DE');
     expect(boite.querySelector('.panneau__actions')!.textContent).toContain('Modifier');
+    // Sans formulaire affiché, pas de pied vide sous la fiche.
+    expect(boite.querySelector('.panneau__pied')).toBeNull();
     expect(boite.querySelector('.panneau__compteur')!.textContent).toBe('4');
   });
 });

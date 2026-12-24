@@ -112,6 +112,8 @@ describe('Onglet Paramètres', () => {
   it('enregistre l’identité nettoyée sans toucher aux mentions des reçus', async () => {
     const { element, attendre } = await ouvrir('/parametres/centre');
 
+    expect(element.querySelector('.section__pied button')!.textContent).toContain('Enregistrer');
+    expect(element.querySelector('.section__actions button')).toBeNull();
     saisir(element, '#email', '  contact@bingdeutsch.cm ');
     saisir(element, '#adresse', '');
     element.querySelector<HTMLButtonElement>('button[form="formulaire-centre"]')!.click();
