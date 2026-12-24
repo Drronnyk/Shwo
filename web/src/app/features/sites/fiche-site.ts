@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, resource, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, resource, signal } from '@angular/core';
 import { Building2, ChartBar, CircleAlert, Languages, Pencil, Power, UsersRound } from 'lucide';
 import { LanguesApi } from '../../core/api/langues-api';
 import { PersonnelApi } from '../../core/api/personnel-api';
@@ -32,6 +32,8 @@ import { JOURS, enHeure } from './horaires';
 export class FicheSite {
   readonly site = input.required<Site>();
   readonly apercu = input<ApercuSite | undefined>(undefined);
+  /** Ouvrir directement en modification (menu ⋮ du tableau). */
+  readonly edition = input(false);
   readonly fermer = output<void>();
   /** Le site a changé (informations, état, langues) : la liste derrière se met à jour. */
   readonly change = output<void>();
@@ -47,7 +49,7 @@ export class FicheSite {
   protected readonly enHeure = enHeure;
 
   protected readonly onglet = signal('informations');
-  protected readonly enEdition = signal(false);
+  protected readonly enEdition = linkedSignal(() => this.edition());
   protected readonly confirmerFermeture = signal(false);
   protected readonly envoi = signal<string | null>(null);
   protected readonly erreur = signal<string | null>(null);

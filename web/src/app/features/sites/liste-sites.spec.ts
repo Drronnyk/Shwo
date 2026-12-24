@@ -2,7 +2,7 @@ import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { ListeSites } from './liste-sites';
 
 const AKWA = {
@@ -31,7 +31,7 @@ describe('Onglet Sites', () => {
     };
   });
 
-  async function ouvrir() {
+  async function ouvrir(vue?: string) {
     sessionStorage.setItem(
       'shwo.session',
       JSON.stringify({
@@ -44,6 +44,7 @@ describe('Onglet Sites', () => {
     });
     serveur = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(ListeSites);
+    fixture.componentRef.setInput('vue', vue);
     const attendre = async () => {
       await new Promise((r) => setTimeout(r));
       fixture.detectChanges();
@@ -81,6 +82,37 @@ describe('Onglet Sites', () => {
     expect(texte(bastos)).toContain('Fermé');
     expect(texte(bastos)).toContain('Horaires non renseignés');
     expect(texte()).toContain('2 sites, dont 1 ouvert');
+  });
+
+  it('passe des cartes au tableau par l’adresse, qui garde la vue choisie', async () => {
+    const { element, bouton } = await ouvrir();
+    const naviguer = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    expect(element.querySelector('table')).toBeNull();
+    expect(bouton('Cartes').getAttribute('aria-pressed')).toBe('true');
+    bouton('Tableau').click();
+    expect(naviguer).toHaveBeenCalledWith([], { queryParams: { vue: 'tableau' }, queryParamsHandling: 'merge' });
+  });
+
+  it('montre les mêmes sites en tableau, avec « Modifier » dans le menu de la ligne', async () => {
+    const { element, texte, attendre, bouton } = await ouvrir('tableau');
+
+    expect(element.querySelector('.carte')).toBeNull();
+    const [akwa, bastos] = Array.from(element.querySelectorAll('.liste__tableau tbody tr')).map((l) => texte(l));
+    expect(akwa).toContain('lun.–mar. 8 h – 18 h');
+    expect(akwa).toContain('42 actifs');
+    expect(akwa).toContain('7 membres');
+    expect(akwa).toContain('Esther Ngo');
+    expect(bastos).toContain('Fermé');
+    expect(bastos).toContain('Sans responsable');
+
+    element.querySelector<HTMLElement>('button[aria-label="Actions pour Akwa"]')!.click();
+    await attendre();
+    bouton('Modifier').click();
+    await attendre();
+    serveur.expectOne((r) => r.url === '/api/personnel/liste').flush(PERSONNEL_VIDE);
+    await attendre();
+    expect(element.querySelector<HTMLInputElement>('#site-nom')!.value).toBe('Akwa');
   });
 
   it('crée un site avec ses horaires cochés, et refuse une fermeture avant l’ouverture', async () => {
