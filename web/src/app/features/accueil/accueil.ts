@@ -27,7 +27,6 @@ const NOMBRE_DE_LIGNES = 5;
 
 interface Raccourci {
   titre: string;
-  description: string;
   icone: IconNode;
   lien: string;
 }
@@ -36,23 +35,15 @@ interface Raccourci {
 const RACCOURCIS_ENSEIGNANT: Raccourci[] = [
   {
     titre: 'Rechercher un apprenant',
-    description: 'Par nom, prénom ou téléphone. Depuis toute page : Ctrl K.',
     icone: Search,
     lien: '/apprenants',
   },
   {
     titre: 'Consulter les apprenants du site',
-    description: 'Leurs coordonnées et leurs formations en cours.',
     icone: GraduationCap,
     lien: '/apprenants',
   },
 ];
-
-const MISSIONS: Record<Role, string> = {
-  Directeur: 'Vous pilotez tous les sites : référentiel, comptes du personnel et finances.',
-  Secretaire: 'Vous accueillez les apprenants de votre site, les inscrivez et encaissez leurs paiements.',
-  Enseignant: 'Vous consultez les apprenants et les inscriptions de votre site.',
-};
 
 /**
  * La page d'arrivée : une bannière de bienvenue avec les deux actions du guichet, puis la journée telle qu'elle
@@ -87,7 +78,6 @@ export class Accueil {
     const nom = nomASaluer(this.session.utilisateur());
     return nom ? `${bonjour}, ${nom}` : bonjour;
   });
-  protected readonly mission = computed(() => MISSIONS[this.role()]);
 
   /** Inscrire et encaisser : le secrétariat et la direction. Le back refuse ces listes à un enseignant. */
   protected readonly tientLeGuichet = computed(() => this.role() !== 'Enseignant');

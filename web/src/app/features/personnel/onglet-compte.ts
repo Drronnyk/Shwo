@@ -61,7 +61,7 @@ const STATUTS: Record<StatutCompteMembre, { libelle: string; ton: TonPastille }>
 
           @if (membre().actif) {
             <form class="invitation" [shwoSaisie]="email() !== (compte.value()?.email ?? '')" (ngSubmit)="inviter()" novalidate>
-              <shwo-champ libelle="E-mail" pour="email-invitation" aide="Sera son identifiant." [erreur]="erreurEmail()">
+              <shwo-champ libelle="E-mail" pour="email-invitation" [erreur]="erreurEmail()">
                 <input
                   id="email-invitation"
                   name="email"

@@ -3,10 +3,10 @@ import type { IconNode } from 'lucide';
 import { Icone } from '../../shared/ui/icone';
 
 /**
- * Le cadre d'une section des Paramètres, à droite : l'icône, le titre, la phrase qui dit ce qu'on y règle,
- * les actions en haut à droite (« Nouveau créneau »), le contenu sous un trait, puis en bas à droite ce qui confirme
- * la saisie (« Enregistrer »).
- *   <shwo-panneau-section titre="Identité du centre" sousTitre="…" [icone]="Landmark">
+ * Le cadre d'une section des Paramètres, à droite : l'icône, le titre, les actions en haut à droite
+ * (« Nouveau créneau »), le contenu sous un trait, puis en bas à droite ce qui confirme la saisie (« Enregistrer »).
+ * Le sous-titre est réservé à ce qu'on ne peut pas deviner : il n'explique pas le titre.
+ *   <shwo-panneau-section titre="Identité du centre" [icone]="Landmark">
  *     <form id="formulaire-centre">…</form>
  *     <button confirmation shwoBouton type="submit" form="formulaire-centre">Enregistrer</button>
  *   </shwo-panneau-section>
@@ -21,7 +21,9 @@ import { Icone } from '../../shared/ui/icone';
         <span class="section__pastille" aria-hidden="true"><shwo-icone [icone]="icone()" taille="1.4rem" /></span>
         <div class="section__titres">
           <h2 [id]="'titre-' + cle()">{{ titre() }}</h2>
-          <p>{{ sousTitre() }}</p>
+          @if (sousTitre(); as phrase) {
+            <p>{{ phrase }}</p>
+          }
         </div>
         <div class="section__actions"><ng-content select="[actions]" /></div>
       </header>
@@ -68,6 +70,6 @@ import { Icone } from '../../shared/ui/icone';
 export class PanneauSection {
   readonly cle = input.required<string>();
   readonly titre = input.required<string>();
-  readonly sousTitre = input.required<string>();
+  readonly sousTitre = input<string>();
   readonly icone = input.required<IconNode>();
 }

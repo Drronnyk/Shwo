@@ -32,10 +32,6 @@
   color: var(--blanc);
 }
 
-.parametres__phrase {
-  color: var(--texte-doux);
-}
-
 .parametres {
   display: grid;
   grid-template-columns: 21rem minmax(0, 1fr);
@@ -117,23 +113,9 @@
   color: var(--texte-doux);
 }
 
-.entree__textes {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
 .entree__titre {
   font-weight: 600;
   color: var(--encre);
-}
-
-.entree__sous-titre {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--taille-s);
-  color: var(--texte-doux);
 }
 
 .entree__ailleurs {
@@ -184,10 +166,6 @@
 
   .entree {
     white-space: nowrap;
-  }
-
-  .entree__sous-titre {
-    display: none;
   }
 
   .entree--active::before {

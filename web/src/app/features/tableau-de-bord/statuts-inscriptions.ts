@@ -27,7 +27,7 @@ import { Icone } from '../../shared/ui/icone';
         <span>
           <strong>{{ effectifs().finissentBientot }}
             {{ effectifs().finissentBientot > 1 ? 'niveaux finissent' : 'niveau finit' }}</strong>
-          dans les deux semaines : le moment de proposer le niveau suivant.
+          dans les deux semaines.
         </span>
       </p>
     }

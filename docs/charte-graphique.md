@@ -185,3 +185,14 @@ Dès qu'une réponse se fait attendre, le logo tourne : c'est l'indicateur de ch
   d'explication. L'astérisque marque l'obligatoire ; le reste est facultatif, sans l'écrire. Une aide n'est là que si elle évite une erreur.
 - Les phrases sont courtes, neutres et professionnelles : dire ce qui se passe et où agir, sans renvoyer à une personne.
 - Toute cible cliquable fait au moins 44 px de haut au doigt (38 px à la souris).
+
+### Les textes à l'écran
+
+Seulement les messages essentiels. Avant d'écrire une phrase, une question : sans elle, est-ce qu'on se trompe ? Sinon, elle n'y est pas.
+
+- On garde : les messages d'erreur, une règle qu'on ne peut pas deviner (longueur du mot de passe, format d'une image),
+  l'avertissement avant une action définitive ou qui touche à l'argent, et ce que lisent les lecteurs d'écran.
+- On n'écrit pas : une phrase sous le titre d'une page ou d'un réglage qui redit ce titre, une aide sous un champ que son
+  libellé explique déjà, le mode d'emploi d'un bouton ou d'un graphique, un texte grisé qui répète le libellé.
+- Une donnée n'est pas une aide : « Situation au 24 décembre », « 2 sites, dont 1 ouvert » restent.
+- Une liste vide dit qu'elle est vide, et propose le bouton utile.

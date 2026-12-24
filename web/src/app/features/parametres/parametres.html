@@ -3,7 +3,6 @@
     <span class="parametres__pastille" aria-hidden="true"><shwo-icone [icone]="icones.page" taille="1.4rem" /></span>
     <div>
       <h1>Paramètres</h1>
-      <p class="parametres__phrase">L’identité du centre, ses utilisateurs, ses créneaux et ses reçus.</p>
     </div>
   </header>
 
@@ -21,10 +20,7 @@
                 ariaCurrentWhenActive="page"
               >
                 <span class="entree__icone"><shwo-icone [icone]="section.icone" taille="1.25rem" /></span>
-                <span class="entree__textes">
-                  <span class="entree__titre">{{ section.titre }}</span>
-                  <span class="entree__sous-titre">{{ section.sousTitre }}</span>
-                </span>
+                <span class="entree__titre">{{ section.titre }}</span>
                 @if (section.ailleurs) {
                   <shwo-icone class="entree__ailleurs" [icone]="icones.ailleurs" taille="1rem" libelle="ouvre un autre écran" />
                 }

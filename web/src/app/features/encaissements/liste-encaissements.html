@@ -2,7 +2,6 @@
   <header class="page__entete">
     <div>
       <h1>Encaissements</h1>
-      <p>Chaque paiement reçu sur le site {{ nomDuSite() }}, du plus récent au plus ancien, avec ce qui restait dû ensuite.</p>
     </div>
     <div class="actions">
       <button shwoBouton class="bouton--icone" variante="secondaire" type="button" title="Actualiser" aria-label="Actualiser" (click)="actualiser()" [chargement]="liste.isLoading()">
@@ -101,7 +100,7 @@
         @if (l.lignes.length === 0) {
           <div class="liste__vide">
             @if (filtresActifs()) {
-              <p>Aucun encaissement ne correspond à cette recherche. Élargissez la période ou retirez un filtre.</p>
+              <p>Aucun encaissement ne correspond à cette recherche.</p>
               <button shwoBouton variante="secondaire" type="button" (click)="reinitialiser()">Réinitialiser les filtres</button>
             } @else {
               <p>Aucun paiement n’a encore été encaissé sur le site {{ nomDuSite() }}.</p>
