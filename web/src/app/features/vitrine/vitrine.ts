@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { Logo } from '../../shared/ui/logo';
 import { Confiance } from './parties/confiance';
 import { Demarrage } from './parties/demarrage';
 import { Demo } from './parties/demo';
+import { Entete } from './parties/entete';
 import { Equipe } from './parties/equipe';
 import { Fonctions } from './parties/fonctions';
 import { Heros } from './parties/heros';
 import { HistoireImpaye } from './parties/histoire-impaye';
 import { MotLangue } from './parties/mot-langue';
 import { Partout } from './parties/partout';
+import { Pied } from './parties/pied';
 import { Tarifs } from './parties/tarifs';
 
 /**
@@ -22,11 +22,9 @@ import { Tarifs } from './parties/tarifs';
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   imports: [
-    RouterLink, Logo, Heros, MotLangue, HistoireImpaye, Fonctions, Equipe, Demarrage, Tarifs, Partout, Confiance, Demo,
+    Entete, Heros, MotLangue, HistoireImpaye, Fonctions, Equipe, Demarrage, Tarifs, Partout, Confiance, Demo, Pied,
   ],
   templateUrl: './vitrine.html',
   styleUrl: './vitrine.scss',
 })
-export class Vitrine {
-  protected readonly annee = new Date().getFullYear();
-}
+export class Vitrine {}

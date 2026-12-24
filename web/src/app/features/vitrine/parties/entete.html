@@ -1,0 +1,64 @@
+<header class="barre" [class.barre--ouverte]="ouvert()">
+  <div class="ligne">
+    <shwo-logo [sousTitre]="null" taille="2.1rem" />
+
+    <nav class="menu" aria-label="Principale">
+      <button
+        #bouton
+        type="button"
+        class="entree"
+        aria-controls="menu-fonctions"
+        [attr.aria-expanded]="ouvert()"
+        [class.entree--active]="active() === 'fonctions'"
+        (click)="ouvert.set(!ouvert())"
+      >
+        <shwo-icone class="grand-ecran entree__icone" [icone]="icones.fonctions" taille="1.05rem" />
+        <span class="grand-ecran">Fonctions</span>
+        <shwo-icone class="grand-ecran entree__chevron" [icone]="icones.chevron" taille="0.95rem" />
+        <shwo-icone class="petit-ecran" [icone]="ouvert() ? icones.fermer : icones.menu" taille="1.3rem" />
+        <span class="petit-ecran">Menu</span>
+      </button>
+      @for (lien of liens; track lien.ancre) {
+        <a
+          class="entree grand-ecran"
+          [class.entree--active]="active() === lien.ancre"
+          [attr.aria-current]="active() === lien.ancre ? 'location' : null"
+          [href]="'#' + lien.ancre"
+          (click)="ouvert.set(false)"
+        >
+          <shwo-icone class="entree__icone" [icone]="lien.icone" taille="1.05rem" />{{ lien.nom }}
+        </a>
+      }
+    </nav>
+
+    <div class="actions grand-ecran">
+      <a class="entree" routerLink="/connexion">Se connecter</a>
+      <a class="vit-bouton vit-bouton--lilas demo" href="#demo" (click)="ouvert.set(false)">Demander une démo</a>
+    </div>
+  </div>
+
+  @if (ouvert()) {
+    <nav id="menu-fonctions" class="panneau" aria-label="Fonctions de Shwo">
+      <div class="familles">
+        @for (famille of familles; track famille.ancre) {
+          <a class="famille" [href]="'#' + famille.ancre" (click)="ouvert.set(false)">
+            <span class="famille__icone"><shwo-icone [icone]="famille.icone" taille="1.35rem" /></span>
+            <span><strong>{{ famille.titre }}</strong><br />{{ famille.resume }}</span>
+          </a>
+        }
+      </div>
+      <a class="toutes" href="#fonctions" (click)="ouvert.set(false)">Voir toutes les fonctions</a>
+      <div class="petit-ecran suite">
+        @for (lien of liens; track lien.ancre) {
+          <a class="entree" [href]="'#' + lien.ancre" (click)="ouvert.set(false)">
+            <shwo-icone class="entree__icone" [icone]="lien.icone" taille="1.05rem" />{{ lien.nom }}
+          </a>
+        }
+        <a class="entree" routerLink="/connexion">
+          <shwo-icone class="entree__icone" [icone]="icones.connexion" taille="1.05rem" />Se connecter
+        </a>
+        <a class="vit-bouton vit-bouton--lilas" href="#demo" (click)="ouvert.set(false)">Demander une démo</a>
+      </div>
+    </nav>
+  }
+</header>

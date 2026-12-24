@@ -1,20 +1,22 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { Avatar } from '../../../shared/ui/avatar';
 
 /**
  * Une petite histoire en boucle : un retard est relancé, puis payé, et le total baisse.
  * Les états se superposent et se relaient en CSS ; sans animation, on voit le début de l'histoire.
- * Personnes et montants inventés, donc des dessins : jamais une vraie photo à côté d'une dette (docs/photos.md).
+ * Personnes et montants inventés, donc des initiales : jamais une vraie photo à côté d'une dette (docs/photos.md).
  */
 @Component({
   selector: 'shwo-vitrine-histoire-impaye',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Avatar],
   template: `
     <div class="vit-cadre vit-section vit-duo">
       <div class="vit-texte">
-        <h2 class="vit-titre">Qui a payé&nbsp;? Qui doit encore&nbsp;? Shwo sait.</h2>
+        <h2 class="vit-titre">Des finances claires, chaque jour</h2>
         <p>
-          Fini le cahier qu’on feuillette et le tableau qu’on ne retrouve plus. Chaque retard remonte tout seul, la relance
-          part, le paiement tombe, la liste se vide.
+          Vous savez qui a réglé et qui doit encore, sans feuilleter un cahier. Chaque retard est signalé, la relance part, le
+          paiement est enregistré et le total se met à jour.
         </p>
       </div>
       <div class="carte" role="img" aria-label="Exemple : deux retards sont relancés puis payés, le total à recouvrer passe de 165 000 à 40 000 FCFA.">
@@ -26,8 +28,8 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
         </div>
         @for (ligne of lignes; track ligne.nom) {
           <div class="ligne">
-            <img [src]="'/images/vitrine/dessin-' + ligne.dessin + '.webp'" [style.background]="ligne.fond" alt="" width="50" height="50" />
-            <div class="ligne__qui"><strong>{{ ligne.nom }}</strong><br /><small>{{ ligne.detail }}</small></div>
+            <shwo-avatar [prenom]="ligne.prenom" [nom]="ligne.nom" taille="2.75rem" />
+            <div class="ligne__qui"><strong>{{ ligne.prenom }} {{ ligne.nom }}</strong><br /><small>{{ ligne.detail }}</small></div>
             <div class="etats" [class.etats--premier]="$index === 0" [class.etats--second]="$index === 1">
               <span class="etat-un" [class.grave]="$index === 0">{{ ligne.retard }}</span>
               @if ($index < 2) {
@@ -46,11 +48,10 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
       min-width: 0; padding: 1.75rem clamp(1.1rem, 2.4vw, 1.9rem) 0.75rem; border-radius: 26px; background: var(--surface);
       box-shadow: 0 30px 70px rgb(63 29 130 / 0.16);
     }
-    .total { display: grid; margin-bottom: 1.2rem; font-size: clamp(2.6rem, 5vw, 4rem); color: var(--rouge); }
+    .total { display: grid; margin-bottom: 1.2rem; font-size: clamp(2rem, 3.4vw, 2.75rem); color: var(--rouge); }
     .total > *, .etats > * { grid-area: 1 / 1; }
     .total .total__trois { color: var(--vert); }
     .ligne { display: flex; align-items: center; gap: 0.9rem; padding-block: 0.95rem; border-top: 1px solid var(--lavande); }
-    .ligne img { flex: none; border-radius: var(--bulle); }
     .ligne__qui { flex: 1; min-width: 0; line-height: 1.35; }
     .ligne small { font-size: 0.875rem; color: var(--texte-doux); }
     .etats { display: grid; justify-items: end; font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
@@ -77,9 +78,9 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 })
 export class HistoireImpaye {
   protected readonly lignes = [
-    { dessin: 'grace', fond: 'var(--ciel)', nom: 'Aïcha Mbarga', detail: 'Anglais B1, 90\u00a0000\u00a0FCFA', retard: '69 jours' },
-    { dessin: 'amina', fond: 'var(--peche)', nom: 'Lydie Ngo Bassa', detail: 'Allemand A1, 35\u00a0000\u00a0FCFA', retard: '24 jours' },
-    { dessin: 'kofi', fond: 'var(--lagon)', nom: 'Junior Essomba', detail: 'Anglais A1, 25\u00a0000\u00a0FCFA', retard: '19 jours' },
-    { dessin: 'paul', fond: 'var(--soleil)', nom: 'Brice Fotso', detail: 'Allemand A2, 15\u00a0000\u00a0FCFA', retard: '8 jours' },
+    { prenom: 'Aïcha', nom: 'Mbarga', detail: 'Anglais B1, 90\u00a0000\u00a0FCFA', retard: '69 jours' },
+    { prenom: 'Lydie', nom: 'Ngo Bassa', detail: 'Allemand A1, 35\u00a0000\u00a0FCFA', retard: '24 jours' },
+    { prenom: 'Junior', nom: 'Essomba', detail: 'Anglais A1, 25\u00a0000\u00a0FCFA', retard: '19 jours' },
+    { prenom: 'Brice', nom: 'Fotso', detail: 'Allemand A2, 15\u00a0000\u00a0FCFA', retard: '8 jours' },
   ];
 }

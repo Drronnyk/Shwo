@@ -108,10 +108,10 @@ les jetons passe en sombre sans une ligne de plus. À l'impression, le thème cl
 Une seule famille dans l'application, **Plus Jakarta Sans**, embarquée. Géométrique et ronde, elle a la
 même douceur que les bulles du logo.
 
-La page d'accueil publique ajoute **Bricolage Grotesque** (licence SIL OFL 1.1), étroite et très grasse, pour ses grands
-titres et ses montants : elle doit accrocher en une seconde, quand un écran de travail doit se faire oublier. Graisse 800,
-largeur 78 %, interlettrage −3 %, interligne 0,92. Le texte de la page reste en Plus Jakarta Sans, et la police n'est
-téléchargée que par cette page (`web/src/app/features/vitrine/vitrine.scss`).
+La page d'accueil publique ajoute **Bricolage Grotesque** (licence SIL OFL 1.1) pour ses grands titres et ses montants : elle
+donne du caractère sans crier. Graisse 700, largeur 92 %, interlettrage −2 %, interligne 1,1 ; 72 px au plus pour le titre
+du haut, 48 px pour les titres de partie. Le texte de la page reste en Plus Jakarta Sans, et la police n'est téléchargée
+que par cette page (`web/src/app/features/vitrine/vitrine.scss`).
 
 | Usage | Graisse | Réglage |
 | --- | --- | --- |

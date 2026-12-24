@@ -12,7 +12,7 @@
   gap: 3.25rem;
 
   h2 {
-    max-width: 14ch;
+    max-width: 22ch;
   }
 }
 
@@ -28,7 +28,7 @@
   }
 
   @media (min-width: 621px) and (max-width: 900px) {
-    .vignette:last-child {
+    .vignette:nth-last-child(2) {
       grid-column: span 2;
     }
   }
@@ -47,7 +47,7 @@
 
   h3 {
     padding: 1.25rem 1.6rem 0.4rem;
-    font-size: 1.375rem;
+    font-size: 1.1875rem;
     color: inherit;
   }
 
@@ -60,6 +60,45 @@
 .vignette--large {
   @media (min-width: 621px) {
     grid-column: span 2;
+  }
+}
+
+// Toute la largeur : le texte à gauche, les sites à droite.
+.vignette--pleine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  grid-column: 1 / -1;
+
+  > div:first-child {
+    flex: 1 1 20rem;
+    max-width: 38rem;
+  }
+}
+
+.sites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 1.25rem 1.6rem 0;
+}
+
+.site {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem 1rem;
+  border-radius: 18px 18px 18px 5px;
+  background: var(--lilas);
+  color: var(--nuit);
+  font-weight: 600;
+
+  &--futur {
+    background: var(--violet-800);
+    color: var(--nuit-texte);
+    animation: arrive 9s infinite;
   }
 }
 
@@ -183,6 +222,7 @@
     width: 4.25rem;
     height: 4.25rem;
     border-radius: var(--bulle);
+    object-fit: cover;
   }
 
   .coche {
@@ -216,7 +256,7 @@
   color: var(--encre);
 
   strong {
-    font-size: 2rem;
+    font-size: 1.6rem;
   }
 }
 
@@ -267,7 +307,7 @@
     border-radius: 8px;
     background: var(--lavande);
     color: var(--amethyste-fonce);
-    font-size: 1.6rem;
+    font-size: 1.35rem;
   }
 }
 
@@ -359,9 +399,19 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: 2.5rem 2rem;
 
+  // Le menu du haut mène ici : la marge invisible garde le titre sous la barre (le routeur ignore scroll-margin).
+  .famille {
+    margin-top: -6rem;
+    padding-top: 6rem;
+    pointer-events: none;
+  }
+
   h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
     margin-bottom: 1rem;
-    font-size: 1.25rem;
+    font-size: 1.125rem;
     color: inherit;
   }
 
@@ -380,7 +430,10 @@
   }
 
   shwo-icone {
-    margin-top: 0.15em;
     color: var(--lilas);
+  }
+
+  li shwo-icone {
+    margin-top: 0.15em;
   }
 }

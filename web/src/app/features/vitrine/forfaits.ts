@@ -26,11 +26,11 @@ const FORFAITS_PROVISOIRES: Forfait[] = [
     etudiants: 100, comptes: 5, emplacements: 1, emailsParMois: 500, smsParMois: 100, support: 'Support par e-mail',
   },
   {
-    code: 'croissance', nom: 'Croissance', pourQui: 'Pour un centre qui ouvre d’autres sites', prixMensuelFcfa: null, misEnAvant: true,
+    code: 'croissance', nom: 'Croissance', pourQui: 'Pour un centre qui se développe', prixMensuelFcfa: null, misEnAvant: true,
     etudiants: 500, comptes: 20, emplacements: 3, emailsParMois: 3000, smsParMois: 500, support: 'Support prioritaire',
   },
   {
-    code: 'reseau', nom: 'Réseau', pourQui: 'Pour plusieurs villes', prixMensuelFcfa: null,
+    code: 'reseau', nom: 'Réseau', pourQui: 'Pour les centres à plusieurs sites', prixMensuelFcfa: null,
     etudiants: null, comptes: null, emplacements: null, emailsParMois: 10000, smsParMois: 2000, support: 'Un interlocuteur dédié',
   },
 ];
