@@ -2,13 +2,19 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { MembrePersonnel } from '../../core/modeles';
+import { DossierPersonnel, MembrePersonnel } from '../../core/modeles';
 import { Notifications } from '../../core/notifications';
 import { FormulaireMembre } from './formulaire-membre';
 
+const DOSSIER: DossierPersonnel = {
+  piece: { type: 'Cni', numero: '123456789', expireLe: null },
+  contrat: { type: 'Cdi', debut: null, fin: null }, etatCivil: null, niveauEtudes: null,
+  anneesExperience: null, certifications: null, joursDisponibles: [], paie: null, urgence: null,
+};
+
 const ESTHER: MembrePersonnel = {
   id: 'm1', nom: 'Ngo Bayiha', prenom: 'Esther', telephone: '+237677123456', email: null,
-  role: 'Enseignant', siteId: 's1', languesEnseignees: ['l1'], arriveLe: '2027-05-20T09:30:00Z', actif: true,
+  role: 'Enseignant', siteId: 's1', languesEnseignees: ['l1'], arriveLe: '2027-05-20T09:30:00Z', actif: true, dossier: DOSSIER,
 };
 
 describe('Formulaire d’un membre du personnel', () => {
@@ -71,6 +77,9 @@ describe('Formulaire d’un membre du personnel', () => {
     expect(bouton().hasAttribute('disabled')).toBe(true);
 
     await saisir('#role', 'Secretaire');
+    await saisir('#contrat-type', 'Cdi');
+    await saisir('#piece-type', 'Cni');
+    await saisir('#piece-numero', '123456789');
     expect(element.querySelector('shwo-choix-langues')).toBeNull();
     expect(bouton().hasAttribute('disabled')).toBe(false);
   });
@@ -81,7 +90,10 @@ describe('Formulaire d’un membre du personnel', () => {
     await saisir('#nom', 'Ngo Bayiha');
     await saisir('#telephone', '677 12 34 56');
     await saisir('#role', 'Enseignant');
-    element.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[1].click();
+    await saisir('#contrat-type', 'Cdi');
+    await saisir('#piece-type', 'Cni');
+    await saisir('#piece-numero', '123456789');
+    element.querySelectorAll<HTMLInputElement>('shwo-choix-langues input')[1].click();
     await attendre();
     expect(bouton().hasAttribute('disabled')).toBe(false);
 
@@ -89,7 +101,7 @@ describe('Formulaire d’un membre du personnel', () => {
     const requete = serveur.expectOne('/api/personnel');
     expect(requete.request.body).toEqual({
       prenom: 'Esther', nom: 'Ngo Bayiha', telephone: '+237677123456', email: null,
-      languesEnseignees: ['l2'], role: 'Enseignant', siteId: 's1',
+      languesEnseignees: ['l2'], role: 'Enseignant', siteId: 's1', dossier: DOSSIER,
     });
     requete.flush({ ...ESTHER, languesEnseignees: ['l2'] });
     await attendre();
@@ -103,6 +115,9 @@ describe('Formulaire d’un membre du personnel', () => {
     await saisir('#nom', 'Tchoumi');
     await saisir('#telephone', '699887766');
     await saisir('#role', 'Directeur');
+    await saisir('#contrat-type', 'Cdi');
+    await saisir('#piece-type', 'Cni');
+    await saisir('#piece-numero', '123456789');
     expect(element.textContent).toContain('Tous les sites');
 
     bouton().click();
@@ -120,17 +135,32 @@ describe('Formulaire d’un membre du personnel', () => {
 
     // Le poste se change ailleurs (« Changer le rôle ou le site ») : ici, seules les langues restent.
     expect(element.querySelector('#role')).toBeNull();
-    expect(element.querySelectorAll('input[type="checkbox"]:checked').length).toBe(1);
+    expect(element.querySelectorAll('shwo-choix-langues input:checked').length).toBe(1);
     await saisir('#nom', 'Ngo Bayiha Mvogo');
 
     bouton().click();
     const requete = serveur.expectOne('/api/personnel/m1');
     expect(requete.request.method).toBe('PUT');
     expect(requete.request.body).toEqual({
-      prenom: 'Esther', nom: 'Ngo Bayiha Mvogo', telephone: '+237677123456', email: null, languesEnseignees: ['l1'],
+      prenom: 'Esther', nom: 'Ngo Bayiha Mvogo', telephone: '+237677123456', email: null, languesEnseignees: ['l1'], dossier: DOSSIER,
     });
     requete.flush(ESTHER);
     await attendre();
+  });
+
+  it('montre tout de suite ce qui manque à une fiche ancienne', async () => {
+    const { element, attendre, saisir, bouton } = await ouvrir('m1');
+    serveur.expectOne('/api/personnel/m1').flush({ ...ESTHER, dossier: { ...DOSSIER, piece: null, contrat: null } });
+    await attendre();
+    await attendre();
+
+    expect(element.textContent).toContain('Choisissez le type de contrat.');
+    expect(bouton().hasAttribute('disabled')).toBe(true);
+    expect(element.textContent).toContain('Saisissez le numéro de la pièce.');
+    await saisir('#contrat-type', 'Vacataire');
+    await saisir('#piece-type', 'Cni');
+    await saisir('#piece-numero', '123456789');
+    expect(bouton().hasAttribute('disabled')).toBe(false);
   });
 
   it('refuse d’enregistrer un enseignant si l’on décoche sa dernière langue', async () => {

@@ -14,6 +14,16 @@ registerLocaleData(localeFr);
 const ESTHER: MembrePersonnel = {
   id: 'm1', nom: 'Ngo Bayiha', prenom: 'Esther', telephone: '+237677123456', email: null,
   role: 'Enseignant', siteId: 's1', languesEnseignees: ['l1'], arriveLe: '2027-05-20T09:30:00Z', actif: true,
+  niveauxEnseignes: [{ langueId: 'l1', niveaux: ['B1', 'B2'] }],
+  dossier: {
+    piece: { type: 'Cni', numero: '123456789', expireLe: '2020-01-31' },
+    etatCivil: { dateNaissance: null, lieuNaissance: null, sexe: 'Feminin', nationalite: 'CM', ville: 'Douala', quartier: 'Makepe' },
+    niveauEtudes: 'Licence',
+    contrat: { type: 'Vacataire', debut: '2027-01-04', fin: null },
+    anneesExperience: 5, certifications: 'DELF B2', joursDisponibles: ['Monday', 'Saturday'],
+    paie: { mode: 'Horaire', remuneration: 3000, numeroCnps: null, mobileMoney: '+237677123456', compteBancaire: null },
+    urgence: { nom: 'Paul Ngo', lien: 'frère', telephone: '+237699001122' },
+  },
 };
 
 describe('Fiche d’un membre du personnel', () => {
@@ -70,6 +80,11 @@ describe('Fiche d’un membre du personnel', () => {
     expect(element.querySelector('.panneau__titre')!.textContent!.trim()).toBe('Esther Ngo Bayiha');
     expect(element.querySelector('.panneau__sous-titre')!.textContent).toBe('Enseignant, site Akwa');
     expect(element.querySelector('.panneau__contenu')!.textContent).toContain('20 mai 2027');
+    const contenu = element.querySelector('.panneau__contenu')!.textContent!;
+    expect(contenu).toContain('CNI n° 123456789');
+    expect(contenu).toContain('Expirée le 31 janvier 2020');
+    expect(contenu).toContain('Makepe, Douala');
+    expect(contenu).toContain('Paul Ngo (frère)');
   });
 
   it('montre le poste et les langues dans l’onglet Poste', async () => {
@@ -78,9 +93,28 @@ describe('Fiche d’un membre du personnel', () => {
     await attendre();
     const contenu = element.querySelector('.panneau__contenu')!.textContent!;
     expect(contenu).toContain('Akwa');
-    expect(contenu).toContain('Anglais');
+    expect(contenu).toContain('Anglais (B1, B2)');
+    expect(contenu).toContain('Vacataire');
+    expect(contenu).toContain('lundi, samedi');
+    expect(contenu).toContain('5 ans');
     // L'action de l'en-tête suit l'onglet.
     expect(element.querySelector('.panneau__actions')!.textContent).toContain('Changer le rôle ou le site');
+  });
+
+  it('montre la paie dans son onglet, et y ouvre le formulaire de la fiche', async () => {
+    const { element, attendre, onglet } = await ouvrir();
+    expect(element.querySelector('.panneau__contenu')!.textContent).not.toContain('3 000');
+    onglet(2).click();
+    await attendre();
+    const contenu = element.querySelector('.panneau__contenu')!.textContent!;
+    expect(contenu).toContain('Taux horaire');
+    expect(contenu).toContain('6 77 12 34 56');
+
+    element.querySelector<HTMLButtonElement>('.panneau__actions button')!.click();
+    await attendre();
+    serveur.expectOne('/api/personnel/m1').flush(ESTHER);
+    await attendre();
+    expect(element.querySelector('shwo-formulaire-membre form')).not.toBeNull();
   });
 
   it('modifie sur place : le formulaire s’ouvre dans le panneau, ses boutons en bas à droite', async () => {

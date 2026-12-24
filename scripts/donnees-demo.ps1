@@ -257,6 +257,15 @@ $enseignante = Liste "/langues/$allemand/enseignants" | Where-Object { $_.nom -e
 $enseignanteId = if ($enseignante) { $enseignante.membreId } else {
     (Appeler POST '/personnel' @{
         nom = 'Ndi'; prenom = 'Rose'; telephone = '+237677300412'; role = 'Enseignant'; siteId = $akwa; languesEnseignees = @($allemand, $anglais)
+        dossier = @{
+            piece = @{ type = 'Cni'; numero = '118204455'; expireLe = (Get-Date).AddYears(4).ToString('yyyy-MM-dd') }
+            etatCivil = @{ dateNaissance = '1990-07-21'; lieuNaissance = 'Limbé'; sexe = 'Feminin'; nationalite = 'CM'; ville = 'Douala'; quartier = 'Bonamoussadi' }
+            contrat = @{ type = 'Vacataire'; debut = (Get-Date).AddMonths(-8).ToString('yyyy-MM-dd') }
+            niveauEtudes = 'Master'; anneesExperience = 7; certifications = 'Goethe C1, IELTS 8'
+            joursDisponibles = @('Monday', 'Wednesday', 'Saturday')
+            paie = @{ mode = 'Horaire'; remuneration = 4000; mobileMoney = '+237677300412' }
+            urgence = @{ nom = 'Peter Ndi'; lien = 'frère'; telephone = '+237699300413' }
+        }
     }).id
 }
 

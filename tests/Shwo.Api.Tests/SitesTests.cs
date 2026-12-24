@@ -26,7 +26,7 @@ public sealed class SitesTests(ApiShwo api) : IClassFixture<ApiShwo>
             HttpStatusCode.Created)).EnGuid();
         Guid esther = (await directeur.PosterAsync(
             "/api/personnel",
-            new { nom = "Ngo", prenom = "Esther", telephone = "677000111", role = "Secretaire", siteId = site, languesEnseignees = Array.Empty<Guid>() },
+            new { nom = "Ngo", prenom = "Esther", telephone = "677000111", role = "Secretaire", siteId = site, languesEnseignees = Array.Empty<Guid>(), dossier = Outils.Dossier() },
             HttpStatusCode.Created)).Champ("id");
 
         JsonElement modifie = await directeur.ModifierAsync(

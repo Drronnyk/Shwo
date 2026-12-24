@@ -16,9 +16,12 @@ public sealed class MembrePersonnel : Entite, IAvecPhoto
 {
     public const int LongueurMaxNom = 100;
     public const int LongueurMaxEmail = 254;
+    public const int LongueurMaxCertifications = 300;
+    public const int AnneesExperienceMax = 60;
 
     private readonly List<Guid> _languesEnseignees = [];
     private readonly List<NiveauEnseigne> _niveauxEnseignes = [];
+    private readonly List<DayOfWeek> _joursDisponibles = [];
 
     public string Nom { get; private set; }
 
@@ -41,6 +44,29 @@ public sealed class MembrePersonnel : Entite, IAvecPhoto
     /// veut dire « tous les niveaux » : c'est le cas tant que le directeur n'a rien précisé.
     /// </summary>
     public IReadOnlyList<NiveauEnseigne> NiveauxEnseignes => _niveauxEnseignes;
+
+    /// <summary>Null sur une fiche créée avant que la pièce soit demandée : elle se complète à la première modification.</summary>
+    public PieceIdentite? Piece { get; private set; }
+
+    /// <summary>Null, comme la pièce, sur une fiche ancienne.</summary>
+    public Contrat? Contrat { get; private set; }
+
+    public EtatCivil? EtatCivil { get; private set; }
+
+    public NiveauEtudes? NiveauEtudes { get; private set; }
+
+    public int? AnneesExperience { get; private set; }
+
+    /// <summary>Pour un enseignant : ses certifications, en toutes lettres (« DELF B2, Goethe C1 »).</summary>
+    public string? Certifications { get; private set; }
+
+    /// <summary>Pour un enseignant : les jours où il peut donner cours, du lundi au dimanche. Vide : non renseigné.</summary>
+    public IReadOnlyList<DayOfWeek> JoursDisponibles => _joursDisponibles;
+
+    /// <summary>À ne montrer qu'au directeur.</summary>
+    public Paie? Paie { get; private set; }
+
+    public ContactUrgence? Urgence { get; private set; }
 
     /// <summary>Le moment où la fiche a été enregistrée.</summary>
     public DateTimeOffset ArriveLe { get; private set; }
@@ -110,6 +136,59 @@ public sealed class MembrePersonnel : Entite, IAvecPhoto
     }
 
     /// <summary>
+    /// Remplace tout le dossier : pièce, contrat, expérience, paie, personne à prévenir… Tout est vérifié avant de changer
+    /// quoi que ce soit. À part de <see cref="Creer"/> : les fiches d'avant n'ont pas de dossier, et restent valables.
+    /// </summary>
+    public void Completer(DossierPersonnel dossier)
+    {
+        ExigerActif("compléter la fiche d'");
+        ArgumentNullException.ThrowIfNull(dossier);
+
+        if (dossier.Piece is null)
+        {
+            throw new ArgumentException("La pièce d'identité est obligatoire.", nameof(dossier));
+        }
+
+        if (dossier.Contrat is null)
+        {
+            throw new ArgumentException("Le type de contrat est obligatoire.", nameof(dossier));
+        }
+
+        if (dossier.NiveauEtudes is NiveauEtudes n && !Enum.IsDefined(n))
+        {
+            throw new ArgumentException("Le niveau d'études est inconnu.", nameof(dossier));
+        }
+
+        if (dossier.AnneesExperience is < 0 or > AnneesExperienceMax)
+        {
+            throw new ArgumentException($"Les années d'expérience vont de 0 à {AnneesExperienceMax}.", nameof(dossier));
+        }
+
+        string? certifications = Garde.TexteFacultatif(
+            dossier.Certifications, "Le texte des certifications", LongueurMaxCertifications, nameof(dossier));
+        List<DayOfWeek> jours = (dossier.JoursDisponibles ?? []).Distinct().OrderBy(j => ((int)j + 6) % 7).ToList();
+        if (jours.Any(j => !Enum.IsDefined(j)))
+        {
+            throw new ArgumentException("Un des jours de disponibilité est inconnu.", nameof(dossier));
+        }
+
+        Piece = dossier.Piece;
+        Contrat = dossier.Contrat;
+        EtatCivil = dossier.EtatCivil;
+        NiveauEtudes = dossier.NiveauEtudes;
+        AnneesExperience = dossier.AnneesExperience;
+        Paie = dossier.Paie;
+        Urgence = dossier.Urgence;
+        _joursDisponibles.Clear();
+        Certifications = null;
+        if (Role == RolePersonnel.Enseignant)
+        {
+            Certifications = certifications;
+            _joursDisponibles.AddRange(jours);
+        }
+    }
+
+    /// <summary>
     /// L'adresse où envoyer l'invitation à créer son compte : obligatoire et valide, elle remplace celle de la fiche
     /// pour que le membre n'ait qu'une adresse dans Shwo.
     /// </summary>
@@ -132,6 +211,11 @@ public sealed class MembrePersonnel : Entite, IAvecPhoto
         Role = role;
         SiteId = site;
         RemplacerLangues(langues);
+        if (role != RolePersonnel.Enseignant)
+        {
+            Certifications = null;
+            _joursDisponibles.Clear();
+        }
     }
 
     /// <summary>

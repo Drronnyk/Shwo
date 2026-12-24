@@ -14,7 +14,8 @@ public sealed record EnregistrerMembrePersonnelCommande(
     string? Email,
     RolePersonnel Role,
     Guid? SiteId,
-    IReadOnlyList<Guid> LanguesEnseignees);
+    IReadOnlyList<Guid> LanguesEnseignees,
+    DossierPersonnelDto? Dossier);
 
 /// <summary>
 /// Le directeur enregistre la fiche d'un nouveau membre du personnel. Il arrive à l'instant de l'enregistrement.
@@ -56,6 +57,8 @@ public sealed class EnregistrerMembrePersonnel(
             commande.SiteId,
             commande.LanguesEnseignees,
             horloge.GetUtcNow());
+
+        membre.Completer(DossierPersonnelDto.Verifier(commande.Dossier, horloge.AujourdHui()));
 
         membres.Ajouter(membre);
         await uniteDeTravail.SauvegarderAsync(ct);

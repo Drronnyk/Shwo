@@ -88,7 +88,7 @@ public class EmailsUniquesTests
         EnregistrerMembrePersonnel enregistrer = new(_membres, _sites, _langues, _uniteDeTravail, _horloge, _unicite, _centre);
 
         DejaUtilisee(await enregistrer.ExecuterAsync(new EnregistrerMembrePersonnelCommande(
-            "Ngo", "Esther", "677000111", Prise, RolePersonnel.Secretaire, _akwa.Id, [])));
+            "Ngo", "Esther", "677000111", Prise, RolePersonnel.Secretaire, _akwa.Id, [], Profils.Personnel)));
         Assert.Empty(_membres.Membres);
     }
 
@@ -98,9 +98,9 @@ public class EmailsUniquesTests
         MembrePersonnel esther = MembrePersonnel.Creer(
             "Ngo", "Esther", Telephone.Creer("677000111"), "esther@bing.cm", RolePersonnel.Secretaire, _akwa.Id, [], _horloge.GetUtcNow());
         _membres.Ajouter(esther);
-        ModifierMembrePersonnel modifier = new(_membres, _langues, _uniteDeTravail, _unicite, _centre);
+        ModifierMembrePersonnel modifier = new(_membres, _langues, _uniteDeTravail, _unicite, _centre, _horloge);
 
-        DejaUtilisee(await modifier.ExecuterAsync(new ModifierMembrePersonnelCommande(esther.Id, "Ngo", "Esther", "677000111", Prise, [])));
+        DejaUtilisee(await modifier.ExecuterAsync(new ModifierMembrePersonnelCommande(esther.Id, "Ngo", "Esther", "677000111", Prise, [], Profils.Personnel)));
         Assert.Equal("esther@bing.cm", esther.Email);
     }
 

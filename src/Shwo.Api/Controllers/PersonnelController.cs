@@ -13,7 +13,8 @@ public sealed record ModifierMembrePersonnelRequete(
     string Prenom,
     string Telephone,
     string? Email,
-    IReadOnlyList<Guid>? LanguesEnseignees);
+    IReadOnlyList<Guid>? LanguesEnseignees,
+    DossierPersonnelDto? Dossier);
 
 /// <summary>Le nouveau poste. Le site est ignoré pour un directeur, les langues pour tout autre poste qu'enseignant.</summary>
 public sealed record ChangerPosteRequete(RolePersonnel Role, Guid? SiteId, IReadOnlyList<Guid>? LanguesEnseignees);
@@ -83,7 +84,7 @@ public sealed class PersonnelController : ControllerBase
     {
         Resultat<MembrePersonnelDto> resultat = await modifier.ExecuterAsync(
             new ModifierMembrePersonnelCommande(
-                id, requete.Nom, requete.Prenom, requete.Telephone, requete.Email, requete.LanguesEnseignees ?? []),
+                id, requete.Nom, requete.Prenom, requete.Telephone, requete.Email, requete.LanguesEnseignees ?? [], requete.Dossier),
             ct);
 
         return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);

@@ -33,7 +33,13 @@
             <input id="nom" formControlName="nom" autocomplete="off" placeholder="Ex. Ngo Bayiha" aria-required="true" aria-describedby="nom-message" />
           </shwo-champ>
         </div>
+        <shwo-champs-naissance [groupe]="formulaire.controls.dossier.controls.etatCivil" [tentee]="tentee()" />
       </div>
+    </section>
+
+    <section class="chapitre" aria-labelledby="chapitre-piece">
+      <h3 id="chapitre-piece" class="chapitre__titre">Pièce d’identité</h3>
+      <shwo-champs-piece [groupe]="formulaire.controls.dossier.controls.piece" [tentee]="tentee()" />
     </section>
 
     <section class="chapitre" aria-labelledby="chapitre-contact">
@@ -57,6 +63,7 @@
         <shwo-champ libelle="E-mail" pour="email" [erreur]="erreurChamp('email')">
           <input id="email" type="email" inputmode="email" formControlName="email" placeholder="Ex. esther.ngo@gmail.com" aria-describedby="email-message" />
         </shwo-champ>
+        <shwo-champs-residence [groupe]="formulaire.controls.dossier.controls.etatCivil" />
       </div>
     </section>
 
@@ -86,5 +93,7 @@
         </div>
       </section>
     }
+
+    <shwo-champs-dossier [groupe]="formulaire.controls.dossier" [enseignant]="role() === 'Enseignant'" [tentee]="tentee()" />
   </form>
 }

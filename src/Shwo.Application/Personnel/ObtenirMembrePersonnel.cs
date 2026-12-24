@@ -13,6 +13,7 @@ public sealed class ObtenirMembrePersonnel(IMembrePersonnelDepot membres)
 
         return membre is null
             ? Erreur.Introuvable("Le membre du personnel")
-            : Resultat<MembrePersonnelDto>.Succes(MembrePersonnelDto.Depuis(membre));
+            : Resultat<MembrePersonnelDto>.Succes(
+                MembrePersonnelDto.Depuis(membre) with { Dossier = DossierPersonnelDto.Depuis(membre) });
     }
 }
