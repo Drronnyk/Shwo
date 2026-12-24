@@ -1,4 +1,4 @@
-import { libelleEcheance, libelleMode, libelleRole, libelleStatut, nomComplet, tonStatut } from './libelles';
+import { deLangue, libelleEcheance, libelleMentionsLegales, libelleMode, libelleRole, libelleStatut, nomComplet, tonStatut } from './libelles';
 
 describe('Libellés', () => {
   it('nomme les postes du personnel avec leurs accents', () => {
@@ -28,5 +28,19 @@ describe('Libellés', () => {
 
   it('écrit le prénom avant le nom', () => {
     expect(nomComplet({ prenom: 'Aïcha', nom: 'Mbarga' })).toBe('Aïcha Mbarga');
+  });
+});
+
+describe('libelleMentionsLegales', () => {
+  it('n’écrit que les numéros saisis', () => {
+    expect(libelleMentionsLegales({ numeroAgrement: '123', numeroContribuable: 'M01' })).toBe('Agrément n° 123 · Contribuable n° M01');
+    expect(libelleMentionsLegales({ numeroAgrement: null, numeroContribuable: 'M01' })).toBe('Contribuable n° M01');
+    expect(libelleMentionsLegales({ numeroAgrement: null, numeroContribuable: null })).toBe('');
+  });
+});
+
+describe('deLangue', () => {
+  it('fait l’élision devant une voyelle', () => {
+    expect([deLangue('Anglais'), deLangue('Espagnol'), deLangue('Français')]).toEqual(['d’anglais', 'd’espagnol', 'de français']);
   });
 });

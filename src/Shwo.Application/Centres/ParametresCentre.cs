@@ -19,7 +19,10 @@ public sealed record CentreDto(
     string? MentionsRecu,
     bool ALogo,
     DateTimeOffset? LogoModifieLe,
-    IReadOnlyList<ModePaiement> ModesPaiement)
+    IReadOnlyList<ModePaiement> ModesPaiement,
+    string? NumeroAgrement,
+    string? NumeroContribuable,
+    StyleRecu StyleRecu)
 {
     public static CentreDto Depuis(Centre centre) => new(
         centre.Id,
@@ -30,7 +33,10 @@ public sealed record CentreDto(
         centre.MentionsRecu,
         centre.Logo is not null,
         centre.LogoModifieLe,
-        centre.ModesPaiement);
+        centre.ModesPaiement,
+        centre.NumeroAgrement,
+        centre.NumeroContribuable,
+        centre.StyleRecu);
 }
 
 /// <summary>Un champ vide efface l'ancienne valeur ; seul le nom est obligatoire.</summary>
@@ -81,6 +87,61 @@ public sealed class ModifierCentre(ICentreDepot centres, ICentreCourant courant,
 
     internal static string SansNomDeParametre(ArgumentException erreur) =>
         erreur.ParamName is null ? erreur.Message : erreur.Message.Replace($" (Parameter '{erreur.ParamName}')", string.Empty, StringComparison.Ordinal);
+}
+
+/// <summary>Les numéros officiels du centre. Un champ vide efface l'ancienne valeur.</summary>
+public sealed record ModifierMentionsLegalesCommande(string? NumeroAgrement, string? NumeroContribuable);
+
+/// <summary>Le directeur renseigne le numéro d'agrément et le numéro de contribuable, imprimés sur les documents.</summary>
+public sealed class ModifierMentionsLegales(ICentreDepot centres, ICentreCourant courant, IUniteDeTravail uniteDeTravail)
+{
+    public async Task<Resultat<CentreDto>> ExecuterAsync(ModifierMentionsLegalesCommande commande, CancellationToken ct = default)
+    {
+        Centre? centre = await CentreDeLaPersonne.TrouverAsync(centres, courant, ct);
+        if (centre is null)
+        {
+            return Erreur.Introuvable("Le centre");
+        }
+
+        try
+        {
+            centre.ModifierMentionsLegales(commande.NumeroAgrement, commande.NumeroContribuable);
+        }
+        catch (ArgumentException erreur)
+        {
+            return Erreur.Invalide(ModifierCentre.SansNomDeParametre(erreur));
+        }
+
+        await uniteDeTravail.SauvegarderAsync(ct);
+        return Resultat<CentreDto>.Succes(CentreDto.Depuis(centre));
+    }
+}
+
+public sealed record ChoisirStyleRecuCommande(StyleRecu Style);
+
+/// <summary>Le directeur choisit la mise en page des reçus de son centre.</summary>
+public sealed class ChoisirStyleRecu(ICentreDepot centres, ICentreCourant courant, IUniteDeTravail uniteDeTravail)
+{
+    public async Task<Resultat<CentreDto>> ExecuterAsync(ChoisirStyleRecuCommande commande, CancellationToken ct = default)
+    {
+        Centre? centre = await CentreDeLaPersonne.TrouverAsync(centres, courant, ct);
+        if (centre is null)
+        {
+            return Erreur.Introuvable("Le centre");
+        }
+
+        try
+        {
+            centre.ChoisirStyleRecu(commande.Style);
+        }
+        catch (ArgumentException erreur)
+        {
+            return Erreur.Invalide(ModifierCentre.SansNomDeParametre(erreur));
+        }
+
+        await uniteDeTravail.SauvegarderAsync(ct);
+        return Resultat<CentreDto>.Succes(CentreDto.Depuis(centre));
+    }
 }
 
 /// <summary>La liste complète des moyens à garder : ceux qui n'y sont pas ne se proposent plus au guichet.</summary>

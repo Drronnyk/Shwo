@@ -87,6 +87,11 @@ export const routes: Routes = [
             loadComponent: () => import('./features/parametres/section-logo').then((m) => m.SectionLogo),
           },
           {
+            path: 'mentions-legales',
+            title: 'Mentions légales · Paramètres · Shwo',
+            loadComponent: () => import('./features/parametres/section-mentions-legales').then((m) => m.SectionMentionsLegales),
+          },
+          {
             path: 'utilisateurs',
             title: 'Utilisateurs et accès · Paramètres · Shwo',
             loadComponent: () => import('./features/parametres/section-utilisateurs').then((m) => m.SectionUtilisateurs),

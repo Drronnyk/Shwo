@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json;
 
 namespace Shwo.Api.Tests;
@@ -62,6 +63,38 @@ public sealed class ParametresCentreTests(ApiShwo api) : IClassFixture<ApiShwo>
         await directeur.ModifierAsync("/api/centre/modes-paiement", new { modes = Array.Empty<string>() }, HttpStatusCode.BadRequest);
         await directeur.ModifierAsync("/api/centre/modes-paiement", new { }, HttpStatusCode.BadRequest);
         await secretaire.ModifierAsync("/api/centre/modes-paiement", new { modes = new[] { "Especes" } }, HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Le_directeur_voit_l_apercu_des_styles_de_recu_puis_en_choisit_un()
+    {
+        HttpClient directeur = await api.DirecteurDUnAutreCentreAsync();
+        HttpClient secretaire = await SecretaireAsync(directeur);
+        object apercu = new { style = "Moderne", mentionsRecu = "Merci." };
+
+        HttpResponseMessage image = await directeur.PostAsJsonAsync("/api/centre/recu/apercu", apercu);
+        Assert.Equal("image/png", image.Content.Headers.ContentType!.MediaType);
+        Assert.Equal(HttpStatusCode.Forbidden, (await secretaire.PostAsJsonAsync("/api/centre/recu/apercu", apercu)).StatusCode);
+
+        await directeur.ModifierAsync("/api/centre/recu/style", new { style = "Moderne" }, HttpStatusCode.OK);
+        await secretaire.ModifierAsync("/api/centre/recu/style", new { style = "Compact" }, HttpStatusCode.Forbidden);
+        Assert.Equal("Moderne", (await secretaire.LireAsync("/api/centre")).GetProperty("styleRecu").GetString());
+    }
+
+    [Fact]
+    public async Task Les_mentions_legales_sont_enregistrees_par_le_directeur_seul_et_survivent_a_l_identite()
+    {
+        HttpClient directeur = await api.DirecteurDUnAutreCentreAsync();
+        HttpClient secretaire = await SecretaireAsync(directeur);
+        object mentions = new { numeroAgrement = "123/MINEFOP", numeroContribuable = "M012345678901A" };
+
+        await secretaire.ModifierAsync("/api/centre/mentions-legales", mentions, HttpStatusCode.Forbidden);
+        await directeur.ModifierAsync("/api/centre/mentions-legales", mentions, HttpStatusCode.OK);
+        await directeur.ModifierAsync("/api/centre", new { nom = "Goethe Douala" }, HttpStatusCode.OK);
+
+        JsonElement lu = await secretaire.LireAsync("/api/centre");
+        Assert.Equal("123/MINEFOP", lu.GetProperty("numeroAgrement").GetString());
+        Assert.Equal("M012345678901A", lu.GetProperty("numeroContribuable").GetString());
     }
 
     [Fact]

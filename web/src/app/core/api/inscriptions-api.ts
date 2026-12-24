@@ -8,6 +8,9 @@ import {
 import { URL_API } from './configuration';
 
 /** Les appels de /api/inscriptions : le registre, le dossier, les paiements, les reçus et le cycle de vie. */
+/** Un reçu de paiement ou de vente : la partie de l'adresse qui les distingue. */
+export type NatureRecu = 'paiements' | 'ventes';
+
 @Injectable({ providedIn: 'root' })
 export class InscriptionsApi {
   private readonly http = inject(HttpClient);
@@ -79,5 +82,10 @@ export class InscriptionsApi {
 
   recuVente(id: string, venteId: string): Promise<RecuVente> {
     return firstValueFrom(this.http.get<RecuVente>(`${this.url}/${id}/ventes/${venteId}/recu`));
+  }
+
+  /** Le reçu mis en page dans le style du centre : le PDF à télécharger, ou la même feuille en image. */
+  fichierRecu(id: string, nature: NatureRecu, operationId: string, format: 'pdf' | 'image'): Promise<Blob> {
+    return firstValueFrom(this.http.get(`${this.url}/${id}/${nature}/${operationId}/recu/${format}`, { responseType: 'blob' }));
   }
 }

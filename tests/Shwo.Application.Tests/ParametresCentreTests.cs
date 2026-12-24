@@ -127,6 +127,33 @@ public class ParametresCentreTests
         Assert.Equal("introuvable", apres.Erreur!.Code);
     }
 
+    [Fact]
+    public async Task Les_mentions_legales_s_enregistrent_sans_toucher_au_reste_du_centre()
+    {
+        Resultat<CentreDto> resultat = await new ModifierMentionsLegales(_centres, Courant(), _unite)
+            .ExecuterAsync(new ModifierMentionsLegalesCommande("123/MINEFOP", "M012345678901A"));
+
+        Assert.Equal(
+            ("BingDeutsch", "123/MINEFOP", "M012345678901A"),
+            (resultat.Valeur!.Nom, resultat.Valeur.NumeroAgrement, resultat.Valeur.NumeroContribuable));
+        Assert.Equal(1, _unite.NombreDeSauvegardes);
+
+        Resultat<CentreDto> tropLong = await new ModifierMentionsLegales(_centres, Courant(), _unite)
+            .ExecuterAsync(new ModifierMentionsLegalesCommande(new string('1', 51), null));
+        Assert.Equal("saisie-invalide", tropLong.Erreur!.Code);
+        Assert.Equal(1, _unite.NombreDeSauvegardes);
+    }
+
+    [Fact]
+    public async Task Le_directeur_choisit_le_style_des_recus()
+    {
+        Resultat<CentreDto> resultat = await new ChoisirStyleRecu(_centres, Courant(), _unite)
+            .ExecuterAsync(new ChoisirStyleRecuCommande(StyleRecu.Moderne));
+
+        Assert.Equal(StyleRecu.Moderne, resultat.Valeur!.StyleRecu);
+        Assert.Equal(1, _unite.NombreDeSauvegardes);
+    }
+
     // ---------- Moyens de paiement ----------
 
     [Fact]

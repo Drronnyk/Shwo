@@ -1,5 +1,5 @@
 import type { IconNode } from 'lucide';
-import { Building2, Clock, GraduationCap, Image, Landmark, ReceiptText, ShieldCheck, UserCog, Wallet } from 'lucide';
+import { Building2, Clock, GraduationCap, Image, Landmark, ReceiptText, Scale, ShieldCheck, UserCog, Wallet } from 'lucide';
 
 /**
  * Une entrée du panneau de gauche des Paramètres : un titre, une phrase qui dit ce qu'on y règle,
@@ -30,6 +30,7 @@ export const GROUPES_PARAMETRES: GroupeParametres[] = [
     sections: [
       { titre: 'Identité du centre', sousTitre: 'Nom et coordonnées', icone: Landmark, lien: '/parametres/centre' },
       { titre: 'Logo', sousTitre: 'Image en tête des reçus', icone: Image, lien: '/parametres/logo' },
+      { titre: 'Mentions légales', sousTitre: 'Agrément et contribuable', icone: Scale, lien: '/parametres/mentions-legales' },
       { titre: 'Utilisateurs et accès', sousTitre: 'Comptes et rôles', icone: ShieldCheck, lien: '/parametres/utilisateurs' },
       { titre: 'Sites', sousTitre: 'Lieux, horaires et langues', icone: Building2, lien: '/sites', ailleurs: true },
       { titre: 'Personnel', sousTitre: 'Les fiches de l’équipe', icone: UserCog, lien: '/personnel', ailleurs: true },
@@ -46,7 +47,7 @@ export const GROUPES_PARAMETRES: GroupeParametres[] = [
     sections: [
       { titre: 'Créneaux', sousTitre: 'Plages horaires des sessions', icone: Clock, lien: '/parametres/creneaux' },
       { titre: 'Paiements', sousTitre: 'Moyens acceptés', icone: Wallet, lien: '/parametres/paiements' },
-      { titre: 'Reçus', sousTitre: 'Mentions en pied et aperçu', icone: ReceiptText, lien: '/parametres/recus' },
+      { titre: 'Reçus', sousTitre: 'Style, mentions et aperçu', icone: ReceiptText, lien: '/parametres/recus' },
     ],
   },
 ];

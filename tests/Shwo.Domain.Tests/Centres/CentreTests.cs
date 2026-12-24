@@ -31,6 +31,42 @@ public class CentreTests
         Assert.Null(centre.MentionsRecu);
     }
 
+    [Fact]
+    public void Un_centre_imprime_des_recus_classiques_jusqu_a_ce_qu_il_choisisse_un_autre_style()
+    {
+        Centre centre = BingDeutsch();
+        Assert.Equal(StyleRecu.Classique, centre.StyleRecu);
+
+        centre.ChoisirStyleRecu(StyleRecu.Compact);
+        Assert.Equal(StyleRecu.Compact, centre.StyleRecu);
+
+        Assert.Throws<ArgumentException>(() => centre.ChoisirStyleRecu((StyleRecu)99));
+    }
+
+    // ---------- Mentions légales ----------
+
+    [Fact]
+    public void Les_numeros_officiels_sont_nettoyes_et_un_champ_vide_efface_l_ancien()
+    {
+        Centre centre = BingDeutsch();
+
+        centre.ModifierMentionsLegales(" 123/MINEFOP ", " M012345678901A ");
+        Assert.Equal(("123/MINEFOP", "M012345678901A"), (centre.NumeroAgrement, centre.NumeroContribuable));
+
+        centre.ModifierMentionsLegales("  ", "M012345678901A");
+        Assert.Null(centre.NumeroAgrement);
+    }
+
+    [Fact]
+    public void Un_numero_trop_long_est_refuse_sans_rien_changer()
+    {
+        Centre centre = BingDeutsch();
+
+        Assert.Throws<ArgumentException>(
+            () => centre.ModifierMentionsLegales("123", new string('9', Centre.LongueurMaxNumeroOfficiel + 1)));
+        Assert.Null(centre.NumeroAgrement);
+    }
+
     // ---------- Moyens de paiement ----------
 
     [Fact]

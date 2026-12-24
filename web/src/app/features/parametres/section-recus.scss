@@ -1,4 +1,4 @@
-// Les mentions à gauche, l'aperçu à droite ; l'un sous l'autre dès que la place du panneau manque.
+// Les réglages à gauche, l'aperçu à droite ; l'un sous l'autre dès que la place du panneau manque.
 :host {
   display: block;
   container-type: inline-size;
@@ -6,11 +6,11 @@
 
 .recus {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
   gap: var(--e6);
   align-items: start;
 
-  @container (max-width: 48rem) {
+  @container (max-width: 56rem) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -22,59 +22,64 @@
   color: var(--encre);
 }
 
-// Une miniature du reçu : il se lit comme une feuille blanche, même en thème sombre.
-.apercu {
-  padding: var(--e4);
-  border: 1px solid var(--trait);
-  border-radius: var(--rayon-controle);
-  background: #fff;
-  color: #1c1530;
-  font-size: var(--taille-s);
-}
-
-.apercu__entete {
-  display: flex;
-  align-items: flex-start;
+.styles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   gap: var(--e3);
-  padding-bottom: var(--e3);
-  border-bottom: var(--filet) solid #1c1530;
+  margin-top: var(--e2);
 }
 
-.apercu__logo {
-  max-width: 4.5rem;
-  max-height: 2.5rem;
-  object-fit: contain;
-}
-
-.apercu__centre {
+.style {
+  position: relative;
   display: flex;
   flex-direction: column;
-  flex: 1;
-  gap: 2px;
-  min-width: 0;
-  overflow-wrap: anywhere;
+  padding: var(--e3);
+  border: var(--filet) solid var(--trait);
+  border-radius: var(--rayon-panneau);
+  cursor: pointer;
+  transition: border-color var(--duree), background-color var(--duree);
 
-  span {
-    color: #5c5670;
+  &:hover { border-color: color-mix(in srgb, var(--amethyste) 45%, var(--trait)); }
+  &:has(input:checked) { border-color: var(--amethyste); background: var(--lavande); }
+  &:has(input:focus-visible) { box-shadow: var(--focus); }
+
+  // La carte entière est le bouton radio : il reste natif, au clavier comme au lecteur d'écran.
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
   }
 }
 
-.apercu__numero {
-  margin-left: auto;
-  color: #5c5670;
-  white-space: nowrap;
+// Toutes les vignettes ont la hauteur d'une feuille A5 : le ticket compact y montre qu'il est plus court.
+.style__vignette {
+  display: block;
+  aspect-ratio: 148 / 210;
+  margin-bottom: var(--e3);
+
+  img {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--trait);
+    border-radius: 4px;
+  }
 }
 
-.apercu__corps {
-  height: 3rem;
-  margin: var(--e3) 0;
-  border-radius: 4px;
-  background: repeating-linear-gradient(#efecf6 0 0.5rem, transparent 0.5rem 1rem);
+.style__nom {
+  font-weight: 600;
+  color: var(--encre);
 }
 
-.apercu__mentions {
-  padding-top: var(--e2);
-  border-top: 1px solid #e3dff0;
-  color: #5c5670;
-  white-space: pre-line;
+.style__detail {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.apercu {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon-controle);
 }

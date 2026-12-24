@@ -33,7 +33,11 @@ const RECU: Recu = {
     email: 'contact@bingdeutsch.cm',
     mentionsRecu: 'Aucun remboursement après le début du niveau.',
     aLogo: false,
-    logoModifieLe: null, modesPaiement: ['Especes'],
+    logoModifieLe: null,
+    modesPaiement: ['Especes'],
+    numeroAgrement: '123/MINEFOP',
+    numeroContribuable: null,
+    styleRecu: 'Classique',
   },
 };
 
@@ -59,11 +63,53 @@ describe('Reçu de paiement', () => {
     fixture.detectChanges();
 
     const element: HTMLElement = fixture.nativeElement;
+    // L'image ne se charge pas : le texte du reçu s'affiche à sa place, rien ne bloque le guichet.
+    serveur.expectOne('/api/inscriptions/i1/paiements/p1/recu/image').flush(null, { status: 500, statusText: 'Erreur' });
+    await new Promise((r) => setTimeout(r));
+    fixture.detectChanges();
+    expect(element.querySelector('shwo-feuille-recu .visuellement-cache')).toBeNull();
+    expect(element.textContent).toContain('Agrément n° 123/MINEFOP');
     expect(element.querySelector('.recu__nom-centre')!.textContent).toContain('BingDeutsch');
     expect(element.querySelector('.recu__coordonnees')!.textContent).toContain('Site de Akwa');
     expect(element.querySelector('.recu__coordonnees')!.textContent).toContain('contact@bingdeutsch.cm');
     expect(element.querySelector('.recu__mentions')!.textContent).toContain('Aucun remboursement');
     // Sans logo importé, pas d'appel au logo : celui de Shwo s'affiche.
     expect(element.querySelector('.recu__logo')).toBeNull();
+  });
+
+  it('montre la feuille mise en page par le serveur et télécharge le PDF à son numéro', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:recu');
+    URL.revokeObjectURL = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: LOCALE_ID, useValue: 'fr' }],
+    });
+    serveur = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(RecuPaiement);
+    fixture.componentRef.setInput('id', 'i1');
+    fixture.componentRef.setInput('paiementId', 'p1');
+    const attendre = async () => {
+      fixture.detectChanges();
+      await new Promise((r) => setTimeout(r));
+      fixture.detectChanges();
+    };
+    await attendre();
+    serveur.expectOne('/api/inscriptions/i1/paiements/p1/recu').flush(RECU);
+    await attendre();
+    serveur.expectOne('/api/inscriptions/i1/paiements/p1/recu/image').flush(new Blob(['png']));
+    await attendre();
+
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector<HTMLImageElement>('.feuille-recu')!.getAttribute('src')).toBe('blob:recu');
+    // Le texte reste là pour les lecteurs d'écran.
+    expect(element.querySelector('.visuellement-cache .recu')!.textContent).toContain('Aïcha Mbarga');
+
+    const clic = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      expect(this.download).toBe('REC-000042.pdf');
+    });
+    Array.from(element.querySelectorAll('button')).find((b) => b.textContent!.includes('Télécharger'))!.click();
+    serveur.expectOne('/api/inscriptions/i1/paiements/p1/recu/pdf').flush(new Blob(['%PDF']));
+    await attendre();
+    expect(clic).toHaveBeenCalledOnce();
+    clic.mockRestore();
   });
 });

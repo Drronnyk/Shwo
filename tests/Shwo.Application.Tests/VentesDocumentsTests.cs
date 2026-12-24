@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Shwo.Application.Common;
 using Shwo.Application.Inscriptions;
+using Shwo.Application.Recus;
 using Shwo.Application.Tests.Fakes;
 using Shwo.Domain.Apprenants;
 using Shwo.Domain.Centres;
@@ -64,6 +65,20 @@ public class VentesDocumentsTests
 
     private Task<Resultat<VenteEnregistree>> VendreAsync(int quantite = 2, ModePaiement mode = ModePaiement.Especes, string? reference = null) =>
         Vendre(_akwa.Id).ExecuterAsync(new VendreDocumentCommande(_inscription.Id, _menschen.Id, quantite, mode, reference));
+
+    [Fact]
+    public async Task Le_recu_d_une_vente_s_imprime_avec_le_document_et_sans_solde()
+    {
+        VenteEnregistree vente = (await VendreAsync(2, ModePaiement.VirementBancaire, "VIR-1")).Valeur!;
+        FauxGenerateurRecu generateur = new();
+
+        await new ImprimerRecuVente(Recu(), _centres, new FauxCentreCourant(null), generateur)
+            .ExecuterAsync(_inscription.Id, vente.VenteId, FormatRecu.Pdf);
+
+        Assert.Equal("Menschen A1, 2 × 15 000 FCFA", generateur.Recu!.Lignes[1].Valeur.Replace('\u00a0', ' '));
+        Assert.Equal("Virement bancaire, référence VIR-1", generateur.Recu.Lignes[2].Valeur);
+        Assert.Null(generateur.Recu.Solde);
+    }
 
     // ---------- Vendre ----------
 

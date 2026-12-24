@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { CentreApi } from '../../core/api/centre-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { LogoCentre } from '../../core/logo-centre';
-import { ModePaiement, ModificationCentre, ParametresCentre } from '../../core/modeles';
+import { MentionsLegales, ModePaiement, ModificationCentre, ParametresCentre, StyleRecu } from '../../core/modeles';
 
 /**
  * Le centre tel que le serveur le connaît, partagé par toutes les sections des Paramètres.
@@ -38,6 +38,14 @@ export class EtatParametres {
     }
     const { nom, adresse, telephone, email, mentionsRecu } = actuel;
     return this.retenir(await this.api.modifier({ nom, adresse, telephone, email, mentionsRecu, ...champs }));
+  }
+
+  async modifierMentionsLegales(mentions: MentionsLegales): Promise<ParametresCentre> {
+    return this.retenir(await this.api.modifierMentionsLegales(mentions));
+  }
+
+  async choisirStyleRecu(style: StyleRecu): Promise<ParametresCentre> {
+    return this.retenir(await this.api.choisirStyleRecu(style));
   }
 
   async choisirModesPaiement(modes: ModePaiement[]): Promise<ParametresCentre> {

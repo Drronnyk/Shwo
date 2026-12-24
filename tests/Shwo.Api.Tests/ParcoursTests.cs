@@ -95,6 +95,13 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
         Assert.Equal(paiement.GetProperty("numeroRecu").GetString(), recu.GetProperty("numero").GetString());
         Assert.False(string.IsNullOrEmpty(recu.GetProperty("centre").GetProperty("nom").GetString()));
 
+        // Le même reçu, en vrai PDF à télécharger et en image pour l'écran.
+        string adresseRecu = $"/api/inscriptions/{inscriptionId}/paiements/{paiement.Champ("paiementId")}/recu";
+        HttpResponseMessage pdf = await secretaire.GetAsync($"{adresseRecu}/pdf");
+        Assert.Equal("application/pdf", pdf.Content.Headers.ContentType!.MediaType);
+        Assert.Equal($"{recu.GetProperty("numero").GetString()}.pdf", pdf.Content.Headers.ContentDisposition!.FileNameStar);
+        Assert.Equal("image/png", (await secretaire.GetAsync($"{adresseRecu}/image")).Content.Headers.ContentType!.MediaType);
+
         JsonElement fiche = await secretaire.LireAsync($"/api/inscriptions/{inscriptionId}");
         Assert.Equal("Active", fiche.GetProperty("statut").GetString());
         Assert.Equal(35_000, fiche.GetProperty("totalDu").GetDecimal());
