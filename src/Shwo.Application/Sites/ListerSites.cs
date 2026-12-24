@@ -13,6 +13,7 @@ public sealed record PositionDto(decimal Latitude, decimal Longitude);
 /// <param name="Actif">Faux quand le site est fermé : plus de nouvelles inscriptions ni de nouveaux comptes.</param>
 /// <param name="Horaires">Les jours d'ouverture, du lundi au dimanche. Un jour absent est fermé.</param>
 /// <param name="Position">Le point exact sur la carte, ou null si le site n'a pas été placé.</param>
+/// <param name="Pays">Le code ISO à deux lettres (« CM »).</param>
 public sealed record SiteDto(
     Guid Id,
     string Nom,
@@ -22,7 +23,8 @@ public sealed record SiteDto(
     Guid? ResponsableId = null,
     bool Actif = true,
     IReadOnlyList<HoraireDto>? Horaires = null,
-    PositionDto? Position = null)
+    PositionDto? Position = null,
+    string Pays = Site.PaysParDefaut)
 {
     public static SiteDto Depuis(Site site) => new(
         site.Id,
@@ -33,7 +35,8 @@ public sealed record SiteDto(
         site.ResponsableId,
         site.Actif,
         site.Horaires.Select(h => new HoraireDto(h.Jour, h.Ouverture, h.Fermeture)).ToList(),
-        site.Position is { } p ? new PositionDto(p.Latitude, p.Longitude) : null);
+        site.Position is { } p ? new PositionDto(p.Latitude, p.Longitude) : null,
+        site.Pays);
 }
 
 /// <summary>

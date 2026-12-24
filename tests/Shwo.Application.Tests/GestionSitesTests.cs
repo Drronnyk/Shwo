@@ -121,47 +121,61 @@ public class GestionSitesTests
         Assert.Equal("saisie-invalide", resultat.Erreur!.Code);
     }
 
-    // ---------- Position sur la carte ----------
+    // ---------- Localisation : pays, ville, point sur la carte ----------
 
-    private LocaliserSite Localiser() => new(_sites, _uniteDeTravail);
+    private static readonly PositionDto CentreDAkwa = new(4.0511m, 9.7021m);
+
+    private Task<Resultat<SiteDto>> LocaliserAsync(Guid siteId, string pays, string ville, PositionDto? position) =>
+        new LocaliserSite(_sites, _uniteDeTravail).ExecuterAsync(new LocaliserSiteCommande(siteId, pays, ville, position));
 
     [Fact]
-    public async Task Un_site_se_place_sur_la_carte_puis_s_en_retire()
+    public async Task Un_site_se_cree_au_Cameroun_ou_dans_le_pays_choisi()
     {
-        SiteDto place = (await Localiser().PlacerAsync(_akwa.Id, 4.0511m, 9.7021m)).Valeur!;
-        Assert.Equal(new PositionDto(4.0511m, 9.7021m), place.Position);
+        CreerSite creer = new(_sites, _uniteDeTravail);
 
-        SiteDto retire = (await Localiser().RetirerAsync(_akwa.Id)).Valeur!;
+        await creer.ExecuterAsync(new CreerSiteCommande("Bonapriso", "Douala"));
+        await creer.ExecuterAsync(new CreerSiteCommande("Plateau", "Dakar", Pays: "SN"));
+
+        Assert.Equal("CM", _sites.Sites.Single(s => s.Nom == "Bonapriso").Pays);
+        Assert.Equal("SN", _sites.Sites.Single(s => s.Nom == "Plateau").Pays);
+    }
+
+    [Fact]
+    public async Task Un_site_se_localise_puis_se_retire_de_la_carte()
+    {
+        SiteDto place = (await LocaliserAsync(_akwa.Id, "GA", "Libreville", CentreDAkwa)).Valeur!;
+        Assert.Equal(("GA", "Libreville", CentreDAkwa), (place.Pays, place.Ville, place.Position));
+
+        SiteDto retire = (await LocaliserAsync(_akwa.Id, "GA", "Libreville", null)).Valeur!;
         Assert.Null(retire.Position);
         Assert.Equal(2, _uniteDeTravail.NombreDeSauvegardes);
     }
 
     [Fact]
-    public async Task Modifier_les_informations_d_un_site_garde_sa_position()
+    public async Task Modifier_les_informations_d_un_site_garde_son_pays_et_sa_position()
     {
-        await Localiser().PlacerAsync(_akwa.Id, 4.0511m, 9.7021m);
+        await LocaliserAsync(_akwa.Id, "GA", "Libreville", CentreDAkwa);
 
-        SiteDto site = (await Modifier().ExecuterAsync(new ModifierSiteCommande(_akwa.Id, "Akwa Nord", "Douala"))).Valeur!;
+        SiteDto site = (await Modifier().ExecuterAsync(new ModifierSiteCommande(_akwa.Id, "Akwa Nord", "Libreville"))).Valeur!;
 
-        Assert.Equal(new PositionDto(4.0511m, 9.7021m), site.Position);
+        Assert.Equal(("GA", CentreDAkwa), (site.Pays, site.Position));
     }
 
     [Fact]
-    public async Task Une_position_impossible_laisse_l_ancienne_en_place()
+    public async Task Une_position_impossible_laisse_l_ancienne_localisation_en_place()
     {
-        await Localiser().PlacerAsync(_akwa.Id, 4.0511m, 9.7021m);
+        await LocaliserAsync(_akwa.Id, "CM", "Douala", CentreDAkwa);
 
-        await Assert.ThrowsAsync<ArgumentException>(() => Localiser().PlacerAsync(_akwa.Id, 97m, 9.7021m));
+        await Assert.ThrowsAsync<ArgumentException>(() => LocaliserAsync(_akwa.Id, "GA", "Libreville", new PositionDto(97m, 9m)));
 
-        Assert.Equal(PositionGeographique.Creer(4.0511m, 9.7021m), _akwa.Position);
+        Assert.Equal(("CM", "Douala", PositionGeographique.Creer(4.0511m, 9.7021m)), (_akwa.Pays, _akwa.Ville, _akwa.Position));
         Assert.Equal(1, _uniteDeTravail.NombreDeSauvegardes);
     }
 
     [Fact]
-    public async Task Un_site_inconnu_ne_se_place_pas()
+    public async Task Un_site_inconnu_ne_se_localise_pas()
     {
-        Assert.Equal("introuvable", (await Localiser().PlacerAsync(Guid.NewGuid(), 4m, 9m)).Erreur!.Code);
-        Assert.Equal("introuvable", (await Localiser().RetirerAsync(Guid.NewGuid())).Erreur!.Code);
+        Assert.Equal("introuvable", (await LocaliserAsync(Guid.NewGuid(), "CM", "Douala", null)).Erreur!.Code);
     }
 
     // ---------- Fermeture ----------

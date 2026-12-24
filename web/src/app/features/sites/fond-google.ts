@@ -56,6 +56,10 @@ export function ouvrirGoogleMaps(maps: ApiCartes, { cadre, depart, choisir }: Op
         carte.setZoom(Math.max(carte.getZoom() ?? 0, ZOOM_SITE));
       }
     },
+    aller({ latitude, longitude, zoom }) {
+      carte.setCenter({ lat: latitude, lng: longitude });
+      carte.setZoom(zoom);
+    },
     detruire() {
       maps.event.clearInstanceListeners(carte);
       maps.event.clearInstanceListeners(repere);

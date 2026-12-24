@@ -83,12 +83,13 @@ public sealed class SitesPersistanceTests(BaseDeTestPostgres postgres) : IClassF
         {
             await using (var db = postgres.NouveauContexte())
             {
-                (await db.Sites.SingleAsync(s => s.Id == site.Id)).Localiser(position);
+                (await db.Sites.SingleAsync(s => s.Id == site.Id)).Localiser("GA", "Libreville", position);
                 await db.SaveChangesAsync();
             }
 
             await using var lecture = postgres.NouveauContexte();
-            Assert.Equal(position, (await lecture.Sites.SingleAsync(s => s.Id == site.Id)).Position);
+            Site relu = await lecture.Sites.SingleAsync(s => s.Id == site.Id);
+            Assert.Equal(("GA", "Libreville", position), (relu.Pays, relu.Ville, relu.Position));
         }
     }
 }

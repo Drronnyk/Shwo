@@ -6,7 +6,7 @@ import { provideRouter } from '@angular/router';
 import { Site } from '../../core/modeles';
 import { LocalisationSite } from './localisation-site';
 
-const AKWA: Site = { id: 's1', nom: 'Akwa', ville: 'Douala', position: null };
+const AKWA: Site = { id: 's1', nom: 'Akwa', ville: 'Douala', pays: 'CM', position: null };
 const PLACE: Site = { ...AKWA, position: { latitude: 4.0511, longitude: 9.7021 } };
 
 describe('Onglet Localisation d’un site', () => {
@@ -23,6 +23,9 @@ describe('Onglet Localisation d’un site', () => {
       fixture.detectChanges();
     };
     await attendre();
+    serveur.expectOne('villes/CM.json').flush([['Douala', 4.048, 9.704], ['Yaoundé', 3.867, 11.517]]);
+    await attendre();
+    await attendre();
     serveur.expectOne('/api/sites/carte/configuration').flush({ cleGoogle: null });
     await attendre();
     const element = fixture.nativeElement as HTMLElement;
@@ -33,7 +36,20 @@ describe('Onglet Localisation d’un site', () => {
       element.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
       await attendre();
     };
-    return { fixture, element, attendre, bouton, coller };
+    /** Ouvre une liste, y tape un texte et valide la première proposition. */
+    const choisir = async (id: string, texte: string) => {
+      element.querySelector<HTMLButtonElement>(`#${id}`)!.click();
+      await attendre();
+      const recherche = element.querySelector<HTMLInputElement>('.choix-recherche__recherche')!;
+      recherche.value = texte;
+      recherche.dispatchEvent(new Event('input'));
+      await attendre();
+      recherche.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      await attendre();
+    };
+    const lire = (id: string) => element.querySelector(`#${id}`)!.textContent!.trim();
+    const point = () => element.querySelector<HTMLInputElement>('#site-position')!.value;
+    return { fixture, element, attendre, bouton, coller, choisir, lire, point };
   }
 
   const relire = (site: Site) => {
@@ -50,17 +66,16 @@ describe('Onglet Localisation d’un site', () => {
   it('place un site avec des coordonnées collées, et n’enregistre qu’à la demande', async () => {
     const { fixture, element, attendre, bouton, coller } = await ouvrir(AKWA);
     expect(bouton('Enregistrer')).toBeUndefined();
-    expect(element.textContent).not.toContain('Itinéraire');
+    expect(element.textContent).not.toContain('Google Maps');
 
     await coller('https://www.google.com/maps?q=4.0511,9.7021');
-    serveur.expectNone('/api/sites/s1/position');
+    serveur.expectNone('/api/sites/s1/localisation');
     expect(element.querySelector<HTMLInputElement>('#site-position')!.value).toBe('4.0511, 9.7021');
-    expect(element.querySelector<HTMLAnchorElement>('a[href*="/maps/dir/"]')!.href).toContain('destination=4.0511%2C9.7021');
 
-    bouton('Enregistrer la position')!.click();
+    bouton('Enregistrer')!.click();
     await attendre();
-    const envoi = serveur.expectOne('/api/sites/s1/position');
-    expect([envoi.request.method, envoi.request.body]).toEqual(['PUT', PLACE.position]);
+    const envoi = serveur.expectOne('/api/sites/s1/localisation');
+    expect([envoi.request.method, envoi.request.body]).toEqual(['PUT', { pays: 'CM', ville: 'Douala', position: PLACE.position }]);
     envoi.flush(PLACE);
     await attendre();
     relire(PLACE);
@@ -76,6 +91,47 @@ describe('Onglet Localisation d’un site', () => {
     expect(element.textContent).toContain('Collez deux nombres');
     await coller('https://maps.app.goo.gl/abc');
     expect(element.textContent).toContain('Ce lien court ne contient pas la position');
+    expect(bouton('Enregistrer')).toBeUndefined();
+  });
+
+  it('demande le pays, puis une ville de ce pays, et oublie l’ancien point', async () => {
+    const { element, attendre, bouton, choisir, coller, lire, point } = await ouvrir(PLACE);
+    expect([lire('site-pays'), lire('site-ville')]).toEqual(['Cameroun', 'Douala']);
+
+    await choisir('site-pays', 'senegal');
+    serveur.expectOne('villes/SN.json').flush([['Dakar', 14.694, -17.444], ['Thiès', 14.788, -16.926]]);
+    await attendre();
+    expect([lire('site-pays'), lire('site-ville'), point()]).toEqual(['Sénégal', 'Choisir la ville', '']);
+
+    bouton('Enregistrer')!.click();
+    await attendre();
+    expect(element.textContent).toContain('Choisissez la ville du site.');
+    serveur.expectNone('/api/sites/s1/localisation');
+
+    // Un point posé avant la ville reste quand on choisit la ville.
+    await coller('14.79, -16.93');
+    await choisir('site-ville', 'thies');
+    expect([lire('site-ville'), point()]).toEqual(['Thiès', '14.79, -16.93']);
+
+    bouton('Enregistrer')!.click();
+    await attendre();
+    const envoi = serveur.expectOne('/api/sites/s1/localisation');
+    expect(envoi.request.body).toEqual({ pays: 'SN', ville: 'Thiès', position: { latitude: 14.79, longitude: -16.93 } });
+    envoi.flush(PLACE);
+    await attendre();
+    relire(PLACE);
+    await attendre();
+  });
+
+  it('accepte une ville absente de la liste, et « Annuler » rend le lieu et le point', async () => {
+    const { attendre, bouton, choisir, lire, point } = await ouvrir(PLACE);
+
+    await choisir('site-ville', 'Mon village');
+    expect([lire('site-ville'), point()]).toEqual(['Mon village', '']);
+
+    bouton('Annuler')!.click();
+    await attendre();
+    expect([lire('site-ville'), point()]).toEqual(['Douala', '4.0511, 9.7021']);
     expect(bouton('Enregistrer')).toBeUndefined();
   });
 
@@ -107,12 +163,12 @@ describe('Onglet Localisation d’un site', () => {
 
     bouton('Retirer de la carte')!.click();
     await attendre();
-    serveur.expectNone('/api/sites/s1/position');
+    serveur.expectNone('/api/sites/s1/localisation');
 
     bouton('Confirmer le retrait')!.click();
     await attendre();
-    const retrait = serveur.expectOne('/api/sites/s1/position');
-    expect(retrait.request.method).toBe('DELETE');
+    const retrait = serveur.expectOne('/api/sites/s1/localisation');
+    expect(retrait.request.body).toEqual({ pays: 'CM', ville: 'Douala', position: null });
     retrait.flush(AKWA);
     await attendre();
     relire(AKWA);

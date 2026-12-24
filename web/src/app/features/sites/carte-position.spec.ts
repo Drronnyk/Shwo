@@ -86,6 +86,12 @@ describe('Carte d’un site', () => {
     fixture.componentRef.setInput('position', null);
     fixture.detectChanges();
     expect(crees.reperes[0].carte).toBeNull();
+
+    // Changer de ville déplace la même carte : chaque carte neuve compte dans le quota de Google.
+    fixture.componentRef.setInput('depart', { latitude: 3.867, longitude: 11.517, zoom: 13 });
+    fixture.detectChanges();
+    expect([crees.cartes[0].centre, crees.cartes[0].zoom]).toEqual([{ lat: 3.867, lng: 11.517 }, 13]);
+    expect(crees.cartes).toHaveLength(1);
   });
 
   it('passe à OpenStreetMap si Google ne se charge pas', async () => {

@@ -56,6 +56,7 @@ export async function ouvrirOpenStreetMap(
         carte.setView(point, Math.max(carte.getZoom(), ZOOM_SITE));
       }
     },
+    aller: ({ latitude, longitude, zoom }) => void carte.setView([latitude, longitude], zoom),
     detruire: () => carte.remove(),
   };
 }

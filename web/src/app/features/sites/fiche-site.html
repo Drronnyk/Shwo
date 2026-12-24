@@ -1,4 +1,4 @@
-<shwo-panneau-fiche [titre]="site().nom" [sousTitre]="site().ville + (site().actif === false ? ' · site fermé' : '')"
+<shwo-panneau-fiche [titre]="site().nom" [sousTitre]="nomDuLieu(site()) + (site().actif === false ? ' · site fermé' : '')"
                     [initiales]="site().nom.slice(0, 2).toUpperCase()" [badge]="site().actif === false ? 'Fermé' : null"
                     [onglets]="onglets()" [(onglet)]="onglet" (fermer)="fermer.emit()">
   <!-- L'onglet Localisation a ses propres boutons : « Modifier » y ferait perdre un point pas encore enregistré. -->

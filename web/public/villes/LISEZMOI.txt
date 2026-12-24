@@ -1,0 +1,3 @@
+Villes : GeoNames (https://www.geonames.org), licence Creative Commons Attribution 4.0
+(https://creativecommons.org/licenses/by/4.0/). Données réduites et regroupées par pays.
+Fichiers fabriqués par scripts/generer-villes.mjs : ne pas les modifier à la main.

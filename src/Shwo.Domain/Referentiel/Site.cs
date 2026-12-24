@@ -17,11 +17,17 @@ public sealed class Site : Entite
     public const int LongueurMaxVille = 100;
     public const int LongueurMaxAdresse = 200;
 
+    /// <summary>Le pays d'un site quand on n'en précise pas : Shwo est né pour les centres du Cameroun.</summary>
+    public const string PaysParDefaut = "CM";
+
     private readonly List<HoraireOuverture> _horaires = [];
 
     public string Nom { get; private set; }
 
     public string Ville { get; private set; }
+
+    /// <summary>Le code ISO 3166-1 du pays, en majuscules (« CM »). Le navigateur en donne le nom et le drapeau.</summary>
+    public string Pays { get; private set; }
 
     /// <summary>Le quartier, la rue, un repère (« Rue Joss, face à la pharmacie »).</summary>
     public string? Adresse { get; private set; }
@@ -40,18 +46,20 @@ public sealed class Site : Entite
     /// <summary>Les jours d'ouverture, du lundi au dimanche. Un jour absent est un jour de fermeture.</summary>
     public IReadOnlyList<HoraireOuverture> Horaires => _horaires.OrderBy(h => h.RangDansLaSemaine).ToList();
 
-    private Site(string nom, string ville)
+    private Site(string nom, string ville, string pays)
     {
         Nom = nom;
         Ville = ville;
+        Pays = pays;
         Actif = true;
     }
 
-    public static Site Creer(string nom, string ville)
+    public static Site Creer(string nom, string ville, string pays = PaysParDefaut)
     {
         return new Site(
             Garde.TexteObligatoire(nom, "Le nom du site", LongueurMaxNom, nameof(nom)),
-            Garde.TexteObligatoire(ville, "La ville du site", LongueurMaxVille, nameof(ville)));
+            Garde.TexteObligatoire(ville, "La ville du site", LongueurMaxVille, nameof(ville)),
+            NormaliserPays(pays));
     }
 
     public void Renommer(string nom)
@@ -83,10 +91,26 @@ public sealed class Site : Entite
         Telephone = telephone;
     }
 
-    /// <summary>Place le site sur la carte, ou l'en retire (null).</summary>
-    public void Localiser(PositionGeographique? position)
+    /// <summary>
+    /// Dit où est le site, du plus large au plus précis : pays, ville, point sur la carte. Les trois changent ensemble,
+    /// pour qu'un site qui déménage ne garde pas son ancien point. Sans point (null), il n'est plus sur la carte.
+    /// </summary>
+    public void Localiser(string pays, string ville, PositionGeographique? position)
     {
+        string nouveauPays = NormaliserPays(pays);
+        string nouvelleVille = Garde.TexteObligatoire(ville, "La ville du site", LongueurMaxVille, nameof(ville));
+
+        Pays = nouveauPays;
+        Ville = nouvelleVille;
         Position = position;
+    }
+
+    private static string NormaliserPays(string? pays)
+    {
+        string code = pays?.Trim().ToUpperInvariant() ?? string.Empty;
+        return code.Length == 2 && code.All(char.IsAsciiLetterUpper)
+            ? code
+            : throw new ArgumentException("Le pays du site doit être un code de deux lettres, comme CM.", nameof(pays));
     }
 
     /// <summary>Désigne le responsable du site, ou n'en désigne plus (null). L'Application vérifie qui il est.</summary>

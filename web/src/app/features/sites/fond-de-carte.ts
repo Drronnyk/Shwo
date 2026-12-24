@@ -8,6 +8,8 @@ import { VueCarte } from './localisation';
 export interface FondDeCarte {
   /** Place le repère ; `recentrer` y amène aussi la vue. Null : pas de repère. */
   montrer(position: PositionSite | null, recentrer: boolean): void;
+  /** Amène la vue ailleurs, sans toucher au repère. */
+  aller(vue: VueCarte): void;
   detruire(): void;
 }
 

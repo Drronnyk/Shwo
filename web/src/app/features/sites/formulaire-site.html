@@ -20,10 +20,11 @@
         <shwo-champ libelle="Nom" pour="site-nom" [obligatoire]="true" [erreur]="erreurChamp('nom')">
           <input id="site-nom" formControlName="nom" placeholder="Ex. Akwa" aria-required="true" aria-describedby="site-nom-message" />
         </shwo-champ>
-        <shwo-champ libelle="Ville" pour="site-ville" [obligatoire]="true" [erreur]="erreurChamp('ville')">
-          <input id="site-ville" formControlName="ville" autocomplete="address-level2" placeholder="Ex. Douala" aria-required="true" aria-describedby="site-ville-message" />
-        </shwo-champ>
       </div>
+      <!-- Ensuite, le pays et la ville se changent dans l'onglet Localisation, avec le point sur la carte. -->
+      @if (!modification()) {
+        <shwo-choix-lieu [lieu]="lieu()" [erreurVille]="erreurChamp('ville')" (choisir)="changerLieu($event)" />
+      }
       @if (modification()) {
         <shwo-champ libelle="Responsable" pour="site-responsable">
           <select id="site-responsable" formControlName="responsableId">

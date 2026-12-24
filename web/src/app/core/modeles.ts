@@ -101,6 +101,8 @@ export interface Site {
   id: string;
   nom: string;
   ville: string;
+  /** Code ISO à deux lettres (« CM »). */
+  pays?: string;
   adresse?: string | null;
   /** Au format international (« +237233420000 »). */
   telephone?: string | null;
@@ -113,10 +115,19 @@ export interface Site {
   position?: PositionSite | null;
 }
 
+/** Où est un site ; sans position, il n'est pas sur la carte. */
+export interface LocalisationSaisie {
+  pays: string;
+  ville: string;
+  position: PositionSite | null;
+}
+
 /** Ce qu'on envoie pour créer ou modifier un site (ce qui manque est effacé à la modification). */
 export interface SaisieSite {
   nom: string;
   ville: string;
+  /** À la création seulement ; ensuite, le pays se change avec la localisation. */
+  pays?: string;
   adresse: string | null;
   telephone: string | null;
   responsableId?: string | null;

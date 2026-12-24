@@ -57,7 +57,7 @@ import { VueCarte, versPosition } from './localisation';
 })
 export class CartePosition {
   readonly position = input.required<PositionSite | null>();
-  /** Où ouvrir la carte tant que rien n'est placé. */
+  /** Ce que la carte montre tant que rien n'est placé. En changer déplace la carte, sans en ouvrir une neuve. */
   readonly depart = input.required<VueCarte>();
   readonly choisir = output<PositionSite>();
 
@@ -81,6 +81,12 @@ export class CartePosition {
       const position = this.position();
       const choisiIci = this.choisiIci?.latitude === position?.latitude && this.choisiIci?.longitude === position?.longitude;
       this.fond()?.montrer(position, !choisiIci);
+    });
+    effect(() => {
+      const depart = this.depart();
+      if (!this.position()) {
+        this.fond()?.aller(depart);
+      }
     });
     effect(() => {
       if (this.google.refusee() && this.surGoogle) {

@@ -5,28 +5,27 @@ using Shwo.Domain.ValueObjects;
 
 namespace Shwo.Application.Sites;
 
-/// <summary>Le directeur place un site à son point exact sur la carte, le déplace ou l'en retire.</summary>
+/// <param name="Pays">Le code ISO à deux lettres (« CM »).</param>
+/// <param name="Position">Le point exact, ou null pour un site qui n'est pas (ou plus) sur la carte.</param>
+public sealed record LocaliserSiteCommande(Guid SiteId, string Pays, string Ville, PositionDto? Position = null);
+
+/// <summary>Le directeur dit où est un site : son pays, sa ville et son point exact sur la carte.</summary>
 /// <remarks>
 /// Séparé de <see cref="ModifierSite"/>, qui efface ce qu'on ne lui envoie pas : corriger un numéro de téléphone
 /// ne doit pas faire perdre la position.
 /// </remarks>
 public sealed class LocaliserSite(ISiteDepot sites, IUniteDeTravail uniteDeTravail)
 {
-    public Task<Resultat<SiteDto>> PlacerAsync(Guid siteId, decimal latitude, decimal longitude, CancellationToken ct = default) =>
-        AppliquerAsync(siteId, () => PositionGeographique.Creer(latitude, longitude), ct);
-
-    public Task<Resultat<SiteDto>> RetirerAsync(Guid siteId, CancellationToken ct = default) =>
-        AppliquerAsync(siteId, () => null, ct);
-
-    private async Task<Resultat<SiteDto>> AppliquerAsync(Guid siteId, Func<PositionGeographique?> position, CancellationToken ct)
+    public async Task<Resultat<SiteDto>> ExecuterAsync(LocaliserSiteCommande commande, CancellationToken ct = default)
     {
-        Site? site = await sites.TrouverAsync(siteId, ct);
+        Site? site = await sites.TrouverAsync(commande.SiteId, ct);
         if (site is null)
         {
             return Erreur.Introuvable("Le site");
         }
 
-        site.Localiser(position());
+        PositionGeographique? position = commande.Position is { } p ? PositionGeographique.Creer(p.Latitude, p.Longitude) : null;
+        site.Localiser(commande.Pays, commande.Ville, position);
         await uniteDeTravail.SauvegarderAsync(ct);
         return Resultat<SiteDto>.Succes(SiteDto.Depuis(site));
     }
