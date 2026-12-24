@@ -41,6 +41,13 @@ internal sealed class PlateformeDepot(ShwoDbContext db) : IPlateformeDepot
         db.Centres.SingleOrDefaultAsync(c => c.Id == id, ct);
 
     public void AjouterCentre(Centre centre) => db.Centres.Add(centre);
+
+    public async Task<IReadOnlyList<string>> ListerEmailsAdministrateursAsync(CancellationToken ct) =>
+        await db.Users.AsNoTracking()
+            .Where(u => u.EstAdministrateurPlateforme && u.Actif && u.Email != null)
+            .OrderBy(u => u.Email)
+            .Select(u => u.Email!)
+            .ToListAsync(ct);
 }
 
 /// <summary>

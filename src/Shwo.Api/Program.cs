@@ -87,6 +87,7 @@ builder.Services
     // Les enums circulent en texte dans le JSON (« OrangeMoney » plutôt que 2), comme en base.
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
+builder.Services.AjouterLimitesDebit();
 builder.Services.AddHealthChecks();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GestionnaireErreursDomaine>();
@@ -149,6 +150,9 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Seulement là où un contrôleur le demande (voir Common/LimitesDebit.cs).
+app.UseRateLimiter();
 
 app.MapControllers();
 

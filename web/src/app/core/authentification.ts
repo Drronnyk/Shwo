@@ -1,6 +1,6 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateFn, CanMatchFn, Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { URL_API } from './api/configuration';
 import { Role } from './modeles';
@@ -40,6 +40,12 @@ export const exigeConnexion: CanActivateFn = (_, etat) => {
   }
   const ecran = session.estVerrouillee() ? '/verrouillage' : '/connexion';
   return inject(Router).createUrlTree([ecran], { queryParams: { retour: etat.url } });
+};
+
+/** Ni connecté, ni verrouillé : quelqu'un qui découvre Shwo, à qui « / » montre la page d'accueil publique. */
+export const estVisiteur: CanMatchFn = () => {
+  const session = inject(Session);
+  return !session.estConnecte() && !session.estVerrouillee();
 };
 
 /** L'écran de connexion n'a pas de sens si l'on est déjà connecté, ni quand la session attend son mot de passe. */

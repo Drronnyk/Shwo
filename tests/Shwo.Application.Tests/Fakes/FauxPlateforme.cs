@@ -50,6 +50,11 @@ public sealed class FauxPlateformeDepot : IPlateformeDepot
         Task.FromResult(Centres.SingleOrDefault(c => c.Id == id));
 
     public void AjouterCentre(Centre centre) => Centres.Add(centre);
+
+    public List<string> EmailsAdministrateurs { get; } = [];
+
+    public Task<IReadOnlyList<string>> ListerEmailsAdministrateursAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<string>>(EmailsAdministrateurs);
 }
 
 public sealed class FauxCentreCourant(Guid? centreId) : ICentreCourant

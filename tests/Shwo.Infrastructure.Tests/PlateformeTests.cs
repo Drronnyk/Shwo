@@ -91,6 +91,32 @@ public sealed class PlateformeTests(BaseDeTestPostgres postgres) : IClassFixture
         Assert.Equal((autre.Nom, true, 1, 1), (vu.Nom, vu.Actif, vu.NombreSites, vu.NombreApprenants));
     }
 
+    [Fact]
+    public async Task Seuls_les_administrateurs_actifs_de_la_plateforme_recoivent_les_demandes_de_demo()
+    {
+        string administrateur = EmailUnique();
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            db.Users.AddRange(
+                Compte(administrateur, estAdministrateur: true, actif: true),
+                Compte(EmailUnique(), estAdministrateur: true, actif: false),
+                Compte(EmailUnique(), estAdministrateur: false, actif: true));
+            await db.SaveChangesAsync();
+        }
+
+        IReadOnlyList<string> adresses = await DansUneRequeteAsync(sp =>
+            sp.GetRequiredService<IPlateformeDepot>().ListerEmailsAdministrateursAsync(CancellationToken.None));
+
+        Assert.Equal([administrateur], adresses);
+
+        Utilisateur Compte(string email, bool estAdministrateur, bool actif) => new()
+        {
+            Id = Guid.CreateVersion7(), UserName = email, NormalizedUserName = email.ToUpperInvariant(),
+            Email = email, NormalizedEmail = email.ToUpperInvariant(), CentreId = postgres.CentreDeTest,
+            EstAdministrateurPlateforme = estAdministrateur, Actif = actif,
+        };
+    }
+
     // ---------- L'unicité des e-mails ----------
 
     [Fact]

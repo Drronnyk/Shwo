@@ -1,0 +1,114 @@
+<div class="vit-cadre vit-section ensemble">
+  <h2 class="vit-titre">Tout votre centre tient dans une fenêtre</h2>
+
+  <div class="grille">
+    <article class="vignette">
+      <div class="vue vue--inscription" aria-hidden="true">
+        @for (etape of etapesInscription; track etape) {
+          <div class="geste">
+            <span class="coche" [style.animation-delay]="$index * 0.9 + 's'"><shwo-icone [icone]="icones.oui" /></span>{{ etape }}
+          </div>
+        }
+      </div>
+      <h3>Inscriptions</h3>
+      <p>Un apprenant, un cours, un premier paiement. Trois gestes et c’est fait.</p>
+    </article>
+
+    <article class="vignette vignette--large vignette--claire">
+      <div class="vue vue--semaine" aria-hidden="true">
+        @for (jour of jours; track jour) {
+          <span class="jour">{{ jour }}</span>
+        }
+        @for (c of cours; track $index) {
+          <span
+            [class]="'cours cours--' + c.drapeau"
+            [style.grid-area]="c.creneau + 1 + ' / ' + c.jour"
+            [style.animation-delay]="$index * 0.35 + 's'"
+          >
+            <img class="vit-drapeau" [src]="'drapeaux/' + c.drapeau + '.svg'" alt="" />
+            <span><span class="cours__langue">{{ c.langue }} </span>{{ c.niveau }}</span>
+          </span>
+        }
+      </div>
+      <h3>Emplois du temps</h3>
+      <p>Cours, salles et enseignants se placent sans se marcher dessus.</p>
+    </article>
+
+    <article class="vignette">
+      <div class="vue vue--classe" aria-hidden="true">
+        @for (eleve of classe; track eleve.dessin) {
+          <span class="eleve">
+            <img [src]="'/images/vitrine/dessin-' + eleve.dessin + '.webp'" [style.background]="'var(--' + eleve.fond + ')'" alt="" />
+            <span class="coche" [class.coche--non]="!eleve.present" [style.animation-delay]="$index * 0.45 + 's'">
+              <shwo-icone [icone]="eleve.present ? icones.oui : icones.non" />
+            </span>
+          </span>
+        }
+      </div>
+      <h3>Présences</h3>
+      <p>L’appel se fait en quelques secondes, depuis un téléphone.</p>
+    </article>
+
+    <article class="vignette">
+      <div class="vue" aria-hidden="true">
+        <div class="mobile">
+          <span>Orange Money</span>
+          <strong class="vit-chiffre">50&nbsp;000&nbsp;FCFA</strong>
+          <span class="valide"><shwo-icone [icone]="icones.oui" taille="2rem" /></span>
+        </div>
+      </div>
+      <h3>Paiement mobile</h3>
+      <p>Orange Money ou MTN Mobile Money&nbsp;: l’argent arrive, le dossier se met à jour.</p>
+    </article>
+
+    <article class="vignette">
+      <div class="vue" aria-hidden="true">
+        <div class="imprimante"></div>
+        <div class="sortie">
+          <div class="recu">
+            <div class="recu__entete">Votre centre</div>
+            <div class="recu__ligne"><span>Reçu de paiement</span><span>REC-000042</span></div>
+            <strong class="vit-chiffre">50&nbsp;000&nbsp;FCFA</strong>
+          </div>
+        </div>
+      </div>
+      <h3>Reçus</h3>
+      <p>Numérotés, à votre logo, imprimés ou envoyés.</p>
+    </article>
+
+    <article class="vignette vignette--large vignette--claire">
+      <div class="vue vue--niveaux" aria-hidden="true">
+        @for (niveau of niveaux; track niveau) {
+          <div class="niveau vit-chiffre" [style.animation-delay]="$index * 0.25 + 's'">{{ niveau }}</div>
+        }
+      </div>
+      <h3>Progression</h3>
+      <p>De A1 à C2, chaque apprenant voit le chemin parcouru, bulletin à l’appui.</p>
+    </article>
+
+    <article class="vignette">
+      <div class="vue vue--messages" aria-hidden="true">
+        @for (message of messages; track message.canal) {
+          <div class="message" [style.animation-delay]="$index * 0.8 + 's'">
+            <strong>{{ message.canal }}</strong><span [attr.lang]="message.langue">{{ message.texte }}</span>
+          </div>
+        }
+      </div>
+      <h3>Relances</h3>
+      <p>SMS, WhatsApp ou e-mail, dans la langue de chacun.</p>
+    </article>
+  </div>
+
+  <div class="familles">
+    @for (famille of familles; track famille.titre) {
+      <div>
+        <h3>{{ famille.titre }}</h3>
+        <ul>
+          @for (fonction of famille.fonctions; track fonction) {
+            <li><shwo-icone [icone]="icones.oui" />{{ fonction }}</li>
+          }
+        </ul>
+      </div>
+    }
+  </div>
+</div>

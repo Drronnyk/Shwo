@@ -1,0 +1,241 @@
+// La police des grands titres : Bricolage Grotesque, étroite et très grasse. Elle n'est chargée que par cette page ;
+// le texte garde Plus Jakarta Sans, comme l'application (docs/charte-graphique.md).
+@use '@fontsource-variable/bricolage-grotesque/wdth';
+
+shwo-vitrine {
+  // La page est toujours en clair, même si l'application a été laissée en sombre sur ce poste.
+  color-scheme: light;
+  --nuit: var(--violet-900);
+  --nuit-texte: #c9bfe0;
+  --brume: var(--violet-50);
+  --surface: var(--blanc);
+  --lavande: var(--violet-100);
+  --encre: #1f1638;
+  --texte: #2a2140;
+  --texte-doux: #615778;
+  --amethyste: var(--violet-500);
+  --amethyste-fonce: var(--violet-600);
+  --ocre: #8a5710;
+  --ocre-fond: #f8eedc;
+  --rouge: #a63b2b;
+  --rouge-fond: #f8e6e2;
+  --vert: #2f6e4c;
+
+  // Les couleurs des bulles du défilé et des dessins : le monde que Shwo fait parler.
+  --soleil: #ffcf77;
+  --lagon: #9ddadb;
+  --corail: #f4a7b9;
+  --ciel: #a8d8ff;
+  --prairie: #b5e8b0;
+  --peche: #ffb88a;
+
+  position: relative;
+  display: block;
+  background: var(--blanc);
+  color: var(--encre);
+  font-size: 1rem;
+  line-height: 1.6;
+
+  h3 {
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  // Les ancres du menu laissent de l'air au-dessus du titre visé.
+  [id] {
+    scroll-margin-top: 1rem;
+  }
+}
+
+.vit-cadre {
+  width: min(100% - 3rem, 74rem);
+  margin-inline: auto;
+}
+
+.vit-section {
+  padding-block: clamp(4.75rem, 8vw, 7.5rem);
+}
+
+.vit-titre,
+.vit-chiffre {
+  font-family: 'Bricolage Grotesque Variable', var(--police);
+  font-stretch: 78%;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.vit-titre {
+  font-size: clamp(2.9rem, 6.6vw, 6rem);
+  line-height: 0.92;
+  color: inherit;
+  text-wrap: balance;
+}
+
+.vit-chiffre {
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+// Un texte et une image côte à côte ; l'un sous l'autre quand la place manque.
+.vit-duo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 3.5rem 4.5rem;
+
+  @media (max-width: 820px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.vit-texte {
+  display: grid;
+  justify-items: start;
+  gap: 1.4rem;
+
+  > p {
+    max-width: 52ch;
+    font-size: 1.125rem;
+  }
+}
+
+.vit-drapeau {
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 3px var(--blanc);
+
+  // Les étoiles de la Chine sont à gauche : le rond les garde entières.
+  &[src$='/cn.svg'] {
+    object-position: 0 50%;
+  }
+}
+
+.vit-bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding: 0.6rem 1.5rem;
+  border: 0;
+  border-radius: 12px;
+  background: var(--fond-bouton);
+  color: var(--texte-bouton);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--duree);
+
+  &:disabled {
+    cursor: progress;
+    opacity: 0.75;
+  }
+
+  &--lilas {
+    --fond-bouton: var(--lilas);
+    --texte-bouton: var(--violet-900);
+
+    &:hover { --fond-bouton: var(--violet-200); }
+  }
+
+  &--blanc {
+    --fond-bouton: var(--blanc);
+    --texte-bouton: var(--violet-600);
+
+    &:hover { --fond-bouton: var(--violet-100); }
+  }
+
+  &--contour {
+    --fond-bouton: var(--blanc);
+    --texte-bouton: var(--violet-600);
+    box-shadow: inset 0 0 0 1px var(--violet-200);
+
+    &:hover { --fond-bouton: var(--violet-50); }
+  }
+}
+
+.vit-entete {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  color: var(--blanc);
+
+  a:not(.vit-bouton) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: inherit;
+    font-weight: 500;
+    text-decoration: none;
+
+    &:hover { text-decoration: underline; text-underline-offset: 0.3em; }
+  }
+}
+
+.vit-entete__ligne {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  padding-block: 1.25rem;
+}
+
+.vit-entete__menu,
+.vit-entete__actions {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+
+.vit-entete__actions {
+  gap: 1.25rem;
+}
+
+@media (max-width: 820px) {
+  .vit-entete__menu { display: none; }
+}
+
+// Sur téléphone, « Demander une démo » est déjà sous le titre : l'en-tête garde la connexion, pour les clients.
+@media (max-width: 560px) {
+  .vit-entete .vit-bouton { display: none; }
+}
+
+.vit-pied {
+  background: var(--violet-950);
+  color: var(--nuit-texte);
+  font-size: 0.9375rem;
+
+  .vit-cadre { padding-block: 3.5rem 2rem; }
+  shwo-logo, strong { color: var(--blanc); }
+  p { margin-top: 0.9rem; }
+  nav { display: flex; flex-wrap: wrap; gap: 0.25rem 2rem; }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: inherit;
+    text-decoration: none;
+
+    &:hover { color: var(--blanc); }
+  }
+}
+
+.vit-pied__haut,
+.vit-pied__bas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2rem 4rem;
+}
+
+.vit-pied__bas {
+  gap: 0.5rem 2rem;
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--violet-800);
+}

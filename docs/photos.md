@@ -24,6 +24,33 @@ de large, entre 140 et 225 Ko.
 
 Connexion : `groupe-lagos`, `participation-lagos`. Accueil : `formation-abuja`, `tutorat-lagos`, `amphitheatre`.
 
+## Images de la page d'accueil publique
+
+Rangées dans `web/public/images/vitrine/` et déclarées dans `web/src/app/features/vitrine/contenu.ts`.
+
+| Fichiers | Origine | Licence |
+| --- | --- | --- |
+| `amphi-boucles.webp`, `amphi-brune.webp` | Recadrages de `amphitheatre.webp` | Unsplash |
+| `chemise-blanche.webp`, `corail.webp` | Recadrages de `participation-lagos.webp` | Unsplash |
+| `costume.webp`, `profil.webp` | Recadrages de `groupe-lagos.webp` | Unsplash |
+| `chapeau.webp` | Recadrage de [ft2uNDDP0HU](https://unsplash.com/photos/ft2uNDDP0HU), par [Jaunt and Joy](https://unsplash.com/@jauntandjoy) | Unsplash |
+| `foulard.webp` | Recadrage de [tWFf49D_Ol4](https://unsplash.com/photos/woman-in-brown-hijab-smiling-tWFf49D_Ol4), par [Adi Probo](https://unsplash.com/@adiprobo) | Unsplash |
+| `wax.webp` | Recadrage de [Q_OZvYusj0w](https://unsplash.com/photos/a-man-with-a-beard-and-glasses-smiling-Q_OZvYusj0w), par [Chuxie Daniels](https://unsplash.com/@chuxiedaniels) | Unsplash |
+| `cheveux-blancs.webp` | Recadrage de [SDfkKh7MSbs](https://unsplash.com/photos/smiling-older-woman-with-grey-hair-and-floral-dress-SDfkKh7MSbs), par [Susanna Marsiglia](https://unsplash.com/@sushimi) | Unsplash |
+| `turban.webp` | Recadrage de [vKlY5TzTV1s](https://unsplash.com/photos/vKlY5TzTV1s), par [Gursimrat Ganda](https://unsplash.com/@gurysimrat) | Unsplash |
+| `lunettes.webp` | Recadrage de [ZOPIJ2m7cPY](https://unsplash.com/photos/young-man-with-glasses-smiles-warmly-at-the-camera-ZOPIJ2m7cPY), par [Vitaly Gariev](https://unsplash.com/@silverkblack) | Unsplash |
+| `dessin-*.webp` | Dessins [Open Peeps](https://www.openpeeps.com/) de Pablo Stanley | CC0 1.0 (domaine public) |
+| `ecran-apprenants.webp` | Capture de Shwo avec les données de démonstration | Propre au projet |
+
+Licence des six portraits lue sur leur page source le 24 décembre 2026 : « Free to use under the Unsplash License », sans
+badge Unsplash+. Tous les visages du défilé sont des photos ; les dessins servent aux exemples.
+
+La page montre aussi `groupe-lagos`, `amphitheatre`, `tutorat-lagos` et `participation-lagos` en entier.
+
+Une vraie personne y illustre un cours ou un salut, rien d'autre : jamais de nom, de dette ni de témoignage à côté de sa
+photo. La licence Unsplash ne permet pas de laisser croire qu'elle recommande Shwo. Les exemples avec un nom ou un montant
+utilisent les dessins.
+
 ## Photos des fiches
 
 Le visage d'un apprenant ou d'un membre du personnel, le logo d'un examen et la couverture d'un document s'ajoutent

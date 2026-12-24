@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import {
-  exigeAdministrateurPlateforme, exigeConnexion, exigeDeconnexion, exigeRole, exigeVerrouillage,
+  estVisiteur, exigeAdministrateurPlateforme, exigeConnexion, exigeDeconnexion, exigeRole, exigeVerrouillage,
 } from './core/authentification';
 import { ouvrirFiche } from './core/ouvrir-fiche';
 
@@ -36,6 +36,14 @@ export const routes: Routes = [
     title: 'Session verrouillée · Shwo',
     canActivate: [exigeVerrouillage],
     loadComponent: () => import('./features/verrouillage/verrouillage').then((m) => m.Verrouillage),
+  },
+  // « / » sans être connecté : la page d'accueil publique. Connecté (ou verrouillé), la route suivante prend le relais.
+  {
+    path: '',
+    pathMatch: 'full',
+    title: 'Shwo, la gestion des centres de langues',
+    canMatch: [estVisiteur],
+    loadComponent: () => import('./features/vitrine/vitrine').then((m) => m.Vitrine),
   },
   {
     path: '',
