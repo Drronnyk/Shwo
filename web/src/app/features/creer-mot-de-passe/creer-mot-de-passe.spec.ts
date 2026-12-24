@@ -127,6 +127,40 @@ describe('Créer mon mot de passe (lien d’invitation)', () => {
     expect(element.querySelector('h1')!.textContent).toContain('Compte activé');
   });
 
+  it('refuse la copie du mot de passe, même affiché, et le collage dans la confirmation', async () => {
+    const { element, attendre } = await ouvrir();
+    const tenter = (id: string, type: string) => {
+      const evenement = new Event(type, { bubbles: true, cancelable: true });
+      element.querySelector(`#${id}`)!.dispatchEvent(evenement);
+      return evenement.defaultPrevented ? 'refusé' : 'permis';
+    };
+    element.querySelector<HTMLElement>('[aria-label="Afficher le mot de passe"]')!.click();
+    await attendre();
+
+    for (const geste of ['copy', 'cut', 'dragstart']) {
+      expect(tenter('mot-de-passe', geste)).toBe('refusé');
+      expect(tenter('confirmation', geste)).toBe('refusé');
+    }
+    // Coller un mot de passe venu d'un gestionnaire reste possible dans le premier champ.
+    expect(tenter('mot-de-passe', 'paste')).toBe('permis');
+    expect(tenter('confirmation', 'paste')).toBe('refusé');
+    expect(tenter('confirmation', 'drop')).toBe('refusé');
+    await attendre();
+    expect(element.textContent).toContain('Le collage est désactivé ici');
+  });
+
+  it('affiche ou masque la confirmation avec son propre œil', async () => {
+    const { element, attendre } = await ouvrir();
+    const type = (id: string) => element.querySelector<HTMLInputElement>(`#${id}`)!.type;
+
+    element.querySelector<HTMLElement>('[aria-label="Afficher la confirmation"]')!.click();
+    await attendre();
+    expect([type('mot-de-passe'), type('confirmation')]).toEqual(['password', 'text']);
+    element.querySelector<HTMLElement>('[aria-label="Masquer la confirmation"]')!.click();
+    await attendre();
+    expect(type('confirmation')).toBe('password');
+  });
+
   it('dit quoi faire quand le lien a expiré ou a déjà été utilisé', async () => {
     const { element } = await ouvrir('jeton-perime', false);
 

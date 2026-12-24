@@ -85,6 +85,7 @@
                 name="motDePasse"
                 [type]="visible() ? 'text' : 'password'"
                 autocomplete="new-password"
+                shwoSaisieSecrete
                 [ngModel]="motDePasse()"
                 (ngModelChange)="motDePasse.set($event)"
                 aria-describedby="mot-de-passe-message regles"
@@ -111,18 +112,35 @@
             }
           </ul>
 
-          <shwo-champ libelle="Confirmation du mot de passe" pour="confirmation" [erreur]="erreurConfirmation()">
+          <shwo-champ
+            libelle="Confirmation du mot de passe"
+            pour="confirmation"
+            [aide]="collageRefuse() ? 'Le collage est désactivé ici : saisissez le mot de passe une seconde fois.' : undefined"
+            [erreur]="erreurConfirmation()"
+          >
             <div class="saisie-icone">
               <shwo-icone class="saisie-icone__icone" [icone]="icones.cle" taille="1.15rem" />
               <input
                 id="confirmation"
                 name="confirmation"
-                [type]="visible() ? 'text' : 'password'"
+                [type]="confirmationVisible() ? 'text' : 'password'"
                 autocomplete="new-password"
+                shwoSaisieSecrete
+                sansCollage
+                (collageRefuse)="collageRefuse.set(true)"
                 [ngModel]="confirmation()"
                 (ngModelChange)="confirmation.set($event)"
                 aria-describedby="confirmation-message"
               />
+              <button
+                type="button"
+                class="saisie-icone__bouton"
+                [attr.aria-pressed]="confirmationVisible()"
+                [attr.aria-label]="confirmationVisible() ? 'Masquer la confirmation' : 'Afficher la confirmation'"
+                (click)="confirmationVisible.set(!confirmationVisible())"
+              >
+                <shwo-icone [icone]="confirmationVisible() ? icones.masquer : icones.afficher" taille="1.15rem" />
+              </button>
             </div>
           </shwo-champ>
 
