@@ -15,7 +15,7 @@ internal sealed class ShwoDbContextFactory : IDesignTimeDbContextFactory<ShwoDbC
             ?? "Host=localhost;Port=5432;Database=shwo;Username=shwo;Password=shwo_dev";
 
         DbContextOptions<ShwoDbContext> options = new DbContextOptionsBuilder<ShwoDbContext>()
-            .UseNpgsql(connexion)
+            .UseNpgsql(ChaineConnexion.Normaliser(connexion))
             .Options;
 
         return new ShwoDbContext(options);

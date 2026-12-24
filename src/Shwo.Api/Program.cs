@@ -4,6 +4,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Scalar.AspNetCore;
 using Serilog;
+using Serilog.Events;
 using Shwo.Api.Common;
 using Shwo.Application;
 using Shwo.Application.Abstractions;
@@ -86,6 +87,7 @@ builder.Services
     // Les enums circulent en texte dans le JSON (« OrangeMoney » plutôt que 2), comme en base.
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
+builder.Services.AddHealthChecks();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GestionnaireErreursDomaine>();
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
@@ -106,6 +108,9 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
 
 WebApplication app = builder.Build();
 
+// En ligne, l'API met d'abord la base à jour (Base:MigrerAuDemarrage) : le nouveau code ne tourne jamais sur l'ancienne base.
+await app.Services.MigrerBaseSiDemandeAsync(app.Configuration);
+
 // Au premier démarrage, crée le directeur décrit dans la configuration (user-secrets en développement).
 await app.Services.InitialiserComptesAsync(app.Configuration);
 
@@ -115,6 +120,11 @@ app.UseSerilogRequestLogging(options =>
 {
     options.MessageTemplate =
         "HTTP {RequestMethod} {RequestPath} → {StatusCode} en {Elapsed:0} ms ({Utilisateur}, {Role}, site {Site})";
+    // Les appels de santé de l'hébergeur, toutes les quelques secondes, noieraient les vraies requêtes.
+    options.GetLevel = (http, _, erreur) =>
+        erreur is not null || http.Response.StatusCode >= 500 ? LogEventLevel.Error
+        : http.Request.Path == "/api/sante" ? LogEventLevel.Debug
+        : LogEventLevel.Information;
     options.EnrichDiagnosticContext = (contexte, http) =>
     {
         bool connecte = http.User.Identity?.IsAuthenticated == true;
@@ -141,6 +151,10 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// L'hébergeur l'appelle toutes les quelques secondes pour savoir si l'API répond. Sans interroger la base :
+// sinon elle ne se mettrait jamais en veille, et une panne de base ferait redémarrer l'API pour rien.
+app.MapHealthChecks("/api/sante").AllowAnonymous();
 
 await app.RunAsync();
 

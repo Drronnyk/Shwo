@@ -29,7 +29,7 @@ public static class DependencyInjection
         // SplitQuery : une inscription se charge avec ses échéances ET ses paiements. En une seule requête SQL,
         // chaque échéance serait répétée pour chaque paiement (produit cartésien). Deux requêtes, c'est plus léger.
         services.AddDbContext<ShwoDbContext>(options => options.UseNpgsql(
-            connexionPostgres,
+            ChaineConnexion.Normaliser(connexionPostgres),
             npgsql => npgsql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
 
         // Un seul DbContext par requête HTTP : l'unité de travail et les dépôts partagent la même instance.
@@ -103,6 +103,21 @@ public static class DependencyInjection
         services.AddSingleton<IVerificateurGoogle, VerificateurGoogle>();
 
         return services;
+    }
+
+    /// <summary>
+    /// Applique les migrations manquantes si « Base:MigrerAuDemarrage » vaut true (la version en ligne).
+    /// En développement, on garde « dotnet ef database update » : voir la migration passer fait partie du travail.
+    /// </summary>
+    public static async Task MigrerBaseSiDemandeAsync(this IServiceProvider services, IConfiguration configuration)
+    {
+        if (!configuration.GetValue<bool>("Base:MigrerAuDemarrage"))
+        {
+            return;
+        }
+
+        await using AsyncServiceScope portee = services.CreateAsyncScope();
+        await portee.ServiceProvider.GetRequiredService<ShwoDbContext>().Database.MigrateAsync();
     }
 
     /// <summary>
