@@ -72,7 +72,7 @@ public static class DependencyInjection
         services.AddScoped<ListerCentres>();
         services.AddScoped<CreerCentre>();
         services.AddScoped<ChangerEtatCentre>();
-        services.AddScoped<ListerComptes>();
+        services.AddScoped<ListerUtilisateurs>();
         services.AddScoped<ChangerActivationCompte>();
         services.AddScoped<ChangerRoleCompte>();
         services.AddScoped<ReinitialiserMotDePasse>();

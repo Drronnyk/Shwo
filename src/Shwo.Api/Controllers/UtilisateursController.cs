@@ -43,10 +43,10 @@ public sealed class UtilisateursController : ControllerBase
             : this.VersProbleme(resultat.Erreur!);
     }
 
-    /// <summary>Liste tous les comptes du personnel, actifs ou non, par e-mail.</summary>
+    /// <summary>Liste tous les comptes du centre, actifs ou non, par e-mail, avec le nom de la personne.</summary>
     [HttpGet]
-    [ProducesResponseType<IReadOnlyList<CompteDto>>(StatusCodes.Status200OK)]
-    public async Task<IReadOnlyList<CompteDto>> Lister([FromServices] ListerComptes lister, CancellationToken ct) =>
+    [ProducesResponseType<IReadOnlyList<UtilisateurDto>>(StatusCodes.Status200OK)]
+    public async Task<IReadOnlyList<UtilisateurDto>> Lister([FromServices] ListerUtilisateurs lister, CancellationToken ct) =>
         await lister.ExecuterAsync(ct);
 
     /// <summary>Désactive un compte : plus de connexion, et le jeton en cours est refusé immédiatement.</summary>

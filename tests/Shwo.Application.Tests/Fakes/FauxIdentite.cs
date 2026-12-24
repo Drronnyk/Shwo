@@ -46,7 +46,8 @@ public sealed class FauxServiceIdentite : IServiceIdentite
 
         public void Renouveler() => Tampon = Guid.NewGuid().ToString();
 
-        public CompteDto VersDto() => new(Id, Email, Role, SiteId, Actif, ApprenantId);
+        public CompteDto VersDto() => new(
+            Id, Email, Role, SiteId, Actif, ApprenantId, MembrePersonnelId, MotDePasse.Length > 0, InvitationExpireLe);
 
         public IdentiteVerifiee VersIdentite() => new(new UtilisateurConnecte(Id, Email, Role, SiteId, ApprenantId, CentreId, EstAdministrateurPlateforme), Tampon);
     }

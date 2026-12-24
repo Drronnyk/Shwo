@@ -1,0 +1,85 @@
+// Les filtres viennent de styles/_listes.scss ; ici, le panneau donne déjà la marge.
+.utilisateurs__filtres {
+  padding: 0 0 var(--e3);
+}
+
+.utilisateurs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li + li {
+    border-top: 1px solid var(--trait);
+  }
+}
+
+.utilisateur {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  padding: var(--e3) 0;
+}
+
+.utilisateur__sans-fiche {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--lavande);
+  color: var(--amethyste);
+}
+
+.utilisateur__textes {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.utilisateur__nom {
+  font-weight: 600;
+  color: var(--encre);
+}
+
+.utilisateur__vous {
+  margin-left: var(--e1);
+  padding: 1px var(--e2);
+  border-radius: 999px;
+  background: var(--lavande);
+  font-size: var(--taille-xs);
+  color: var(--amethyste);
+}
+
+.utilisateur__detail,
+.utilisateurs__vide {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.utilisateur--desactive .utilisateur__nom {
+  color: var(--texte-doux);
+}
+
+.utilisateur__menu {
+  flex: none;
+}
+
+// Sur téléphone, l'état passe sous le texte : le nom et l'e-mail gardent toute la largeur.
+@media (max-width: 560px) {
+  .utilisateur {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+
+    shwo-pastille {
+      grid-area: 2 / 2;
+      justify-self: start;
+    }
+  }
+
+  .utilisateur__menu {
+    grid-area: 1 / 3;
+  }
+}

@@ -743,6 +743,24 @@ export interface CompteMembre {
   emailEnvoye?: boolean | null;
 }
 
+/** Un compte de connexion et la personne à qui il appartient (GET /api/utilisateurs). */
+export interface Utilisateur {
+  id: string;
+  email: string;
+  /** « Apprenant » : le compte ouvre l'espace d'un apprenant, pas Shwo côté centre. */
+  role: Role | 'Apprenant';
+  siteId: string | null;
+  actif: boolean;
+  statut: Exclude<StatutCompteMembre, 'Aucun'>;
+  /** Sa fiche du personnel. Null pour un apprenant, ou un compte créé sans fiche. */
+  membreId: string | null;
+  apprenantId: string | null;
+  /** Null pour un compte sans fiche : il ne reste que l'e-mail. */
+  nom: string | null;
+  prenom: string | null;
+  photoModifieeLe: string | null;
+}
+
 /** Le nombre d'exemplaires d'un document dans un site. */
 export interface StockSite {
   siteId: string;

@@ -1,5 +1,5 @@
 import type { IconNode } from 'lucide';
-import { Building2, Clock, Image, Landmark, ReceiptText, UserCog } from 'lucide';
+import { Building2, Clock, Image, Landmark, ReceiptText, ShieldCheck, UserCog } from 'lucide';
 
 /**
  * Une entrée du panneau de gauche des Paramètres : un titre, une phrase qui dit ce qu'on y règle,
@@ -30,8 +30,9 @@ export const GROUPES_PARAMETRES: GroupeParametres[] = [
     sections: [
       { titre: 'Identité du centre', sousTitre: 'Nom et coordonnées', icone: Landmark, lien: '/parametres/centre' },
       { titre: 'Logo', sousTitre: 'Image en tête des reçus', icone: Image, lien: '/parametres/logo' },
+      { titre: 'Utilisateurs et accès', sousTitre: 'Comptes et rôles', icone: ShieldCheck, lien: '/parametres/utilisateurs' },
       { titre: 'Sites', sousTitre: 'Lieux, horaires et langues', icone: Building2, lien: '/sites', ailleurs: true },
-      { titre: 'Personnel', sousTitre: 'Comptes, rôles et accès', icone: UserCog, lien: '/personnel', ailleurs: true },
+      { titre: 'Personnel', sousTitre: 'Les fiches de l’équipe', icone: UserCog, lien: '/personnel', ailleurs: true },
     ],
   },
   {

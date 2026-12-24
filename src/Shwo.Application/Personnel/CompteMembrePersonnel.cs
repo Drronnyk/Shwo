@@ -43,15 +43,25 @@ public sealed record CompteMembreDto(
             return new CompteMembreDto(StatutCompteMembre.Aucun, emailFiche, null, null);
         }
 
-        StatutCompteMembre statut = compte switch
-        {
-            { Actif: false } => StatutCompteMembre.Desactive,
-            { MotDePasseDefini: true } => StatutCompteMembre.Actif,
-            { InvitationExpireLe: DateTimeOffset fin } when fin > maintenant => StatutCompteMembre.InvitationEnvoyee,
-            _ => StatutCompteMembre.InvitationExpiree,
-        };
-
+        StatutCompteMembre statut = StatutDuCompte(compte.Actif, compte.MotDePasseDefini, compte.InvitationExpireLe, maintenant);
         return new CompteMembreDto(statut, compte.Email, compte.InvitationEnvoyeeLe, compte.InvitationExpireLe);
+    }
+
+    /// <summary>La même règle pour la fiche d'un membre et pour la liste des utilisateurs.</summary>
+    internal static StatutCompteMembre StatutDuCompte(
+        bool actif, bool motDePasseDefini, DateTimeOffset? invitationExpireLe, DateTimeOffset maintenant)
+    {
+        if (!actif)
+        {
+            return StatutCompteMembre.Desactive;
+        }
+
+        if (motDePasseDefini)
+        {
+            return StatutCompteMembre.Actif;
+        }
+
+        return invitationExpireLe > maintenant ? StatutCompteMembre.InvitationEnvoyee : StatutCompteMembre.InvitationExpiree;
     }
 }
 
