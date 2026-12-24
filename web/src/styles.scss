@@ -2,6 +2,8 @@
 // connexion lente ou coupée. Plus Jakarta Sans, choix de Ronny, est géométrique et ronde comme les bulles
 // du logo : graisse 800 pour le nom « Shwo » et les grands titres, 400 à 650 pour le travail du guichet.
 @use '@fontsource-variable/plus-jakarta-sans';
+// La carte des sites. Son code, lui, ne se télécharge qu'à l'ouverture d'une carte (features/sites/carte-position.ts).
+@use 'leaflet/dist/leaflet';
 @use './styles/entree';
 @use './styles/listes';
 @use './styles/panneaux';

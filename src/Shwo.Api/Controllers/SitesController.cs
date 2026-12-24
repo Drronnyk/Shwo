@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shwo.Api.Common;
@@ -16,6 +17,9 @@ public sealed record ModifierSiteRequete(
     string? Telephone = null,
     Guid? ResponsableId = null,
     IReadOnlyList<HoraireDto>? Horaires = null);
+
+/// <summary>Le point exact du site, en degrés décimaux. Les deux sont obligatoires : une coordonnée oubliée ne vaut pas 0.</summary>
+public sealed record PlacerSiteRequete([Required] decimal? Latitude, [Required] decimal? Longitude);
 
 [ApiController]
 [Route("api/sites")]
@@ -102,6 +106,28 @@ public sealed class SitesController : ControllerBase
 
         return Repondre(resultat);
     }
+
+    /// <summary>Place le site à son point exact sur la carte, ou le déplace.</summary>
+    /// <response code="200">Le site, avec sa position.</response>
+    /// <response code="400">Une coordonnée manque ou sort du globe.</response>
+    /// <response code="404">Le site n'existe pas.</response>
+    [HttpPut("{id:guid}/position")]
+    [Authorize(Policy = Politiques.Direction)]
+    [ProducesResponseType<SiteDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<SiteDto>> Placer(
+        Guid id, PlacerSiteRequete requete, [FromServices] LocaliserSite localiser, CancellationToken ct) =>
+        Repondre(await localiser.PlacerAsync(id, requete.Latitude!.Value, requete.Longitude!.Value, ct));
+
+    /// <summary>Retire le site de la carte.</summary>
+    /// <response code="404">Le site n'existe pas.</response>
+    [HttpDelete("{id:guid}/position")]
+    [Authorize(Policy = Politiques.Direction)]
+    [ProducesResponseType<SiteDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<SiteDto>> RetirerDeLaCarte(Guid id, [FromServices] LocaliserSite localiser, CancellationToken ct) =>
+        Repondre(await localiser.RetirerAsync(id, ct));
 
     private ActionResult<SiteDto> Repondre(Resultat<SiteDto> resultat) =>
         resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);

@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { ApercuSite, SaisieSite, Site } from '../modeles';
+import { ApercuSite, PositionSite, SaisieSite, Site } from '../modeles';
 import { URL_API } from './configuration';
 
 /** Les appels de gestion de /api/sites (la liste vient du référentiel). Réservés au directeur. */
@@ -26,6 +26,15 @@ export class SitesApi {
 
   rouvrir(id: string): Promise<Site> {
     return firstValueFrom(this.http.post<Site>(`${this.url}/${id}/reouverture`, {}));
+  }
+
+  /** Place le site sur la carte, ou le déplace. */
+  placer(id: string, position: PositionSite): Promise<Site> {
+    return firstValueFrom(this.http.put<Site>(`${this.url}/${id}/position`, position));
+  }
+
+  retirerDeLaCarte(id: string): Promise<Site> {
+    return firstValueFrom(this.http.delete<Site>(`${this.url}/${id}/position`));
   }
 
   apercu(): Promise<ApercuSite[]> {

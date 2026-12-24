@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, resource, signal } from '@angular/core';
-import { Building2, ChartBar, CircleAlert, Languages, Pencil, Power, UsersRound } from 'lucide';
+import { Building2, ChartBar, CircleAlert, Languages, MapPin, Pencil, Power, UsersRound } from 'lucide';
 import { LanguesApi } from '../../core/api/langues-api';
 import { PersonnelApi } from '../../core/api/personnel-api';
 import { lireProbleme } from '../../core/api/problemes';
@@ -18,15 +18,16 @@ import { Pastille } from '../../shared/ui/pastille';
 import { Visage } from '../../shared/ui/visage';
 import { FormulaireSite } from './formulaire-site';
 import { JOURS, enHeure } from './horaires';
+import { LocalisationSite } from './localisation-site';
 
 /**
- * La fiche d'un site, dans le volet de droite : ses informations (modifiables), les langues qu'il propose
+ * La fiche d'un site, dans le volet de droite : ses informations (modifiables), son point exact sur la carte, les langues qu'il propose
  * (un interrupteur par langue), son personnel et ses chiffres. On le ferme ou le rouvre depuis l'en-tête.
  */
 @Component({
   selector: 'shwo-fiche-site',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Chargement, TelephonePipe, Bouton, Icone, PanneauFiche, Pastille, FormulaireSite, Visage],
+  imports: [Chargement, TelephonePipe, Bouton, Icone, PanneauFiche, Pastille, FormulaireSite, LocalisationSite, Visage],
   templateUrl: './fiche-site.html',
   styleUrl: './fiche-site.scss',
 })
@@ -57,6 +58,7 @@ export class FicheSite {
 
   protected readonly onglets = computed<OngletFiche[]>(() => [
     { cle: 'informations', libelle: 'Informations', icone: Building2 },
+    { cle: 'localisation', libelle: 'Localisation', icone: MapPin },
     { cle: 'langues', libelle: 'Langues', icone: Languages, compteur: this.langues().filter((l) => l.ouverte).length },
     { cle: 'personnel', libelle: 'Personnel', icone: UsersRound, compteur: this.personnelDuSite().length },
     { cle: 'chiffres', libelle: 'Chiffres', icone: ChartBar },

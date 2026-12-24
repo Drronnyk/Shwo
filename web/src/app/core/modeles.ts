@@ -91,6 +91,12 @@ export interface HoraireSite {
   fermeture: string;
 }
 
+/** Un point sur la carte, en degrés décimaux : ceux du GPS et de Google Maps. */
+export interface PositionSite {
+  latitude: number;
+  longitude: number;
+}
+
 export interface Site {
   id: string;
   nom: string;
@@ -103,6 +109,8 @@ export interface Site {
   actif?: boolean;
   /** Du lundi au dimanche ; un jour absent est fermé. */
   horaires?: HoraireSite[];
+  /** Le point exact sur la carte ; absent tant que personne ne l'a placé. */
+  position?: PositionSite | null;
 }
 
 /** Ce qu'on envoie pour créer ou modifier un site (ce qui manque est effacé à la modification). */

@@ -64,4 +64,31 @@ public sealed class SitesPersistanceTests(BaseDeTestPostgres postgres) : IClassF
         Assert.False(relu.Actif);
         Assert.Equal([DayOfWeek.Friday], relu.Horaires.Select(h => h.Jour));
     }
+
+    [Fact]
+    public async Task La_position_est_relue_remplacee_puis_retiree()
+    {
+        Site site = Site.Creer($"Bonapriso {Guid.NewGuid():N}", "Douala");
+        await using (var db = postgres.NouveauContexte())
+        {
+            db.Sites.Add(site);
+            await db.SaveChangesAsync();
+        }
+
+        // Chaque étape repart d'un contexte neuf, comme une requête HTTP.
+        foreach (PositionGeographique? position in new[]
+        {
+            PositionGeographique.Creer(4.023456m, 9.701234m), PositionGeographique.Creer(-4.5m, -9.25m), null,
+        })
+        {
+            await using (var db = postgres.NouveauContexte())
+            {
+                (await db.Sites.SingleAsync(s => s.Id == site.Id)).Localiser(position);
+                await db.SaveChangesAsync();
+            }
+
+            await using var lecture = postgres.NouveauContexte();
+            Assert.Equal(position, (await lecture.Sites.SingleAsync(s => s.Id == site.Id)).Position);
+        }
+    }
 }

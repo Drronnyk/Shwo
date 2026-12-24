@@ -1559,7 +1559,32 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                                 .HasForeignKey("SiteId");
                         });
 
+                    b.OwnsOne("Shwo.Domain.ValueObjects.PositionGeographique", "Position", b1 =>
+                        {
+                            b1.Property<Guid>("SiteId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<decimal>("Latitude")
+                                .HasPrecision(8, 6)
+                                .HasColumnType("numeric(8,6)")
+                                .HasColumnName("Latitude");
+
+                            b1.Property<decimal>("Longitude")
+                                .HasPrecision(9, 6)
+                                .HasColumnType("numeric(9,6)")
+                                .HasColumnName("Longitude");
+
+                            b1.HasKey("SiteId");
+
+                            b1.ToTable("sites");
+
+                            b1.WithOwner()
+                                .HasForeignKey("SiteId");
+                        });
+
                     b.Navigation("Horaires");
+
+                    b.Navigation("Position");
                 });
 
             modelBuilder.Entity("Shwo.Domain.Referentiel.Tarif", b =>

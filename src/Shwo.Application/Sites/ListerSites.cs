@@ -6,9 +6,13 @@ namespace Shwo.Application.Sites;
 /// <summary>Un jour d'ouverture : « Monday, 08:00, 18:00 ».</summary>
 public sealed record HoraireDto(DayOfWeek Jour, TimeOnly Ouverture, TimeOnly Fermeture);
 
+/// <summary>Un point sur la carte, en degrés décimaux : « 4.0511, 9.7021 ».</summary>
+public sealed record PositionDto(decimal Latitude, decimal Longitude);
+
 /// <param name="Telephone">Au format international (« +237233420000 »), ou null.</param>
 /// <param name="Actif">Faux quand le site est fermé : plus de nouvelles inscriptions ni de nouveaux comptes.</param>
 /// <param name="Horaires">Les jours d'ouverture, du lundi au dimanche. Un jour absent est fermé.</param>
+/// <param name="Position">Le point exact sur la carte, ou null si le site n'a pas été placé.</param>
 public sealed record SiteDto(
     Guid Id,
     string Nom,
@@ -17,7 +21,8 @@ public sealed record SiteDto(
     string? Telephone = null,
     Guid? ResponsableId = null,
     bool Actif = true,
-    IReadOnlyList<HoraireDto>? Horaires = null)
+    IReadOnlyList<HoraireDto>? Horaires = null,
+    PositionDto? Position = null)
 {
     public static SiteDto Depuis(Site site) => new(
         site.Id,
@@ -27,7 +32,8 @@ public sealed record SiteDto(
         site.Telephone?.Valeur,
         site.ResponsableId,
         site.Actif,
-        site.Horaires.Select(h => new HoraireDto(h.Jour, h.Ouverture, h.Fermeture)).ToList());
+        site.Horaires.Select(h => new HoraireDto(h.Jour, h.Ouverture, h.Fermeture)).ToList(),
+        site.Position is { } p ? new PositionDto(p.Latitude, p.Longitude) : null);
 }
 
 /// <summary>

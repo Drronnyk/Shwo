@@ -1,0 +1,119 @@
+import { ApplicationRef } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { Site } from '../../core/modeles';
+import { LocalisationSite } from './localisation-site';
+
+const AKWA: Site = { id: 's1', nom: 'Akwa', ville: 'Douala', position: null };
+const PLACE: Site = { ...AKWA, position: { latitude: 4.0511, longitude: 9.7021 } };
+
+describe('Onglet Localisation d’un site', () => {
+  let serveur: HttpTestingController;
+
+  async function ouvrir(site: Site) {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    serveur = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(LocalisationSite);
+    fixture.componentRef.setInput('site', site);
+    const attendre = async () => {
+      await new Promise((r) => setTimeout(r));
+      TestBed.inject(ApplicationRef).tick();
+      fixture.detectChanges();
+    };
+    await attendre();
+    const element = fixture.nativeElement as HTMLElement;
+    const bouton = (libelle: string) =>
+      Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent!.includes(libelle));
+    const coller = async (texte: string) => {
+      element.querySelector<HTMLInputElement>('#site-position')!.value = texte;
+      element.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+      await attendre();
+    };
+    return { fixture, element, attendre, bouton, coller };
+  }
+
+  const relire = (site: Site) => {
+    serveur.expectOne('/api/sites').flush([site]);
+    serveur.expectOne('/api/langues').flush([]);
+    serveur.expectOne('/api/tarifs').flush([]);
+  };
+
+  afterEach(() => {
+    serveur.verify();
+    vi.unstubAllGlobals();
+  });
+
+  it('place un site avec des coordonnées collées, et n’enregistre qu’à la demande', async () => {
+    const { fixture, element, attendre, bouton, coller } = await ouvrir(AKWA);
+    expect(bouton('Enregistrer')).toBeUndefined();
+    expect(element.textContent).not.toContain('Itinéraire');
+
+    await coller('https://www.google.com/maps?q=4.0511,9.7021');
+    serveur.expectNone('/api/sites/s1/position');
+    expect(element.querySelector<HTMLInputElement>('#site-position')!.value).toBe('4.0511, 9.7021');
+    expect(element.querySelector<HTMLAnchorElement>('a[href*="/maps/dir/"]')!.href).toContain('destination=4.0511%2C9.7021');
+
+    bouton('Enregistrer la position')!.click();
+    await attendre();
+    const envoi = serveur.expectOne('/api/sites/s1/position');
+    expect([envoi.request.method, envoi.request.body]).toEqual(['PUT', PLACE.position]);
+    envoi.flush(PLACE);
+    await attendre();
+    relire(PLACE);
+    fixture.componentRef.setInput('site', PLACE);
+    await attendre();
+    expect(bouton('Enregistrer')).toBeUndefined();
+  });
+
+  it('explique ce qu’il faut coller, sans toucher à la position', async () => {
+    const { element, coller, bouton } = await ouvrir(PLACE);
+
+    await coller('Rue Joss');
+    expect(element.textContent).toContain('Collez deux nombres');
+    await coller('https://maps.app.goo.gl/abc');
+    expect(element.textContent).toContain('Ce lien court ne contient pas la position');
+    expect(bouton('Enregistrer')).toBeUndefined();
+  });
+
+  it('« Annuler » revient à la position enregistrée', async () => {
+    const { element, attendre, coller, bouton } = await ouvrir(PLACE);
+
+    await coller('3.848, 11.502');
+    bouton('Annuler')!.click();
+    await attendre();
+    expect(element.querySelector<HTMLInputElement>('#site-position')!.value).toBe('4.0511, 9.7021');
+    expect(bouton('Enregistrer')).toBeUndefined();
+  });
+
+  it('prend la position de l’appareil et prévient quand elle est imprécise', async () => {
+    vi.stubGlobal('navigator', {
+      userAgent: navigator.userAgent, platform: '',
+      geolocation: { getCurrentPosition: (ok: PositionCallback) => ok({ coords: { latitude: 4.05, longitude: 9.7, accuracy: 850.4 } } as GeolocationPosition) },
+    });
+    const { element, attendre, bouton } = await ouvrir(AKWA);
+
+    bouton('Je suis sur place')!.click();
+    await attendre();
+    expect(element.querySelector<HTMLInputElement>('#site-position')!.value).toBe('4.05, 9.7');
+    expect(element.textContent).toContain('à 850 m près : ajustez le repère');
+  });
+
+  it('retire le site de la carte seulement après confirmation', async () => {
+    const { attendre, bouton } = await ouvrir(PLACE);
+
+    bouton('Retirer de la carte')!.click();
+    await attendre();
+    serveur.expectNone('/api/sites/s1/position');
+
+    bouton('Confirmer le retrait')!.click();
+    await attendre();
+    const retrait = serveur.expectOne('/api/sites/s1/position');
+    expect(retrait.request.method).toBe('DELETE');
+    retrait.flush(AKWA);
+    await attendre();
+    relire(AKWA);
+    await attendre();
+  });
+});
