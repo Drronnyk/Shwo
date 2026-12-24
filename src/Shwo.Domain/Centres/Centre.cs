@@ -33,7 +33,7 @@ public sealed class Centre : Entite
     public string? MentionsRecu { get; private set; }
 
     /// <summary>La mise en page des reçus : classique tant que le centre n'en choisit pas une autre.</summary>
-    public StyleRecu StyleRecu { get; private set; } = StyleRecu.Classique;
+    public StyleRecu StyleRecu { get; private set; } = StyleRecu.FactureA5;
 
     /// <summary>Le numéro d'agrément du centre, imprimé en tête des documents. Null : rien ne s'imprime.</summary>
     public string? NumeroAgrement { get; private set; }

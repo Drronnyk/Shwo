@@ -12,21 +12,29 @@ public sealed record EnTeteRecu(string Nom, string Site, string? Adresse, string
 /// <summary>Une ligne du reçu : « Règlement », « Virement bancaire, référence VIR-1 ».</summary>
 public sealed record LigneRecu(string Libelle, string Valeur);
 
+/// <summary>Ce qui a été réglé : « Frais de cours », « Cours d'allemand, niveau B1 », 50 000.</summary>
+public sealed record ArticleRecu(string Description, string Motif, decimal Montant);
+
 /// <summary>
 /// Tout ce qui s'imprime sur un reçu, déjà rédigé : le reçu d'un paiement et celui d'une vente ont la même forme.
 /// Les styles ne décident que de la mise en page, jamais du contenu.
 /// </summary>
+/// <param name="Numeros">Un numéro par opération : deux quand un cours et un livre sont réglés ensemble.</param>
+/// <param name="Lignes">Le résumé des reçus Classique, Moderne et Compact ; la facture détaille les <paramref name="Articles"/>.</param>
 /// <param name="Annulation">Le motif, quand le paiement ou la vente a été annulé.</param>
 /// <param name="Solde">Ce qui reste dû ou l'avance. Null pour une vente, payée comptant.</param>
 /// <param name="Logo">L'image du centre. Null : le logo de Shwo.</param>
 public sealed record RecuImprimable(
     string Titre,
-    string Numero,
+    IReadOnlyList<string> Numeros,
     DateOnly Date,
     EnTeteRecu EnTete,
     string? Annulation,
+    string Apprenant,
+    string Mode,
+    string? Reference,
     IReadOnlyList<LigneRecu> Lignes,
-    decimal Montant,
+    IReadOnlyList<ArticleRecu> Articles,
     string? Solde,
     byte[]? Logo)
 {
@@ -36,18 +44,32 @@ public sealed record RecuImprimable(
 
     private static readonly CultureInfo Francais = CultureInfo.GetCultureInfo("fr-FR");
 
+    /// <summary>Le premier numéro, qui nomme aussi le fichier.</summary>
+    public string Numero => Numeros[0];
+
+    /// <summary>Le total des articles.</summary>
+    public decimal Montant => Articles.Sum(a => a.Montant);
+
     public static RecuImprimable Depuis(RecuDto recu, byte[]? logo) => new(
         "Reçu de paiement",
-        recu.Numero,
+        [recu.Numero, .. Ventes(recu).Select(v => v.Numero)],
         recu.DatePaiement,
         EnTeteDe(recu.Centre, recu.Site),
         recu.EstAnnule ? $"Paiement annulé : {recu.MotifAnnulation}" : null,
+        recu.Apprenant,
+        Libelle(recu.Mode),
+        recu.Reference,
         [
             new("Reçu de", $"{recu.Apprenant}, {Telephone(recu.Telephone)}"),
-            new("Pour", recu.Examen is null ? $"Cours {De(recu.Langue)}, niveau {recu.Niveau}" : $"Préparation à l'examen {recu.Examen}"),
+            new("Pour", string.Join('\n', [
+                Ventes(recu).Count == 0 ? Formation(recu) : $"{Formation(recu)}, {Fcfa(recu.Montant)}",
+                .. Ventes(recu).Select(v => $"{v.Document}, {v.Quantite} × {Fcfa(v.PrixUnitaire)} ({v.Numero})")])),
             new("Règlement", Reglement(recu.Mode, recu.Reference)),
         ],
-        recu.Montant,
+        [
+            new(recu.Examen is null ? "Frais de cours" : "Frais de préparation", Formation(recu), recu.Montant),
+            .. Ventes(recu).Select(v => Livre(v.Document, v.Quantite, v.PrixUnitaire, v.Montant)),
+        ],
         recu switch
         {
             { ResteAPayer: > 0 } => $"Reste à payer à ce jour : {Fcfa(recu.ResteAPayer)}",
@@ -58,16 +80,19 @@ public sealed record RecuImprimable(
 
     public static RecuImprimable Depuis(RecuVenteDto recu, byte[]? logo) => new(
         "Reçu de vente",
-        recu.Numero,
+        [recu.Numero],
         recu.DateVente,
         EnTeteDe(recu.Centre, recu.Site),
         recu.EstAnnulee ? $"Vente annulée : {recu.MotifAnnulation}" : null,
+        recu.Apprenant,
+        Libelle(recu.Mode),
+        recu.Reference,
         [
             new("Reçu de", $"{recu.Apprenant}, {Telephone(recu.Telephone)}"),
             new("Pour", $"{recu.Document}, {recu.Quantite} × {Fcfa(recu.PrixUnitaire)}"),
             new("Règlement", Reglement(recu.Mode, recu.Reference)),
         ],
-        recu.Montant,
+        [Livre(recu.Document, recu.Quantite, recu.PrixUnitaire, recu.Montant)],
         Solde: null,
         logo);
 
@@ -77,6 +102,16 @@ public sealed record RecuImprimable(
 
     /// <summary>« 20 mars 2027 ».</summary>
     public static string DateLongue(DateOnly date) => date.ToString("d MMMM yyyy", Francais);
+
+    private static IReadOnlyList<VenteJointeDto> Ventes(RecuDto recu) => recu.Ventes ?? [];
+
+    private static string Formation(RecuDto recu) =>
+        recu.Examen is null ? $"Cours {De(recu.Langue)}, niveau {recu.Niveau}" : $"Préparation à l'examen {recu.Examen}";
+
+    private static ArticleRecu Livre(string titre, int quantite, decimal prixUnitaire, decimal montant) => new(
+        "Livre",
+        quantite == 1 ? $"{titre}, 1 exemplaire" : $"{titre}, {quantite} exemplaires à {Fcfa(prixUnitaire)}",
+        montant);
 
     private static EnTeteRecu EnTeteDe(CentreDto? centre, string site) => centre is null
         ? new EnTeteRecu("Shwo", site, null, null, null, null)
@@ -96,18 +131,17 @@ public sealed record RecuImprimable(
         return texte.Length == 0 ? null : texte;
     }
 
-    private static string Reglement(ModePaiement mode, string? reference)
+    private static string Reglement(ModePaiement mode, string? reference) =>
+        reference is null ? Libelle(mode) : $"{Libelle(mode)}, référence {reference}";
+
+    private static string Libelle(ModePaiement mode) => mode switch
     {
-        string libelle = mode switch
-        {
-            ModePaiement.Especes => "Espèces",
-            ModePaiement.OrangeMoney => "Orange Money",
-            ModePaiement.MtnMobileMoney => "MTN MoMo",
-            ModePaiement.VirementBancaire => "Virement bancaire",
-            _ => mode.ToString(),
-        };
-        return reference is null ? libelle : $"{libelle}, référence {reference}";
-    }
+        ModePaiement.Especes => "Espèces",
+        ModePaiement.OrangeMoney => "Orange Money",
+        ModePaiement.MtnMobileMoney => "MTN MoMo",
+        ModePaiement.VirementBancaire => "Virement bancaire",
+        _ => mode.ToString(),
+    };
 
     /// <summary>« d'anglais », « de français ».</summary>
     private static string De(string langue)

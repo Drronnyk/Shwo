@@ -72,7 +72,10 @@ public class VentesDocumentsTests
         VenteEnregistree vente = (await VendreAsync(2, ModePaiement.VirementBancaire, "VIR-1")).Valeur!;
         FauxGenerateurRecu generateur = new();
 
-        await new ImprimerRecuVente(Recu(), _centres, new FauxCentreCourant(null), generateur)
+        ObtenirRecu obtenirPaiement = new(
+            _inscriptions, _apprenants, _sites, _langues, FauxPerimetre.Tous, _centres, new FauxCentreCourant(null));
+        await new ImprimerRecuVente(
+                Recu(), new ImprimerRecu(obtenirPaiement, _centres, new FauxCentreCourant(null), generateur), _centres, new FauxCentreCourant(null), generateur)
             .ExecuterAsync(_inscription.Id, vente.VenteId, FormatRecu.Pdf);
 
         Assert.Equal("Menschen A1, 2 × 15 000 FCFA", generateur.Recu!.Lignes[1].Valeur.Replace('\u00a0', ' '));
@@ -116,6 +119,16 @@ public class VentesDocumentsTests
         MouvementStock sortie = Assert.Single(_menschen.Mouvements, m => m.Type == TypeMouvementStock.Vente);
         Assert.Equal((_akwa.Id, 2, (Guid?)enregistree.Id), (sortie.SiteId, sortie.Quantite, sortie.VenteId));
         Assert.Equal(1, _uniteDeTravail.NombreDeSauvegardes);
+    }
+
+    [Fact]
+    public async Task Une_vente_ne_se_rattache_pas_au_paiement_d_un_autre()
+    {
+        Resultat<VenteEnregistree> resultat = await Vendre().ExecuterAsync(
+            new VendreDocumentCommande(_inscription.Id, _menschen.Id, 1, ModePaiement.Especes, null, Guid.NewGuid()));
+
+        Assert.Equal("introuvable", resultat.Erreur!.Code);
+        Assert.Equal(10, _menschen.QuantiteEnStock(_akwa.Id));
     }
 
     [Fact]

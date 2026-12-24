@@ -780,6 +780,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<long>("NumeroRecu")
                         .HasColumnType("bigint");
 
+                    b.Property<Guid?>("PaiementId")
+                        .HasColumnType("uuid");
+
                     b.Property<decimal>("PrixUnitaire")
                         .HasPrecision(12)
                         .HasColumnType("numeric(12,0)");
@@ -803,6 +806,8 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.HasIndex("DocumentId");
 
                     b.HasIndex("InscriptionId");
+
+                    b.HasIndex("PaiementId");
 
                     b.HasIndex("Reference");
 
@@ -1817,6 +1822,11 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasForeignKey("InscriptionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Shwo.Domain.Inscriptions.Paiement", null)
+                        .WithMany()
+                        .HasForeignKey("PaiementId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("Shwo.Domain.Journal.EntreeJournal", b =>

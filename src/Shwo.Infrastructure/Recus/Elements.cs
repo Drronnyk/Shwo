@@ -107,7 +107,7 @@ internal static class Elements
         });
 
     /// <summary>Un logo illisible ne doit jamais empêcher de remettre un reçu : on retombe sur celui de Shwo.</summary>
-    private static Image? LireImage(byte[]? logo)
+    public static Image? LireImage(byte[]? logo)
     {
         if (logo is null)
         {

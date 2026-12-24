@@ -11,4 +11,10 @@ public enum StyleRecu
 
     /// <summary>Un ticket large et court, qui économise le papier.</summary>
     Compact = 3,
+
+    /// <summary>La facture : logos du centre et de Shwo, lignes détaillées, total en chiffres et en lettres, sur une feuille A4.</summary>
+    FactureA4 = 4,
+
+    /// <summary>La même facture sur une feuille A5. C'est la feuille d'un nouveau centre.</summary>
+    FactureA5 = 5,
 }

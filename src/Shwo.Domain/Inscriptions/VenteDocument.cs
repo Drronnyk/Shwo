@@ -36,6 +36,9 @@ public sealed class VenteDocument : Entite
 
     public DateOnly DateVente { get; private set; }
 
+    /// <summary>Le paiement de cours réglé en même temps : les deux tiennent alors sur une seule facture. Null pour une vente seule.</summary>
+    public Guid? PaiementId { get; private set; }
+
     public bool EstAnnulee { get; private set; }
 
     public string? MotifAnnulation { get; private set; }
@@ -90,6 +93,15 @@ public sealed class VenteDocument : Entite
 
         string? referenceValide = ReferencePaiement.Verifier(mode, reference);
         return new VenteDocument(documentId, titreValide, prixUnitaire, quantite, mode, referenceValide, dateVente);
+    }
+
+    /// <summary>Une facture n'a qu'un mode de paiement et qu'une date : sans cela, la vente garde son propre reçu.</summary>
+    internal void RattacherSiReglesEnsemble(Paiement paiement)
+    {
+        if (!paiement.EstAnnule && paiement.Mode == Mode && paiement.Reference == Reference && paiement.DatePaiement == DateVente)
+        {
+            PaiementId = paiement.Id;
+        }
     }
 
     internal void Annuler(string motif)

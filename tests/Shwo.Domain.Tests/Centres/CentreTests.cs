@@ -35,7 +35,7 @@ public class CentreTests
     public void Un_centre_imprime_des_recus_classiques_jusqu_a_ce_qu_il_choisisse_un_autre_style()
     {
         Centre centre = BingDeutsch();
-        Assert.Equal(StyleRecu.Classique, centre.StyleRecu);
+        Assert.Equal(StyleRecu.FactureA5, centre.StyleRecu);
 
         centre.ChoisirStyleRecu(StyleRecu.Compact);
         Assert.Equal(StyleRecu.Compact, centre.StyleRecu);

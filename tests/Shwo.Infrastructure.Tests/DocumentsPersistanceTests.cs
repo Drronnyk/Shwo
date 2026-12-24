@@ -148,8 +148,8 @@ public sealed class DocumentsPersistanceTests(BaseDeTestPostgres postgres) : ICl
         {
             Inscription relue = (await new InscriptionDepot(db).TrouverAsync(inscription.Id, CancellationToken.None))!;
             Document stocke = (await new DocumentDepot(db).TrouverAsync(document.Id, CancellationToken.None))!;
-            paiement = relue.EnregistrerPaiement(Montant.Creer(10_000m), ModePaiement.Especes, null, DateOnly.FromDateTime(Lundi.Date));
-            vente = relue.VendreDocument(document.Id, stocke.Titre, stocke.Prix, 2, ModePaiement.OrangeMoney, "OM-42", DateOnly.FromDateTime(Lundi.Date));
+            paiement = relue.EnregistrerPaiement(Montant.Creer(10_000m), ModePaiement.OrangeMoney, "OM-42", DateOnly.FromDateTime(Lundi.Date));
+            vente = relue.VendreDocument(document.Id, stocke.Titre, stocke.Prix, 2, ModePaiement.OrangeMoney, "OM-42", DateOnly.FromDateTime(Lundi.Date), paiement.Id);
             stocke.Destocker(akwa.Id, 2, vente.Id, Lundi);
             await db.SaveChangesAsync();
         }
@@ -164,6 +164,8 @@ public sealed class DocumentsPersistanceTests(BaseDeTestPostgres postgres) : ICl
         Assert.Equal(
             (document.Id, document.Titre, 2, Montant.Creer(30_000m), ModePaiement.OrangeMoney, "OM-42", vente.NumeroRecu, false),
             (relue2.DocumentId, relue2.Titre, relue2.Quantite, relue2.Montant, relue2.Mode, relue2.Reference, relue2.NumeroRecu, relue2.EstAnnulee));
+
+        Assert.Equal(paiement.Id, relue2.PaiementId);
 
         DocumentDepot depot = new(lecture);
         Assert.Equal(8, (await depot.TrouverAsync(document.Id, CancellationToken.None))!.QuantiteEnStock(akwa.Id));

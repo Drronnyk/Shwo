@@ -34,7 +34,10 @@ public sealed class GenerateurRecu : IGenerateurRecu
 
     private static Document Document(RecuImprimable recu, StyleRecu style) =>
         QuestPDF.Fluent.Document.Create(document => document.Page(page => Composer(page, recu, style)))
-            .WithMetadata(new DocumentMetadata { Title = $"{recu.Titre} {recu.Numero}", Author = recu.EnTete.Nom, Language = "fr" });
+            .WithMetadata(new DocumentMetadata { Title = $"{Titre(recu, style)} {recu.Numero}", Author = recu.EnTete.Nom, Language = "fr" });
+
+    private static string Titre(RecuImprimable recu, StyleRecu style) =>
+        style is StyleRecu.FactureA4 or StyleRecu.FactureA5 ? StyleFacture.Titre : recu.Titre;
 
     private static void Composer(PageDescriptor page, RecuImprimable recu, StyleRecu style)
     {
@@ -45,6 +48,12 @@ public sealed class GenerateurRecu : IGenerateurRecu
         {
             case StyleRecu.Moderne:
                 StyleModerne.Composer(page, recu);
+                break;
+            case StyleRecu.FactureA4:
+                StyleFacture.Composer(page, recu, MesuresFacture.A4);
+                break;
+            case StyleRecu.FactureA5:
+                StyleFacture.Composer(page, recu, MesuresFacture.A5);
                 break;
             case StyleRecu.Compact:
                 StyleCompact.Composer(page, recu);
