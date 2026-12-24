@@ -64,7 +64,7 @@
                   <shwo-avatar [nom]="a.nom" [prenom]="a.prenom" taille="2.25rem" />
                   <span class="apprenant-du__textes">
                     <span class="apprenant-du__nom">{{ a.prenom }} {{ a.nom }}</span>
-                    <span class="apprenant-du__detail">{{ a.telephone | telephone }}</span>
+                    <span class="apprenant-du__detail">{{ a.examen ? a.examen + ' · ' : '' }}{{ a.telephone | telephone }}</span>
                   </span>
                   <span class="apprenant-du__reste">
                     <shwo-montant [valeur]="a.resteAPayer" [ton]="a.enRetard ? 'retard' : 'du'" />

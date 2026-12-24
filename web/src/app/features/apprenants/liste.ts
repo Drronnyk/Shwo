@@ -252,10 +252,6 @@ export class ListeApprenants implements OnInit {
     this.erreurArchivage.set(null);
   }
 
-  protected nomLangue(id: string): string {
-    return this.referentiel.nomLangue(id);
-  }
-
   /** Tout changement de recherche ou de filtre ramène à la première page. */
   private naviguer(parametres: Record<string, string | number | null>, remplacer = false): void {
     void this.router.navigate([], {

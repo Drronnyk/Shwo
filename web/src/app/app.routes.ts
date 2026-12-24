@@ -87,6 +87,11 @@ export const routes: Routes = [
             loadComponent: () => import('./features/parametres/section-logo').then((m) => m.SectionLogo),
           },
           {
+            path: 'creneaux',
+            title: 'Créneaux · Paramètres · Shwo',
+            loadComponent: () => import('./features/parametres/section-creneaux').then((m) => m.SectionCreneaux),
+          },
+          {
             path: 'recus',
             title: 'Reçus · Paramètres · Shwo',
             loadComponent: () => import('./features/parametres/section-recus').then((m) => m.SectionRecus),
@@ -146,6 +151,18 @@ export const routes: Routes = [
         title: 'Inscriptions · Shwo',
         canActivate: [exigeRole('Directeur', 'Secretaire')],
         loadComponent: () => import('./features/inscriptions/registre-inscriptions').then((m) => m.RegistreInscriptions),
+      },
+      {
+        path: 'sessions',
+        title: 'Sessions · Shwo',
+        canActivate: [exigeRole('Directeur', 'Secretaire')],
+        loadComponent: () => import('./features/sessions/liste-sessions').then((m) => m.ListeSessions),
+      },
+      {
+        path: 'examens',
+        title: 'Certifications et examens · Shwo',
+        canActivate: [exigeRole('Directeur', 'Secretaire')],
+        loadComponent: () => import('./features/examens/liste-examens').then((m) => m.ListeExamens),
       },
       {
         path: 'encaissements',

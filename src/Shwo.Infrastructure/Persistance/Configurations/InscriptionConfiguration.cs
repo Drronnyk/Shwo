@@ -21,6 +21,10 @@ internal sealed class InscriptionConfiguration : IEntityTypeConfiguration<Inscri
         builder.HasOne<Site>().WithMany().HasForeignKey(i => i.SiteId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Langue>().WithMany().HasForeignKey(i => i.LangueId).OnDelete(DeleteBehavior.Restrict);
 
+        // Null pour les inscriptions d'avant les sessions. L'index sert aussi à compter les places prises.
+        builder.HasOne<Domain.Sessions.Session>().WithMany().HasForeignKey(i => i.SessionId).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(i => i.Examen).HasMaxLength(Domain.Examens.Examen.LongueurMaxNom);
+
         // Valeurs calculées par le domaine : jamais stockées.
         builder.Ignore(i => i.TotalDu);
         builder.Ignore(i => i.TotalPaye);

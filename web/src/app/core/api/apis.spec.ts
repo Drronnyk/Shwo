@@ -125,10 +125,10 @@ describe('Services de l’API', () => {
     await resultat;
   });
 
-  it('inscrit à une langue et un niveau, sans tarif : le prix vient du site de l’apprenant', async () => {
-    const resultat = TestBed.inject(InscriptionsApi).inscrire('a1', 'en', 'B1', '2027-01-10');
+  it('inscrit à une session, sans tarif ni date : la session les fixe', async () => {
+    const resultat = TestBed.inject(InscriptionsApi).inscrire('a1', 's7');
     const requete = serveur.expectOne('/api/inscriptions');
-    expect(requete.request.body).toEqual({ apprenantId: 'a1', langueId: 'en', niveau: 'B1', dateDebut: '2027-01-10' });
+    expect(requete.request.body).toEqual({ apprenantId: 'a1', sessionId: 's7' });
     requete.flush('i1');
     expect(await resultat).toBe('i1');
   });

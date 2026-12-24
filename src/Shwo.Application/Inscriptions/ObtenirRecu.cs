@@ -27,7 +27,8 @@ public sealed record RecuDto(
     string? MotifAnnulation,
     decimal ResteAPayer,
     decimal Avance,
-    CentreDto? Centre = null);
+    CentreDto? Centre = null,
+    string? Examen = null);
 
 /// <summary>
 /// US-11 : la secrétaire remet un reçu numéroté à l'apprenant après chaque paiement.
@@ -78,7 +79,8 @@ public sealed class ObtenirRecu(
             paiement.MotifAnnulation,
             inscription.ResteAPayer.Valeur,
             inscription.Avance.Valeur,
-            centre is null ? null : CentreDto.Depuis(centre)));
+            centre is null ? null : CentreDto.Depuis(centre),
+            inscription.Examen));
     }
 
     /// <summary>« REC-000042 » : 6 chiffres suffisent pour près d'un million de reçus.</summary>

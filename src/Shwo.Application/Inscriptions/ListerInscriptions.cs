@@ -34,6 +34,7 @@ public sealed record ListerInscriptionsRequete(
 /// <param name="EnRetard">Des frais impayés 7 jours après le début, ou un solde dû après la fin du niveau.</param>
 /// <param name="NiveauSuivant">Le niveau d'après dans le CECRL ; null après le C2.</param>
 /// <param name="PretePourNiveauSuivant">Niveau fini et soldé : « Débuter le niveau suivant » est proposé.</param>
+/// <param name="Examen">Pour une préparation : le nom de l'examen. Null pour un cours.</param>
 public sealed record LigneInscriptionDto(
     Guid InscriptionId,
     Guid ApprenantId,
@@ -51,7 +52,8 @@ public sealed record LigneInscriptionDto(
     decimal ResteAPayer,
     bool EnRetard,
     Niveau? NiveauSuivant,
-    bool PretePourNiveauSuivant);
+    bool PretePourNiveauSuivant,
+    string? Examen = null);
 
 /// <summary>Les chiffres du site entier, quels que soient la recherche et les filtres.</summary>
 public sealed record IndicateursInscriptionsDto(
@@ -162,6 +164,7 @@ public sealed class ListerInscriptions(
         i.TotalPaye.Valeur,
         i.ResteAPayer.Valeur,
         i.Impayes(aujourdHui).Count > 0,
-        i.Niveau.Suivant(),
-        i.EstPretePourLeNiveauSuivant(aujourdHui));
+        i.Examen is null ? i.Niveau.Suivant() : null,
+        i.EstPretePourLeNiveauSuivant(aujourdHui),
+        i.Examen);
 }

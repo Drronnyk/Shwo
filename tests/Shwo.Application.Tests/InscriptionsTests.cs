@@ -5,7 +5,9 @@ using Shwo.Application.Inscriptions;
 using Shwo.Application.Tests.Fakes;
 using Shwo.Domain.Apprenants;
 using Shwo.Domain.Inscriptions;
+using Shwo.Domain.Examens;
 using Shwo.Domain.Referentiel;
+using Shwo.Domain.Sessions;
 using Shwo.Domain.ValueObjects;
 
 namespace Shwo.Application.Tests;
@@ -15,6 +17,8 @@ public class InscriptionsTests
     private readonly FauxApprenantDepot _apprenants = new();
     private readonly FauxTarifDepot _tarifs = new();
     private readonly FauxInscriptionDepot _inscriptions = new();
+    private readonly FauxSessionDepot _sessions = new();
+    private readonly FauxExamenDepot _examens = new();
     private readonly FausseUniteDeTravail _uniteDeTravail = new();
 
     // Le 20 mars 2027 à 10 h, heure de Douala.
@@ -31,6 +35,11 @@ public class InscriptionsTests
     private readonly Langue _anglais = Langue.Creer("Anglais", "en", fraisInscription: Montant.Creer(10_000m));
     private readonly Tarif _anglaisB1;
 
+    private static readonly DateOnly Le20Mars = new(2027, 3, 20);
+
+    // Un cours de B1 qui commence aujourd'hui et finit le 29 mai, sans retardataire ni limite de places.
+    private readonly Session _session;
+
     public InscriptionsTests()
     {
         _anglais.DefinirNiveaux([(Niveau.A1, 12), (Niveau.B1, 10)]);
@@ -39,65 +48,150 @@ public class InscriptionsTests
         _anglaisB1 = Tarif.Creer(_anglais.Id, Akwa, Niveau.B1, Montant.Creer(75_000m));
         _apprenants.Ajouter(_aicha);
         _tarifs.Tarifs.Add(_anglaisB1);
+        _session = Session.CreerCours(Akwa, _anglais.Id, Niveau.B1, Le20Mars, new DateOnly(2027, 5, 29));
+        _sessions.Ajouter(_session);
     }
 
-    private InscrireApprenant Inscrire() =>
-        new(_apprenants, _langues, _tarifs, _inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous, new FauxSiteDepot());
+    private InscrireApprenant Inscrire(Guid? siteImpose = null) =>
+        new(_apprenants, _sessions, _examens, _langues, _tarifs, _inscriptions, _uniteDeTravail, _horloge, new FauxPerimetre(siteImpose), new FauxSiteDepot());
+
+    private Apprenant NouvelApprenant(string prenom)
+    {
+        Apprenant apprenant = Apprenant.Creer("Ngo", prenom, Telephone.Creer("699000111"), null, LangueInterface.Francais, Akwa);
+        _apprenants.Ajouter(apprenant);
+        return apprenant;
+    }
 
     private EnregistrerPaiement Payer() => new(_inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous, NullLogger<EnregistrerPaiement>.Instance);
 
     private async Task<Inscription> InscriptionDAicha()
     {
-        Resultat<Guid> resultat = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(_aicha.Id, _anglais.Id, Niveau.B1, null));
+        Resultat<Guid> resultat = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(_aicha.Id, _session.Id));
         return Assert.Single(_inscriptions.Inscriptions, i => i.Id == resultat.Valeur);
     }
 
     [Fact]
-    public async Task Sans_date_l_inscription_commence_aujourd_hui_dans_le_site_de_l_apprenant()
+    public async Task L_inscription_prend_les_dates_de_la_session()
     {
+        _session.Planifier(new DateOnly(2027, 4, 5), new DateOnly(2027, 6, 14), joursRetardAdmis: 0); // dans deux semaines
+
         Inscription inscription = await InscriptionDAicha();
 
-        Assert.Equal(new DateOnly(2027, 3, 20), inscription.DateDebut);
-        Assert.Equal(_aicha.SiteId, inscription.SiteId);
+        Assert.Equal((_session.Id, Akwa), (inscription.SessionId!.Value, inscription.SiteId));
+        Assert.Equal((new DateOnly(2027, 4, 5), new DateOnly(2027, 6, 14)), (inscription.DateDebut, inscription.DateFinNiveau));
         Assert.Equal(Montant.Creer(85_000m), inscription.ResteAPayer);
+        Assert.Contains(_session.Id, _sessions.Verrouillees);
+    }
+
+    [Fact]
+    public async Task Un_retardataire_est_admis_dans_le_delai_paie_tout_et_finit_avec_les_autres()
+    {
+        _session.Planifier(Le20Mars, _session.DateFin, joursRetardAdmis: 7);
+        _horloge.Advance(TimeSpan.FromDays(7));
+
+        Inscription inscription = await InscriptionDAicha();
+
+        Assert.Equal((new DateOnly(2027, 3, 27), _session.DateFin), (inscription.DateDebut, inscription.DateFinNiveau));
+        Assert.Equal(Montant.Creer(85_000m), inscription.TotalDu);
+        // Ses frais sont dus à son arrivée, pas une semaine plus tôt : il n'est pas en retard dès le premier jour.
+        Assert.Empty(inscription.Impayes(new DateOnly(2027, 3, 28)));
+    }
+
+    [Fact]
+    public async Task Apres_le_delai_l_inscription_est_refusee()
+    {
+        _session.Planifier(Le20Mars, _session.DateFin, joursRetardAdmis: 7);
+        _horloge.Advance(TimeSpan.FromDays(8));
+
+        Resultat<Guid> resultat = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(_aicha.Id, _session.Id));
+
+        Assert.Equal("conflit", resultat.Erreur!.Code);
+        Assert.Contains("27/03/2027", resultat.Erreur.Message);
+        Assert.Empty(_inscriptions.Inscriptions);
     }
 
     [Fact]
     public async Task La_date_du_jour_est_celle_de_Douala_et_non_celle_de_UTC()
     {
+        // 23 h 30 le 20 mars à Londres, déjà le 21 à Douala : la session du 20, sans retardataire, n'accepte plus personne.
         _horloge.SetUtcNow(new DateTimeOffset(2027, 3, 20, 23, 30, 0, TimeSpan.Zero));
 
-        Inscription inscription = await InscriptionDAicha();
+        Resultat<Guid> resultat = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(_aicha.Id, _session.Id));
 
-        Assert.Equal(new DateOnly(2027, 3, 21), inscription.DateDebut);
+        Assert.Equal("conflit", resultat.Erreur!.Code);
     }
 
     [Fact]
-    public async Task Une_date_de_debut_explicite_est_respectee()
+    public async Task Seul_le_directeur_saisit_une_arrivee_passee()
     {
-        DateOnly le1erAvril = new(2027, 4, 1);
+        _horloge.Advance(TimeSpan.FromDays(30));
+        InscrireApprenantCommande commande = new(_aicha.Id, _session.Id, Le20Mars);
 
-        Resultat<Guid> resultat = await Inscrire().ExecuterAsync(
-            new InscrireApprenantCommande(_aicha.Id, _anglais.Id, Niveau.B1, le1erAvril));
+        Resultat<Guid> parLaSecretaire = await Inscrire(siteImpose: Akwa).ExecuterAsync(commande);
+        Resultat<Guid> parLeDirecteur = await Inscrire().ExecuterAsync(commande);
 
-        Assert.Equal(le1erAvril, _inscriptions.Inscriptions.Single(i => i.Id == resultat.Valeur).DateDebut);
+        Assert.Equal("interdit", parLaSecretaire.Erreur!.Code);
+        Assert.Equal(Le20Mars, _inscriptions.Inscriptions.Single(i => i.Id == parLeDirecteur.Valeur).DateDebut);
     }
 
     [Fact]
-    public async Task Inscrire_un_apprenant_ou_a_une_langue_inconnue_est_refuse()
+    public async Task Une_session_complete_refuse_jusqu_a_ce_qu_un_dossier_se_termine()
     {
-        Resultat<Guid> sansApprenant = await Inscrire().ExecuterAsync(
-            new InscrireApprenantCommande(Guid.NewGuid(), _anglais.Id, Niveau.B1, null));
-        Resultat<Guid> sansLangue = await Inscrire().ExecuterAsync(
-            new InscrireApprenantCommande(_aicha.Id, Guid.NewGuid(), Niveau.B1, null));
+        _session.DefinirPlaces(1, placesPrises: 0);
+        Inscription premiere = await InscriptionDAicha();
+        Apprenant paul = NouvelApprenant("Paul");
 
-        Assert.Equal("introuvable", sansApprenant.Erreur!.Code);
-        Assert.Equal("introuvable", sansLangue.Erreur!.Code);
+        premiere.Suspendre(); // une pause garde la place
+        Resultat<Guid> refusee = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(paul.Id, _session.Id));
+        premiere.Terminer(Le20Mars);
+        Resultat<Guid> acceptee = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(paul.Id, _session.Id));
+
+        Assert.Equal("conflit", refusee.Erreur!.Code);
+        Assert.Contains("complète (1 place)", refusee.Erreur.Message);
+        Assert.True(acceptee.EstSucces);
+    }
+
+    [Fact]
+    public async Task On_ne_suit_pas_deux_fois_le_meme_cours_mais_une_preparation_en_plus_oui()
+    {
+        await InscriptionDAicha();
+        Guid memeNiveauLeSoir = _sessions.Cours(Akwa, _anglais.Id, Niveau.B1, Le20Mars);
+        Examen ielts = Examen.Creer("IELTS", "British Council", _anglais.Id, Niveau.B1);
+        _examens.Ajouter(ielts);
+        Session preparation = Session.CreerPreparation(Akwa, ielts, Le20Mars, new DateOnly(2027, 4, 24));
+        _sessions.Ajouter(preparation);
+
+        Resultat<Guid> deuxFois = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(_aicha.Id, _session.Id));
+        Resultat<Guid> ailleurs = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(_aicha.Id, memeNiveauLeSoir));
+        Resultat<Guid> sansPrix = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(_aicha.Id, preparation.Id));
+        preparation.FixerPrix(Montant.Creer(40_000m));
+        Resultat<Guid> preparee = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(_aicha.Id, preparation.Id));
+
+        Assert.Contains("déjà inscrit", deuxFois.Erreur!.Message);
+        Assert.Contains("suit déjà un cours", ailleurs.Erreur!.Message);
+        Assert.Contains("pas encore de prix", sansPrix.Erreur!.Message);
+        Inscription dossier = _inscriptions.Inscriptions.Single(i => i.Id == preparee.Valeur);
+        // Une préparation : son propre prix, sans frais d'inscription, et pas de niveau suivant.
+        Assert.Equal(("IELTS", Montant.Creer(40_000m)), (dossier.Examen, dossier.TotalDu));
+        dossier.EnregistrerPaiement(Montant.Creer(40_000m), ModePaiement.Especes, null, Le20Mars);
+        Assert.False(dossier.EstPretePourLeNiveauSuivant(new DateOnly(2027, 6, 1)));
+    }
+
+    [Fact]
+    public async Task Inscrire_un_apprenant_inconnu_ou_a_une_session_d_un_autre_site_est_refuse()
+    {
+        Guid ailleurs = _sessions.Cours(Guid.NewGuid(), _anglais.Id, Niveau.B1, Le20Mars);
+
+        Resultat<Guid> sansApprenant = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(Guid.NewGuid(), _session.Id));
+        Resultat<Guid> sansSession = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(_aicha.Id, Guid.NewGuid()));
+        Resultat<Guid> autreSite = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(_aicha.Id, ailleurs));
+
+        Assert.All([sansApprenant, sansSession, autreSite], r => Assert.Equal("introuvable", r.Erreur!.Code));
         Assert.Empty(_inscriptions.Inscriptions);
     }
 
     [Fact]
-    public async Task L_inscription_copie_le_prix_du_site_et_les_frais_et_la_duree_du_niveau_de_la_langue()
+    public async Task L_inscription_copie_le_prix_du_site_et_les_frais_de_la_langue()
     {
         Inscription inscription = await InscriptionDAicha();
 
@@ -113,26 +207,19 @@ public class InscriptionsTests
     {
         _anglais.DesactiverSur(Akwa);
 
-        Resultat<Guid> resultat = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(_aicha.Id, _anglais.Id, Niveau.B1, null));
+        Resultat<Guid> resultat = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(_aicha.Id, _session.Id));
 
         Assert.Equal("saisie-invalide", resultat.Erreur!.Code);
-        Assert.Contains("pas ouverte", resultat.Erreur.Message);
+        Assert.Contains("plus ouverte", resultat.Erreur.Message);
         Assert.Empty(_inscriptions.Inscriptions);
-    }
-
-    [Fact]
-    public async Task Un_niveau_que_la_langue_ne_propose_pas_est_refuse()
-    {
-        Resultat<Guid> resultat = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(_aicha.Id, _anglais.Id, Niveau.C2, null));
-
-        Assert.Equal("saisie-invalide", resultat.Erreur!.Code);
-        Assert.Contains("C2", resultat.Erreur.Message);
     }
 
     [Fact]
     public async Task Un_niveau_sans_prix_sur_le_site_est_refuse()
     {
-        Resultat<Guid> resultat = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(_aicha.Id, _anglais.Id, Niveau.A1, null));
+        Guid enA1 = _sessions.Cours(Akwa, _anglais.Id, Niveau.A1, Le20Mars);
+
+        Resultat<Guid> resultat = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(_aicha.Id, enA1));
 
         Assert.Equal("saisie-invalide", resultat.Erreur!.Code);
         Assert.Contains("pas encore de prix", resultat.Erreur.Message);

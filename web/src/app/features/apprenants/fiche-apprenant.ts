@@ -132,6 +132,3 @@ export class FicheApprenant {
     this.ficheOuverte.signalerChangement();
   }
 }
-
-// finDuNiveau vit désormais avec le formulaire d'inscription ; ré-exportée pour ceux qui l'importaient d'ici.
-export { finDuNiveau } from '../inscriptions/formulaire-inscription';

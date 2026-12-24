@@ -1,18 +1,19 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, resource, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { CircleAlert } from 'lucide';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
 import { lireProbleme } from '../../core/api/problemes';
-import { languesPretes, semaines, tarifDe } from '../../core/langues';
-import { Niveau } from '../../core/modeles';
+import { SessionsApi } from '../../core/api/sessions-api';
+import { Niveau, SessionFormation } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
 import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
-import { Champ } from '../../shared/ui/champ';
 import { Icone } from '../../shared/ui/icone';
 import { Montant } from '../../shared/ui/montant';
 import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
+import { ChoixSession } from '../sessions/choix-session';
 
 /** Le niveau suivant à ouvrir : la langue et le niveau sont déjà choisis. */
 export interface PassageAuNiveauSuivant {
@@ -28,31 +29,22 @@ export function aujourdhuiIso(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** La date où le niveau se termine (début + durée) : le prix du niveau est dû ce jour-là. Au format « 2027-06-12 ». */
-export function finDuNiveau(debutIso: string, semainesDeCours: number): string | null {
-  const [a, m, j] = debutIso.split('-').map(Number);
-  if (!a || !m || !j) {
-    return null;
-  }
-  return new Date(Date.UTC(a, m - 1, j + 7 * semainesDeCours)).toISOString().slice(0, 10);
-}
-
 /**
  * Le formulaire d'inscription, le même partout : la fiche d'un apprenant, l'assistant « Nouvelle inscription »
  * de l'onglet Inscriptions, et « Débuter le niveau suivant ».
- * Il montre ce que coûtera le cours avant de valider : prix, frais, durée, date limite, total.
- * Pour le niveau suivant, la langue et le niveau sont fixés et les frais ne sont pas redemandés.
+ * On choisit une session du site : elle fixe le cours, les dates et le prix, résumés avant de valider.
+ * Pour le niveau suivant, seules les sessions de ce niveau sont proposées et les frais ne sont pas redemandés.
  */
 @Component({
   selector: 'shwo-formulaire-inscription',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActionsPanneau, Bouton, Champ, DatePipe, Icone, Montant, ReactiveFormsModule, SuiviSaisie],
+  imports: [ActionsPanneau, Bouton, ChoixSession, DatePipe, FormsModule, Icone, Montant, RouterLink, SuiviSaisie],
   templateUrl: './formulaire-inscription.html',
   styleUrl: './formulaire-inscription.scss',
 })
-export class FormulaireInscription implements OnInit {
+export class FormulaireInscription {
   readonly apprenantId = input.required<string>();
-  /** Le site de l'apprenant : ses langues ouvertes et ses prix. */
+  /** Le site de l'apprenant : ses sessions. */
   readonly siteId = input.required<string>();
   readonly suivant = input<PassageAuNiveauSuivant | null>(null);
   readonly titre = input<string | null>('Nouvelle inscription');
@@ -62,96 +54,91 @@ export class FormulaireInscription implements OnInit {
   readonly annuler = output<void>();
 
   private readonly api = inject(InscriptionsApi);
+  private readonly sessionsApi = inject(SessionsApi);
   protected readonly referentiel = inject(Referentiel);
   protected readonly icones = { alerte: CircleAlert };
-  protected readonly semaines = semaines;
 
   protected readonly envoi = signal(false);
   protected readonly tentee = signal(false);
-  protected readonly erreur = signal<string | null>(null);
-  protected readonly formulaire = inject(FormBuilder).nonNullable.group({
-    langueId: ['', Validators.required],
-    niveau: ['' as Niveau | '', Validators.required],
-    dateDebut: [aujourdhuiIso(), Validators.required],
+  private readonly echec = signal<string | null>(null);
+
+  /** Les sessions à venir et en cours du site. */
+  protected readonly sessions = resource({
+    params: () => this.siteId(),
+    loader: ({ params }) => this.sessionsApi.lister(params),
+  });
+  protected readonly erreur = computed(() => {
+    const chargement = this.sessions.error();
+    return this.echec() ?? (chargement ? lireProbleme(chargement).title : null);
   });
 
-  // Les choix en cours, en signaux : le résumé se met à jour à chaque clic.
-  protected readonly langueChoisie = signal('');
-  protected readonly niveauChoisi = signal<Niveau | ''>('');
-  private readonly debutChoisi = signal(aujourdhuiIso());
-
-  /** Les langues ouvertes sur le site avec un prix pour chacun de leurs niveaux : on n'inscrit personne sans prix. */
-  protected readonly languesProposees = computed(() =>
-    languesPretes(this.referentiel.langues(), this.referentiel.tarifs(), this.siteId()),
+  /** Les langues de ces sessions, pour réduire la liste d'un clic. */
+  protected readonly langueId = signal('');
+  protected readonly langues = computed(() =>
+    [...new Set(this.toutes().map((s) => s.langueId))]
+      .map((id) => ({ id, nom: this.referentiel.nomLangue(id) }))
+      .sort((a, b) => a.nom.localeCompare(b.nom, 'fr')),
   );
-  protected readonly langue = computed(() => this.referentiel.langue(this.langueChoisie()));
+
+  /** Celles où l'on peut s'inscrire d'abord, puis les autres avec leur raison ; par date de début. */
+  protected readonly proposees = computed(() =>
+    this.toutes()
+      .filter((s) => !this.langueId() || s.langueId === this.langueId())
+      .sort((a, b) => Number(a.refus !== null) - Number(b.refus !== null) || a.dateDebut.localeCompare(b.dateDebut)),
+  );
+
+  protected readonly choisie = signal<string | null>(null);
+  protected readonly session = computed(() => this.proposees().find((s) => s.id === this.choisie() && s.refus === null) ?? null);
 
   /** Ce que coûtera l'inscription, avant de la valider. */
   protected readonly resume = computed(() => {
-    const langue = this.langue();
-    const niveau = this.niveauChoisi();
-    if (!langue || !niveau) {
+    const session = this.session();
+    if (!session || session.prix === null) {
       return null;
     }
-    const tarif = tarifDe(this.referentiel.tarifs(), langue.id, this.siteId(), niveau);
-    if (!tarif) {
-      return null;
-    }
-    const duree = langue.niveaux.find((n) => n.niveau === niveau)?.dureeSemaines ?? null;
-    // Les frais d'inscription ne se paient qu'une fois : le niveau suivant ne les redemande pas.
-    const frais = this.suivant() ? 0 : langue.fraisInscription;
-    return { prix: tarif.prix, frais, total: tarif.prix + frais, duree, fin: duree ? finDuNiveau(this.debutChoisi(), duree) : null };
+    // Pas de frais pour une préparation ; et le niveau suivant ne les redemande pas.
+    const frais = this.suivant() || session.type === 'Preparation' ? 0 : (this.referentiel.langue(session.langueId)?.fraisInscription ?? 0);
+    return {
+      session,
+      prix: session.prix,
+      frais,
+      libelleFrais: this.suivant() ? 'Déjà payés' : session.type === 'Preparation' ? 'Aucuns pour une préparation' : 'Aucuns',
+      total: session.prix + frais,
+      commencee: session.dateDebut < aujourdhuiIso(),
+    };
   });
 
-  /** Pour le niveau suivant : la langue ne le propose pas, ou il n'a pas de prix sur ce site. */
-  protected readonly suivantImpossible = computed(() => !!this.suivant() && !this.resume());
+  private readonly toutes = computed<SessionFormation[]>(() => {
+    const suivant = this.suivant();
+    const liste = this.sessions.hasValue() ? this.sessions.value() : [];
+    return suivant
+      ? liste.filter((s) => s.type === 'Cours' && s.langueId === suivant.langueId && s.niveau === suivant.niveau)
+      : liste;
+  });
 
   constructor() {
-    this.formulaire.controls.dateDebut.valueChanges.subscribe((d) => this.debutChoisi.set(d));
-  }
-
-  ngOnInit(): void {
-    const suivant = this.suivant();
-    if (suivant) {
-      this.choisirLangue(suivant.langueId);
-      this.choisirNiveau(suivant.niveau);
-    }
-  }
-
-  protected choisirLangue(id: string): void {
-    this.langueChoisie.set(id);
-    this.formulaire.controls.langueId.setValue(id);
-    // Le niveau d'une autre langue n'a plus de sens : on garde le même seulement s'il est proposé.
-    const niveaux = this.referentiel.langue(id)?.niveaux ?? [];
-    const garde = niveaux.some((n) => n.niveau === this.niveauChoisi())
-      ? this.niveauChoisi()
-      : niveaux.length === 1 ? niveaux[0].niveau : '';
-    this.choisirNiveau(garde);
-  }
-
-  protected choisirNiveau(niveau: Niveau | ''): void {
-    this.niveauChoisi.set(niveau);
-    this.formulaire.controls.niveau.setValue(niveau);
+    // Les frais viennent de la langue : sans le référentiel, le total serait faux.
+    void this.referentiel.charger().catch(() => undefined);
   }
 
   protected async inscrire(): Promise<void> {
     this.tentee.set(true);
-    this.erreur.set(null);
-    if (this.formulaire.invalid || this.suivantImpossible()) {
+    this.echec.set(null);
+    const session = this.session();
+    if (!session) {
       return;
     }
 
     this.envoi.set(true);
     try {
-      const { langueId, niveau, dateDebut } = this.formulaire.getRawValue();
       const suivant = this.suivant();
-      const id = suivant
-        ? await this.api.niveauSuivant(suivant.inscriptionId, dateDebut)
-        : await this.api.inscrire(this.apprenantId(), langueId, niveau as Niveau, dateDebut);
-      this.inscrite.emit(id);
+      this.inscrite.emit(
+        await (suivant ? this.api.niveauSuivant(suivant.inscriptionId, session.id) : this.api.inscrire(this.apprenantId(), session.id)),
+      );
     } catch (e) {
       const probleme = lireProbleme(e);
-      this.erreur.set(probleme.detail ?? probleme.title);
+      this.echec.set(probleme.detail ?? probleme.title);
+      this.sessions.reload(); // la dernière place a pu partir entre-temps
     } finally {
       this.envoi.set(false);
     }

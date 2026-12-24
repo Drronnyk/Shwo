@@ -1,0 +1,99 @@
+<shwo-panneau-fiche [titre]="session() ? referentiel.nomFormation(session()!) : 'Session'"
+                    [sousTitre]="session() ? 'Site ' + referentiel.nomSite(session()!.siteId) + ' · ' + places(session()!) : ''"
+                    [drapeau]="session() ? (referentiel.langue(session()!.langueId)?.drapeau ?? null) : null"
+                    [badge]="session() ? etat(session()!).libelle : null" [onglets]="onglets" [(onglet)]="onglet" (fermer)="fermer.emit()">
+  @if (session() && session()!.etat !== 'Terminee' && !enEdition()) {
+    <button panneauAction shwoBouton variante="secondaire" type="button" (click)="modifier()">
+      <shwo-icone [icone]="icones.modifier" taille="1.1em" />
+      Modifier
+    </button>
+  }
+
+  @if (erreur(); as message) {
+    <p class="etat etat--erreur" role="alert">
+      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+      <span>{{ message }}</span>
+    </p>
+  }
+
+  @if (session(); as s) {
+    @if (onglet() === 'inscrits') {
+      <p class="session__resume">
+        Du {{ s.dateDebut | date: 'd MMMM' }} au {{ s.dateFin | date: 'd MMMM y' }}{{ emploiDuTemps(s) ? ' · ' + emploiDuTemps(s) : '' }}<br />
+        {{ restantes(s) }}
+      </p>
+      <ul class="inscrits" aria-label="Inscrits de la session">
+        @for (i of inscrits(); track i.inscriptionId) {
+          <li>
+            <a class="inscrit" [routerLink]="['/inscriptions', i.inscriptionId]">
+              <shwo-avatar [nom]="i.nom" [prenom]="i.prenom" taille="2.25rem" />
+              <span class="inscrit__textes">
+                <span class="inscrit__nom">{{ i.prenom }} {{ i.nom }}</span>
+                <span class="inscrit__detail">
+                  {{ i.telephone | telephone }}{{ i.dateDebut > s.dateDebut ? ', depuis le ' + (i.dateDebut | date: 'd MMM') : '' }}
+                </span>
+              </span>
+              @if (i.statut !== 'Active') {
+                <shwo-pastille [ton]="tonStatut(i.statut)">{{ libelleStatut(i.statut) }}</shwo-pastille>
+              }
+              @if (i.resteAPayer > 0) {
+                <shwo-montant [valeur]="i.resteAPayer" [ton]="i.enRetard ? 'retard' : 'du'" />
+              } @else {
+                <span class="inscrit__detail">À jour</span>
+              }
+            </a>
+          </li>
+        } @empty {
+          <li class="session__vide">Aucun inscrit pour le moment. Les inscriptions se font dans l’onglet Inscriptions.</li>
+        }
+      </ul>
+    } @else if (enEdition()) {
+      <shwo-formulaire-session [siteId]="s.siteId" [session]="s" (enregistree)="enregistree($event)" (annuler)="enEdition.set(false)" />
+    } @else {
+      <dl class="reglages">
+        <div>
+          <dt>Dates</dt>
+          <dd>Du {{ s.dateDebut | date: 'd MMMM y' }} au {{ s.dateFin | date: 'd MMMM y' }}</dd>
+        </div>
+        <div>
+          <dt>Dernier jour pour s’inscrire</dt>
+          <dd>
+            {{ s.dernierJourInscription | date: 'd MMMM y' }}{{
+              s.joursRetardAdmis > 0 ? ', soit ' + s.joursRetardAdmis + (s.joursRetardAdmis > 1 ? ' jours' : ' jour') + ' de retard admis' : ', sans retardataire'
+            }}
+          </dd>
+        </div>
+        <div>
+          <dt>Places</dt>
+          <dd>{{ s.places ?? 'Sans limite' }}</dd>
+        </div>
+        <div>
+          <dt>{{ s.type === 'Preparation' ? 'Prix de la préparation' : 'Prix du niveau' }}</dt>
+          <dd>{{ s.prix === null ? 'À fixer par le directeur' : (s.prix | fcfa) }}</dd>
+        </div>
+        <div>
+          <dt>Enseignant</dt>
+          <dd>{{ s.enseignant ?? 'À désigner' }}</dd>
+        </div>
+        <div>
+          <dt>Créneau et jours</dt>
+          <dd>{{ emploiDuTemps(s) ?? 'À fixer' }}</dd>
+        </div>
+      </dl>
+
+      @if (s.etat !== 'Terminee') {
+        <section class="ouverture" aria-labelledby="titre-ouverture">
+          <h3 id="titre-ouverture">{{ s.inscriptionsFermees ? 'Inscriptions fermées' : s.refus ? 'Inscriptions bloquées' : 'Inscriptions ouvertes' }}</h3>
+          <p>{{ s.refus ?? 'Vous pouvez y inscrire des apprenants. Fermez les inscriptions pour ne plus prendre personne.' }}</p>
+          <button shwoBouton [variante]="s.inscriptionsFermees ? 'principal' : 'secondaire'" type="button" [chargement]="envoi()"
+                  (click)="changerInscriptions(s)">
+            <shwo-icone [icone]="s.inscriptionsFermees ? icones.rouvrir : icones.fermer" taille="1.1em" />
+            {{ s.inscriptionsFermees ? 'Rouvrir les inscriptions' : 'Fermer les inscriptions' }}
+          </button>
+        </section>
+      }
+    }
+  } @else if (fiche.isLoading()) {
+    <p class="session__vide">Chargement de la session…</p>
+  }
+</shwo-panneau-fiche>

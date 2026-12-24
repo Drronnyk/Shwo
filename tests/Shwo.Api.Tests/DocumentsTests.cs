@@ -82,8 +82,7 @@ public sealed class DocumentsTests(ApiShwo api) : IClassFixture<ApiShwo>
             "/api/apprenants",
             new { nom = "Ndongo", prenom = "Paul", telephone = "677 00 11 22", langueInterface = "Francais", siteId },
             HttpStatusCode.Created)).Champ("apprenantId");
-        Guid inscriptionId = (await secretaire.PosterAsync(
-            "/api/inscriptions", new { apprenantId, langueId, niveau = "A1" }, HttpStatusCode.Created)).EnGuid();
+        Guid inscriptionId = (await secretaire.InscrireAsync(apprenantId, siteId, langueId, "A1")).EnGuid();
         JsonElement paiement = await secretaire.PosterAsync(
             $"/api/inscriptions/{inscriptionId}/paiements", new { montant = 10_000, mode = "Especes" }, HttpStatusCode.Created);
 

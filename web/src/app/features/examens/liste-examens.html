@@ -1,0 +1,155 @@
+<div class="page page--large">
+  <header class="page__entete">
+    <div>
+      <h1>Certifications et examens</h1>
+      <p>Les examens que le centre prépare, par langue, et leurs sessions de préparation à {{ site()?.nom ?? '…' }}.</p>
+    </div>
+    @if (estDirecteur()) {
+      <div class="actions">
+        <button shwoBouton type="button" (click)="volet.set({ nom: 'nouveau' })">
+          <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
+          Nouvel examen
+        </button>
+      </div>
+    }
+  </header>
+
+  <div class="barre">
+    <label class="barre__recherche">
+      <shwo-icone [icone]="icones.recherche" taille="1.1em" />
+      <span class="visuellement-cache">Rechercher un examen</span>
+      <input type="search" placeholder="Examen, organisme ou langue" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+    </label>
+    @if (retires() > 0) {
+      <label class="barre__case">
+        <input type="checkbox" [ngModel]="voirRetires()" (ngModelChange)="voirRetires.set($event)" />
+        Afficher les retirés ({{ retires() }})
+      </label>
+    }
+  </div>
+
+  @if (erreur() && !examenOuvert()) {
+    <p class="etat etat--erreur" role="alert">
+      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+      <span>{{ erreur() }}</span>
+    </p>
+  }
+
+  @for (r of rubriques(); track r.langueId) {
+    <section class="rubrique" [attr.aria-labelledby]="'examens-' + r.langueId">
+      <h2 [id]="'examens-' + r.langueId">
+        @if (r.drapeau) {
+          <img [src]="'drapeaux/' + r.drapeau + '.svg'" alt="" width="28" height="20" />
+        }
+        {{ r.nom }}
+      </h2>
+      <ul class="cartes">
+        @for (e of r.examens; track e.id) {
+          <li>
+            <button type="button" class="carte" [class.carte--retiree]="!e.actif" (click)="ouvrir(e)">
+              <span class="carte__titres">
+                <span class="carte__titre">{{ e.nom }}</span>
+                <span class="carte__detail">Niveau {{ e.niveau }}{{ e.organisme ? ' · ' + e.organisme : '' }}</span>
+              </span>
+              <span class="carte__pied">
+                <span class="carte__detail">{{ resumePreparations(e) }}</span>
+                @if (!e.actif) {
+                  <shwo-pastille ton="neutre">Retiré</shwo-pastille>
+                }
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  } @empty {
+    @if (examens.hasValue()) {
+      <p class="cartes__vide">
+        @if (recherche().trim()) {
+          Aucun examen ne correspond à « {{ recherche().trim() }} ».
+        } @else if (estDirecteur()) {
+          Le catalogue est vide : ajoutez le premier examen que vous préparez.
+        } @else {
+          Le catalogue est vide pour le moment. Le directeur y ajoute les examens.
+        }
+      </p>
+    }
+  }
+
+  @if (volet()?.nom === 'nouveau') {
+    <shwo-panneau-fiche titre="Nouvel examen" sousTitre="Il se prépare ensuite dans des sessions, sur chaque site." initiales="+" (fermer)="volet.set(null)">
+      <shwo-formulaire-examen (enregistre)="enregistre($event)" (annuler)="volet.set(null)" />
+    </shwo-panneau-fiche>
+  }
+
+  @if (sessionOuverte(); as id) {
+    <shwo-fiche-session [id]="id" (fermer)="volet.set(null)" (modifie)="sessions.reload()" />
+  }
+
+  @if (examenOuvert(); as e) {
+    <shwo-panneau-fiche [titre]="volet()?.nom === 'preparation' ? 'Nouvelle préparation' : e.nom"
+                        [sousTitre]="volet()?.nom === 'preparation' ? e.nom + ', site ' + (site()?.nom ?? '') : referentiel.nomLangue(e.langueId) + ' ' + e.niveau + (e.organisme ? ' · ' + e.organisme : '')"
+                        [drapeau]="referentiel.langue(e.langueId)?.drapeau ?? null" [badge]="e.actif ? null : 'Retiré'" (fermer)="volet.set(null)">
+      @if (volet()?.nom === 'examen' && estDirecteur()) {
+        <button panneauAction shwoBouton variante="secondaire" type="button" (click)="volet.set({ nom: 'edition', examenId: e.id })">
+          <shwo-icone [icone]="icones.modifier" taille="1.1em" />
+          Modifier
+        </button>
+      }
+
+      @switch (volet()?.nom) {
+        @case ('edition') {
+          <shwo-formulaire-examen [examen]="e" (enregistre)="enregistre($event)" (annuler)="ouvrir(e)" />
+        }
+        @case ('preparation') {
+          <shwo-formulaire-session [siteId]="site()!.id" [examenId]="e.id" (enregistree)="preparationOuverte($event)" (annuler)="ouvrir(e)" />
+        }
+        @default {
+          @if (erreur(); as message) {
+            <p class="etat etat--erreur" role="alert">
+              <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+              <span>{{ message }}</span>
+            </p>
+          }
+          <section class="bloc" aria-labelledby="titre-preparations">
+            <h3 id="titre-preparations">Sessions de préparation à {{ site()?.nom ?? '…' }}</h3>
+            <ul class="preparations">
+              @for (s of preparationsDe(e); track s.id) {
+                <li>
+                  <button type="button" (click)="volet.set({ nom: 'session', sessionId: s.id })">
+                    <span>
+                      <strong>Du {{ s.dateDebut | date: 'd MMM' }} au {{ s.dateFin | date: 'd MMM y' }}</strong>
+                      <span class="carte__detail">{{ places(s) }}</span>
+                    </span>
+                    <shwo-pastille [ton]="etat(s).ton">{{ etat(s).libelle }}</shwo-pastille>
+                  </button>
+                </li>
+              } @empty {
+                <li class="carte__detail">Aucune préparation en cours ni à venir.</li>
+              }
+            </ul>
+            @if (e.actif && site()) {
+              <button shwoBouton type="button" (click)="volet.set({ nom: 'preparation', examenId: e.id })">
+                <shwo-icone [icone]="icones.session" taille="1.1em" />
+                Ouvrir une préparation
+              </button>
+            }
+          </section>
+
+          @if (estDirecteur()) {
+            <section class="bloc bloc--catalogue" aria-labelledby="titre-catalogue">
+              <h3 id="titre-catalogue">{{ e.actif ? 'Au catalogue' : 'Retiré du catalogue' }}</h3>
+              <p class="carte__detail">
+                {{ e.actif ? 'Retiré, il ne se prépare plus dans de nouvelles sessions. Celles qui sont ouvertes continuent.' : 'Remettez-le au catalogue pour ouvrir de nouvelles préparations.' }}
+              </p>
+              <button shwoBouton [variante]="e.actif ? 'secondaire' : 'principal'" type="button" [chargement]="envoi()" (click)="changerCatalogue(e)">
+                <shwo-icone [icone]="icones.etat" taille="1.1em" />
+                {{ e.actif ? 'Retirer du catalogue' : 'Remettre au catalogue' }}
+              </button>
+            </section>
+          }
+        }
+      }
+    </shwo-panneau-fiche>
+  }
+</div>

@@ -67,9 +67,11 @@ public class SiteFermeTests
     [Fact]
     public async Task Un_site_ferme_n_accepte_plus_de_nouvelle_inscription()
     {
+        FauxSessionDepot sessions = new();
+        Guid session = sessions.Cours(_paul.SiteId, _anglais.Id, Niveau.A1, _horloge.AujourdHui());
         Resultat<Guid> resultat = await new InscrireApprenant(
-                _apprenants, _langues, _tarifs, _inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous, _sites)
-            .ExecuterAsync(new InscrireApprenantCommande(_paul.Id, _anglais.Id, Niveau.A1, null));
+                _apprenants, sessions, new FauxExamenDepot(), _langues, _tarifs, _inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous, _sites)
+            .ExecuterAsync(new InscrireApprenantCommande(_paul.Id, session));
 
         SiteFerme(resultat, "inscription");
         Assert.Empty(_inscriptions.Inscriptions);

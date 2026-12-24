@@ -34,7 +34,8 @@ public sealed record ImpayeDto(
     int JoursDeRetard,
     decimal ResteAPayer,
     IReadOnlyList<TypeEcheance> TypesEnRetard,
-    DateOnly DateFinNiveau);
+    DateOnly DateFinNiveau,
+    string? Examen = null);
 
 /// <summary>La liste du jour, du retard le plus ancien au plus récent, avec le total à recouvrer.</summary>
 public sealed record ListeImpayesDto(DateOnly Date, decimal MontantTotal, IReadOnlyList<ImpayeDto> Dossiers);
@@ -108,6 +109,7 @@ public sealed class ListerImpayes(
             aujourdHui.DayNumber - plusAncienne.DayNumber,
             inscription.ResteAPayer.Valeur,
             retards.Select(r => r.Echeance.Type).ToList(),
-            inscription.DateFinNiveau);
+            inscription.DateFinNiveau,
+            inscription.Examen);
     }
 }

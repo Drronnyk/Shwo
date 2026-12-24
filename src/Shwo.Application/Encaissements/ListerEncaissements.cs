@@ -50,7 +50,8 @@ public sealed record LigneEncaissementDto(
     string NumeroRecu,
     decimal? SoldeApres,
     string? Document = null,
-    int? Quantite = null);
+    int? Quantite = null,
+    string? Examen = null);
 
 /// <param name="MontantTotal">La somme de tous les encaissements qui répondent aux filtres, toutes pages confondues.</param>
 public sealed record PageEncaissementsDto(
@@ -142,7 +143,8 @@ public sealed class ListerEncaissements(
                 paiement.Mode,
                 paiement.Reference,
                 ObtenirRecu.FormaterNumero(paiement.NumeroRecu),
-                Math.Max(0m, reste));
+                Math.Max(0m, reste),
+                Examen: inscription.Examen);
         }
     }
 
@@ -167,5 +169,6 @@ public sealed class ListerEncaissements(
                 ObtenirRecu.FormaterNumero(v.NumeroRecu),
                 null,
                 v.Titre,
-                v.Quantite));
+                v.Quantite,
+                inscription.Examen));
 }

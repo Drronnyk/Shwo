@@ -6,6 +6,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { LigneInscription, PageInscriptions } from '../../core/modeles';
+import { uneSession } from '../sessions/essais';
 import { RegistreInscriptions } from './registre-inscriptions';
 
 registerLocaleData(localeFr);
@@ -141,6 +142,17 @@ describe('Registre des inscriptions', () => {
     await menu(0);
     bouton('Débuter le niveau suivant (B2)').click();
     await attendre();
+    // Seules les sessions de ce niveau sont proposées.
+    serveur.expectOne((r) => r.url === '/api/sessions').flush([
+      uneSession({ id: 'b2', niveau: 'B2', prix: 90000 }),
+      uneSession({ id: 'b1', niveau: 'B1' }),
+      uneSession({ id: 'toefl', niveau: 'B2', type: 'Preparation', examenId: 'x', examen: 'TOEFL' }),
+    ]);
+    await attendre();
+    const choix = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="session"]'));
+    expect(choix.map((c) => c.value)).toEqual(['b2']);
+    choix[0].click();
+    await attendre();
     expect(texte()).toContain('Anglais B2');
     expect(texte()).toContain('Déjà payés');
     expect(texte().replace(/\s/g, '')).toContain('Totalàpayer90000');
@@ -148,7 +160,7 @@ describe('Registre des inscriptions', () => {
     bouton('Débuter le B2').click();
     await attendre();
     const suivant = serveur.expectOne('/api/inscriptions/i1/niveau-suivant');
-    expect(suivant.request.body.dateDebut).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(suivant.request.body).toEqual({ sessionId: 'b2' });
     suivant.flush('i9');
     await attendre();
     serveur.expectOne((r) => r.url === '/api/inscriptions').flush(PAGE);

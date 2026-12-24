@@ -1,0 +1,154 @@
+<ng-template shwoActionsPanneau>
+  <button shwoBouton variante="secondaire" type="button" (click)="annuler.emit()">Annuler</button>
+  <button shwoBouton type="submit" form="formulaire-session" [chargement]="envoi()">{{ session() ? 'Enregistrer' : 'Ouvrir la session' }}</button>
+</ng-template>
+
+<form id="formulaire-session" class="formulaire" [formGroup]="formulaire" [shwoSaisie]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+  @if (erreur(); as message) {
+    <p class="etat etat--erreur" role="alert">
+      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+      <span>{{ message }}</span>
+    </p>
+  }
+
+  @if (!session()) {
+    @if (!examenId()) {
+      <fieldset class="formulaire__choix">
+        <legend>Type de session</legend>
+        <div class="formulaire__options">
+          <label class="option">
+            <input type="radio" name="type-session" [checked]="type() === 'Cours'" (change)="choisirType('Cours')" />
+            Cours de langue
+          </label>
+          <label class="option">
+            <input type="radio" name="type-session" [checked]="type() === 'Preparation'" (change)="choisirType('Preparation')" />
+            Préparation d’examen
+          </label>
+        </div>
+      </fieldset>
+    }
+
+    @if (type() === 'Cours') {
+      <div class="formulaire__ligne">
+        <shwo-champ libelle="Langue" pour="session-langue" [obligatoire]="true" [erreur]="erreurCours()">
+          <select id="session-langue" formControlName="langueId" aria-required="true" aria-describedby="session-langue-message">
+            <option value="">Choisir…</option>
+            @for (l of languesProposees(); track l.id) {
+              <option [value]="l.id">{{ l.nom }}</option>
+            }
+          </select>
+        </shwo-champ>
+        <shwo-champ libelle="Niveau" pour="session-niveau" [obligatoire]="true">
+          <select id="session-niveau" formControlName="niveau" aria-required="true">
+            <option value="">Choisir…</option>
+            @for (n of niveaux(); track n.niveau) {
+              <option [value]="n.niveau">{{ n.niveau }} ({{ n.dureeSemaines }} semaines)</option>
+            }
+          </select>
+        </shwo-champ>
+      </div>
+    } @else {
+      <shwo-champ libelle="Examen préparé" pour="session-examen" [obligatoire]="true" [erreur]="erreurCours()"
+                  [aide]="examens.hasValue() && examensProposes().length === 0 ? 'Le catalogue est vide : le directeur ajoute les examens dans « Certifications et examens ».' : undefined">
+        <select id="session-examen" formControlName="examenId" aria-required="true" aria-describedby="session-examen-message">
+          <option value="">Choisir…</option>
+          @for (e of examensProposes(); track e.id) {
+            <option [value]="e.id" [selected]="e.id === formulaire.controls.examenId.value">{{ e.nom }} ({{ referentiel.nomLangue(e.langueId) }} {{ e.niveau }})</option>
+          }
+        </select>
+      </shwo-champ>
+    }
+  }
+
+  <div class="formulaire__ligne">
+    <shwo-champ libelle="Premier jour" pour="session-debut" [obligatoire]="true" [erreur]="erreurChamp('dateDebut')">
+      <input id="session-debut" type="date" formControlName="dateDebut" aria-required="true" aria-describedby="session-debut-message" />
+    </shwo-champ>
+    <shwo-champ libelle="Dernier jour" pour="session-fin" [obligatoire]="true" [erreur]="erreurChamp('dateFin')"
+                [aide]="type() === 'Cours' && !session() ? 'Proposé d’après la durée du niveau.' : undefined">
+      <input id="session-fin" type="date" formControlName="dateFin" aria-required="true" aria-describedby="session-fin-message" />
+    </shwo-champ>
+  </div>
+
+  @if ((session()?.placesPrises ?? 0) > 0) {
+    <p class="formulaire__aide">Si vous changez les dates, les inscrits et leurs échéances suivent.</p>
+  }
+
+  <div class="formulaire__ligne">
+    <shwo-champ libelle="Nombre de places" pour="session-places" [facultatif]="true" [erreur]="erreurChamp('places')"
+                aide="Laissez vide pour ne pas limiter.">
+      <input id="session-places" type="number" inputmode="numeric" min="1" [max]="placesMax" step="1" formControlName="places"
+             placeholder="Ex. 15" aria-describedby="session-places-message" />
+    </shwo-champ>
+    @if (estDirecteur()) {
+      <shwo-champ libelle="Retard admis (jours)" pour="session-retard" [erreur]="erreurChamp('joursRetardAdmis')"
+                  aide="Jours pendant lesquels on s’inscrit encore après le début.">
+        <input id="session-retard" type="number" inputmode="numeric" min="0" step="1" formControlName="joursRetardAdmis"
+               aria-describedby="session-retard-message" />
+      </shwo-champ>
+    }
+  </div>
+
+  @if (type() === 'Preparation' && estDirecteur()) {
+    <shwo-champ libelle="Prix de la préparation (FCFA)" pour="session-prix" [erreur]="erreurChamp('prix')"
+                aide="Sans frais d’inscription en plus. Personne ne peut s’inscrire tant que le prix n’est pas fixé.">
+      <input id="session-prix" type="number" inputmode="numeric" min="1" step="1" formControlName="prix" placeholder="Ex. 40000"
+             aria-describedby="session-prix-message" />
+    </shwo-champ>
+  }
+  @if (type() === 'Cours' && cours()) {
+    <p class="formulaire__aide">
+      @if (prixDuNiveau(); as prix) {
+        Prix du niveau sur ce site : <strong>{{ prix | fcfa }}</strong>, plus les frais d’inscription de la langue.
+      } @else {
+        Ce niveau n’a pas encore de prix sur ce site : il se fixe dans la page Langues.
+      }
+    </p>
+  }
+  @if (!estDirecteur() && !session()) {
+    <p class="formulaire__aide">
+      Le directeur peut ensuite admettre des retardataires{{ type() === 'Preparation' ? ' et doit fixer le prix avant la première inscription' : '' }}.
+    </p>
+  }
+
+  <shwo-champ libelle="Enseignant" pour="session-enseignant" [facultatif]="true"
+              [aide]="!cours() ? 'Choisissez d’abord le cours.' : undefined">
+    <select id="session-enseignant" formControlName="enseignantId" aria-describedby="session-enseignant-message">
+      <option value="">À désigner plus tard</option>
+      @for (e of enseignantsProposes(); track e.membreId) {
+        <option [value]="e.membreId" [selected]="e.membreId === formulaire.controls.enseignantId.value">{{ e.prenom }} {{ e.nom }}</option>
+      }
+    </select>
+  </shwo-champ>
+
+  <shwo-champ libelle="Créneau" pour="session-creneau" [facultatif]="true">
+    <select id="session-creneau" formControlName="creneauId">
+      <option value="">À fixer plus tard</option>
+      @for (c of creneauxProposes(); track c.id) {
+        <option [value]="c.id" [selected]="c.id === formulaire.controls.creneauId.value">{{ c.nom }} ({{ heures(c) }}){{ c.actif ? '' : ', retiré' }}</option>
+      }
+    </select>
+  </shwo-champ>
+  @if (creneaux.hasValue() && creneauxProposes().length === 0) {
+    <p class="formulaire__aide">
+      Aucun créneau pour le moment.
+      @if (estDirecteur()) {
+        <a routerLink="/parametres/creneaux">Créer les créneaux du centre</a>
+      } @else {
+        Le directeur les crée dans les Paramètres.
+      }
+    </p>
+  }
+
+  <fieldset class="formulaire__choix">
+    <legend>Jours de cours</legend>
+    <div class="formulaire__options">
+      @for (j of jours; track j.cle) {
+        <label class="option">
+          <input type="checkbox" [checked]="joursChoisis().has(j.cle)" (change)="basculerJour(j.cle)" [attr.aria-label]="j.nom" />
+          {{ j.court }}
+        </label>
+      }
+    </div>
+  </fieldset>
+</form>

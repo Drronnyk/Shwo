@@ -126,7 +126,7 @@
                         </div>
                       </div>
                     </td>
-                    <td><span class="formation">{{ nomLangue(i.langueId) }} {{ i.niveau }}</span></td>
+                    <td><span class="formation">{{ referentiel.nomFormation(i) }}</span></td>
                     <td>
                       <div class="jauge">
                         <span class="jauge__texte">{{ av.texte }}</span>
@@ -242,7 +242,7 @@
     @if (aTerminer(); as t) {
       <h2 id="fin-titre" class="confirmation__titre">Terminer le cours de {{ t.prenom }} {{ t.nom }} ?</h2>
       <p id="fin-texte" class="confirmation__texte">
-        {{ nomLangue(t.langueId) }} {{ t.niveau }} s’arrête définitivement : il ne pourra plus reprendre.
+        {{ referentiel.nomFormation(t) }} s’arrête définitivement : il ne pourra plus reprendre.
         @if (t.resteAPayer > 0) {
           Les <strong><shwo-montant [valeur]="t.resteAPayer" /></strong> encore dus restent à payer.
         }
@@ -279,7 +279,7 @@
   }
 
   @if (suivant(); as s) {
-    <shwo-panneau-fiche [titre]="s.ligne.prenom + ' ' + s.ligne.nom" [sousTitre]="nomLangue(s.ligne.langueId) + ' ' + s.ligne.niveau + ' fini et soldé'"
+    <shwo-panneau-fiche [titre]="s.ligne.prenom + ' ' + s.ligne.nom" [sousTitre]="referentiel.nomFormation(s.ligne) + ' fini et soldé'"
                         [initiales]="s.ligne.prenom.charAt(0) + s.ligne.nom.charAt(0)"
                         (fermer)="suivant.set(null)">
       <shwo-formulaire-inscription [apprenantId]="s.ligne.apprenantId" [siteId]="siteId()!" [suivant]="s.passage" [titre]="null"

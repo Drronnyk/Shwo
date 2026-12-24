@@ -1,0 +1,63 @@
+.creneaux {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li + li {
+    border-top: 1px solid var(--trait);
+  }
+}
+
+.creneau {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e2) var(--e4);
+  padding: var(--e3) 0;
+}
+
+.creneau__nom {
+  min-width: 9rem;
+  font-weight: 600;
+  color: var(--encre);
+}
+
+.creneau--retire .creneau__nom,
+.creneau__heures,
+.creneaux__vide {
+  color: var(--texte-doux);
+}
+
+.creneau__actions {
+  display: flex;
+  margin-left: auto;
+}
+
+.saisie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--e4);
+  margin: var(--e3) 0;
+  padding: var(--e4);
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon-panneau);
+  background: color-mix(in srgb, var(--amethyste) 4%, var(--surface));
+
+  shwo-champ {
+    flex: 1 1 8rem;
+  }
+
+  .saisie__nom {
+    flex-grow: 2;
+  }
+}
+
+.saisie__actions {
+  display: flex;
+  flex-basis: 100%;
+  justify-content: flex-end;
+  gap: var(--e2);
+}

@@ -101,6 +101,24 @@ public static class DependencyInjection
         services.AddScoped<Documents.MettreDocumentEnStock>();
         services.AddScoped<Documents.ListerMouvementsStock>();
 
+        // Les sessions, leurs créneaux et le catalogue des examens.
+        services.AddScoped<Sessions.DescriptionSessions>();
+        services.AddScoped<Sessions.ReglageSession>();
+        services.AddScoped<Sessions.CreerSession>();
+        services.AddScoped<Sessions.ModifierSession>();
+        services.AddScoped<Sessions.ChangerInscriptionsSession>();
+        services.AddScoped<Sessions.ListerSessions>();
+        services.AddScoped<Sessions.ObtenirSession>();
+        services.AddScoped<Sessions.CreerCreneau>();
+        services.AddScoped<Sessions.ModifierCreneau>();
+        services.AddScoped<Sessions.ChangerEtatCreneau>();
+        services.AddScoped<Sessions.ListerCreneaux>();
+        services.AddScoped<Examens.CreerExamen>();
+        services.AddScoped<Examens.ModifierExamen>();
+        services.AddScoped<Examens.ChangerCatalogueExamen>();
+        services.AddScoped<Examens.ListerExamens>();
+        services.AddScoped<ChangerDeCreneau>();
+
         return services;
     }
 }

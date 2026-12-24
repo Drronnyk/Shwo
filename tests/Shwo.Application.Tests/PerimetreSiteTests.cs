@@ -98,9 +98,11 @@ public class PerimetreSiteTests
     [Fact]
     public async Task Une_secretaire_ne_peut_pas_inscrire_un_apprenant_d_un_autre_site()
     {
+        FauxSessionDepot sessions = new();
+        Guid session = sessions.Cours(_bastos.Id, _tarif.LangueId, Niveau.A1, _horloge.AujourdHui());
         Resultat<Guid> resultat = await new InscrireApprenant(
-                _apprenants, _langues, _tarifs, _inscriptions, _uniteDeTravail, _horloge, _akwaSeulement, _sites)
-            .ExecuterAsync(new InscrireApprenantCommande(_paulABastos.Id, _tarif.LangueId, Niveau.A1, null));
+                _apprenants, sessions, new FauxExamenDepot(), _langues, _tarifs, _inscriptions, _uniteDeTravail, _horloge, _akwaSeulement, _sites)
+            .ExecuterAsync(new InscrireApprenantCommande(_paulABastos.Id, session));
 
         Assert.Equal("introuvable", resultat.Erreur!.Code);
     }

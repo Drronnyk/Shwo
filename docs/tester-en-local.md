@@ -67,7 +67,11 @@ directeur n'est pas `Directeur2026!`, l'ajouter : `... -File scripts\donnees-dem
 
 Le script crée, en passant par l'API :
 - les sites Akwa et Bonapriso (Douala) et Bastos (Yaoundé), l'anglais et l'allemand, six tarifs (A1 à B1) ;
-- 35 apprenants inscrits à des dates passées, avec des paiements en espèces, Orange Money et MTN MoMo :
+- trois créneaux (matin, après-midi, soir), trois examens (Goethe A1 et B1, IELTS) et une enseignante ;
+- des sessions déjà commencées sur chaque site, et cinq à venir à Akwa : deux d'allemand A1 aux mêmes dates
+  (matin et soir, pour essayer le changement de créneau), une d'anglais A2 sans limite de places, et deux
+  préparations, dont une sans prix, où personne ne peut s'inscrire tant que le directeur ne l'a pas fixé ;
+- 35 apprenants inscrits à ces sessions à des dates passées, avec des paiements en espèces, Orange Money et MTN MoMo :
   certains sont en retard, d'autres à jour ou en avance, quelques-uns n'ont encore rien payé ou viennent
   de commencer. Les anglophones ont l'anglais comme langue d'interface, et quelques-uns ont un e-mail
   fictif en `@exemple.cm`.

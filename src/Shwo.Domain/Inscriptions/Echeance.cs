@@ -41,4 +41,7 @@ public sealed class Echeance : Entite
 
     internal static Echeance PrixNiveau(DateOnly date, Montant montant) =>
         new(TypeEcheance.PrixNiveau, 0, date, montant);
+
+    /// <summary>La session a changé de dates : la somme est due à la nouvelle.</summary>
+    internal void Deplacer(DateOnly date) => DateEcheance = date;
 }
