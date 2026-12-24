@@ -92,6 +92,11 @@ export const routes: Routes = [
             loadComponent: () => import('./features/parametres/section-utilisateurs').then((m) => m.SectionUtilisateurs),
           },
           {
+            path: 'niveaux',
+            title: 'Langues et niveaux · Paramètres · Shwo',
+            loadComponent: () => import('./features/parametres/section-niveaux').then((m) => m.SectionNiveaux),
+          },
+          {
             path: 'creneaux',
             title: 'Créneaux · Paramètres · Shwo',
             loadComponent: () => import('./features/parametres/section-creneaux').then((m) => m.SectionCreneaux),

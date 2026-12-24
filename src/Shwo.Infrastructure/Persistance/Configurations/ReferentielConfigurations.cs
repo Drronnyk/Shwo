@@ -62,6 +62,7 @@ internal sealed class LangueConfiguration : IEntityTypeConfiguration<Langue>
             niveaux.WithOwner().HasForeignKey("LangueId");
             niveaux.HasKey("LangueId", nameof(NiveauLangue.Niveau));
             niveaux.Property(n => n.DureeSemaines).IsRequired();
+            niveaux.Property(n => n.Description).HasMaxLength(NiveauLangue.LongueurMaxDescription);
         });
         builder.Navigation(l => l.Niveaux).HasField("_niveaux").UsePropertyAccessMode(PropertyAccessMode.Field);
     }

@@ -134,26 +134,33 @@ public sealed class Langue : Entite
     }
 
     /// <summary>
-    /// Remplace les niveaux proposés et leur durée. Tout est vérifié d'abord : un niveau en double
+    /// Remplace les niveaux proposés, leur durée et leur description. Tout est vérifié d'abord : un niveau en double
     /// ou une durée impossible ne laisse pas la liste à moitié changée.
     /// </summary>
-    public void DefinirNiveaux(IEnumerable<(Niveau Niveau, int DureeSemaines)> niveaux)
+    public void DefinirNiveaux(IEnumerable<(Niveau Niveau, int DureeSemaines, string? Description)> niveaux)
     {
         ArgumentNullException.ThrowIfNull(niveaux);
 
         List<NiveauLangue> nouveaux = [];
-        foreach ((Niveau niveau, int semaines) in niveaux)
+        foreach ((Niveau niveau, int semaines, string? description) in niveaux)
         {
             if (nouveaux.Any(n => n.Niveau == niveau))
             {
                 throw new ArgumentException($"Le niveau {niveau} apparaît deux fois.", nameof(niveaux));
             }
 
-            nouveaux.Add(NiveauLangue.Creer(niveau, semaines));
+            nouveaux.Add(NiveauLangue.Creer(niveau, semaines, description));
         }
 
         _niveaux.Clear();
         _niveaux.AddRange(nouveaux);
+    }
+
+    /// <summary>Les niveaux et leur durée, sans description.</summary>
+    public void DefinirNiveaux(IEnumerable<(Niveau Niveau, int DureeSemaines)> niveaux)
+    {
+        ArgumentNullException.ThrowIfNull(niveaux);
+        DefinirNiveaux(niveaux.Select(n => (n.Niveau, n.DureeSemaines, (string?)null)));
     }
 
     public bool Propose(Niveau niveau) => _niveaux.Any(n => n.Niveau == niveau);

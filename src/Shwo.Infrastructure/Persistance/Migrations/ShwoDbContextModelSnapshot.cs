@@ -1401,6 +1401,10 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                                 .HasMaxLength(30)
                                 .HasColumnType("character varying(30)");
 
+                            b1.Property<string>("Description")
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)");
+
                             b1.Property<int>("DureeSemaines")
                                 .HasColumnType("integer");
 

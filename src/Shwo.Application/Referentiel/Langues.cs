@@ -5,7 +5,7 @@ using Shwo.Domain.ValueObjects;
 
 namespace Shwo.Application.Referentiel;
 
-public sealed record NiveauLangueDto(Niveau Niveau, int DureeSemaines);
+public sealed record NiveauLangueDto(Niveau Niveau, int DureeSemaines, string? Description = null);
 
 /// <summary>Une langue, telle que tout le personnel la voit : ses informations, ses niveaux et ses sites.</summary>
 public sealed record LangueDto(
@@ -27,7 +27,7 @@ public sealed record LangueDto(
         langue.Couleur,
         langue.Description,
         langue.FraisInscription.Valeur,
-        langue.Niveaux.Select(n => new NiveauLangueDto(n.Niveau, n.DureeSemaines)).ToList(),
+        langue.Niveaux.Select(n => new NiveauLangueDto(n.Niveau, n.DureeSemaines, n.Description)).ToList(),
         langue.SitesActifs.ToList());
 }
 
@@ -65,7 +65,7 @@ public sealed class CreerLangue(ILangueDepot langues, ISiteDepot sites, IUniteDe
 
         if (commande.Niveaux is { Count: > 0 } niveaux)
         {
-            langue.DefinirNiveaux(niveaux.Select(n => (n.Niveau, n.DureeSemaines)));
+            langue.DefinirNiveaux(niveaux.Select(n => (n.Niveau, n.DureeSemaines, n.Description)));
         }
 
         if (commande.Sites is { Count: > 0 } ouvertures)
@@ -139,7 +139,7 @@ public sealed class DefinirNiveauxLangue(ILangueDepot langues, IUniteDeTravail u
             return Erreur.Introuvable("La langue");
         }
 
-        langue.DefinirNiveaux(commande.Niveaux.Select(n => (n.Niveau, n.DureeSemaines)));
+        langue.DefinirNiveaux(commande.Niveaux.Select(n => (n.Niveau, n.DureeSemaines, n.Description)));
         await uniteDeTravail.SauvegarderAsync(ct);
 
         return Resultat<LangueDto>.Succes(LangueDto.Depuis(langue));
