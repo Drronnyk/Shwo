@@ -37,7 +37,7 @@ export class Connexion {
     { icone: UserPlus, titre: 'Inscriptions rapides', detail: 'Un apprenant, sa langue, son niveau : inscrit en quelques minutes.' },
     { icone: ReceiptText, titre: 'Paiements et reçus', detail: 'Chaque paiement encaissé donne un reçu prêt à remettre.' },
     { icone: BellRing, titre: 'Impayés sous contrôle', detail: 'Les retards de paiement sont signalés automatiquement.' },
-    { icone: Building2, titre: 'Plusieurs sites, un seul outil', detail: 'Un accès par site, une vue d’ensemble pour la direction.' },
+    { icone: Building2, titre: 'Un ou plusieurs sites, un seul outil', detail: 'Un accès par site, une vue d’ensemble pour la direction.' },
   ];
 
   private readonly session = inject(Session);
