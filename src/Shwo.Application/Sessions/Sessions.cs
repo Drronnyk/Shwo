@@ -319,7 +319,8 @@ public sealed class ObtenirSession(
                 x.Dossier.Statut,
                 x.Dossier.DateDebut,
                 x.Dossier.ResteAPayer.Valeur,
-                x.Dossier.Impayes(aujourdHui).Count > 0))
+                x.Dossier.Impayes(aujourdHui).Count > 0,
+                x.Apprenant.PhotoModifieeLe))
             .ToList();
 
         return Resultat<FicheSessionDto>.Succes(new FicheSessionDto(await description.UneAsync(session, ct), inscrits));

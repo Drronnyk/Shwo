@@ -5,6 +5,28 @@
   gap: var(--e3) var(--e4);
 }
 
+// Le retour en haut, puis le visage à gauche du titre et de sa ligne de détail.
+.dossier__identite {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--e4);
+
+  > * {
+    grid-column: 2;
+  }
+
+  > .page__retour {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  > .dossier__visage {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+    align-self: center;
+  }
+}
+
 .dossier__vide {
   color: var(--texte-doux);
 }

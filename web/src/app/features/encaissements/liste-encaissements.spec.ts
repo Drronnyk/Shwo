@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { FicheOuverte } from '../../core/fiche-ouverte';
 import { ApprenantAEncaisser, PageEncaissements } from '../../core/modeles';
 import { ListeEncaissements } from './liste-encaissements';
 
@@ -81,6 +82,19 @@ describe('Encaissements', () => {
   afterEach(() => {
     serveur.verify();
     sessionStorage.clear();
+  });
+
+  it('se recharge quand une fiche change : une nouvelle photo se voit en refermant le panneau', async () => {
+    const { attendre } = await ouvrir();
+    serveur.expectOne((r) => r.url === '/api/encaissements').flush(PAGE);
+    await attendre();
+
+    TestBed.inject(FicheOuverte).signalerChangement();
+    await attendre();
+
+    const requete = serveur.expectOne((r) => r.url === '/api/encaissements');
+    expect(requete.request.params.has('version')).toBe(false);
+    requete.flush(PAGE);
   });
 
   it('montre chaque encaissement comme une ligne de caisse, avec le solde après le paiement', async () => {

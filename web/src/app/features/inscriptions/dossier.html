@@ -13,11 +13,14 @@
     </p>
   } @else if (inscription.value(); as i) {
     <header class="page__entete">
-      <div>
+      <div class="dossier__identite">
         <a class="page__retour" [routerLink]="['/apprenants', i.apprenantId]">
           <shwo-icone [icone]="icones.retour" taille="1em" />
           {{ apprenant.value() ? nomComplet(apprenant.value()!) : 'Fiche de l’apprenant' }}
         </a>
+        @if (apprenant.value(); as a) {
+          <shwo-visage class="dossier__visage" [id]="a.id" [personne]="a" taille="3.5rem" />
+        }
         <h1>{{ referentiel.nomFormation(i) }}</h1>
         <p>
           {{ apprenant.value() ? nomComplet(apprenant.value()!) + ', ' : '' }}site de {{ referentiel.nomSite(i.siteId) }}, depuis le
@@ -68,7 +71,7 @@
     }
 
     @if (venteOuverte()) {
-      <shwo-panneau-fiche titre="Vendre un document" initiales="VD" (fermer)="venteOuverte.set(false)"
+      <shwo-panneau-fiche titre="Vendre un document" initiales="VD" [photo]="photo()" (fermer)="venteOuverte.set(false)"
                           [sousTitre]="(apprenant.value() ? nomComplet(apprenant.value()!) + ', ' : '') + referentiel.nomFormation(i)">
         <shwo-formulaire-vente [inscriptionId]="i.id" [siteId]="i.siteId" [langueId]="i.langueId" [niveau]="i.niveau"
                                (vendu)="venteEnregistree($event)" (annuler)="venteOuverte.set(false)" />
@@ -76,7 +79,7 @@
     }
 
     @if (encaissementOuvert()) {
-      <shwo-panneau-fiche titre="Encaisser un paiement" initiales="EP" (fermer)="encaissementOuvert.set(false)"
+      <shwo-panneau-fiche titre="Encaisser un paiement" initiales="EP" [photo]="photo()" (fermer)="encaissementOuvert.set(false)"
                           [sousTitre]="(apprenant.value() ? nomComplet(apprenant.value()!) + ', ' : '') + referentiel.nomFormation(i)">
         <shwo-formulaire-encaissement [inscriptionId]="i.id" [resteAPayer]="i.resteAPayer"
                                       (encaisse)="paiementEnregistre($event)" (annuler)="encaissementOuvert.set(false)" />
@@ -84,7 +87,7 @@
     }
 
     @if (changementOuvert() && formation.hasValue()) {
-      <shwo-panneau-fiche titre="Changer de créneau" initiales="CC" (fermer)="changementOuvert.set(false)"
+      <shwo-panneau-fiche titre="Changer de créneau" initiales="CC" [photo]="photo()" (fermer)="changementOuvert.set(false)"
                           [sousTitre]="(apprenant.value() ? nomComplet(apprenant.value()!) + ', ' : '') + referentiel.nomFormation(i)">
         <shwo-changement-creneau [inscriptionId]="i.id" [actuelle]="formation.value()" (modifie)="creneauChange($event)"
                                  (annuler)="changementOuvert.set(false)" />

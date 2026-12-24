@@ -22,7 +22,7 @@
         @for (i of inscrits(); track i.inscriptionId) {
           <li>
             <a class="rangee rangee--lien" [routerLink]="['/inscriptions', i.inscriptionId]">
-              <shwo-avatar [nom]="i.nom" [prenom]="i.prenom" taille="2rem" />
+              <shwo-visage [id]="i.apprenantId" [personne]="i" taille="2rem" />
               <span class="rangee__textes">
                 <span class="rangee__nom">{{ i.prenom }} {{ i.nom }}</span>
                 <span class="rangee__detail">

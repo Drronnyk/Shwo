@@ -12,8 +12,8 @@ import { TelephonePipe } from '../../shared/format/pipes';
 import { Icone } from '../../shared/ui/icone';
 import { Montant } from '../../shared/ui/montant';
 import { Bouton } from '../../shared/ui/bouton';
-import { Avatar } from '../../shared/ui/avatar';
 import { Pastille } from '../../shared/ui/pastille';
+import { Visage } from '../../shared/ui/visage';
 import { accordDu, CleTri, libelleRetard, motifRetard, tonRetard, trierImpayes } from './tri';
 
 const TRIS: { cle: CleTri; libelle: string }[] = [
@@ -31,7 +31,7 @@ const TRIS: { cle: CleTri; libelle: string }[] = [
 @Component({
   selector: 'shwo-impayes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Avatar, Bouton, RouterLink, DatePipe, TelephonePipe, Icone, Montant, Pastille],
+  imports: [Bouton, RouterLink, DatePipe, TelephonePipe, Icone, Montant, Pastille, Visage],
   templateUrl: './impayes.html',
   styleUrl: './impayes.scss',
 })

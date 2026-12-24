@@ -18,13 +18,13 @@ import { Referentiel } from '../../core/referentiel';
 import { SiteCourant } from '../../core/site-courant';
 import { libelleStatut, tonStatut } from '../../shared/format/libelles';
 import { TelephonePipe } from '../../shared/format/pipes';
-import { Avatar } from '../../shared/ui/avatar';
 import { Bouton } from '../../shared/ui/bouton';
 import { Icone } from '../../shared/ui/icone';
 import { MenuLigne } from '../../shared/ui/menu-ligne';
 import { Montant } from '../../shared/ui/montant';
 import { PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { Pastille } from '../../shared/ui/pastille';
+import { Visage } from '../../shared/ui/visage';
 import { pagesAffichees, plageAffichee } from '../apprenants/pagination';
 import { AssistantEncaissement } from '../encaissements/assistant-encaissement';
 import { AssistantInscription } from './assistant-inscription';
@@ -67,8 +67,8 @@ const VUES: { cle: VueInscriptions; libelle: string }[] = [
   selector: 'shwo-registre-inscriptions',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DatePipe, RouterLink, TelephonePipe, Avatar, Bouton, Icone, MenuLigne, Montant, PanneauFiche, Pastille,
-    AssistantEncaissement, AssistantInscription, FormulaireInscription,
+    DatePipe, RouterLink, TelephonePipe, Bouton, Icone, MenuLigne, Montant, PanneauFiche, Pastille,
+    AssistantEncaissement, AssistantInscription, FormulaireInscription, Visage,
   ],
   templateUrl: './registre-inscriptions.html',
   styleUrl: './registre-inscriptions.scss',

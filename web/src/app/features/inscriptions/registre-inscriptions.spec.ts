@@ -40,7 +40,7 @@ describe('Registre des inscriptions', () => {
     };
   });
 
-  async function ouvrir() {
+  async function ouvrir(page: PageInscriptions = PAGE) {
     sessionStorage.setItem(
       'shwo.session',
       JSON.stringify({
@@ -70,7 +70,7 @@ describe('Registre des inscriptions', () => {
       { id: 't2', langueId: 'l1', siteId: 's1', niveau: 'B2', prix: 90000 },
     ]);
     await attendre();
-    serveur.expectOne((r) => r.url === '/api/inscriptions').flush(PAGE);
+    serveur.expectOne((r) => r.url === '/api/inscriptions').flush(page);
     await attendre();
     const element = fixture.nativeElement as HTMLElement;
     const texte = () => element.textContent!.replace(/\s+/g, ' ');
@@ -98,6 +98,23 @@ describe('Registre des inscriptions', () => {
     const lignes = Array.from(element.querySelectorAll('tbody tr')).map((l) => l.textContent!.replace(/\s+/g, ' '));
     expect(lignes[0]).toContain('Soldé');
     expect(lignes[1].replace(/\s/g, '')).toContain('reste25000');
+  });
+
+  it('montre la photo de l’apprenant, et ses initiales s’il n’en a pas', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:aicha');
+    const { element, attendre } = await ouvrir({
+      ...PAGE,
+      lignes: [ligne({ photoModifieeLe: '2027-03-01T09:00:00Z' }), ligne({ inscriptionId: 'i2', apprenantId: 'a2', nom: 'Eto', prenom: 'Paul' })],
+    });
+
+    serveur.expectOne((r) => r.url === '/api/apprenants/a1/photo').flush(new Blob(['x']));
+    await attendre();
+    await attendre();
+
+    const [aicha, paul] = Array.from(element.querySelectorAll('tbody tr'));
+    expect(aicha.querySelector('img')!.getAttribute('src')).toBe('blob:aicha');
+    expect(paul.querySelector('img')).toBeNull();
+    expect(paul.querySelector('shwo-avatar')!.textContent).toBe('PE');
   });
 
   it('suspend un cours depuis le menu de la ligne', async () => {

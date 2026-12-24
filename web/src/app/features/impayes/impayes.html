@@ -75,7 +75,7 @@
                   <tr>
                     <td>
                       <div class="personne">
-                        <shwo-avatar [nom]="d.nom" [prenom]="d.prenom" taille="2rem" />
+                        <shwo-visage [id]="d.apprenantId" [personne]="d" taille="2rem" />
                         <div class="personne__textes">
                           <a class="personne__nom" [routerLink]="['/inscriptions', d.inscriptionId]">{{ d.prenom }} {{ d.nom }}</a>
                           <span class="personne__email">{{ d.telephone | telephone }}</span>

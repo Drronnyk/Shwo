@@ -5,9 +5,9 @@ import { LanguesApi } from '../../core/api/langues-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { EnseignantLangue, Langue, Niveau } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
-import { Avatar } from '../../shared/ui/avatar';
 import { Icone } from '../../shared/ui/icone';
 import { Pastille } from '../../shared/ui/pastille';
+import { Visage } from '../../shared/ui/visage';
 
 /**
  * L'onglet Enseignants : qui enseigne la langue, sur quel site, et à quels niveaux.
@@ -17,7 +17,7 @@ import { Pastille } from '../../shared/ui/pastille';
 @Component({
   selector: 'shwo-onglet-enseignants',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Avatar, Icone, Pastille],
+  imports: [RouterLink, Icone, Pastille, Visage],
   template: `
     @if (erreur(); as message) {
       <p class="etat etat--erreur" role="alert">
@@ -33,7 +33,7 @@ import { Pastille } from '../../shared/ui/pastille';
         @for (e of enseignants.value(); track e.membreId) {
           <li class="rangee enseignant" [class.enseignant--inactif]="!e.actif">
             <div class="personne">
-              <shwo-avatar [nom]="e.nom" [prenom]="e.prenom" taille="2.25rem" />
+              <shwo-visage sujet="personnel" [id]="e.membreId" [personne]="e" taille="2.25rem" />
               <div class="personne__textes">
                 @if (peutModifier()) {
                   <a class="personne__nom" [routerLink]="['/personnel', e.membreId]">{{ e.prenom }} {{ e.nom }}</a>

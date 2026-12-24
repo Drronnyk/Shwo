@@ -16,7 +16,7 @@
             <li>
               <button type="button" role="radio" class="apprenant-du" [attr.aria-checked]="choisi()?.id === a.id"
                       (click)="choisi.set(a)" (dblclick)="choisi.set(a); passerAuCours()">
-                <shwo-avatar [nom]="a.nom" [prenom]="a.prenom" taille="2.25rem" />
+                <shwo-visage [id]="a.id" [personne]="a" taille="2.25rem" />
                 <span class="apprenant-du__textes">
                   <span class="apprenant-du__nom">{{ a.prenom }} {{ a.nom }}</span>
                   <span class="apprenant-du__detail">{{ a.telephone | telephone }}</span>

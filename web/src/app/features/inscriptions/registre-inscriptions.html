@@ -119,7 +119,7 @@
                   <tr>
                     <td>
                       <div class="personne">
-                        <shwo-avatar [nom]="i.nom" [prenom]="i.prenom" taille="2rem" />
+                        <shwo-visage [id]="i.apprenantId" [personne]="i" taille="2rem" />
                         <div class="personne__textes">
                           <button type="button" class="personne__nom" (click)="voirApprenant(i.apprenantId)">{{ i.prenom }} {{ i.nom }}</button>
                           <span class="personne__email">{{ i.telephone | telephone }}</span>
@@ -281,6 +281,7 @@
   @if (suivant(); as s) {
     <shwo-panneau-fiche [titre]="s.ligne.prenom + ' ' + s.ligne.nom" [sousTitre]="referentiel.nomFormation(s.ligne) + ' fini et soldé'"
                         [initiales]="s.ligne.prenom.charAt(0) + s.ligne.nom.charAt(0)"
+                        [photo]="{ sujet: 'apprenants', id: s.ligne.apprenantId, version: s.ligne.photoModifieeLe }"
                         (fermer)="suivant.set(null)">
       <shwo-formulaire-inscription [apprenantId]="s.ligne.apprenantId" [siteId]="siteId()!" [suivant]="s.passage" [titre]="null"
                                    (inscrite)="niveauSuivantDebute($event)" (annuler)="suivant.set(null)" />

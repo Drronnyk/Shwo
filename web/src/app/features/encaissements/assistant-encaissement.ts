@@ -9,12 +9,12 @@ import { Referentiel } from '../../core/referentiel';
 import { Recherche } from '../../shared/format/recherche';
 import { FcfaPipe, TelephonePipe } from '../../shared/format/pipes';
 import { ActionsPanneau } from '../../shared/ui/actions-panneau';
-import { Avatar } from '../../shared/ui/avatar';
 import { Bouton } from '../../shared/ui/bouton';
 import { Icone } from '../../shared/ui/icone';
 import { Montant } from '../../shared/ui/montant';
 import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { Pastille } from '../../shared/ui/pastille';
+import { Visage } from '../../shared/ui/visage';
 import { FormulaireEncaissement } from '../inscriptions/formulaire-encaissement';
 
 /**
@@ -26,7 +26,7 @@ import { FormulaireEncaissement } from '../inscriptions/formulaire-encaissement'
 @Component({
   selector: 'shwo-assistant-encaissement',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, FcfaPipe, TelephonePipe, ActionsPanneau, Avatar, Bouton, Icone, Montant, PanneauFiche, Pastille, FormulaireEncaissement],
+  imports: [DatePipe, RouterLink, FcfaPipe, TelephonePipe, ActionsPanneau, Bouton, Icone, Montant, PanneauFiche, Pastille, FormulaireEncaissement, Visage],
   templateUrl: './assistant-encaissement.html',
   styleUrl: './assistant-encaissement.scss',
 })

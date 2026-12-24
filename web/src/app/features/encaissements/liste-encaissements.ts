@@ -15,11 +15,11 @@ import { Referentiel } from '../../core/referentiel';
 import { SiteCourant } from '../../core/site-courant';
 import { libelleMode } from '../../shared/format/libelles';
 import { TelephonePipe } from '../../shared/format/pipes';
-import { Avatar } from '../../shared/ui/avatar';
 import { Bouton } from '../../shared/ui/bouton';
 import { Icone } from '../../shared/ui/icone';
 import { MenuLigne } from '../../shared/ui/menu-ligne';
 import { Montant } from '../../shared/ui/montant';
+import { Visage } from '../../shared/ui/visage';
 import { pagesAffichees, plageAffichee } from '../apprenants/pagination';
 import { AssistantEncaissement } from './assistant-encaissement';
 import { estVente, libelleVente, lienRecu } from './lien-recu';
@@ -37,7 +37,7 @@ const DELAI_DE_FRAPPE = 300;
 @Component({
   selector: 'shwo-liste-encaissements',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, TelephonePipe, Avatar, Bouton, Icone, MenuLigne, Montant, AssistantEncaissement],
+  imports: [DatePipe, RouterLink, TelephonePipe, Bouton, Icone, MenuLigne, Montant, AssistantEncaissement, Visage],
   templateUrl: './liste-encaissements.html',
   styleUrl: './liste-encaissements.scss',
 })
@@ -114,10 +114,12 @@ export class ListeEncaissements implements OnInit {
   protected readonly liste = resource({
     params: () => {
       const siteId = this.site.id();
+      const version = this.fiche.version();
       if (!siteId || this.dateIncoherente()) {
         return undefined;
       }
       return {
+        version,
         siteId,
         texte: this.q()?.trim() || undefined,
         ...this.bornes(),
@@ -127,7 +129,7 @@ export class ListeEncaissements implements OnInit {
         taille: this.tailleDemandee(),
       };
     },
-    loader: ({ params }) => this.api.lister(params),
+    loader: ({ params: { version: _, ...filtres } }) => this.api.lister(filtres),
   });
 
   protected readonly erreur = computed(() => {

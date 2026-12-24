@@ -9,12 +9,12 @@ import { Notifications } from '../../core/notifications';
 import { Referentiel } from '../../core/referentiel';
 import { libelleStatut, tonStatut } from '../../shared/format/libelles';
 import { FcfaPipe, TelephonePipe } from '../../shared/format/pipes';
-import { Avatar } from '../../shared/ui/avatar';
 import { Bouton } from '../../shared/ui/bouton';
 import { Icone } from '../../shared/ui/icone';
 import { Montant } from '../../shared/ui/montant';
 import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { Pastille } from '../../shared/ui/pastille';
+import { Visage } from '../../shared/ui/visage';
 import { etatInscriptions, resumeEmploiDuTemps, resumePlaces } from './affichage';
 import { FormulaireSession } from './formulaire-session';
 
@@ -22,7 +22,7 @@ import { FormulaireSession } from './formulaire-session';
 @Component({
   selector: 'shwo-fiche-session',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Avatar, Bouton, DatePipe, FcfaPipe, FormulaireSession, Icone, Montant, PanneauFiche, Pastille, RouterLink, TelephonePipe],
+  imports: [Bouton, DatePipe, FcfaPipe, FormulaireSession, Icone, Montant, PanneauFiche, Pastille, RouterLink, TelephonePipe, Visage],
   templateUrl: './fiche-session.html',
 })
 export class FicheDeSession {

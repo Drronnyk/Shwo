@@ -54,7 +54,8 @@ public sealed record InscritDto(
     StatutInscription Statut,
     DateOnly DateDebut,
     decimal ResteAPayer,
-    bool EnRetard);
+    bool EnRetard,
+    DateTimeOffset? PhotoModifieeLe);
 
 public sealed record FicheSessionDto(SessionDto Session, IReadOnlyList<InscritDto> Inscrits);
 
