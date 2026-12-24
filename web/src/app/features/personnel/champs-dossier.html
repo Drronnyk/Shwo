@@ -1,0 +1,113 @@
+<ng-container [formGroup]="groupe()">
+  <section class="chapitre" aria-labelledby="chapitre-contrat">
+    <h3 id="chapitre-contrat" class="chapitre__titre">Contrat</h3>
+    <div class="formulaire__colonne">
+      <shwo-champ libelle="Type de contrat" pour="contrat-type" [obligatoire]="true" [erreur]="erreur('contratType')">
+        <select id="contrat-type" formControlName="contratType" aria-required="true" aria-describedby="contrat-type-message">
+          <option value="" disabled>Choisir…</option>
+          @for (t of types; track t) {
+            <option [value]="t">{{ libelleContrat(t) }}</option>
+          }
+        </select>
+      </shwo-champ>
+      <div class="formulaire__ligne">
+        <shwo-champ libelle="Début" pour="contrat-debut">
+          <input id="contrat-debut" type="date" formControlName="contratDebut" />
+        </shwo-champ>
+        @if (groupe().controls.contratType.value !== 'Cdi') {
+          <shwo-champ libelle="Fin" pour="contrat-fin" [erreur]="erreur('contratFin')">
+            <input id="contrat-fin" type="date" formControlName="contratFin" [min]="groupe().controls.contratDebut.value" aria-describedby="contrat-fin-message" />
+          </shwo-champ>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="chapitre" aria-labelledby="chapitre-parcours">
+    <h3 id="chapitre-parcours" class="chapitre__titre">Parcours</h3>
+    <div class="formulaire__ligne">
+      <shwo-champ libelle="Dernier diplôme" pour="niveau-etudes">
+        <select id="niveau-etudes" formControlName="niveauEtudes">
+          <option value="">Choisir…</option>
+          @for (n of niveauxEtudes; track n.valeur) {
+            <option [value]="n.valeur">{{ n.libelle }}</option>
+          }
+        </select>
+      </shwo-champ>
+      <shwo-champ libelle="Années d’expérience" pour="annees-experience" [erreur]="erreur('anneesExperience')">
+        <input id="annees-experience" type="number" inputmode="numeric" min="0" max="60" step="1" formControlName="anneesExperience" aria-describedby="annees-experience-message" />
+      </shwo-champ>
+    </div>
+  </section>
+
+  @if (enseignant()) {
+    <section class="chapitre" aria-labelledby="chapitre-enseignement">
+      <h3 id="chapitre-enseignement" class="chapitre__titre">Enseignement</h3>
+      <div class="formulaire__colonne">
+        <shwo-champ libelle="Certifications" pour="certifications" [erreur]="erreur('certifications')">
+          <input id="certifications" formControlName="certifications" autocomplete="off" placeholder="Ex. DELF B2, Goethe C1" aria-describedby="certifications-message" />
+        </shwo-champ>
+        <fieldset class="formulaire__choix">
+          <legend>Jours de disponibilité</legend>
+          <div class="formulaire__options">
+            @for (j of jours; track j.cle) {
+              <label class="option">
+                <input type="checkbox" [checked]="groupe().controls.jours.value.includes(j.cle)" (change)="basculerJour(j.cle)" [attr.aria-label]="j.nom" />
+                {{ j.court }}
+              </label>
+            }
+          </div>
+        </fieldset>
+      </div>
+    </section>
+  }
+
+  <section class="chapitre" aria-labelledby="chapitre-paie">
+    <h3 id="chapitre-paie" class="chapitre__titre">Paie</h3>
+    <div class="formulaire__colonne">
+      <div class="formulaire__ligne">
+        <shwo-champ libelle="Rémunération" pour="paie-mode">
+          <select id="paie-mode" formControlName="mode">
+            <option value="Mensuel">Salaire mensuel</option>
+            <option value="Horaire">Taux horaire</option>
+          </select>
+        </shwo-champ>
+        <shwo-champ libelle="Montant (FCFA)" pour="paie-montant" [erreur]="erreur('remuneration')">
+          <input id="paie-montant" type="number" inputmode="numeric" min="0" step="1" formControlName="remuneration" aria-describedby="paie-montant-message" />
+        </shwo-champ>
+      </div>
+      <shwo-champ libelle="Numéro CNPS" pour="paie-cnps" [erreur]="erreur('numeroCnps')">
+        <input id="paie-cnps" formControlName="numeroCnps" autocomplete="off" aria-describedby="paie-cnps-message" />
+      </shwo-champ>
+      <shwo-champ libelle="Numéro Mobile Money" pour="paie-mobile-money" [erreur]="erreur('mobileMoney')">
+        <div class="telephone">
+          <shwo-selecteur-indicatif formControlName="mobileMoneyIndicatif" />
+          <input id="paie-mobile-money" type="tel" inputmode="tel" formControlName="mobileMoney" autocomplete="off" aria-describedby="paie-mobile-money-message" />
+        </div>
+      </shwo-champ>
+      <shwo-champ libelle="Compte bancaire" pour="paie-compte" [erreur]="erreur('compteBancaire')">
+        <input id="paie-compte" formControlName="compteBancaire" autocomplete="off" aria-describedby="paie-compte-message" />
+      </shwo-champ>
+    </div>
+  </section>
+
+  <section class="chapitre" aria-labelledby="chapitre-urgence">
+    <h3 id="chapitre-urgence" class="chapitre__titre">Personne à prévenir</h3>
+    <div class="formulaire__colonne">
+      <div class="formulaire__ligne">
+        <shwo-champ libelle="Nom" pour="urgence-nom" [erreur]="erreur('urgenceNom')">
+          <input id="urgence-nom" formControlName="urgenceNom" autocomplete="off" aria-describedby="urgence-nom-message" />
+        </shwo-champ>
+        <shwo-champ libelle="Lien" pour="urgence-lien" [erreur]="erreur('urgenceLien')">
+          <input id="urgence-lien" formControlName="urgenceLien" autocomplete="off" placeholder="Ex. sœur" aria-describedby="urgence-lien-message" />
+        </shwo-champ>
+      </div>
+      <shwo-champ libelle="Téléphone" pour="urgence-telephone" [erreur]="erreur('urgenceTelephone')">
+        <div class="telephone">
+          <shwo-selecteur-indicatif formControlName="urgenceIndicatif" />
+          <input id="urgence-telephone" type="tel" inputmode="tel" formControlName="urgenceTelephone" autocomplete="off" aria-describedby="urgence-telephone-message" />
+        </div>
+      </shwo-champ>
+    </div>
+  </section>
+</ng-container>

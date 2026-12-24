@@ -14,11 +14,16 @@ import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
 import { ChampPhoto } from '../../shared/ui/champ-photo';
+import { ChampsNaissance } from '../../shared/ui/champs-naissance';
+import { ChampsPiece } from '../../shared/ui/champs-piece';
+import { ChampsResidence } from '../../shared/ui/champs-residence';
 import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 import { SelecteurIndicatif } from '../../shared/ui/selecteur-indicatif';
+import { ChampsDossier } from './champs-dossier';
 import { ChoixLangues } from './choix-langues';
+import { creerGroupeDossier, lireDossier, remplirDossier } from './dossier-membre';
 
 export const ROLES: Role[] = ['Directeur', 'Secretaire', 'Enseignant'];
 
@@ -40,13 +45,13 @@ function languesValides(groupe: AbstractControl): ValidationErrors | null {
 /**
  * La fiche d'un membre du personnel, en saisie, sur le modèle de celle d'un apprenant :
  * - sans identifiant : on choisit son poste ; il rejoint le site affiché en haut (un directeur, tous les sites) ;
- * - avec : on corrige l'identité, les coordonnées et les langues. Le poste et le site
- *   se changent depuis le menu de la liste (« Changer le rôle ou le site ») : c'est une décision, pas une correction.
+ * - avec : on corrige tout sauf le poste et le site, qui se changent depuis le menu de la liste
+ *   (« Changer le rôle ou le site ») : c'est une décision, pas une correction.
  */
 @Component({
   selector: 'shwo-formulaire-membre',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActionsPanneau, Bouton, Champ, ChampPhoto, Chargement, ChoixLangues, Icone, ReactiveFormsModule, SuiviSaisie, SelecteurIndicatif],
+  imports: [ActionsPanneau, Bouton, Champ, ChampPhoto, ChampsDossier, ChampsNaissance, ChampsPiece, ChampsResidence, Chargement, ChoixLangues, Icone, ReactiveFormsModule, SuiviSaisie, SelecteurIndicatif],
   templateUrl: './formulaire-membre.html',
 })
 export class FormulaireMembre implements OnInit {
@@ -76,6 +81,7 @@ export class FormulaireMembre implements OnInit {
       /** Vide tant qu'on n'a pas choisi : aucun poste n'est pré-coché par erreur. */
       role: ['' as Role | '', [Validators.required]],
       langues: [[] as string[]],
+      dossier: creerGroupeDossier(inject(FormBuilder)),
     },
     { validators: [telephoneValide, languesValides] },
   );
@@ -117,7 +123,7 @@ export class FormulaireMembre implements OnInit {
       const membre = await this.api.obtenir(id);
       const { indicatif, national } = decouperTelephone(membre.telephone);
       this.photoModifieeLe.set(membre.photoModifieeLe ?? null);
-      this.formulaire.setValue({
+      this.formulaire.patchValue({
         prenom: membre.prenom,
         nom: membre.nom,
         indicatif,
@@ -126,6 +132,11 @@ export class FormulaireMembre implements OnInit {
         role: membre.role,
         langues: membre.languesEnseignees,
       });
+      remplirDossier(this.formulaire.controls.dossier, membre.dossier);
+      if (!membre.dossier?.piece) {
+        // Une fiche ancienne : les champs à compléter se montrent tout de suite, sinon le bouton reste gris sans raison visible.
+        this.tentee.set(true);
+      }
       // Le poste se change ailleurs : ici il sert seulement à afficher ou non les langues.
       this.formulaire.controls.role.disable();
     } catch {
@@ -174,6 +185,7 @@ export class FormulaireMembre implements OnInit {
         telephone: `+${v.indicatif}${v.telephone.replace(/\D/g, '')}`,
         email: v.email.trim() || null,
         languesEnseignees: v.role === 'Enseignant' ? v.langues : [],
+        dossier: lireDossier(this.formulaire.controls.dossier, v.role === 'Enseignant'),
       };
 
       const id = this.id();

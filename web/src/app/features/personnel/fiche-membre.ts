@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, resource, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { CalendarDays, CircleAlert, IdCard, KeyRound, Pencil, UserCog } from 'lucide';
+import { CalendarDays, CircleAlert, IdCard, KeyRound, Pencil, UserCog, Wallet } from 'lucide';
 import { PersonnelApi } from '../../core/api/personnel-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { FicheOuverte } from '../../core/fiche-ouverte';
@@ -8,14 +8,17 @@ import { MembrePersonnel } from '../../core/modeles';
 import { Notifications } from '../../core/notifications';
 import { Referentiel } from '../../core/referentiel';
 import { SiteCourant } from '../../core/site-courant';
+import { NIVEAUX_ETUDES, SEXES, TYPES_PIECE, adresseDe, ageAu, libelleDe, nomDuPays, pieceExpiree } from '../../shared/format/etat-civil';
 import { initialesDuNom } from '../../shared/format/identite';
-import { libelleRole } from '../../shared/format/libelles';
+import { libelleContrat, libelleRole } from '../../shared/format/libelles';
 import { TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
 import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
+import { Montant } from '../../shared/ui/montant';
 import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { Pastille } from '../../shared/ui/pastille';
+import { JOURS } from '../sites/horaires';
 import { BoitePoste } from './boite-poste';
 import { FormulaireMembre } from './formulaire-membre';
 import { OngletCompte } from './onglet-compte';
@@ -23,6 +26,7 @@ import { OngletCompte } from './onglet-compte';
 const ONGLETS: OngletFiche[] = [
   { cle: 'informations', libelle: 'Informations', icone: IdCard },
   { cle: 'poste', libelle: 'Poste', icone: UserCog },
+  { cle: 'paie', libelle: 'Paie', icone: Wallet },
   { cle: 'compte', libelle: 'Compte', icone: KeyRound },
   { cle: 'emploi-du-temps', libelle: 'Emploi du temps', icone: CalendarDays, bientot: true },
 ];
@@ -34,7 +38,7 @@ const ONGLETS: OngletFiche[] = [
 @Component({
   selector: 'shwo-fiche-membre',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Chargement, DatePipe, TelephonePipe, BoitePoste, Bouton, FormulaireMembre, Icone, OngletCompte, PanneauFiche, Pastille],
+  imports: [Chargement, DatePipe, TelephonePipe, BoitePoste, Bouton, FormulaireMembre, Icone, Montant, OngletCompte, PanneauFiche, Pastille],
   template: `
     <shwo-panneau-fiche
       [titre]="membre.value() ? membre.value()!.prenom + ' ' + membre.value()!.nom : 'Fiche du membre'"
@@ -46,8 +50,8 @@ const ONGLETS: OngletFiche[] = [
       (fermer)="fermer()"
     >
       <!-- En haut à droite, l'action de l'onglet ouvert. -->
-      @if (membre.value()?.actif && onglet() === 'informations' && !enEdition()) {
-        <button panneauAction shwoBouton variante="secondaire" type="button" (click)="enEdition.set(true)">
+      @if (membre.value()?.actif && (onglet() === 'informations' || onglet() === 'paie') && !enEdition()) {
+        <button panneauAction shwoBouton variante="secondaire" type="button" (click)="modifier()">
           <shwo-icone [icone]="icones.modifier" taille="1.1em" />
           Modifier
         </button>
@@ -70,11 +74,52 @@ const ONGLETS: OngletFiche[] = [
             @if (enEdition()) {
               <shwo-formulaire-membre [id]="m.id" (enregistre)="modificationEnregistree()" (annuler)="enEdition.set(false)" />
             } @else {
+              @let etatCivil = m.dossier?.etatCivil;
               <dl class="fiche">
+                <dt>Pièce d’identité</dt>
+                <dd>
+                  @if (m.dossier?.piece; as piece) {
+                    {{ libelleDe(typesPiece, piece.type) }} n° {{ piece.numero }}
+                    @if (piece.expireLe) {
+                      <br />
+                      @if (pieceExpiree(piece)) {
+                        <shwo-pastille ton="alerte">Expirée le {{ piece.expireLe | date: 'd MMMM y' }}</shwo-pastille>
+                      } @else {
+                        Expire le {{ piece.expireLe | date: 'd MMMM y' }}
+                      }
+                    }
+                  } @else {
+                    <shwo-pastille ton="attente">À compléter</shwo-pastille>
+                  }
+                </dd>
+                @if (etatCivil?.dateNaissance; as date) {
+                  <dt>Date de naissance</dt>
+                  <dd>{{ date | date: 'd MMMM y' }} ({{ ageAu(date) }} ans)</dd>
+                }
+                @if (etatCivil?.lieuNaissance; as lieu) {
+                  <dt>Lieu de naissance</dt>
+                  <dd>{{ lieu }}</dd>
+                }
+                @if (etatCivil?.sexe; as sexe) {
+                  <dt>Sexe</dt>
+                  <dd>{{ libelleDe(sexes, sexe) }}</dd>
+                }
+                @if (etatCivil?.nationalite; as nationalite) {
+                  <dt>Nationalité</dt>
+                  <dd>{{ nomDuPays(nationalite) }}</dd>
+                }
                 <dt>Téléphone</dt>
                 <dd>{{ m.telephone | telephone }}</dd>
                 <dt>E-mail</dt>
                 <dd>{{ m.email ?? 'Non renseigné' }}</dd>
+                @if (etatCivil && adresseDe(etatCivil); as adresse) {
+                  <dt>Adresse</dt>
+                  <dd>{{ adresse }}</dd>
+                }
+                @if (m.dossier?.urgence; as u) {
+                  <dt>Personne à prévenir</dt>
+                  <dd>{{ u.nom }}{{ u.lien ? ' (' + u.lien + ')' : '' }}<br />{{ u.telephone | telephone }}</dd>
+                }
                 <dt>Arrivée</dt>
                 <dd>{{ m.arriveLe | date: 'd MMMM y' }}</dd>
                 <dt>Statut</dt>
@@ -91,7 +136,57 @@ const ONGLETS: OngletFiche[] = [
               @if (m.role === 'Enseignant') {
                 <dt>Langues enseignées</dt>
                 <dd>{{ langues() }}</dd>
+                @if (m.dossier?.certifications; as certifications) {
+                  <dt>Certifications</dt>
+                  <dd>{{ certifications }}</dd>
+                }
+                @if (jours(); as jours) {
+                  <dt>Disponibilité</dt>
+                  <dd>{{ jours }}</dd>
+                }
               }
+              <dt>Contrat</dt>
+              <dd>
+                @if (m.dossier?.contrat; as contrat) {
+                  {{ libelleContrat(contrat.type) }}
+                } @else {
+                  <shwo-pastille ton="attente">À compléter</shwo-pastille>
+                }
+              </dd>
+              @if (m.dossier?.contrat?.debut; as debut) {
+                <dt>Début du contrat</dt>
+                <dd>{{ debut | date: 'd MMMM y' }}</dd>
+              }
+              @if (m.dossier?.contrat?.fin; as fin) {
+                <dt>Fin du contrat</dt>
+                <dd>{{ fin | date: 'd MMMM y' }}</dd>
+              }
+              @if (m.dossier?.niveauEtudes; as niveau) {
+                <dt>Dernier diplôme</dt>
+                <dd>{{ libelleDe(niveauxEtudes, niveau) }}</dd>
+              }
+              @if (experience(); as experience) {
+                <dt>Expérience</dt>
+                <dd>{{ experience }}</dd>
+              }
+            </dl>
+          }
+          @case ('paie') {
+            <dl class="fiche">
+              <dt>{{ m.dossier?.paie?.mode === 'Horaire' ? 'Taux horaire' : 'Salaire mensuel' }}</dt>
+              <dd>
+                @if (m.dossier?.paie?.remuneration; as montant) {
+                  <shwo-montant [valeur]="montant" />
+                } @else {
+                  Non renseigné
+                }
+              </dd>
+              <dt>Numéro CNPS</dt>
+              <dd>{{ m.dossier?.paie?.numeroCnps ?? 'Non renseigné' }}</dd>
+              <dt>Mobile Money</dt>
+              <dd>{{ m.dossier?.paie?.mobileMoney ? (m.dossier!.paie!.mobileMoney! | telephone) : 'Non renseigné' }}</dd>
+              <dt>Compte bancaire</dt>
+              <dd>{{ m.dossier?.paie?.compteBancaire ?? 'Non renseigné' }}</dd>
             </dl>
           }
           @case ('compte') {
@@ -120,6 +215,15 @@ export class FicheMembre {
   protected readonly onglet = signal('informations');
   protected readonly enEdition = linkedSignal(() => this.edition());
   protected readonly libelleRole = libelleRole;
+  protected readonly libelleContrat = libelleContrat;
+  protected readonly libelleDe = libelleDe;
+  protected readonly typesPiece = TYPES_PIECE;
+  protected readonly sexes = SEXES;
+  protected readonly niveauxEtudes = NIVEAUX_ETUDES;
+  protected readonly nomDuPays = nomDuPays;
+  protected readonly adresseDe = adresseDe;
+  protected readonly ageAu = ageAu;
+  protected readonly pieceExpiree = pieceExpiree;
   protected readonly initialesDuNom = initialesDuNom;
 
   private readonly boitePoste = viewChild.required(BoitePoste);
@@ -143,12 +247,35 @@ export class FicheMembre {
     return `${libelleRole(m.role)}, ${ou}${m.actif ? '' : ' · désactivé'}`;
   });
 
-  protected readonly langues = computed(() =>
-    (this.membre.value()?.languesEnseignees ?? []).map((l) => this.referentiel.nomLangue(l)).join(', '),
-  );
+  /** « Anglais (B1, B2), Allemand (tous les niveaux) » */
+  protected readonly langues = computed(() => {
+    const m = this.membre.value();
+    return (m?.languesEnseignees ?? [])
+      .map((l) => {
+        const niveaux = m?.niveauxEnseignes?.find((n) => n.langueId === l)?.niveaux.join(', ');
+        return `${this.referentiel.nomLangue(l)} (${niveaux ?? 'tous les niveaux'})`;
+      })
+      .join(', ');
+  });
+
+  protected readonly jours = computed(() => {
+    const jours = this.membre.value()?.dossier?.joursDisponibles ?? [];
+    return JOURS.filter((j) => jours.includes(j.cle)).map((j) => j.nom).join(', ');
+  });
+
+  protected readonly experience = computed(() => {
+    const annees = this.membre.value()?.dossier?.anneesExperience;
+    return annees == null ? '' : annees > 1 ? `${annees} ans` : `${annees} an`;
+  });
 
   constructor() {
     void this.referentiel.charger().catch(() => undefined);
+  }
+
+  /** Le formulaire couvre toute la fiche : on l'ouvre dans les informations, d'où qu'on vienne. */
+  protected modifier(): void {
+    this.onglet.set('informations');
+    this.enEdition.set(true);
   }
 
   protected fermer(): void {

@@ -701,11 +701,39 @@ export interface MembrePersonnel {
   siteId: string | null;
   /** Pour un enseignant seulement. */
   languesEnseignees: string[];
+  /** Les niveaux précisés, langue par langue. Une langue absente : tous ses niveaux. */
+  niveauxEnseignes?: { langueId: string; niveaux: Niveau[] }[];
   /** L'instant de l'enregistrement de la fiche (ISO 8601). */
   arriveLe: string;
   actif: boolean;
   /** La date de la photo, qui en est aussi la version. Absente : pas de photo. */
   photoModifieeLe?: string | null;
+  /** Seulement quand on ouvre la fiche : absent dans les listes. */
+  dossier?: DossierPersonnel | null;
+}
+
+export type TypeContrat = 'Cdi' | 'Cdd' | 'Vacataire' | 'Stagiaire';
+export type ModeRemuneration = 'Mensuel' | 'Horaire';
+
+/** Le reste de la fiche d'un membre, dans le même format à la lecture et à l'enregistrement. */
+export interface DossierPersonnel {
+  /** Obligatoire à l'enregistrement, comme le contrat. Null : fiche ancienne, pas encore complétée. */
+  piece: PieceIdentite | null;
+  contrat: { type: TypeContrat; debut: string | null; fin: string | null } | null;
+  etatCivil: EtatCivil | null;
+  niveauEtudes: NiveauEtudes | null;
+  anneesExperience: number | null;
+  /** Pour un enseignant seulement, comme les jours. */
+  certifications: string | null;
+  joursDisponibles: JourSemaine[];
+  paie: {
+    mode: ModeRemuneration | null;
+    remuneration: number | null;
+    numeroCnps: string | null;
+    mobileMoney: string | null;
+    compteBancaire: string | null;
+  } | null;
+  urgence: { nom: string; lien: string | null; telephone: string } | null;
 }
 
 /** Ce que l'on demande à GET /api/personnel/liste. */
@@ -742,6 +770,7 @@ export interface ModificationMembre {
   telephone: string;
   email: string | null;
   languesEnseignees: string[];
+  dossier: DossierPersonnel;
 }
 
 export interface NouveauMembre extends ModificationMembre {

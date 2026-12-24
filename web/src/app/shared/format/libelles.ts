@@ -1,4 +1,4 @@
-import type { Echeance, Filiation, MentionsLegales, ModePaiement, Objectif, Role, StatutInscription } from '../../core/modeles';
+import type { Echeance, Filiation, MentionsLegales, ModePaiement, Objectif, Role, StatutInscription, TypeContrat } from '../../core/modeles';
 import type { TonPastille } from '../ui/pastille';
 import type { Choix } from './etat-civil';
 
@@ -71,3 +71,9 @@ const ROLES: Record<Role, string> = { Directeur: 'Directeur', Secretaire: 'SecrÃ
 
 /** Le poste d'un membre du personnel, avec ses accents. */
 export const libelleRole = (role: Role): string => ROLES[role];
+
+const CONTRATS: Record<TypeContrat, string> = { Cdi: 'CDI', Cdd: 'CDD', Vacataire: 'Vacataire', Stagiaire: 'Stagiaire' };
+
+export const TYPES_CONTRAT = Object.keys(CONTRATS) as TypeContrat[];
+
+export const libelleContrat = (type: TypeContrat): string => CONTRATS[type];
