@@ -18,7 +18,7 @@ import { Icone } from '../../shared/ui/icone';
 import { MenuLigne } from '../../shared/ui/menu-ligne';
 import { PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { Pastille } from '../../shared/ui/pastille';
-import { comparerSessions, estComplete, etatInscriptions, heuresCreneau, resumeJours } from './affichage';
+import { comparerSessions, estComplete, etatInscriptions, heuresCreneau, resumeFermetures, resumeJours } from './affichage';
 import { FicheDeSession } from './fiche-session';
 import { FormulaireSession } from './formulaire-session';
 
@@ -66,6 +66,7 @@ export class ListeSessions {
   protected readonly libellesEtats = LIBELLES_ETATS;
   protected readonly heures = heuresCreneau;
   protected readonly jours = resumeJours;
+  protected readonly fermetures = resumeFermetures;
 
   protected readonly recherche = signal('');
   protected readonly type = signal<TypeSession | ''>('');

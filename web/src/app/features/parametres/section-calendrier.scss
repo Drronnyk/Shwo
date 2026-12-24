@@ -1,0 +1,125 @@
+.barre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e3);
+  padding-bottom: var(--e3);
+  border-bottom: 1px solid var(--trait);
+}
+
+.annee {
+  display: flex;
+  align-items: center;
+  gap: var(--e1);
+}
+
+.annee__valeur {
+  min-width: 3.5rem;
+  text-align: center;
+  font-size: var(--taille-l);
+  font-weight: 600;
+  color: var(--encre);
+}
+
+.annee__fleche {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--texte-doux);
+  cursor: pointer;
+
+  &:hover { background: var(--lavande); color: var(--encre); }
+  &:focus-visible { outline: none; box-shadow: var(--focus); }
+}
+
+.jours {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li + li { border-top: 1px solid var(--trait); }
+}
+
+.jour {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  padding: var(--e3) 0;
+}
+
+// La date se lit comme une page d'éphéméride.
+.jour__date {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 3.25rem;
+  height: 3rem;
+  border-radius: var(--rayon-controle);
+  background: var(--lavande);
+  color: var(--amethyste);
+  line-height: 1.15;
+}
+
+.jour__numero { font-weight: 700; }
+.jour__mois { font-size: var(--taille-xs); }
+
+.jour__textes {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.jour__nom {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  color: var(--encre);
+}
+
+.jour__detail,
+.jours__note {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.jours__vide {
+  padding: var(--e4) 0;
+  color: var(--texte-doux);
+}
+
+.jours__note {
+  max-width: none;
+  margin-top: var(--e3);
+  padding-top: var(--e3);
+  border-top: 1px solid var(--trait);
+}
+
+.jour__menu {
+  flex: none;
+  margin-left: auto;
+}
+
+.saisie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--e4);
+  margin: var(--e3) 0;
+  padding-bottom: var(--e4);
+
+  shwo-champ { flex: 1 1 10rem; }
+  .saisie__nom { flex-grow: 2; }
+}
+
+.saisie__actions {
+  display: flex;
+  flex-basis: 100%;
+  justify-content: flex-end;
+  gap: var(--e2);
+}

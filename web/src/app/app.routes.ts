@@ -102,6 +102,11 @@ export const routes: Routes = [
             loadComponent: () => import('./features/parametres/section-niveaux').then((m) => m.SectionNiveaux),
           },
           {
+            path: 'calendrier',
+            title: 'Calendrier · Paramètres · Shwo',
+            loadComponent: () => import('./features/parametres/section-calendrier').then((m) => m.SectionCalendrier),
+          },
+          {
             path: 'creneaux',
             title: 'Créneaux · Paramètres · Shwo',
             loadComponent: () => import('./features/parametres/section-creneaux').then((m) => m.SectionCreneaux),

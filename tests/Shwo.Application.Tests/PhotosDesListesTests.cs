@@ -112,7 +112,7 @@ public class PhotosDesListesTests
     {
         Guid session = InscrireAichaEtZoe();
         DescriptionSessions description = new(
-            new FauxExamenDepot(), new FauxCreneauDepot(), _personnel, _tarifs, _inscriptions, _horloge);
+            new FauxExamenDepot(), new FauxCreneauDepot(), _personnel, _tarifs, _inscriptions, new FauxJourFermeDepot(), _horloge);
 
         FicheSessionDto fiche = (await new ObtenirSession(_sessions, _inscriptions, _apprenants, description, _horloge, FauxPerimetre.Tous)
             .ExecuterAsync(session)).Valeur!;

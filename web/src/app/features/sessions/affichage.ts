@@ -39,6 +39,9 @@ export function resumePlaces(session: Pick<SessionFormation, 'places' | 'placesP
   return session.places === null ? inscrits : `${inscrits} sur ${session.places}`;
 }
 
+/** « 1 fermeture », « 2 fermetures » : jours fériés et congés qui tombent sur un cours. */
+export const resumeFermetures = (nombre: number): string => `${nombre} ${nombre > 1 ? 'fermetures' : 'fermeture'}`;
+
 /** « 3 places restantes », « Complète », ou « Places illimitées ». */
 export function placesRestantes(session: Pick<SessionFormation, 'places' | 'placesPrises'>): string {
   if (session.places === null) {

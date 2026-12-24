@@ -1,5 +1,7 @@
 using Shwo.Application.Abstractions;
+using Shwo.Application.Calendrier;
 using Shwo.Application.Common;
+using Shwo.Domain.Calendrier;
 using Shwo.Domain.Examens;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Personnel;
@@ -21,6 +23,7 @@ public enum EtatSession
 /// <param name="Prix">Le prix du niveau dans ce site, ou celui de la préparation. Null : pas encore fixé.</param>
 /// <param name="Jours">Du lundi au dimanche ; vide tant qu'ils ne sont pas choisis.</param>
 /// <param name="Refus">Pourquoi on ne peut pas s'y inscrire aujourd'hui ; null si c'est possible.</param>
+/// <param name="JoursFermes">Les jours fériés et fermetures qui tombent sur un de ses cours. Ils ne changent pas ses dates.</param>
 public sealed record SessionDto(
     Guid Id,
     Guid SiteId,
@@ -42,7 +45,8 @@ public sealed record SessionDto(
     CreneauDto? Creneau,
     IReadOnlyList<DayOfWeek> Jours,
     bool InscriptionsFermees,
-    string? Refus);
+    string? Refus,
+    IReadOnlyList<JourFermeDto> JoursFermes);
 
 /// <summary>Un inscrit de la session, avec ce qu'il doit encore.</summary>
 public sealed record InscritDto(
@@ -69,6 +73,7 @@ public sealed class DescriptionSessions(
     IMembrePersonnelDepot personnel,
     ITarifDepot tarifs,
     IInscriptionDepot inscriptions,
+    IJourFermeDepot joursFermes,
     TimeProvider horloge)
 {
     public async Task<SessionDto> UneAsync(Session session, CancellationToken ct) =>
@@ -84,6 +89,8 @@ public sealed class DescriptionSessions(
         Dictionary<(Guid, Guid, Niveau), decimal> grille = (await tarifs.ListerAsync(ct))
             .ToDictionary(t => (t.LangueId, t.SiteId, t.Niveau), t => t.Prix.Valeur);
         IReadOnlyDictionary<Guid, int> prises = await inscriptions.PlacesPrisesAsync(siteId, ct);
+
+        IReadOnlyList<JourFerme> fermetures = await joursFermes.ListerAsync(ct);
 
         return sessions.Select(Decrire).ToList();
 
@@ -117,7 +124,8 @@ public sealed class DescriptionSessions(
                 s.CreneauId is Guid c ? parCreneau.GetValueOrDefault(c) : null,
                 s.Jours,
                 s.InscriptionsFermees,
-                refus);
+                refus,
+                fermetures.Where(f => f.Touche(s)).Select(JourFermeDto.Depuis).ToList());
         }
     }
 }

@@ -848,6 +848,18 @@ export interface Creneau {
 
 export type SaisieCreneau = Pick<Creneau, 'nom' | 'heureDebut' | 'heureFin'>;
 
+/** Un jour férié ou une fermeture du centre. Il informe : aucune date de session ne bouge. */
+export interface JourFerme {
+  id: string;
+  nom: string;
+  debut: string;
+  /** Le dernier jour fermé, compris. */
+  fin: string;
+}
+
+/** La fin vide vaut un seul jour. */
+export type SaisieJourFerme = Pick<JourFerme, 'nom' | 'debut'> & { fin: string | null };
+
 /** Un examen officiel que le centre prépare : « Goethe-Zertifikat B1 ». */
 export interface Examen {
   id: string;
@@ -890,6 +902,8 @@ export interface SessionFormation {
   inscriptionsFermees: boolean;
   /** Pourquoi on ne peut pas s'y inscrire aujourd'hui ; null si c'est possible. */
   refus: string | null;
+  /** Les jours fermés qui tombent sur un de ses cours. */
+  joursFermes: JourFerme[];
 }
 
 export interface InscritSession {
