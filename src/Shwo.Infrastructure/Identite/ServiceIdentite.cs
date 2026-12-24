@@ -459,7 +459,8 @@ internal sealed class ServiceIdentite(
     private async Task<CompteDto> VersDtoAsync(Utilisateur utilisateur)
     {
         string role = (await utilisateurs.GetRolesAsync(utilisateur)).SingleOrDefault() ?? string.Empty;
-        return new CompteDto(utilisateur.Id, utilisateur.Email!, role, utilisateur.SiteId, utilisateur.Actif, utilisateur.ApprenantId);
+        return new CompteDto(utilisateur.Id, utilisateur.Email!, role, utilisateur.SiteId, utilisateur.Actif, utilisateur.ApprenantId,
+            utilisateur.MembrePersonnelId, utilisateur.PasswordHash is not null, utilisateur.InvitationExpireLe);
     }
 
     private static string Messages(IdentityResult resultat) => string.Join(" ", resultat.Errors.Select(e => e.Description));

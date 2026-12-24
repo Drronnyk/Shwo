@@ -162,6 +162,17 @@ describe('Onglet Paramètres', () => {
     await attendre();
   });
 
+  it('ramène la section en haut quand on en change : la liste et la section défilent chacune de leur côté', async () => {
+    const { element, attendre, harnais } = await ouvrir('/parametres/centre');
+    const contenu = element.querySelector('.parametres__contenu')!;
+    contenu.scrollTop = 300;
+
+    await harnais.navigateByUrl('/parametres/logo');
+    await attendre();
+
+    expect(contenu.scrollTop).toBe(0);
+  });
+
   it('garde le centre chargé en passant d’une section à l’autre', async () => {
     const { element, attendre, harnais } = await ouvrir('/parametres/centre');
 

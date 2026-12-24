@@ -8,12 +8,6 @@ namespace Shwo.Application.Securite;
 // Chaque changement qui touche aux droits (désactivation, rôle, mot de passe) rend caducs
 // les jetons déjà distribués : la personne doit se reconnecter, avec ses nouveaux droits.
 
-/// <summary>Le directeur voit tous les comptes du personnel.</summary>
-public sealed class ListerComptes(IServiceIdentite identite)
-{
-    public Task<IReadOnlyList<CompteDto>> ExecuterAsync(CancellationToken ct = default) => identite.ListerAsync(ct);
-}
-
 /// <param name="DemandeurId">Le directeur qui fait la demande : il ne peut pas se désactiver lui-même.</param>
 public sealed record ActivationCompteCommande(Guid CompteId, Guid DemandeurId);
 

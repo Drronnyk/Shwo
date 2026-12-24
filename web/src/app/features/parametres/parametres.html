@@ -1,15 +1,15 @@
-<div class="page page--large">
+<div class="page page--large page--parametres">
   <header class="parametres__entete">
     <span class="parametres__pastille" aria-hidden="true"><shwo-icone [icone]="icones.page" taille="1.6rem" /></span>
     <div>
       <p class="parametres__surtitre">Administration</p>
       <h1>Paramètres</h1>
-      <p class="parametres__phrase">L’identité du centre, son logo, ses créneaux et la présentation de ses reçus.</p>
+      <p class="parametres__phrase">L’identité du centre, ses utilisateurs, ses créneaux et ses reçus.</p>
     </div>
   </header>
 
   <div class="parametres feuille">
-    <nav class="parametres__navigation" aria-label="Sections des paramètres">
+    <nav #navigation class="parametres__navigation" aria-label="Sections des paramètres">
       @for (groupe of groupes; track groupe.titre) {
         <p class="parametres__groupe" [id]="'groupe-' + $index">{{ groupe.titre }}</p>
         <ul [attr.aria-labelledby]="'groupe-' + $index">
@@ -36,7 +36,7 @@
       }
     </nav>
 
-    <div class="parametres__contenu">
+    <div #contenu class="parametres__contenu">
       @if (etat.chargement()) {
         <shwo-chargement libelle="Chargement des paramètres…" />
       } @else if (etat.echecChargement(); as message) {
@@ -45,7 +45,7 @@
           <span>{{ message }}</span>
         </p>
       } @else {
-        <router-outlet />
+        <router-outlet (activate)="sectionOuverte()" />
       }
     </div>
   </div>

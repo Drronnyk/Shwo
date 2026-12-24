@@ -20,7 +20,11 @@ public sealed record UtilisateurConnecte(
 public sealed record IdentiteVerifiee(UtilisateurConnecte Utilisateur, string Tampon);
 
 /// <summary>Un compte du personnel, tel que le directeur le voit dans la liste.</summary>
-public sealed record CompteDto(Guid Id, string Email, string Role, Guid? SiteId, bool Actif, Guid? ApprenantId = null);
+/// <param name="MembrePersonnelId">La fiche du personnel liée au compte, quand il vient d'une invitation.</param>
+/// <param name="MotDePasseDefini">Faux tant que la personne n'a pas accepté son invitation.</param>
+public sealed record CompteDto(
+    Guid Id, string Email, string Role, Guid? SiteId, bool Actif, Guid? ApprenantId = null,
+    Guid? MembrePersonnelId = null, bool MotDePasseDefini = true, DateTimeOffset? InvitationExpireLe = null);
 
 /// <summary>Le compte de connexion d'un membre du personnel, vu depuis sa fiche.</summary>
 /// <param name="MotDePasseDefini">Faux tant que le membre n'a pas accepté son invitation : il ne peut pas se connecter.</param>

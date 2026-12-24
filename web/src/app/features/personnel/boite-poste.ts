@@ -4,7 +4,8 @@ import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validatio
 import { CircleAlert } from 'lucide';
 import { PersonnelApi } from '../../core/api/personnel-api';
 import { lireProbleme } from '../../core/api/problemes';
-import { MembrePersonnel, Role } from '../../core/modeles';
+import { UtilisateursApi } from '../../core/api/utilisateurs-api';
+import { MembrePersonnel, Role, Utilisateur } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
 import { libelleRole } from '../../shared/format/libelles';
 import { Bouton } from '../../shared/ui/bouton';
@@ -14,18 +15,29 @@ import { AlerteSaisie, SaisieEnCours, SuiviSaisie } from '../../shared/ui/saisie
 import { ChoixLangues } from './choix-langues';
 import { ROLES } from './formulaire-membre';
 
-/** Ce que le poste exige : un site sauf pour un directeur, une langue au moins pour un enseignant. */
+/** Ce que la boîte modifie : le poste d'une fiche du personnel, ou le rôle d'un compte qui n'a pas de fiche. */
+interface Cible {
+  nom: string;
+  role: Role;
+  siteId: string | null;
+  enregistrer: (poste: { role: Role; siteId: string | null; langues: string[] }) => Promise<void>;
+}
+
+/** Ce que le poste exige : un site sauf pour un directeur, une langue au moins pour la fiche d'un enseignant. */
 function posteComplet(groupe: AbstractControl): ValidationErrors | null {
-  const { role, siteId, langues } = (groupe as FormGroup).getRawValue() as { role: Role; siteId: string; langues: string[] };
+  const { role, siteId, langues, avecLangues } = (groupe as FormGroup).getRawValue() as {
+    role: Role; siteId: string; langues: string[]; avecLangues: boolean;
+  };
   if (role !== 'Directeur' && !siteId) {
     return { site: true };
   }
-  return role === 'Enseignant' && langues.length === 0 ? { langues: true } : null;
+  return avecLangues && role === 'Enseignant' && langues.length === 0 ? { langues: true } : null;
 }
 
 /**
  * « Changer le rôle ou le site » : une boîte modale ouverte depuis le menu de la liste.
  * Une mutation (Akwa → Bastos), une promotion (enseignant → directeur)… Les langues suivent le poste.
+ * Elle sert aussi aux comptes sans fiche (Paramètres › Utilisateurs et accès) : le rôle et le site, sans les langues.
  */
 @Component({
   selector: 'shwo-boite-poste',
@@ -34,10 +46,10 @@ function posteComplet(groupe: AbstractControl): ValidationErrors | null {
   providers: [SaisieEnCours],
   template: `
     <dialog #boite class="confirmation boite-poste" aria-labelledby="poste-titre" (cancel)="echap($event)" (close)="fermee($event)" (click)="clic($event)">
-      @if (membre(); as m) {
-        <form [formGroup]="formulaire" [shwoSaisie]="formulaire" (ngSubmit)="enregistrer(m)" novalidate>
-          <h2 id="poste-titre" class="confirmation__titre">Poste de {{ m.prenom }} {{ m.nom }}</h2>
-          <p class="confirmation__texte">Actuellement {{ libelleRole(m.role).toLowerCase() }}, {{ m.siteId ? 'site ' + referentiel.nomSite(m.siteId) : 'tous les sites' }}.</p>
+      @if (cible(); as c) {
+        <form [formGroup]="formulaire" [shwoSaisie]="formulaire" (ngSubmit)="enregistrer(c)" novalidate>
+          <h2 id="poste-titre" class="confirmation__titre">Poste de {{ c.nom }}</h2>
+          <p class="confirmation__texte">Actuellement {{ libelleRole(c.role).toLowerCase() }}, {{ c.siteId ? 'site ' + referentiel.nomSite(c.siteId) : 'tous les sites' }}.</p>
 
           <div class="boite-poste__champs">
             <shwo-champ libelle="Poste" pour="poste-role">
@@ -60,7 +72,7 @@ function posteComplet(groupe: AbstractControl): ValidationErrors | null {
               </shwo-champ>
             }
 
-            @if (role() === 'Enseignant') {
+            @if (role() === 'Enseignant' && formulaire.controls.avecLangues.value) {
               <shwo-choix-langues
                 formControlName="langues"
                 identifiant="poste-langues"
@@ -100,7 +112,10 @@ function posteComplet(groupe: AbstractControl): ValidationErrors | null {
 export class BoitePoste {
   /** Le membre mis à jour par le serveur, après l'enregistrement. */
   readonly change = output<MembrePersonnel>();
+  /** Après le changement de rôle d'un compte sans fiche. */
+  readonly compteChange = output<void>();
 
+  private readonly utilisateurs = inject(UtilisateursApi);
   private readonly api = inject(PersonnelApi);
   private readonly saisie = inject(SaisieEnCours);
   protected readonly referentiel = inject(Referentiel);
@@ -109,25 +124,58 @@ export class BoitePoste {
   protected readonly icones = { alerte: CircleAlert };
 
   private readonly boite = viewChild.required<ElementRef<HTMLDialogElement>>('boite');
-  protected readonly membre = signal<MembrePersonnel | null>(null);
+  protected readonly cible = signal<Cible | null>(null);
   protected readonly envoi = signal(false);
   protected readonly erreur = signal<string | null>(null);
 
   protected readonly formulaire = inject(FormBuilder).nonNullable.group(
-    { role: ['Enseignant' as Role], siteId: [''], langues: [[] as string[]] },
+    { role: ['Enseignant' as Role], siteId: [''], langues: [[] as string[]], avecLangues: [true] },
     { validators: posteComplet },
   );
   protected readonly role = toSignal(this.formulaire.controls.role.valueChanges, { initialValue: 'Enseignant' as Role });
 
   ouvrir(membre: MembrePersonnel, siteParDefaut: string | null): void {
+    this.montrer(
+      {
+        nom: `${membre.prenom} ${membre.nom}`,
+        role: membre.role,
+        siteId: membre.siteId,
+        enregistrer: async ({ role, siteId, langues }) =>
+          this.change.emit(await this.api.changerDePoste(membre.id, { role, siteId, languesEnseignees: langues })),
+      },
+      siteParDefaut,
+      membre.languesEnseignees,
+    );
+  }
+
+  /** Un compte sans fiche du personnel : on change ses droits directement. */
+  ouvrirCompte(compte: Utilisateur & { role: Role }, siteParDefaut: string | null): void {
+    this.montrer(
+      {
+        nom: compte.email,
+        role: compte.role,
+        siteId: compte.siteId,
+        enregistrer: async ({ role, siteId }) => {
+          await this.utilisateurs.changerRole(compte.id, role, siteId);
+          this.compteChange.emit();
+        },
+      },
+      siteParDefaut,
+      null,
+    );
+  }
+
+  /** @param langues Null : pas de fiche, donc pas de langues à choisir. */
+  private montrer(cible: Cible, siteParDefaut: string | null, langues: string[] | null): void {
     this.erreur.set(null);
     this.formulaire.reset({
-      role: membre.role,
+      role: cible.role,
       // Un directeur qui redevient secrétaire : on propose le site affiché en haut.
-      siteId: membre.siteId ?? siteParDefaut ?? '',
-      langues: membre.languesEnseignees,
+      siteId: cible.siteId ?? siteParDefaut ?? '',
+      langues: langues ?? [],
+      avecLangues: langues !== null,
     });
-    this.membre.set(membre);
+    this.cible.set(cible);
     this.boite().nativeElement.showModal();
   }
 
@@ -155,11 +203,11 @@ export class BoitePoste {
 
   protected fermee(evenement: Event): void {
     if (evenement.target === this.boite().nativeElement) {
-      this.membre.set(null);
+      this.cible.set(null);
     }
   }
 
-  protected async enregistrer(membre: MembrePersonnel): Promise<void> {
+  protected async enregistrer(cible: Cible): Promise<void> {
     if (this.formulaire.invalid) {
       return;
     }
@@ -167,12 +215,11 @@ export class BoitePoste {
     this.envoi.set(true);
     this.erreur.set(null);
     try {
-      const misAJour = await this.api.changerDePoste(membre.id, {
+      await cible.enregistrer({
         role: v.role,
         siteId: v.role === 'Directeur' ? null : v.siteId,
-        languesEnseignees: v.role === 'Enseignant' ? v.langues : [],
+        langues: v.role === 'Enseignant' ? v.langues : [],
       });
-      this.change.emit(misAJour);
       this.fermer();
     } catch (e) {
       const probleme = lireProbleme(e);

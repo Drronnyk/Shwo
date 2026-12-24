@@ -28,10 +28,21 @@
   color: var(--texte-doux);
 }
 
+// La barre du haut : 3.75rem et son filet. La page Paramètres remplit juste la place qui reste en dessous.
+.page--parametres {
+  --barre-haute: calc(3.75rem + 1px);
+
+  height: calc(100dvh - var(--barre-haute) - var(--e6) - var(--e7));
+  min-height: 26rem; // fenêtre très basse : la page défile plutôt que d'écraser les deux colonnes
+}
+
 // Une seule feuille coupée en deux : la liste des sections à gauche, la section ouverte à droite.
 .parametres.feuille {
   display: grid;
   grid-template-columns: 19rem minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
   padding: 0;
   overflow: hidden;
 }
@@ -40,6 +51,9 @@
   display: flex;
   flex-direction: column;
   padding: var(--e5) var(--e3);
+  overflow-y: auto; // la liste défile seule, sans entraîner la page
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   border-right: var(--filet) solid var(--trait);
   background: color-mix(in srgb, var(--brume) 55%, var(--surface));
 
@@ -130,20 +144,32 @@
 
 .parametres__contenu {
   min-width: 0;
+  overflow-y: auto;
   padding: var(--e6);
 }
 
-// Sur tablette et téléphone, les sections passent au-dessus, en une bande qui défile de côté.
+// Sur tablette et téléphone, les sections passent au-dessus, en une bande qui défile de côté et reste collée
+// sous la barre du haut. La page, elle, défile normalement.
 @media (max-width: 860px) {
+  .page--parametres {
+    height: auto;
+    min-height: 0;
+  }
+
   .parametres.feuille {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    overflow: clip; // coupe les coins sans créer de zone de défilement, qui empêcherait la bande de coller
   }
 
   .parametres__navigation {
     flex-direction: row;
     gap: var(--e2);
     padding: var(--e3);
-    overflow-x: auto;
+    position: sticky;
+    top: var(--barre-haute);
+    z-index: 10;
+    overflow: auto hidden;
     border-right: 0;
     border-bottom: var(--filet) solid var(--trait);
 
@@ -172,6 +198,7 @@
   }
 
   .parametres__contenu {
+    overflow-y: visible;
     padding: var(--e5) var(--e4);
   }
 }

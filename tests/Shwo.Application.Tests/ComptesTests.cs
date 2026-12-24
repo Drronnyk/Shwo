@@ -39,15 +39,6 @@ public class ComptesTests
     private SeConnecter Connecter() => new(_identite, new FauxGenerateurJeton(), NullLogger<SeConnecter>.Instance);
 
     [Fact]
-    public async Task Le_directeur_voit_tous_les_comptes_tries_par_email()
-    {
-        IReadOnlyList<CompteDto> comptes = await new ListerComptes(_identite).ExecuterAsync();
-
-        Assert.Equal(["awa@shwo.cm", "dir@shwo.cm"], comptes.Select(c => c.Email));
-        Assert.All(comptes, c => Assert.True(c.Actif));
-    }
-
-    [Fact]
     public async Task Un_compte_desactive_ne_peut_plus_se_connecter_et_son_jeton_est_refuse()
     {
         string ancienTampon = _awa.Tampon;

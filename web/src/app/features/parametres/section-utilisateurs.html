@@ -1,0 +1,142 @@
+<shwo-panneau-section
+  cle="utilisateurs"
+  titre="Utilisateurs et accès"
+  sousTitre="Qui peut se connecter, et avec quel rôle."
+  [icone]="icones.section"
+>
+  <button actions shwoBouton type="button" (click)="ajouter()">
+    <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
+    Nouveau membre
+  </button>
+
+  @if (erreur(); as message) {
+    <p class="etat etat--erreur" role="alert">
+      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+      <span>{{ message }}</span>
+    </p>
+  }
+
+  <div class="filtres utilisateurs__filtres" role="search">
+    <div class="filtres__recherche">
+      <label for="recherche-utilisateur" class="visuellement-cache">Rechercher un utilisateur</label>
+      <shwo-icone [icone]="icones.recherche" taille="1.15em" />
+      <input
+        #recherche
+        id="recherche-utilisateur"
+        type="search"
+        placeholder="Nom ou e-mail"
+        autocomplete="off"
+        spellcheck="false"
+        [value]="texte()"
+        (input)="texte.set(recherche.value)"
+      />
+    </div>
+    <label class="filtres__choix">
+      <span class="visuellement-cache">Rôle</span>
+      <select #choixRole (change)="role.set(choixRole.value)">
+        <option value="" [selected]="!role()">Tous les rôles</option>
+        @for (r of roles(); track r) {
+          <option [value]="r" [selected]="role() === r">{{ libelleRole(r) }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  <ul class="utilisateurs" aria-label="Utilisateurs du centre">
+    @for (u of lignes(); track u.id) {
+      <li class="utilisateur" [class.utilisateur--desactive]="!u.actif">
+        @if (u.nom) {
+          <shwo-visage [sujet]="u.apprenantId ? 'apprenants' : 'personnel'" [id]="u.membreId ?? u.apprenantId ?? u.id" [personne]="personne(u)" />
+        } @else {
+          <span class="utilisateur__sans-fiche" aria-hidden="true"><shwo-icone [icone]="icones.sansFiche" taille="1.25rem" /></span>
+        }
+        <span class="utilisateur__textes">
+          <span class="utilisateur__nom">
+            {{ nom(u) }}
+            @if (estMoi(u)) {
+              <span class="utilisateur__vous">Vous</span>
+            }
+          </span>
+          @if (u.nom) {
+            <span class="utilisateur__detail">{{ u.email }}</span>
+          }
+          <span class="utilisateur__detail">{{ acces(u) }}</span>
+        </span>
+        <shwo-pastille [ton]="statuts[u.statut].ton">{{ statuts[u.statut].libelle }}</shwo-pastille>
+
+        @if (u.membreId || u.apprenantId || !estMoi(u) || u.statut === 'Actif') {
+          <shwo-menu-ligne class="utilisateur__menu" [libelle]="'Actions pour ' + nom(u)">
+            @if (u.membreId || u.apprenantId) {
+              <button type="button" role="menuitem" class="menu-ligne__choix" (click)="voirFiche(u)">
+                <shwo-icone [icone]="icones.voir" taille="1.1em" />
+                Voir la fiche
+              </button>
+            }
+            @if (u.actif && !estMoi(u) && u.role !== 'Apprenant') {
+              <button type="button" role="menuitem" class="menu-ligne__choix" [disabled]="envoi() === u.id" (click)="changerRole(u)">
+                <shwo-icone [icone]="icones.poste" taille="1.1em" />
+                Changer le rôle ou le site
+              </button>
+            }
+            @if (u.membreId && (u.statut === 'InvitationEnvoyee' || u.statut === 'InvitationExpiree')) {
+              <button type="button" role="menuitem" class="menu-ligne__choix" [disabled]="envoi() === u.id" (click)="renvoyerInvitation(u)">
+                <shwo-icone [icone]="icones.inviter" taille="1.1em" />
+                Renvoyer l’invitation
+              </button>
+            }
+            @if (u.statut === 'Actif') {
+              <button type="button" role="menuitem" class="menu-ligne__choix" [disabled]="envoi() === u.id" (click)="envoyerLienMotDePasse(u)">
+                <shwo-icone [icone]="icones.motDePasse" taille="1.1em" />
+                Envoyer un lien de mot de passe
+              </button>
+            }
+            @if (!estMoi(u)) {
+              <div class="menu-ligne__separateur" role="separator"></div>
+              @if (u.actif) {
+                <button type="button" role="menuitem" class="menu-ligne__choix menu-ligne__choix--danger" (click)="demanderDesactivation(u)">
+                  <shwo-icone [icone]="icones.desactiver" taille="1.1em" />
+                  Désactiver
+                </button>
+              } @else {
+                <button type="button" role="menuitem" class="menu-ligne__choix" [disabled]="envoi() === u.id" (click)="changerActivation(u, true)">
+                  <shwo-icone [icone]="icones.reactiver" taille="1.1em" />
+                  Réactiver
+                </button>
+              }
+            }
+          </shwo-menu-ligne>
+        }
+      </li>
+    } @empty {
+      @if (utilisateurs.hasValue()) {
+        <li class="utilisateurs__vide">Aucun utilisateur trouvé.</li>
+      } @else if (utilisateurs.isLoading()) {
+        <li><shwo-chargement libelle="Chargement des utilisateurs…" /></li>
+      }
+    }
+  </ul>
+</shwo-panneau-section>
+
+<shwo-boite-poste (change)="roleChange()" (compteChange)="roleChange()" />
+
+<dialog
+  #confirmation
+  class="confirmation"
+  aria-labelledby="desactivation-titre"
+  aria-describedby="desactivation-texte"
+  (close)="aDesactiver.set(null)"
+>
+  @if (aDesactiver(); as u) {
+    <h2 id="desactivation-titre" class="confirmation__titre">Désactiver {{ nom(u) }} ?</h2>
+    <p id="desactivation-texte" class="confirmation__texte">
+      {{ u.membreId ? 'Cette personne ne pourra plus se connecter, et sa fiche du personnel sera désactivée.' : 'Cette personne ne pourra plus se connecter.' }}
+      Vous pourrez la réactiver.
+    </p>
+    <div class="confirmation__actions">
+      <button shwoBouton variante="discret" type="button" autofocus (click)="fermerConfirmation()">Annuler</button>
+      <button shwoBouton variante="danger" type="button" class="confirmation__valider" [chargement]="envoi() === u.id" (click)="changerActivation(u, false)">
+        Désactiver
+      </button>
+    </div>
+  }
+</dialog>

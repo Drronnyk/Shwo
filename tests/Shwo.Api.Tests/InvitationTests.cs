@@ -34,6 +34,13 @@ public sealed class InvitationTests(ApiShwo api) : IClassFixture<ApiShwo>
         Assert.True(invitation.GetProperty("emailEnvoye").GetBoolean());
         Assert.Equal(email, (await directeur.LireAsync($"/api/personnel/{id}")).GetProperty("email").GetString());
 
+        // Paramètres › Utilisateurs et accès : le compte porte le nom de la fiche, et attend l'acceptation.
+        JsonElement utilisateur = (await directeur.LireAsync("/api/utilisateurs")).EnumerateArray()
+            .Single(u => u.GetProperty("email").GetString() == email);
+        Assert.Equal("InvitationEnvoyee", utilisateur.GetProperty("statut").GetString());
+        Assert.Equal("Awa", utilisateur.GetProperty("prenom").GetString());
+        Assert.Equal(id, utilisateur.Champ("membreId"));
+
         string jeton = Jeton(Assert.Single(api.BoiteDEnvoi.Pour(email)).Texte);
         HttpClient anonyme = api.CreateClient();
 
