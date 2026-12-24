@@ -87,6 +87,7 @@ public static class DependencyInjection
         services.AddScoped<ObtenirAbonnement>();
         services.AddScoped<VerifierAbonnement>();
         services.AddScoped<RappelerAbonnements>();
+        services.AddScoped<LimitesDuForfait>();
         services.AddScoped<EmettreFactures>();
         services.AddScoped<ListerFactures>();
         services.AddScoped<ReglerFacture>();

@@ -70,6 +70,12 @@ public sealed class Centre : Entite
     /// </summary>
     public DateOnly? DernierRappelLe { get; private set; }
 
+    /// <summary>Les e-mails envoyés aux apprenants pendant <see cref="MoisDesEmails"/>, pour la limite mensuelle du forfait.</summary>
+    public int EmailsDuMois { get; private set; }
+
+    /// <summary>Le premier jour du mois compté. Null : aucun e-mail envoyé.</summary>
+    public DateOnly? MoisDesEmails { get; private set; }
+
     private Centre(string nom, DateTimeOffset creeLe)
     {
         Nom = nom;
@@ -197,6 +203,18 @@ public sealed class Centre : Entite
     {
         DernierRappelLe = le;
     }
+
+    /// <summary>Compte un e-mail envoyé ce jour-là. Un nouveau mois repart de zéro.</summary>
+    public void CompterEmail(DateOnly le)
+    {
+        EmailsDuMois = EmailsEnvoyesEn(le) + 1;
+        MoisDesEmails = PremierDuMois(le);
+    }
+
+    /// <summary>Combien d'e-mails sont partis pendant le mois de ce jour.</summary>
+    public int EmailsEnvoyesEn(DateOnly jour) => MoisDesEmails == PremierDuMois(jour) ? EmailsDuMois : 0;
+
+    private static DateOnly PremierDuMois(DateOnly jour) => new(jour.Year, jour.Month, 1);
 
     private static string ValiderNom(string? nom) =>
         Garde.TexteObligatoire(nom, "Le nom du centre", LongueurMaxNom, nameof(nom));

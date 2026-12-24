@@ -36,7 +36,7 @@ public class RelancesTests
         _inscriptions, _apprenants, _centres, new FauxCentreCourant(_centre.Id), new FauxPerimetre(siteImpose), _horloge);
 
     private EnvoyerRelance Envoyer(Guid? siteImpose = null) => new(
-        _inscriptions, _apprenants, _centres, new FauxCentreCourant(_centre.Id), new FauxPerimetre(siteImpose), _envoyeur, _unite, _horloge);
+        _inscriptions, _apprenants, _centres, new FauxCentreCourant(_centre.Id), new FauxPerimetre(siteImpose), _envoyeur, _unite, FauxForfait.SansLimite(), _horloge);
 
     /// <summary>Niveau à 25 000 en 4 semaines, frais 10 000 : tout est en retard si le début date du 20 mars.</summary>
     private Inscription Inscrire(string? email = "aicha@exemple.cm", DateOnly? debut = null)

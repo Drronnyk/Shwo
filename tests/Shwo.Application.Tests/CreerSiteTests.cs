@@ -10,7 +10,7 @@ public class CreerSiteTests
     private readonly FauxSiteDepot _sites = new();
     private readonly FausseUniteDeTravail _uniteDeTravail = new();
 
-    private CreerSite CasDUsage() => new(_sites, _uniteDeTravail);
+    private CreerSite CasDUsage() => new(_sites, _uniteDeTravail, FauxForfait.SansLimite());
 
     [Fact]
     public async Task Un_nouveau_site_est_ajoute_et_sauvegarde()

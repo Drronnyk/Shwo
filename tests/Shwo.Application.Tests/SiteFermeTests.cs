@@ -57,7 +57,7 @@ public class SiteFermeTests
     public async Task Un_site_ferme_n_accepte_plus_de_nouvel_apprenant()
     {
         Resultat<ApprenantEnregistre> resultat = await new EnregistrerApprenant(
-                _apprenants, _sites, _uniteDeTravail, FauxPerimetre.Tous, new FausseUniciteEmail())
+                _apprenants, _sites, _uniteDeTravail, FauxPerimetre.Tous, new FausseUniciteEmail(), FauxForfait.SansLimite())
             .ExecuterAsync(new EnregistrerApprenantCommande("Ngo", "Lydie", "677000999", null, LangueInterface.Francais, _bastos.Id));
 
         SiteFerme(resultat, "apprenant");
@@ -80,7 +80,7 @@ public class SiteFermeTests
     [Fact]
     public async Task Un_site_ferme_n_accepte_plus_de_nouveau_compte_du_personnel()
     {
-        Resultat<Guid> resultat = await new CreerUtilisateur(_identite, _sites, new FausseUniciteEmail(), _centre)
+        Resultat<Guid> resultat = await new CreerUtilisateur(_identite, _sites, new FausseUniciteEmail(), _centre, FauxForfait.SansLimite())
             .ExecuterAsync(new CreerUtilisateurCommande("lydie@bastos.cm", "Secretaire2026", Roles.Secretaire, _bastos.Id));
 
         SiteFerme(resultat, "compte");

@@ -1,4 +1,4 @@
-import { Forfait } from '../../core/modeles';
+import { Forfait, UsageForfait } from '../../core/modeles';
 import { formaterFcfa } from './fcfa';
 
 /** « 15 000 » puis « FCFA par mois », pour écrire le montant en grand et le reste à côté. */
@@ -37,4 +37,23 @@ function ligneImport(prix: number | null): string | null {
     return null;
   }
   return prix === 0 ? 'Import de vos données offert' : `Import de vos données au démarrage\u00a0: ${formaterFcfa(prix)} FCFA`;
+}
+
+const LIBELLES_USAGE: Record<UsageForfait['ressource'], string> = {
+  Etudiants: 'Étudiants',
+  Comptes: 'Comptes utilisateurs',
+  Emplacements: 'Emplacements',
+  EmailsParMois: 'E-mails ce mois-ci',
+};
+
+export function libelleUsage({ ressource }: Pick<UsageForfait, 'ressource'>): string {
+  return LIBELLES_USAGE[ressource];
+}
+
+/** « 82 sur 100 », « 82, sans limite » ou « Non compris ». */
+export function valeurUsage({ utilise, limite }: Pick<UsageForfait, 'utilise' | 'limite'>): string {
+  if (limite === null) {
+    return `${formaterFcfa(utilise)}, sans limite`;
+  }
+  return limite === 0 ? 'Non compris' : `${formaterFcfa(utilise)} sur ${formaterFcfa(limite)}`;
 }

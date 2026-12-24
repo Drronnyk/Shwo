@@ -5,7 +5,7 @@ import localeFr from '@angular/common/locales/fr';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { AbonnementCentre, Role } from '../core/modeles';
+import { AbonnementCentre, Role, UsageForfait } from '../core/modeles';
 import { BarreHaute } from './barre-haute';
 
 registerLocaleData(localeFr);
@@ -17,7 +17,7 @@ const ABONNEMENT: AbonnementCentre = {
 describe('La cloche', () => {
   afterEach(() => sessionStorage.clear());
 
-  async function ouvrir(role: Role, abonnement?: AbonnementCentre | null) {
+  async function ouvrir(role: Role, abonnement?: AbonnementCentre | null, usage: UsageForfait[] = []) {
     sessionStorage.setItem(
       'shwo.session',
       JSON.stringify({
@@ -35,6 +35,7 @@ describe('La cloche', () => {
     fixture.detectChanges();
     const appels = TestBed.inject(HttpTestingController).match('/api/centre/abonnement');
     appels.forEach((a) => a.flush(abonnement ?? null));
+    TestBed.inject(HttpTestingController).match('/api/centre/abonnement/usage').forEach((a) => a.flush(usage));
     await new Promise((r) => setTimeout(r));
     fixture.detectChanges();
     const cloche = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('[aria-label^="Notifications"]')!;
@@ -55,6 +56,18 @@ describe('La cloche', () => {
   it('se tait tant que l’échéance est loin, ou sans abonnement', async () => {
     const { cloche } = await ouvrir('Directeur', { ...ABONNEMENT, etat: 'EnCours', joursRestants: 20 });
     expect(cloche.querySelector('.barre__compteur')).toBeNull();
+  });
+
+  it('prévient le directeur quand une limite du forfait approche', async () => {
+    const { cloche, element } = await ouvrir('Directeur', { ...ABONNEMENT, etat: 'EnCours', joursRestants: 20 }, [
+      { ressource: 'Etudiants', utilise: 82, limite: 100, alerte: true },
+      { ressource: 'Emplacements', utilise: 1, limite: 1, alerte: false },
+    ]);
+
+    expect(cloche.querySelector('.barre__compteur')!.textContent).toBe('1');
+    expect(cloche.getAttribute('aria-label')).toContain('limite du forfait proche');
+    expect(element.textContent).toContain('Étudiants : 82 sur 100');
+    expect(element.textContent).not.toContain('Emplacements');
   });
 
   it('ne demande pas l’abonnement pour une secrétaire', async () => {

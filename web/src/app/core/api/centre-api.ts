@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AbonnementCentre, CentrePlateforme, InvitationRenvoyee, MentionsLegales, ModePaiement, ModificationCentre, NouveauCentre, ParametresCentre, SaisieAbonnement, StyleRecu } from '../modeles';
+import { AbonnementCentre, CentrePlateforme, InvitationRenvoyee, MentionsLegales, ModePaiement, ModificationCentre, NouveauCentre, ParametresCentre, SaisieAbonnement, StyleRecu, UsageForfait } from '../modeles';
 import { URL_API } from './configuration';
 
 /** Les appels de /api/centre : le centre de la personne connectée (onglet Paramètres, en-tête des reçus). */
@@ -17,6 +17,11 @@ export class CentreApi {
   /** Le forfait du centre et son échéance, pour le directeur. Null : le centre n'a pas d'abonnement (204). */
   abonnement(): Promise<AbonnementCentre | null> {
     return firstValueFrom(this.http.get<AbonnementCentre | null>(`${this.url}/abonnement`));
+  }
+
+  /** Ce que le centre utilise de son forfait, pour le directeur. Vide : pas d'abonnement, donc pas de limite. */
+  usage(): Promise<UsageForfait[]> {
+    return firstValueFrom(this.http.get<UsageForfait[]>(`${this.url}/abonnement/usage`));
   }
 
   modifier(modification: ModificationCentre): Promise<ParametresCentre> {

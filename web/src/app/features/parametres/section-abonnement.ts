@@ -8,6 +8,7 @@ import { enregistrerFichier } from '../../core/enregistrer-fichier';
 import { Facture } from '../../core/modeles';
 import { Notifications } from '../../core/notifications';
 import { etatFacture } from '../../shared/format/facture';
+import { libelleUsage, valeurUsage } from '../../shared/format/forfait';
 import { FcfaPipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
 import { Chargement } from '../../shared/ui/chargement';
@@ -15,7 +16,7 @@ import { Icone } from '../../shared/ui/icone';
 import { Pastille } from '../../shared/ui/pastille';
 import { PanneauSection } from './panneau-section';
 
-/** Paramètres › Abonnement et factures : le forfait du centre, son échéance, et ses factures à télécharger. */
+/** Paramètres › Abonnement et factures : le forfait du centre, son échéance, ce qui en est utilisé, et ses factures à télécharger. */
 @Component({
   selector: 'shwo-section-abonnement',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,6 +32,19 @@ import { PanneauSection } from './panneau-section';
           </p>
         } @else {
           <p class="resume">Votre centre n’a pas de forfait à durée limitée : aucune échéance, aucune facture.</p>
+        }
+        @if (d.usage.length > 0) {
+          <ul class="usages">
+            @for (u of d.usage; track u.ressource) {
+              <li class="usage" [class.usage--alerte]="u.alerte">
+                <span id="usage-{{ u.ressource }}">{{ libelle(u) }}</span>
+                <strong>{{ valeur(u) }}</strong>
+                @if (u.limite) {
+                  <progress [max]="u.limite" [value]="u.utilise" [attr.aria-labelledby]="'usage-' + u.ressource"></progress>
+                }
+              </li>
+            }
+          </ul>
         }
         @if (d.factures.length > 0) {
           <ul class="factures">
@@ -60,6 +74,20 @@ import { PanneauSection } from './panneau-section';
     </shwo-panneau-section>
   `,
   styles: `
+    .usages {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--e4) var(--e6);
+      margin: var(--e5) 0 0; padding: 0; list-style: none;
+    }
+    .usage { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--e2); font-size: var(--taille-s); --jauge: var(--amethyste); }
+    .usage--alerte { --jauge: var(--ocre); }
+    .usage strong { color: var(--encre); }
+    .usage--alerte strong { color: var(--ocre); }
+    .usage progress {
+      appearance: none; flex: 1 0 100%; height: 6px; border: 0; border-radius: 999px; overflow: hidden; background: var(--trait);
+    }
+    .usage progress::-webkit-progress-bar { background: var(--trait); }
+    .usage progress::-webkit-progress-value { border-radius: 999px; background: var(--jauge); }
+    .usage progress::-moz-progress-bar { border-radius: 999px; background: var(--jauge); }
     .factures { display: grid; gap: var(--e3); margin: var(--e5) 0 0; padding: 0; list-style: none; }
     .facture {
       display: flex; flex-wrap: wrap; align-items: center; gap: var(--e3);
@@ -76,11 +104,15 @@ export class SectionAbonnement {
   private readonly notifications = inject(Notifications);
   protected readonly icones = { section: BadgeCheck, telecharger: Download };
   protected readonly etat = etatFacture;
+  protected readonly libelle = libelleUsage;
+  protected readonly valeur = valeurUsage;
 
   protected readonly donnees = resource({
     loader: async () => {
-      const [abonnement, factures] = await Promise.all([this.centreApi.abonnement(), this.facturesApi.deMonCentre()]);
-      return { abonnement, factures };
+      const [abonnement, usage, factures] = await Promise.all([
+        this.centreApi.abonnement(), this.centreApi.usage(), this.facturesApi.deMonCentre(),
+      ]);
+      return { abonnement, usage, factures };
     },
   });
 

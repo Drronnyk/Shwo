@@ -1,6 +1,7 @@
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
 using Shwo.Application.Emails;
+using Shwo.Application.Plateforme;
 using Shwo.Application.Securite;
 using Shwo.Domain.Centres;
 using Shwo.Domain.Personnel;
@@ -98,6 +99,7 @@ public sealed class InviterMembrePersonnel(
     ICentreDepot centres,
     IEnvoyeurEmail envoyeur,
     ILiensFront liens,
+    LimitesDuForfait limites,
     TimeProvider horloge)
 {
     /// <summary>Trois jours : le temps de lire ses e-mails, même après un week-end.</summary>
@@ -131,6 +133,12 @@ public sealed class InviterMembrePersonnel(
         if (await ControleEmail.PourMembreAsync(unicite, commande.Email, membre.Id, centreId, ct) is Erreur dejaUtilisee)
         {
             return dejaUtilisee;
+        }
+
+        // Renvoyer une invitation n'ajoute pas de compte : il existe déjà.
+        if (compte is null && await limites.RefusAsync(RessourceForfait.Comptes, ct) is Erreur limiteAtteinte)
+        {
+            return limiteAtteinte;
         }
 
         // L'adresse corrigée ici devient celle de la fiche : une seule adresse par personne dans Shwo.

@@ -141,3 +141,36 @@ public sealed class FauxGenerateurFacture : IGenerateurFacture
         return [1];
     }
 }
+
+/// <summary>Un centre et son forfait, dont on choisit les limites et ce qui est déjà utilisé.</summary>
+public sealed class FauxForfait : ICompteurUsage
+{
+    private readonly FauxCentreDepot _centres = new();
+    private readonly FauxForfaitDepot _forfaits = new();
+
+    public Centre Centre { get; }
+
+    public UsageCentre Usage { get; set; } = new(0, 0, 0, 0);
+
+    public LimitesDuForfait Limites { get; }
+
+    /// <param name="limites">Null : le centre n'a pas d'abonnement.</param>
+    public FauxForfait(LimitesForfait? limites, Centre? centre = null)
+    {
+        Centre = centre ?? Centre.Creer("Goethe Douala", DateTimeOffset.UnixEpoch);
+        _centres.Centres.Add(Centre);
+        if (limites is not null)
+        {
+            Forfait forfait = Forfait.Creer(new ReglagesForfait("Essentiel", "Pour démarrer", null, null, limites, "Support"), 1);
+            _forfaits.Ajouter(forfait);
+            Centre.Abonner(Abonnement.Creer(forfait.Id, new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31)));
+        }
+
+        Limites = new LimitesDuForfait(_centres, _forfaits, this, new FauxCentreCourant(Centre.Id), TimeProvider.System);
+    }
+
+    /// <summary>Pour les tests que les forfaits ne concernent pas.</summary>
+    public static LimitesDuForfait SansLimite() => new FauxForfait(null).Limites;
+
+    public Task<UsageCentre> CompterAsync(Guid centreId, DateOnly aujourdHui, CancellationToken ct) => Task.FromResult(Usage);
+}

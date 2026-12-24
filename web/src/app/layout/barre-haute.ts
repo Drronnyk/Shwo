@@ -13,6 +13,7 @@ import { Referentiel } from '../core/referentiel';
 import { Session } from '../core/session';
 import { SiteCourant } from '../core/site-courant';
 import { Theme } from '../core/theme';
+import { libelleUsage, valeurUsage } from '../shared/format/forfait';
 import { nomASaluer } from '../shared/format/identite';
 import { Avatar } from '../shared/ui/avatar';
 import { Chargement } from '../shared/ui/chargement';
@@ -30,7 +31,7 @@ const NOMS_DES_ROLES: Record<Role, string> = {
 /**
  * La barre en haut de chaque page, de gauche à droite :
  * le bouton du menu, les drapeaux des langues enseignées, puis le site courant, le thème,
- * la cloche (échéance de l'abonnement à Shwo pour le directeur, dossiers en retard de paiement) et le compte, qui porte le verrouillage et la déconnexion.
+ * la cloche (échéance et limites du forfait pour le directeur, dossiers en retard de paiement) et le compte, qui porte le verrouillage et la déconnexion.
  */
 @Component({
   selector: 'shwo-barre-haute',
@@ -95,10 +96,24 @@ export class BarreHaute {
     const a = this.abonnement.hasValue() ? this.abonnement.value() : null;
     return a?.etat === 'BientotFini' || a?.etat === 'Termine' ? a : null;
   });
-  protected readonly nombreDAlertes = computed(() => this.nombreDeRelances() + (this.echeance() ? 1 : 0));
+
+  // Relu à chaque changement de page : un étudiant de plus peut faire passer le seuil.
+  private readonly usage = resource({
+    params: () => (this.session.aLeRole('Directeur') ? { url: this.url() } : undefined),
+    loader: () => this.centreApi.usage(),
+  });
+  /** Ce qui approche de la limite du forfait. Un échec de lecture se tait, comme pour l'échéance. */
+  protected readonly limitesProches = computed(() => (this.usage.hasValue() ? this.usage.value().filter((u) => u.alerte) : []));
+  protected readonly libelleUsage = libelleUsage;
+  protected readonly valeurUsage = valeurUsage;
+
+  protected readonly nombreDAlertes = computed(
+    () => this.nombreDeRelances() + (this.echeance() ? 1 : 0) + (this.limitesProches().length > 0 ? 1 : 0),
+  );
   protected readonly libelleCloche = computed(() => {
     const alertes = [
       this.echeance() ? 'abonnement à renouveler' : null,
+      this.limitesProches().length > 0 ? 'limite du forfait proche' : null,
       this.nombreDeRelances() > 0 ? `${this.nombreDeRelances()} dossiers en retard` : null,
     ].filter((texte) => texte !== null);
     return ['Notifications', alertes.join(', ')].filter(Boolean).join(' : ');

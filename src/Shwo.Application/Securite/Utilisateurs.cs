@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
+using Shwo.Application.Plateforme;
 
 namespace Shwo.Application.Securite;
 
@@ -33,7 +34,8 @@ public sealed class SeConnecter(IServiceIdentite identite, IGenerateurJeton gene
 public sealed record CreerUtilisateurCommande(string Email, string MotDePasse, string Role, Guid? SiteId);
 
 /// <summary>Le directeur crée le compte d'un membre du personnel.</summary>
-public sealed class CreerUtilisateur(IServiceIdentite identite, ISiteDepot sites, IUniciteEmail unicite, ICentreCourant centreCourant)
+public sealed class CreerUtilisateur(
+    IServiceIdentite identite, ISiteDepot sites, IUniciteEmail unicite, ICentreCourant centreCourant, LimitesDuForfait limites)
 {
     public async Task<Resultat<Guid>> ExecuterAsync(CreerUtilisateurCommande commande, CancellationToken ct = default)
     {
@@ -51,6 +53,11 @@ public sealed class CreerUtilisateur(IServiceIdentite identite, ISiteDepot sites
             is Erreur dejaUtilisee)
         {
             return dejaUtilisee;
+        }
+
+        if (await limites.RefusAsync(RessourceForfait.Comptes, ct) is Erreur limiteAtteinte)
+        {
+            return limiteAtteinte;
         }
 
         return await identite.CreerAsync(email, commande.MotDePasse, role, siteId, ct);

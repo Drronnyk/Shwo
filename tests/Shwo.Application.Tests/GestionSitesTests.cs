@@ -48,14 +48,14 @@ public class GestionSitesTests
 
     private ModifierSite Modifier() => new(_sites, _membres, _uniteDeTravail);
 
-    private ChangerEtatSite Etat() => new(_sites, _uniteDeTravail);
+    private ChangerEtatSite Etat() => new(_sites, _uniteDeTravail, FauxForfait.SansLimite());
 
     // ---------- Création et modification ----------
 
     [Fact]
     public async Task Un_site_se_cree_avec_son_adresse_son_telephone_et_ses_horaires()
     {
-        Resultat<Guid> resultat = await new CreerSite(_sites, _uniteDeTravail).ExecuterAsync(
+        Resultat<Guid> resultat = await new CreerSite(_sites, _uniteDeTravail, FauxForfait.SansLimite()).ExecuterAsync(
             new CreerSiteCommande("Bonapriso", "Douala", "Rue Njo-Njo", "233 42 00 00", Semaine));
 
         Site site = _sites.Sites.Single(s => s.Id == resultat.Valeur);
@@ -131,7 +131,7 @@ public class GestionSitesTests
     [Fact]
     public async Task Un_site_se_cree_au_Cameroun_ou_dans_le_pays_choisi()
     {
-        CreerSite creer = new(_sites, _uniteDeTravail);
+        CreerSite creer = new(_sites, _uniteDeTravail, FauxForfait.SansLimite());
 
         await creer.ExecuterAsync(new CreerSiteCommande("Bonapriso", "Douala"));
         await creer.ExecuterAsync(new CreerSiteCommande("Plateau", "Dakar", Pays: "SN"));

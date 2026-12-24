@@ -1,5 +1,6 @@
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
+using Shwo.Application.Plateforme;
 using Shwo.Domain.Referentiel;
 
 namespace Shwo.Application.Sites;
@@ -19,7 +20,7 @@ public sealed record CreerSiteCommande(
 /// US-01 : le directeur crée un site, ouvert dès sa création. Deux sites ne peuvent pas avoir le même nom.
 /// Le responsable se choisit ensuite, parmi le personnel rattaché au site.
 /// </summary>
-public sealed class CreerSite(ISiteDepot sites, IUniteDeTravail uniteDeTravail)
+public sealed class CreerSite(ISiteDepot sites, IUniteDeTravail uniteDeTravail, LimitesDuForfait limites)
 {
     public async Task<Resultat<Guid>> ExecuterAsync(CreerSiteCommande commande, CancellationToken ct = default)
     {
@@ -30,6 +31,11 @@ public sealed class CreerSite(ISiteDepot sites, IUniteDeTravail uniteDeTravail)
         if (await sites.NomExisteAsync(site.Nom, ct))
         {
             return Erreur.Conflit($"Un site nommé « {site.Nom} » existe déjà.");
+        }
+
+        if (await limites.RefusAsync(RessourceForfait.Emplacements, ct) is Erreur limiteAtteinte)
+        {
+            return limiteAtteinte;
         }
 
         sites.Ajouter(site);

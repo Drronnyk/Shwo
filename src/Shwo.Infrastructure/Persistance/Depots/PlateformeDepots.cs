@@ -118,3 +118,17 @@ internal sealed class CentreDepot(ShwoDbContext db) : ICentreDepot
     public Task<Abonnement?> TrouverAbonnementAsync(Guid id, CancellationToken ct) =>
         db.Centres.AsNoTracking().Where(c => c.Id == id).Select(c => c.Abonnement).SingleOrDefaultAsync(ct);
 }
+
+/// <summary>Compte ce que le centre utilise de son forfait. Le centre est nommé dans chaque requête, comptes compris.</summary>
+internal sealed class CompteurUsage(ShwoDbContext db) : ICompteurUsage
+{
+    public async Task<UsageCentre> CompterAsync(Guid centreId, DateOnly aujourdHui, CancellationToken ct)
+    {
+        Centre centre = await db.Centres.AsNoTracking().SingleAsync(c => c.Id == centreId, ct);
+        return new UsageCentre(
+            await db.Apprenants.CountAsync(a => EF.Property<Guid>(a, ShwoDbContext.ColonneCentre) == centreId && a.ArchiveLe == null, ct),
+            await db.Users.CountAsync(u => u.CentreId == centreId && u.Actif && u.ApprenantId == null, ct),
+            await db.Sites.CountAsync(s => EF.Property<Guid>(s, ShwoDbContext.ColonneCentre) == centreId && s.Actif, ct),
+            centre.EmailsEnvoyesEn(aujourdHui));
+    }
+}
