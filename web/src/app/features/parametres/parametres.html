@@ -1,14 +1,13 @@
-<div class="page page--large page--parametres">
+<div class="page--parametres">
   <header class="parametres__entete">
-    <span class="parametres__pastille" aria-hidden="true"><shwo-icone [icone]="icones.page" taille="1.6rem" /></span>
+    <span class="parametres__pastille" aria-hidden="true"><shwo-icone [icone]="icones.page" taille="1.4rem" /></span>
     <div>
-      <p class="parametres__surtitre">Administration</p>
       <h1>Paramètres</h1>
       <p class="parametres__phrase">L’identité du centre, ses utilisateurs, ses créneaux et ses reçus.</p>
     </div>
   </header>
 
-  <div class="parametres feuille">
+  <div class="parametres">
     <nav #navigation class="parametres__navigation" aria-label="Sections des paramètres">
       @for (groupe of groupes; track groupe.titre) {
         <p class="parametres__groupe" [id]="'groupe-' + $index">{{ groupe.titre }}</p>

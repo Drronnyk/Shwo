@@ -38,7 +38,11 @@
 
 .coque__page {
   flex: 1;
-  padding: var(--e6) clamp(var(--e4), 4vw, var(--e7)) var(--e7);
+  // Les marges autour d'une page. Un écran qui occupe toute la zone (Paramètres) les annule avec ces mêmes valeurs.
+  --marge-haut: var(--e6);
+  --marge-cotes: clamp(var(--e4), 4vw, var(--e7));
+  --marge-bas: var(--e7);
+  padding: var(--marge-haut) var(--marge-cotes) var(--marge-bas);
 
   &:focus {
     outline: none;
