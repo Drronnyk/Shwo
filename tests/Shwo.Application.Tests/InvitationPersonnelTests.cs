@@ -36,7 +36,7 @@ public class InvitationPersonnelTests
 
     private InviterMembrePersonnel Inviter() => new(
         _membres, _identite, _uniteDeTravail, _unicite, new FauxCentreCourant(_centre.Id), _centres, _envoyeur,
-        new FauxLiensFront(), _horloge);
+        new FauxLiensFront(), FauxForfait.SansLimite(), _horloge);
 
     private ObtenirCompteMembre Obtenir() => new(_membres, _identite, _horloge);
 

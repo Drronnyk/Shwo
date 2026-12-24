@@ -90,6 +90,15 @@
             <a class="relances__lien" routerLink="/parametres/abonnement" (click)="menuRelances.fermer()">Voir la facture</a>
           </div>
         }
+        @if (limitesProches().length > 0) {
+          <div class="relances relances--abonnement">
+            <p class="relances__titre">Limites de votre forfait</p>
+            @for (u of limitesProches(); track u.ressource) {
+              <p class="relances__texte">{{ libelleUsage(u) }} : {{ valeurUsage(u) }}</p>
+            }
+            <a class="relances__lien" routerLink="/parametres/abonnement" (click)="menuRelances.fermer()">Voir votre forfait</a>
+          </div>
+        }
         <div class="relances">
           <p class="relances__titre">Relances</p>
           @if (relances.hasValue()) {

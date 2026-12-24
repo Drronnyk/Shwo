@@ -32,7 +32,7 @@ public class ComptesTests
         return compte;
     }
 
-    private ChangerActivationCompte Activation() => new(_identite, NullLogger<ChangerActivationCompte>.Instance);
+    private ChangerActivationCompte Activation() => new(_identite, FauxForfait.SansLimite(), NullLogger<ChangerActivationCompte>.Instance);
 
     private ChangerRoleCompte Role() => new(_identite, _sites, NullLogger<ChangerRoleCompte>.Instance);
 

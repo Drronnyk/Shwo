@@ -34,6 +34,13 @@ public sealed class CentreController : ControllerBase
     public async Task<ActionResult<AbonnementDto>> Abonnement([FromServices] ObtenirAbonnement obtenir, CancellationToken ct) =>
         await obtenir.ExecuterAsync(ct) is AbonnementDto abonnement ? Ok(abonnement) : NoContent();
 
+    /// <summary>Où en est le centre pour chaque limite de son forfait. Vide : pas d'abonnement, donc pas de limite.</summary>
+    [HttpGet("abonnement/usage")]
+    [Authorize(Policy = Politiques.Direction)]
+    [ProducesResponseType<IReadOnlyList<UsageForfaitDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<UsageForfaitDto>>> Usage([FromServices] LimitesDuForfait limites, CancellationToken ct) =>
+        Ok(await limites.UsageAsync(ct));
+
     /// <summary>Modifie le nom, les coordonnées et les mentions des reçus. Un champ vide efface l'ancienne valeur.</summary>
     /// <response code="400">Nom vide, téléphone ou e-mail invalide, texte trop long : rien n'est changé.</response>
     [HttpPut]

@@ -264,6 +264,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)");
 
+                    b.Property<int>("EmailsDuMois")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset?>("LogoModifieLe")
                         .HasColumnType("timestamp with time zone");
 
@@ -279,6 +282,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<DateOnly?>("MoisDesEmails")
+                        .HasColumnType("date");
 
                     b.Property<string>("Nom")
                         .IsRequired()

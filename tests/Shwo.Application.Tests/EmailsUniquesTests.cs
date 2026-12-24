@@ -58,7 +58,7 @@ public class EmailsUniquesTests
     [Fact]
     public async Task Enregistrer_un_apprenant_avec_l_adresse_d_un_autre_centre_est_refuse()
     {
-        EnregistrerApprenant enregistrer = new(_apprenants, _sites, _uniteDeTravail, FauxPerimetre.Tous, _unicite);
+        EnregistrerApprenant enregistrer = new(_apprenants, _sites, _uniteDeTravail, FauxPerimetre.Tous, _unicite, FauxForfait.SansLimite());
 
         DejaUtilisee(await enregistrer.ExecuterAsync(
             new EnregistrerApprenantCommande("Eto", "Paul", "699001122", Prise, LangueInterface.Francais, _akwa.Id)));
@@ -107,7 +107,7 @@ public class EmailsUniquesTests
     [Fact]
     public async Task Creer_un_compte_avec_une_adresse_prise_est_refuse_mais_celui_d_une_fiche_du_centre_est_permis()
     {
-        CreerUtilisateur creer = new(_identite, _sites, _unicite, _centre);
+        CreerUtilisateur creer = new(_identite, _sites, _unicite, _centre, FauxForfait.SansLimite());
 
         DejaUtilisee(await creer.ExecuterAsync(new CreerUtilisateurCommande(Prise, "Secretaire2026", Roles.Secretaire, _akwa.Id)));
         Assert.Empty(_identite.Comptes);

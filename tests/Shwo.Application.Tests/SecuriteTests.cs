@@ -15,7 +15,8 @@ public class SecuriteTests
 
     public SecuriteTests() => _sites.Sites.Add(_akwa);
 
-    private CreerUtilisateur Creer() => new(_identite, _sites, new FausseUniciteEmail(_identite), new FauxCentreCourant(Guid.NewGuid()));
+    private CreerUtilisateur Creer() => new(
+        _identite, _sites, new FausseUniciteEmail(_identite), new FauxCentreCourant(Guid.NewGuid()), FauxForfait.SansLimite());
 
     private SeConnecter Connecter() => new(_identite, new FauxGenerateurJeton(), NullLogger<SeConnecter>.Instance);
 

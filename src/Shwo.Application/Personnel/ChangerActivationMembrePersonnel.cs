@@ -1,5 +1,6 @@
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
+using Shwo.Application.Plateforme;
 using Shwo.Domain.Personnel;
 
 namespace Shwo.Application.Personnel;
@@ -12,7 +13,8 @@ namespace Shwo.Application.Personnel;
 public sealed class ChangerActivationMembrePersonnel(
     IMembrePersonnelDepot membres,
     IUniteDeTravail uniteDeTravail,
-    IServiceIdentite identite)
+    IServiceIdentite identite,
+    LimitesDuForfait limites)
 {
     public async Task<Resultat<MembrePersonnelDto>> ExecuterAsync(Guid id, bool actif, CancellationToken ct = default)
     {
@@ -27,6 +29,14 @@ public sealed class ChangerActivationMembrePersonnel(
             return Erreur.Conflit(actif
                 ? $"{membre.Prenom} {membre.Nom} est déjà actif."
                 : $"{membre.Prenom} {membre.Nom} est déjà désactivé.");
+        }
+
+        // Réactiver la fiche rouvre aussi son compte, s'il en a un.
+        if (actif
+            && await identite.TrouverCompteDuMembreAsync(membre.Id, membre.Email, ct) is { Actif: false }
+            && await limites.RefusAsync(RessourceForfait.Comptes, ct) is Erreur limiteAtteinte)
+        {
+            return limiteAtteinte;
         }
 
         if (actif)

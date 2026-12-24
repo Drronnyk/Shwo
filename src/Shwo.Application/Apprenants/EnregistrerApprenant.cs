@@ -1,5 +1,6 @@
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
+using Shwo.Application.Plateforme;
 using Shwo.Domain.Apprenants;
 using Shwo.Domain.Referentiel;
 using Shwo.Domain.ValueObjects;
@@ -29,7 +30,8 @@ public sealed class EnregistrerApprenant(
     ISiteDepot sites,
     IUniteDeTravail uniteDeTravail,
     IPerimetreUtilisateur perimetre,
-    IUniciteEmail unicite)
+    IUniciteEmail unicite,
+    LimitesDuForfait limites)
 {
     public async Task<Resultat<ApprenantEnregistre>> ExecuterAsync(
         EnregistrerApprenantCommande commande,
@@ -56,6 +58,11 @@ public sealed class EnregistrerApprenant(
         if (await ControleEmail.PourApprenantAsync(unicite, commande.Email, apprenantId: null, ct) is Erreur dejaUtilisee)
         {
             return dejaUtilisee;
+        }
+
+        if (await limites.RefusAsync(RessourceForfait.Etudiants, ct) is Erreur limiteAtteinte)
+        {
+            return limiteAtteinte;
         }
 
         Telephone telephone = Domain.ValueObjects.Telephone.Creer(commande.Telephone);

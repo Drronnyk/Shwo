@@ -248,4 +248,19 @@ public class CentreLogoTests
         Assert.Null(centre.Logo);
         Assert.Null(centre.LogoModifieLe);
     }
+
+    [Fact]
+    public void Les_e_mails_se_comptent_par_mois()
+    {
+        Centre centre = Centre.Creer("Goethe Douala", DateTimeOffset.UnixEpoch);
+        Assert.Equal(0, centre.EmailsEnvoyesEn(new DateOnly(2027, 5, 1)));
+
+        centre.CompterEmail(new DateOnly(2027, 5, 3));
+        centre.CompterEmail(new DateOnly(2027, 5, 31));
+        Assert.Equal(2, centre.EmailsEnvoyesEn(new DateOnly(2027, 5, 10)));
+        Assert.Equal(0, centre.EmailsEnvoyesEn(new DateOnly(2027, 6, 1)));
+
+        centre.CompterEmail(new DateOnly(2027, 6, 1));
+        Assert.Equal(1, centre.EmailsEnvoyesEn(new DateOnly(2027, 6, 1)));
+    }
 }

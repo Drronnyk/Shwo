@@ -106,6 +106,16 @@ export interface AbonnementCentre extends SaisieAbonnement {
   joursRestants: number;
 }
 
+/** Où en est le centre pour une limite de son forfait. */
+export interface UsageForfait {
+  ressource: 'Etudiants' | 'Comptes' | 'Emplacements' | 'EmailsParMois';
+  utilise: number;
+  /** Null : sans limite. Zéro : non compris. */
+  limite: number | null;
+  /** Vrai à partir de 80 % des étudiants ou des e-mails du mois. */
+  alerte: boolean;
+}
+
 export type StatutFacture = 'APayer' | 'Reglee' | 'Annulee';
 
 /** Un mois d'abonnement facturé à un centre, pour tous ses sites. Dates au format « 2027-01-31 ». */

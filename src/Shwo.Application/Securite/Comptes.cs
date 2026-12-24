@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
+using Shwo.Application.Plateforme;
 
 namespace Shwo.Application.Securite;
 
@@ -15,7 +16,8 @@ public sealed record ActivationCompteCommande(Guid CompteId, Guid DemandeurId);
 /// Le directeur désactive le compte d'une personne qui quitte le centre, ou le réactive.
 /// Un compte désactivé ne peut plus se connecter, et son jeton en cours est refusé dès la requête suivante.
 /// </summary>
-public sealed class ChangerActivationCompte(IServiceIdentite identite, ILogger<ChangerActivationCompte> journal)
+public sealed class ChangerActivationCompte(
+    IServiceIdentite identite, LimitesDuForfait limites, ILogger<ChangerActivationCompte> journal)
 {
     public async Task<Resultat<CompteDto>> DesactiverAsync(ActivationCompteCommande commande, CancellationToken ct = default)
     {
@@ -33,9 +35,17 @@ public sealed class ChangerActivationCompte(IServiceIdentite identite, ILogger<C
 
     private async Task<Resultat<CompteDto>> DefinirAsync(Guid compteId, bool actif, CancellationToken ct)
     {
-        if (await identite.TrouverAsync(compteId, ct) is null)
+        CompteDto? avant = await identite.TrouverAsync(compteId, ct);
+        if (avant is null)
         {
             return Erreur.Introuvable("Le compte");
+        }
+
+        // Les comptes des apprenants ne sont pas comptés : leur nombre est déjà limité par celui des étudiants.
+        if (actif && !avant.Actif && avant.ApprenantId is null
+            && await limites.RefusAsync(RessourceForfait.Comptes, ct) is Erreur limiteAtteinte)
+        {
+            return limiteAtteinte;
         }
 
         await identite.DefinirActifAsync(compteId, actif, ct);

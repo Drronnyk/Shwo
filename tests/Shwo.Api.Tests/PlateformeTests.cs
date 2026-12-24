@@ -320,4 +320,52 @@ public sealed class PlateformeTests(ApiShwo api) : IClassFixture<ApiShwo>
         Assert.False(moiAutre.GetProperty("estAdministrateurPlateforme").GetBoolean());
         Assert.NotEqual(Guid.Empty, moiAutre.Champ("centreId"));
     }
+
+    [Fact]
+    public async Task Le_forfait_refuse_l_etudiant_et_le_site_de_trop_mais_une_fiche_archivee_libere_sa_place()
+    {
+        HttpClient administrateur = await api.DirecteurAsync();
+        string nom = $"Mini {Outils.Unique()}";
+        JsonElement forfaits = await administrateur.PosterAsync(
+            "/api/plateforme/forfaits",
+            new
+            {
+                nom, pourQui = "Pour essayer", prixMensuelFcfa = 5000, prixImportFcfa = 0, support = "E-mail",
+                limites = new { etudiants = 2, comptes = 1, emplacements = 1, emailsParMois = 10, smsParMois = 0 },
+                misEnAvant = false, publie = false,
+            },
+            HttpStatusCode.OK);
+        string forfait = forfaits.EnumerateArray().Single(f => f.GetProperty("nom").GetString() == nom).Champ("id").ToString();
+        (Guid centreId, string email) = await OuvrirUnCentreAsync(administrateur);
+        await administrateur.ModifierAsync($"/api/plateforme/centres/{centreId}/abonnement", Abonnement(-1, 30, forfait), HttpStatusCode.OK);
+        HttpClient directrice = await api.ClientConnecteAsync(email, MotDePasse);
+
+        Guid site = (await directrice.PosterAsync("/api/sites", new { nom = "Akwa", ville = "Douala" }, HttpStatusCode.Created)).EnGuid();
+        JsonElement siteDeTrop = await directrice.PosterAsync("/api/sites", new { nom = "Bastos", ville = "Yaoundé" }, HttpStatusCode.Conflict);
+        Assert.Contains("1 emplacement", siteDeTrop.GetProperty("detail").GetString());
+
+        // Le compte de la directrice occupe déjà le seul compte du forfait.
+        await directrice.PosterAsync(
+            "/api/utilisateurs",
+            new { email = $"s{Guid.NewGuid():N}@goethe.cm", motDePasse = "Secretaire2026!", role = "Secretaire", siteId = site },
+            HttpStatusCode.Conflict);
+
+        Task<JsonElement> Etudiant(string nomEtudiant, HttpStatusCode attendu) => directrice.PosterAsync(
+            "/api/apprenants",
+            new { nom = nomEtudiant, prenom = "Aïcha", telephone = "677 12 34 56", langueInterface = "Francais", siteId = site },
+            attendu);
+        Guid premier = (await Etudiant("Mbarga", HttpStatusCode.Created)).Champ("apprenantId");
+        await Etudiant("Ngo", HttpStatusCode.Created);
+        Assert.Contains("2 étudiants", (await Etudiant("Fotso", HttpStatusCode.Conflict)).GetProperty("detail").GetString());
+
+        JsonElement usage = await directrice.LireAsync("/api/centre/abonnement/usage");
+        Assert.Equal(
+            [("Etudiants", 2, 2, true), ("Comptes", 1, 1, false), ("Emplacements", 1, 1, false), ("EmailsParMois", 0, 10, false)],
+            usage.EnumerateArray().Select(u => (
+                u.GetProperty("ressource").GetString(), u.GetProperty("utilise").GetInt32(),
+                u.GetProperty("limite").GetInt32(), u.GetProperty("alerte").GetBoolean())));
+
+        await directrice.PosterAsync($"/api/apprenants/{premier}/archivage", new { }, HttpStatusCode.OK);
+        await Etudiant("Fotso", HttpStatusCode.Created);
+    }
 }

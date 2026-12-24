@@ -42,7 +42,7 @@ public class PersonnelTests
 
     private ChangerPosteMembrePersonnel ChangerPoste() => new(_membres, _sites, _langues, _uniteDeTravail, _identite);
 
-    private ChangerActivationMembrePersonnel ChangerActivation() => new(_membres, _uniteDeTravail, _identite);
+    private ChangerActivationMembrePersonnel ChangerActivation() => new(_membres, _uniteDeTravail, _identite, FauxForfait.SansLimite());
 
     /// <summary>Le compte de connexion du membre, lié à sa fiche comme après une invitation acceptée.</summary>
     private FauxServiceIdentite.Compte CompteLie(MembrePersonnel membre, string role, Site? site)

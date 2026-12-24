@@ -2,6 +2,7 @@ using Shwo.Application.Abstractions;
 using Shwo.Application.Centres;
 using Shwo.Application.Common;
 using Shwo.Application.Emails;
+using Shwo.Application.Plateforme;
 using Shwo.Domain.Apprenants;
 using Shwo.Domain.Centres;
 using Shwo.Domain.Inscriptions;
@@ -96,6 +97,7 @@ public sealed class EnvoyerRelance(
     IPerimetreUtilisateur perimetre,
     IEnvoyeurEmail envoyeur,
     IUniteDeTravail uniteDeTravail,
+    LimitesDuForfait limites,
     TimeProvider horloge)
 {
     /// <summary>Plus que le modèle du centre : le prénom, le montant et une phrase ajoutée doivent y tenir.</summary>
@@ -124,6 +126,11 @@ public sealed class EnvoyerRelance(
             return Erreur.Introuvable("Le centre");
         }
 
+        if (await limites.RefusAsync(RessourceForfait.EmailsParMois, ct) is Erreur limiteAtteinte)
+        {
+            return limiteAtteinte;
+        }
+
         DossierARelancer dossier = trouve.Valeur!;
         if (!await envoyeur.EnvoyerAsync(
             ModelesEmail.Relance(dossier.Email, Objet(centre), message, centre.Nom, centre.Email), ct))
@@ -133,6 +140,7 @@ public sealed class EnvoyerRelance(
 
         DateTimeOffset maintenant = horloge.GetUtcNow();
         dossier.Inscription.NoterRelance(maintenant, aujourdHui);
+        centre.CompterEmail(aujourdHui);
         // L'e-mail est parti : fermer la page maintenant ne doit pas faire perdre la trace de l'envoi.
         await uniteDeTravail.SauvegarderAsync(CancellationToken.None);
         return Resultat<RelanceEnvoyeeDto>.Succes(new RelanceEnvoyeeDto(maintenant));

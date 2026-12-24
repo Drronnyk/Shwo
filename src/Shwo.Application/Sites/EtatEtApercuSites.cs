@@ -1,5 +1,6 @@
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
+using Shwo.Application.Plateforme;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Personnel;
 using Shwo.Domain.Referentiel;
@@ -10,7 +11,7 @@ namespace Shwo.Application.Sites;
 /// Fermer un site arrête les nouvelles inscriptions et les nouveaux comptes ; le rouvrir les rend possibles.
 /// Rien n'est supprimé : apprenants, dossiers et paiements du site restent consultables et payables.
 /// </summary>
-public sealed class ChangerEtatSite(ISiteDepot sites, IUniteDeTravail uniteDeTravail)
+public sealed class ChangerEtatSite(ISiteDepot sites, IUniteDeTravail uniteDeTravail, LimitesDuForfait limites)
 {
     public async Task<Resultat<SiteDto>> FermerAsync(Guid siteId, CancellationToken ct = default)
     {
@@ -39,6 +40,11 @@ public sealed class ChangerEtatSite(ISiteDepot sites, IUniteDeTravail uniteDeTra
         if (site is null)
         {
             return Erreur.Introuvable("Le site");
+        }
+
+        if (!site.Actif && await limites.RefusAsync(RessourceForfait.Emplacements, ct) is Erreur limiteAtteinte)
+        {
+            return limiteAtteinte;
         }
 
         site.Rouvrir();
