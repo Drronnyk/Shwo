@@ -55,6 +55,48 @@ function MessageApi($Erreur) {
     catch { return $Erreur.Exception.Message }
 }
 
+# Le code HTTP de la réponse, ou 0 si l'API n'a pas répondu du tout.
+function CodeHttp($Erreur) {
+    if ($Erreur.Exception.Response) { [int] $Erreur.Exception.Response.StatusCode } else { 0 }
+}
+
+# Arrête le script en disant quoi faire, sans la trace de PowerShell.
+function Arreter([string[]] $Lignes) {
+    Write-Host $Lignes[0] -ForegroundColor Red
+    $Lignes | Select-Object -Skip 1 | ForEach-Object { Write-Host "  $_" }
+    exit 1
+}
+
+$commandeMigration = 'dotnet ef database update --project src/Shwo.Infrastructure --startup-project src/Shwo.Infrastructure'
+
+# Une connexion ratée a plusieurs causes : le code HTTP les distingue.
+function ArreterConnexion($Erreur) {
+    $code = CodeHttp $Erreur
+    if ($code -eq 0) {
+        Arreter @(
+            "L'API ne répond pas sur $Api.",
+            'La lancer dans un autre terminal, et attendre « Now listening on » :',
+            '  dotnet run --project src/Shwo.Api --launch-profile http',
+            "Si elle tourne à une autre adresse, l'ajouter à la commande : -Api `"http://localhost:PORT/api`"",
+            "Détail : $($Erreur.Exception.Message)")
+    }
+    if ($code -eq 401) {
+        Arreter @(
+            "L'API répond, mais refuse le compte $Email : e-mail ou mot de passe incorrect, ou compte bloqué.",
+            'Utiliser le compte directeur qui ouvre http://localhost:4200, en ajoutant à la commande :',
+            '  -Email "votre-adresse" -MotDePasse "votre-mot-de-passe"',
+            'Changer les user-secrets ne change pas un compte déjà créé.',
+            'Après 5 essais ratés, le compte est bloqué 15 minutes : attendre avant de recommencer.')
+    }
+    if ($code -ge 500) {
+        Arreter @(
+            "L'API répond, mais échoue (erreur $code) : PostgreSQL est peut-être arrêté, ou la base n'est pas à jour.",
+            'La cause exacte est écrite en rouge dans le terminal de l''API. Pour mettre la base à jour :',
+            "  $commandeMigration")
+    }
+    Arreter @("Connexion refusée par l'API (erreur $code) : $(MessageApi $Erreur)")
+}
+
 # L'envoi d'un fichier (champ « fichier ») : Invoke-RestMethod ne sait pas le faire dans Windows PowerShell 5.1.
 Add-Type -AssemblyName System.Net.Http
 function EnvoyerPhoto([string] $Chemin, [string] $Image) {
@@ -85,9 +127,20 @@ $script:entetes = @{}
 try {
     $jeton = Appeler POST '/auth/connexion' @{ email = $Email; motDePasse = $MotDePasse }
 } catch {
-    Write-Error "Connexion impossible avec $Email. L'API tourne-t-elle sur $Api, et ce compte est-il celui des user-secrets (PremierDirecteur) ?"
+    ArreterConnexion $_
 }
 $script:entetes = @{ Authorization = "Bearer $($jeton.valeur)" }
+
+# La connexion peut marcher sur une base en retard d'une migration : on le vérifie avant de créer quoi que ce soit.
+try {
+    $null = Liste '/examens'
+} catch {
+    if ((CodeHttp $_) -lt 500) { throw }
+    Arreter @(
+        "Connexion réussie, mais l'API n'arrive pas à lire la base : il manque sans doute une migration.",
+        "Arrêter l'API, mettre la base à jour, relancer l'API, puis ce script :",
+        "  $commandeMigration")
+}
 
 # ─── Référentiel : on réutilise ce qui existe déjà ───────────────────────────────────────────
 Write-Host 'Sites, langues et tarifs…'
