@@ -1,0 +1,8 @@
+# Seul le nécessaire entre dans l'image : tout est ignoré, sauf le code de l'API.
+*
+!global.json
+!Directory.Build.props
+!src/
+**/bin/
+**/obj/
+**/appsettings.Development.json
