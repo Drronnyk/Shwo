@@ -32,7 +32,7 @@ public sealed class PhotosTests(ApiShwo api) : IClassFixture<ApiShwo>
         HttpClient ailleurs = await SecretaireAsync(directeur, bastos, $"bastos.photos{n}@shwo.cm");
 
         Guid apprenant = (await secretaire.PosterAsync(
-            "/api/apprenants", new { nom = "Ndongo", prenom = "Paul", telephone = "677 00 11 22", langueInterface = "Francais", siteId = akwa },
+            "/api/apprenants", new { nom = "Ndongo", prenom = "Paul", telephone = "677 00 11 22", langueInterface = "Francais", siteId = akwa, profil = Outils.Profil() },
             HttpStatusCode.Created)).Champ("apprenantId");
         Guid membre = (await directeur.PosterAsync(
             "/api/personnel", new { nom = "Ndi", prenom = "Rose", telephone = "677 30 04 12", role = "Secretaire", siteId = akwa, languesEnseignees = Array.Empty<Guid>() },

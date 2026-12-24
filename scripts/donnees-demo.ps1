@@ -353,9 +353,41 @@ foreach ($groupe in $apprenants | Group-Object { "$($_.site)|$($_.tarif.langueId
     }
 }
 
+# Le profil de chaque apprenant, varié mais identique à chaque passage : il dépend de son rang dans la liste.
+$femmes = @('Aïcha', 'Lydie', 'Mireille', 'Grâce', 'Christelle', 'Rosine', 'Sandrine', 'Larissa', 'Aminatou', 'Precious', 'Danielle',
+            'Ornella', 'Carine', 'Joséphine', 'Stéphanie', 'Blessing', 'Fadimatou', 'Ernestine')
+$quartiers = @{ $akwa = @('Akwa', 'Makepe', 'Bonamoussadi', 'Deïdo'); $bonapriso = @('Bonapriso', 'Bali', 'New Bell'); $bastos = @('Bastos', 'Essos', 'Mvan') }
+function Profil($a, [int]$rang) {
+    # Un sur neuf est mineur : il vient avec un acte de naissance et un parent ou tuteur.
+    $mineur = $rang % 9 -eq 4
+    $age = $(if ($mineur) { 15 } else { 19 + $rang % 17 })
+    $profil = @{
+        piece = @{ type = @('Cni', 'Cni', 'Passeport', 'Recepisse')[$rang % 4]; numero = [string](100200300 + 7919 * $rang)
+                   expireLe = (Get-Date).AddDays(60 * ($rang % 40) - 60).ToString('yyyy-MM-dd') }
+        etatCivil = @{
+            dateNaissance = (Get-Date).AddYears(-$age).AddDays(-11 * ($rang % 30) - 1).ToString('yyyy-MM-dd')
+            lieuNaissance = @('Douala', 'Yaoundé', 'Bafoussam', 'Garoua', 'Bamenda')[$rang % 5]
+            sexe = $(if ($femmes -contains $a.prenom) { 'Feminin' } else { 'Masculin' }); nationalite = 'CM'
+            ville = $(if ($a.site -eq $bastos) { 'Yaoundé' } else { 'Douala' }); quartier = $quartiers[$a.site][$rang % $quartiers[$a.site].Count]
+        }
+        niveauEtudes = @('Baccalaureat', 'Licence', 'BacPlus2', 'Probatoire', 'Master')[$rang % 5]
+        profession = @('Comptable', 'Fonctionnaire', 'Libraire', 'Journaliste')[$rang % 4]
+        objectif = @('Visa', 'Etudes', 'Travail', 'RegroupementFamilial', 'Examen')[$rang % 5]
+    }
+    if ($mineur) {
+        $profil.piece = @{ type = 'ActeNaissance'; numero = "2011/$(1000 + $rang)" }
+        $profil.niveauEtudes = 'Bepc'
+        $profil.profession = 'Élève'
+        $profil.responsable = @{ nom = "Rose $($a.nom)"; filiation = @('Mere', 'Tuteur')[$rang % 2]; telephone = '+2376990{0:00000}' -f (10000 + $rang) }
+    }
+    $profil
+}
+
 Write-Host 'Apprenants, sessions, inscriptions et paiements…'
 $crees = 0
+$rang = -1
 foreach ($a in $apprenants) {
+    $rang++
     # Déjà connu (même numéro) : on ne le recrée pas, sinon chaque passage ajouterait des doublons.
     $chiffres = $a.tel.Substring(4)
     $connu = @(Appeler GET "/apprenants?q=$chiffres" | ForEach-Object { $_ }) | Where-Object telephone -eq $a.tel
@@ -366,6 +398,7 @@ foreach ($a in $apprenants) {
     $enregistre = Appeler POST '/apprenants' @{
         nom = $a.nom; prenom = $a.prenom; telephone = $a.tel; email = $a.email
         langueInterface = $(if ($a.langue) { $a.langue } else { 'Francais' }); siteId = $a.site
+        profil = Profil $a $rang
     }
     # Créée au premier inscrit qui en a besoin : relancer le script n'ajoute pas de sessions vides.
     if ($null -eq $a.rentree.id) {

@@ -58,10 +58,10 @@ public class EmailsUniquesTests
     [Fact]
     public async Task Enregistrer_un_apprenant_avec_l_adresse_d_un_autre_centre_est_refuse()
     {
-        EnregistrerApprenant enregistrer = new(_apprenants, _sites, _uniteDeTravail, FauxPerimetre.Tous, _unicite, FauxForfait.SansLimite());
+        EnregistrerApprenant enregistrer = new(_apprenants, _sites, _uniteDeTravail, FauxPerimetre.Tous, _unicite, FauxForfait.SansLimite(), TimeProvider.System);
 
         DejaUtilisee(await enregistrer.ExecuterAsync(
-            new EnregistrerApprenantCommande("Eto", "Paul", "699001122", Prise, LangueInterface.Francais, _akwa.Id)));
+            new EnregistrerApprenantCommande("Eto", "Paul", "699001122", Prise, LangueInterface.Francais, _akwa.Id, Profils.Majeur)));
         Assert.Empty(_apprenants.Apprenants);
         Assert.Equal(0, _uniteDeTravail.NombreDeSauvegardes);
     }
@@ -71,14 +71,14 @@ public class EmailsUniquesTests
     {
         Apprenant aicha = Aicha();
         _unicite.Ajouter("aicha@bing.cm", new UsageEmail(NatureUsageEmail.Apprenant, aicha.Id, BingDeutsch));
-        ModifierApprenant modifier = new(_apprenants, _uniteDeTravail, FauxPerimetre.Tous, _unicite);
+        ModifierApprenant modifier = new(_apprenants, _uniteDeTravail, FauxPerimetre.Tous, _unicite, TimeProvider.System);
 
         DejaUtilisee(await modifier.ExecuterAsync(
-            new ModifierApprenantCommande(aicha.Id, "Mbarga", "Aïcha", "677123456", Prise, LangueInterface.Francais)));
+            new ModifierApprenantCommande(aicha.Id, "Mbarga", "Aïcha", "677123456", Prise, LangueInterface.Francais, Profils.Majeur)));
         Assert.Equal("aicha@bing.cm", aicha.Email);
 
         Resultat<ApprenantDto> garde = await modifier.ExecuterAsync(
-            new ModifierApprenantCommande(aicha.Id, "Mbarga", "Aïcha Grace", "677123456", "aicha@bing.cm", LangueInterface.Francais));
+            new ModifierApprenantCommande(aicha.Id, "Mbarga", "Aïcha Grace", "677123456", "aicha@bing.cm", LangueInterface.Francais, Profils.Majeur));
         Assert.True(garde.EstSucces);
     }
 

@@ -56,4 +56,19 @@ public class RechercherApprenantsTests
         Assert.Equal("Paul", resultat.Valeur!.Prenom);
         Assert.Equal(LangueInterface.Anglais, resultat.Valeur.LangueInterface);
     }
+
+    [Fact]
+    public async Task La_piece_d_identite_n_est_donnee_qu_a_ceux_qui_ont_a_la_voir()
+    {
+        Apprenant paul = _apprenants.Apprenants.Single(a => a.Prenom == "Paul");
+        paul.Renseigner(Profils.Majeur.VersDomaine(new DateOnly(2027, 5, 20)));
+        ObtenirApprenant obtenir = new(_apprenants, FauxPerimetre.Tous);
+
+        ApprenantDto trouve = Assert.Single(await new RechercherApprenants(_apprenants, FauxPerimetre.Tous)
+            .ExecuterAsync(new RechercherApprenantsRequete("Nkoulou", null)));
+
+        Assert.Null(trouve.Profil.Piece);
+        Assert.Null((await obtenir.ExecuterAsync(paul.Id)).Valeur!.Profil.Piece);
+        Assert.Equal("123456789", (await obtenir.ExecuterAsync(paul.Id, avecPiece: true)).Valeur!.Profil.Piece!.Numero);
+    }
 }

@@ -25,6 +25,10 @@ internal static class Garde
         return texte;
     }
 
+    /// <summary>Un texte qu'on peut laisser vide : une saisie vide vaut null.</summary>
+    public static string? TexteFacultatif(string? valeur, string libelle, int longueurMax, string nomParametre) =>
+        string.IsNullOrWhiteSpace(valeur) ? null : TexteObligatoire(valeur, libelle, longueurMax, nomParametre);
+
     /// <summary>
     /// Un e-mail facultatif, rendu en minuscules. Beaucoup de personnes n'utilisent que leur téléphone :
     /// une saisie vide vaut « pas d'e-mail ».

@@ -44,8 +44,8 @@ public class LimitesDuForfaitTests
     // ---------- Étudiants ----------
 
     private Task<Resultat<ApprenantEnregistre>> EnregistrerAsync(FauxForfait forfait) =>
-        new EnregistrerApprenant(_apprenants, _sites, _unite, FauxPerimetre.Tous, new FausseUniciteEmail(), forfait.Limites)
-            .ExecuterAsync(new EnregistrerApprenantCommande("Ngo", "Lydie", "677000999", null, LangueInterface.Francais, _akwa.Id));
+        new EnregistrerApprenant(_apprenants, _sites, _unite, FauxPerimetre.Tous, new FausseUniciteEmail(), forfait.Limites, TimeProvider.System)
+            .ExecuterAsync(new EnregistrerApprenantCommande("Ngo", "Lydie", "677000999", null, LangueInterface.Francais, _akwa.Id, Profils.Majeur));
 
     [Fact]
     public async Task Le_centieme_etudiant_passe_et_le_cent_unieme_est_refuse()

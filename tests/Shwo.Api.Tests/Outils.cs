@@ -47,6 +47,13 @@ internal static class Outils
         return string.IsNullOrEmpty(contenu) ? default : JsonDocument.Parse(contenu).RootElement.Clone();
     }
 
+    /// <summary>Le profil d'un apprenant majeur : le strict nécessaire pour l'enregistrer.</summary>
+    public static object Profil() => new
+    {
+        piece = new { type = "Cni", numero = "123456789" },
+        etatCivil = new { dateNaissance = "1998-04-12" },
+    };
+
     /// <summary>Aujourd'hui à Douala, comme l'API le calcule.</summary>
     public static DateOnly AujourdHui => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(1));
 

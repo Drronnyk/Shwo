@@ -38,7 +38,7 @@ describe('Panneaux par-dessus la page', () => {
     const saisir = async (id: string, valeur: string) => {
       const champ = element.querySelector<HTMLInputElement>(`#${id}`)!;
       champ.value = valeur;
-      champ.dispatchEvent(new Event('input'));
+      champ.dispatchEvent(new Event(id === 'piece-type' ? 'change' : 'input'));
       await attendre();
     };
     return { fiche, element, attendre, saisir };
@@ -52,6 +52,9 @@ describe('Panneaux par-dessus la page', () => {
     await saisir('prenom', 'Paul');
     await saisir('nom', 'Ndongo');
     await saisir('telephone', '677123456');
+    await saisir('date-naissance', '1998-04-12');
+    await saisir('piece-type', 'Cni');
+    await saisir('piece-numero', '123456789');
 
     element.querySelector<HTMLButtonElement>('.panneau__pied button[type="submit"]')!.click();
     serveur.expectOne('/api/apprenants').flush({ apprenantId: 'a9', telephoneDejaConnu: false });

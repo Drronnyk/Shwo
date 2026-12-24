@@ -344,6 +344,52 @@ export interface EnseignantLangue {
   photoModifieeLe?: string | null;
 }
 
+/** La pièce présentée au guichet. Un acte de naissance n'expire pas. */
+export type TypePiece = 'Cni' | 'Passeport' | 'Recepisse' | 'ActeNaissance';
+export type Sexe = 'Feminin' | 'Masculin';
+export type NiveauEtudes =
+  | 'Aucun' | 'Cep' | 'Bepc' | 'Probatoire' | 'Baccalaureat' | 'BacPlus2' | 'Licence' | 'Master' | 'Doctorat';
+
+export interface PieceIdentite {
+  type: TypePiece;
+  numero: string;
+  /** « 2030-01-31 ». */
+  expireLe: string | null;
+}
+
+export interface EtatCivil {
+  /** « 1998-04-12 ». Toujours là pour un apprenant. */
+  dateNaissance: string | null;
+  lieuNaissance: string | null;
+  sexe: Sexe | null;
+  /** Le code ISO du pays : « CM ». */
+  nationalite: string | null;
+  ville: string | null;
+  quartier: string | null;
+}
+
+export type Objectif = 'Visa' | 'Etudes' | 'Travail' | 'RegroupementFamilial' | 'Examen';
+export type Filiation = 'Pere' | 'Mere' | 'Tuteur' | 'GrandParent' | 'OncleOuTante' | 'FrereOuSoeur' | 'Conjoint' | 'Autre';
+
+/** Le parent ou tuteur. */
+export interface Responsable {
+  nom: string;
+  filiation: Filiation;
+  /** Au format international : +237677123456. */
+  telephone: string;
+}
+
+export interface ProfilApprenant {
+  /** Null : fiche créée avant ce champ, ou lecteur qui n'a pas à voir la pièce (enseignant, recherche). */
+  piece: PieceIdentite | null;
+  /** Null : fiche créée avant ce champ. */
+  etatCivil: EtatCivil | null;
+  niveauEtudes: NiveauEtudes | null;
+  profession: string | null;
+  objectif: Objectif | null;
+  responsable: Responsable | null;
+}
+
 export interface Apprenant {
   id: string;
   nom: string;
@@ -355,6 +401,7 @@ export interface Apprenant {
   siteId: string;
   /** La date de la photo, qui en est aussi la version. Absente : pas de photo. */
   photoModifieeLe?: string | null;
+  profil: ProfilApprenant;
 }
 
 export type ChampRecherche = 'Tout' | 'Nom' | 'Telephone' | 'Email';
@@ -418,6 +465,7 @@ export interface ModificationApprenant {
   telephone: string;
   email: string | null;
   langueInterface: LangueInterface;
+  profil: ProfilApprenant;
 }
 
 export interface NouvelApprenant {
@@ -427,6 +475,7 @@ export interface NouvelApprenant {
   email: string | null;
   langueInterface: LangueInterface;
   siteId: string;
+  profil: ProfilApprenant;
 }
 
 export interface ApprenantEnregistre {

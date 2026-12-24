@@ -57,8 +57,8 @@ public class SiteFermeTests
     public async Task Un_site_ferme_n_accepte_plus_de_nouvel_apprenant()
     {
         Resultat<ApprenantEnregistre> resultat = await new EnregistrerApprenant(
-                _apprenants, _sites, _uniteDeTravail, FauxPerimetre.Tous, new FausseUniciteEmail(), FauxForfait.SansLimite())
-            .ExecuterAsync(new EnregistrerApprenantCommande("Ngo", "Lydie", "677000999", null, LangueInterface.Francais, _bastos.Id));
+                _apprenants, _sites, _uniteDeTravail, FauxPerimetre.Tous, new FausseUniciteEmail(), FauxForfait.SansLimite(), TimeProvider.System)
+            .ExecuterAsync(new EnregistrerApprenantCommande("Ngo", "Lydie", "677000999", null, LangueInterface.Francais, _bastos.Id, Profils.Majeur));
 
         SiteFerme(resultat, "apprenant");
         Assert.Single(_apprenants.Apprenants);

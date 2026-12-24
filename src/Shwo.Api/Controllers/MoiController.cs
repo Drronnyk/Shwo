@@ -21,11 +21,11 @@ namespace Shwo.Api.Controllers;
 [Authorize(Policy = Politiques.EspaceApprenant)]
 public sealed class MoiController : ControllerBase
 {
-    /// <summary>Ma fiche : nom, téléphone, e-mail, langue d'interface.</summary>
+    /// <summary>Ma fiche : nom, téléphone, e-mail, langue d'interface, profil.</summary>
     [HttpGet]
     [ProducesResponseType<ApprenantDto>(StatusCodes.Status200OK)]
     public async Task<ActionResult<ApprenantDto>> Fiche([FromServices] ObtenirApprenant obtenir, CancellationToken ct) =>
-        Repondre(await obtenir.ExecuterAsync(ApprenantId(), ct));
+        Repondre(await obtenir.ExecuterAsync(ApprenantId(), avecPiece: true, ct));
 
     /// <summary>Mes inscriptions, de la plus récente à la plus ancienne, avec le reste à payer.</summary>
     [HttpGet("inscriptions")]

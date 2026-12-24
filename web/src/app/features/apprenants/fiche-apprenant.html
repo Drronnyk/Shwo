@@ -32,11 +32,69 @@
         @if (enEdition()) {
           <shwo-formulaire-apprenant [id]="a.id" (enregistre)="modificationEnregistree()" (annuler)="enEdition.set(false)" />
         } @else {
+          @let profil = a.profil;
+          @let etatCivil = profil.etatCivil;
           <dl class="fiche">
+            <!-- L'enseignant ne reçoit pas la pièce : on ne lui dit pas qu'elle manque. -->
+            @if (peutInscrire()) {
+              <dt>Pièce d’identité</dt>
+              <dd>
+                @if (profil.piece; as piece) {
+                  {{ libelleDe(typesPiece, piece.type) }} n° {{ piece.numero }}
+                  @if (piece.expireLe) {
+                    <span class="fiche__expiration">
+                      @if (pieceExpiree(piece)) {
+                        <shwo-pastille ton="alerte">Expirée le {{ piece.expireLe | date: 'd MMMM y' }}</shwo-pastille>
+                      } @else {
+                        Expire le {{ piece.expireLe | date: 'd MMMM y' }}
+                      }
+                    </span>
+                  }
+                } @else {
+                  <shwo-pastille ton="attente">À compléter</shwo-pastille>
+                }
+              </dd>
+            }
+            <dt>Naissance</dt>
+            <dd>
+              @if (etatCivil?.dateNaissance; as date) {
+                {{ date | date: 'd MMMM y' }}{{ etatCivil?.lieuNaissance ? ', ' + etatCivil?.lieuNaissance : '' }} ({{ ageAu(date) }} ans)
+              } @else {
+                <shwo-pastille ton="attente">À compléter</shwo-pastille>
+              }
+            </dd>
+            @if (etatCivil?.sexe; as sexe) {
+              <dt>Sexe</dt>
+              <dd>{{ libelleDe(sexes, sexe) }}</dd>
+            }
+            @if (etatCivil?.nationalite; as nationalite) {
+              <dt>Nationalité</dt>
+              <dd>{{ nomDuPays(nationalite) }}</dd>
+            }
             <dt>Téléphone</dt>
             <dd>{{ a.telephone | telephone }}</dd>
             <dt>E-mail</dt>
             <dd>{{ a.email ?? 'Non renseigné' }}</dd>
+            @if (etatCivil && adresseDe(etatCivil); as adresse) {
+              <dt>Adresse</dt>
+              <dd>{{ adresse }}</dd>
+            }
+            @if (profil.responsable; as r) {
+              <dt>Parent ou tuteur</dt>
+              <dd>{{ r.nom }} ({{ libelleDe(filiations, r.filiation) }})<br />{{ r.telephone | telephone }}</dd>
+            }
+            @if (profil.niveauEtudes; as niveau) {
+              <dt>Dernier diplôme</dt>
+              <dd>{{ libelleDe(niveauxEtudes, niveau) }}</dd>
+            }
+            @if (profil.profession; as profession) {
+              <dt>Profession</dt>
+              <dd>{{ profession }}</dd>
+            }
+            @if (profil.objectif; as objectif) {
+              <dt>Objectif</dt>
+              <dd>{{ libelleDe(objectifs, objectif) }}</dd>
+            }
             <dt>Langue des documents</dt>
             <dd>{{ a.langueInterface === 'Francais' ? 'Français' : 'English' }}</dd>
             <dt>Site</dt>

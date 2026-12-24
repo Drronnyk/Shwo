@@ -34,7 +34,7 @@ describe('Services de l’API', () => {
   });
 
   it('modifie la fiche d’un apprenant', async () => {
-    const fiche = { nom: 'Mbarga', prenom: 'Aïcha', telephone: '699001122', email: null, langueInterface: 'Anglais' as const };
+    const fiche = { nom: 'Mbarga', prenom: 'Aïcha', telephone: '699001122', email: null, langueInterface: 'Anglais' as const, profil: { piece: null, etatCivil: null, niveauEtudes: null, profession: null, objectif: null, responsable: null } };
     const resultat = TestBed.inject(ApprenantsApi).modifier('a1', fiche);
     const requete = serveur.expectOne('/api/apprenants/a1');
     expect(requete.request.method).toBe('PUT');

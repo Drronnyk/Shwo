@@ -83,7 +83,7 @@ public sealed class PlateformeTests(ApiShwo api) : IClassFixture<ApiShwo>
             "/api/sites", new { nom = $"Akwa {n}", ville = "Douala" }, HttpStatusCode.Created)).EnGuid();
         await administrateur.PosterAsync(
             "/api/apprenants",
-            new { nom = "Mbarga", prenom = "Aïcha", telephone = "677 12 34 56", langueInterface = "Francais", siteId = siteAdmin },
+            new { nom = "Mbarga", prenom = "Aïcha", telephone = "677 12 34 56", langueInterface = "Francais", siteId = siteAdmin, profil = Outils.Profil() },
             HttpStatusCode.Created);
 
         (Guid centreId, string email) = await OuvrirUnCentreAsync(administrateur);
@@ -292,7 +292,7 @@ public sealed class PlateformeTests(ApiShwo api) : IClassFixture<ApiShwo>
             "/api/sites", new { nom = "Bastos", ville = "Yaoundé" }, HttpStatusCode.Created)).EnGuid();
         await autreDirecteur.PosterAsync(
             "/api/apprenants",
-            new { nom = "Eto", prenom = "Paul", telephone = "699 00 11 22", email, langueInterface = "Francais", siteId = siteAutre },
+            new { nom = "Eto", prenom = "Paul", telephone = "699 00 11 22", email, langueInterface = "Francais", siteId = siteAutre, profil = Outils.Profil() },
             HttpStatusCode.Created);
 
         HttpClient administrateur = await api.DirecteurAsync();
@@ -300,7 +300,7 @@ public sealed class PlateformeTests(ApiShwo api) : IClassFixture<ApiShwo>
             "/api/sites", new { nom = $"Deido {Outils.Unique()}", ville = "Douala" }, HttpStatusCode.Created)).EnGuid();
         JsonElement refus = await administrateur.PosterAsync(
             "/api/apprenants",
-            new { nom = "Ngo", prenom = "Lydie", telephone = "677 00 99 88", email = email.ToUpperInvariant(), langueInterface = "Francais", siteId = site },
+            new { nom = "Ngo", prenom = "Lydie", telephone = "677 00 99 88", email = email.ToUpperInvariant(), langueInterface = "Francais", siteId = site, profil = Outils.Profil() },
             HttpStatusCode.Conflict);
 
         // Le message ne dit pas où l'adresse sert : un centre n'apprend rien d'un autre.
@@ -352,7 +352,7 @@ public sealed class PlateformeTests(ApiShwo api) : IClassFixture<ApiShwo>
 
         Task<JsonElement> Etudiant(string nomEtudiant, HttpStatusCode attendu) => directrice.PosterAsync(
             "/api/apprenants",
-            new { nom = nomEtudiant, prenom = "Aïcha", telephone = "677 12 34 56", langueInterface = "Francais", siteId = site },
+            new { nom = nomEtudiant, prenom = "Aïcha", telephone = "677 12 34 56", langueInterface = "Francais", siteId = site, profil = Outils.Profil() },
             attendu);
         Guid premier = (await Etudiant("Mbarga", HttpStatusCode.Created)).Champ("apprenantId");
         await Etudiant("Ngo", HttpStatusCode.Created);
