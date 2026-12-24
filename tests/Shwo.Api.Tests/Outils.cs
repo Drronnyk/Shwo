@@ -54,6 +54,13 @@ internal static class Outils
         etatCivil = new { dateNaissance = "1998-04-12" },
     };
 
+    /// <summary>Le dossier d'un membre du personnel : le strict nécessaire pour l'enregistrer.</summary>
+    public static object Dossier() => new
+    {
+        piece = new { type = "Cni", numero = "123456789" },
+        contrat = new { type = "Cdi" },
+    };
+
     /// <summary>Aujourd'hui à Douala, comme l'API le calcule.</summary>
     public static DateOnly AujourdHui => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(1));
 

@@ -19,7 +19,7 @@ public sealed class InvitationTests(ApiShwo api) : IClassFixture<ApiShwo>
         Guid akwa = (await directeur.PosterAsync("/api/sites", new { nom = $"Akwa invitation {n}", ville = "Douala" }, HttpStatusCode.Created)).EnGuid();
         Guid id = (await directeur.PosterAsync(
             "/api/personnel",
-            new { nom = "Ndongo", prenom = "Awa", telephone = "677123456", email = $"awa{n}@shwo.cm", role = "Secretaire", siteId = akwa, languesEnseignees = Array.Empty<Guid>() },
+            new { nom = "Ndongo", prenom = "Awa", telephone = "677123456", email = $"awa{n}@shwo.cm", role = "Secretaire", siteId = akwa, languesEnseignees = Array.Empty<Guid>(), dossier = Outils.Dossier() },
             HttpStatusCode.Created)).Champ("id");
 
         // L'onglet Compte propose l'adresse de la fiche.
@@ -80,7 +80,7 @@ public sealed class InvitationTests(ApiShwo api) : IClassFixture<ApiShwo>
         string email = $"armand{n}@shwo.cm";
         Guid id = (await directeur.PosterAsync(
             "/api/personnel",
-            new { nom = "Fotso", prenom = "Armand", telephone = "677123456", email, role = "Enseignant", siteId = akwa, languesEnseignees = new[] { anglais } },
+            new { nom = "Fotso", prenom = "Armand", telephone = "677123456", email, role = "Enseignant", siteId = akwa, languesEnseignees = new[] { anglais }, dossier = Outils.Dossier() },
             HttpStatusCode.Created)).Champ("id");
 
         await directeur.PosterAsync($"/api/personnel/{id}/invitation", new { email }, HttpStatusCode.OK);

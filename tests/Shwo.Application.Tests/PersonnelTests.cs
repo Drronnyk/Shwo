@@ -36,7 +36,7 @@ public class PersonnelTests
     private EnregistrerMembrePersonnel Enregistrer() => new(_membres, _sites, _langues, _uniteDeTravail, _horloge, new FausseUniciteEmail(), new FauxCentreCourant(Guid.NewGuid()));
 
     private ModifierMembrePersonnel Modifier() =>
-        new(_membres, _langues, _uniteDeTravail, new FausseUniciteEmail(), new FauxCentreCourant(Guid.NewGuid()));
+        new(_membres, _langues, _uniteDeTravail, new FausseUniciteEmail(), new FauxCentreCourant(Guid.NewGuid()), _horloge);
 
     private readonly FauxServiceIdentite _identite = new();
 
@@ -90,7 +90,8 @@ public class PersonnelTests
         "Esther@Exemple.cm",
         RolePersonnel.Enseignant,
         siteId ?? _akwa.Id,
-        langues.Length == 0 ? [_anglais.Id, _allemand.Id] : langues);
+        langues.Length == 0 ? [_anglais.Id, _allemand.Id] : langues,
+        Profils.Personnel);
 
     // ---------- Enregistrer ----------
 
@@ -255,7 +256,7 @@ public class PersonnelTests
         MembrePersonnel abena = Ajouter("Abena", "Jules", RolePersonnel.Enseignant);
 
         Resultat<MembrePersonnelDto> resultat = await Modifier().ExecuterAsync(new ModifierMembrePersonnelCommande(
-            abena.Id, "Abena Mvogo", "Jules", "+237 655 44 33 22", null, [_allemand.Id]));
+            abena.Id, "Abena Mvogo", "Jules", "+237 655 44 33 22", null, [_allemand.Id], Profils.Personnel));
 
         Assert.True(resultat.EstSucces);
         Assert.Equal("Abena Mvogo", abena.Nom);
@@ -269,14 +270,46 @@ public class PersonnelTests
         MembrePersonnel abena = Ajouter("Abena", "Jules", RolePersonnel.Enseignant);
 
         Resultat<MembrePersonnelDto> inconnu = await Modifier().ExecuterAsync(new ModifierMembrePersonnelCommande(
-            Guid.NewGuid(), "X", "Y", "677123456", null, [_anglais.Id]));
+            Guid.NewGuid(), "X", "Y", "677123456", null, [_anglais.Id], Profils.Personnel));
         Resultat<MembrePersonnelDto> langue = await Modifier().ExecuterAsync(new ModifierMembrePersonnelCommande(
-            abena.Id, "X", "Y", "677123456", null, [Guid.NewGuid()]));
+            abena.Id, "X", "Y", "677123456", null, [Guid.NewGuid()], Profils.Personnel));
 
         Assert.Equal("introuvable", inconnu.Erreur!.Code);
         Assert.Equal("introuvable", langue.Erreur!.Code);
         Assert.Equal("Abena", abena.Nom);
         Assert.Equal(0, _uniteDeTravail.NombreDeSauvegardes);
+    }
+
+    [Fact]
+    public async Task Une_fiche_ancienne_reste_valable_et_se_complete_a_la_premiere_modification()
+    {
+        MembrePersonnel abena = Ajouter("Abena", "Jules", RolePersonnel.Enseignant);
+        FauxServiceIdentite.Compte compte = CompteLie(abena, Roles.Enseignant, _akwa);
+
+        // Sans pièce ni contrat, on la lit et on change son poste ; seul « Modifier » les demande.
+        Resultat<MembrePersonnelDto> lue = await new ObtenirMembrePersonnel(_membres).ExecuterAsync(abena.Id);
+        Assert.Null(lue.Valeur!.Dossier!.Piece);
+        Assert.Null(lue.Valeur.Dossier.Contrat);
+        Assert.True((await ChangerPoste().ExecuterAsync(new ChangerPosteMembrePersonnelCommande(
+            abena.Id, RolePersonnel.Enseignant, _bastos.Id, [_anglais.Id]))).EstSucces);
+        Assert.True(compte.Actif);
+
+        ModifierMembrePersonnelCommande correction = new(abena.Id, "Abena Mvogo", "Jules", "677123456", null, [_anglais.Id], null);
+        await Assert.ThrowsAsync<ArgumentException>(() => Modifier().ExecuterAsync(correction));
+        Assert.Equal("Abena", abena.Nom);
+
+        Assert.True((await Modifier().ExecuterAsync(correction with { Dossier = Profils.Personnel })).EstSucces);
+        Assert.Equal(TypeContrat.Cdi, abena.Contrat!.Type);
+    }
+
+    [Fact]
+    public async Task La_liste_et_les_reponses_d_enregistrement_ne_portent_pas_le_dossier()
+    {
+        Resultat<MembrePersonnelDto> cree = await Enregistrer().ExecuterAsync(NouvelEnseignant());
+        PagePersonnelDto page = await Lister().ExecuterAsync(new ListerPersonnelRequete(null));
+
+        Assert.Null(cree.Valeur!.Dossier);
+        Assert.Null(Assert.Single(page.Membres).Dossier);
     }
 
     // ---------- Changer de poste ----------

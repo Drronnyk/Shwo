@@ -12,7 +12,8 @@ public sealed record ModifierMembrePersonnelCommande(
     string Prenom,
     string Telephone,
     string? Email,
-    IReadOnlyList<Guid> LanguesEnseignees);
+    IReadOnlyList<Guid> LanguesEnseignees,
+    DossierPersonnelDto? Dossier);
 
 /// <summary>
 /// « Modifier » dans le menu de la liste : corriger l'identité, les coordonnées et les langues.
@@ -23,7 +24,8 @@ public sealed class ModifierMembrePersonnel(
     ILangueDepot langues,
     IUniteDeTravail uniteDeTravail,
     IUniciteEmail unicite,
-    ICentreCourant centreCourant)
+    ICentreCourant centreCourant,
+    TimeProvider horloge)
 {
     public async Task<Resultat<MembrePersonnelDto>> ExecuterAsync(
         ModifierMembrePersonnelCommande commande,
@@ -47,6 +49,8 @@ public sealed class ModifierMembrePersonnel(
             return dejaUtilisee;
         }
 
+        // Rien n'est sauvegardé si l'une des deux parties est refusée.
+        membre.Completer(DossierPersonnelDto.Verifier(commande.Dossier, horloge.AujourdHui()));
         membre.Modifier(
             commande.Nom,
             commande.Prenom,

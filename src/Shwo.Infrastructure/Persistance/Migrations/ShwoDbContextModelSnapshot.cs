@@ -855,19 +855,36 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<bool>("Actif")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("AnneesExperience")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset>("ArriveLe")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("CentreId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Certifications")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
                     b.Property<string>("Email")
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)");
 
+                    b.PrimitiveCollection<string[]>("JoursDisponibles")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasDefaultValueSql("'{}'");
+
                     b.PrimitiveCollection<Guid[]>("LanguesEnseignees")
                         .IsRequired()
                         .HasColumnType("uuid[]");
+
+                    b.Property<string>("NiveauEtudes")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.Property<string>("Nom")
                         .IsRequired()
@@ -894,6 +911,62 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Contrat", "Shwo.Domain.Personnel.MembrePersonnel.Contrat#Contrat", b1 =>
+                        {
+                            b1.Property<DateOnly?>("Debut")
+                                .HasColumnType("date")
+                                .HasColumnName("ContratDebut");
+
+                            b1.Property<DateOnly?>("Fin")
+                                .HasColumnType("date")
+                                .HasColumnName("ContratFin");
+
+                            b1.Property<string>("Type")
+                                .IsRequired()
+                                .HasMaxLength(30)
+                                .HasColumnType("character varying(30)")
+                                .HasColumnName("ContratType");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Piece", "Shwo.Domain.Personnel.MembrePersonnel.Piece#PieceIdentite", b1 =>
+                        {
+                            b1.Property<DateOnly?>("ExpireLe")
+                                .HasColumnType("date")
+                                .HasColumnName("PieceExpireLe");
+
+                            b1.Property<string>("Numero")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)")
+                                .HasColumnName("PieceNumero");
+
+                            b1.Property<string>("Type")
+                                .IsRequired()
+                                .HasMaxLength(30)
+                                .HasColumnType("character varying(30)")
+                                .HasColumnName("PieceType");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Urgence", "Shwo.Domain.Personnel.MembrePersonnel.Urgence#ContactUrgence", b1 =>
+                        {
+                            b1.Property<string>("Lien")
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)")
+                                .HasColumnName("UrgenceLien");
+
+                            b1.Property<string>("Nom")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("UrgenceNom");
+
+                            b1.Property<string>("Telephone")
+                                .IsRequired()
+                                .HasMaxLength(16)
+                                .HasColumnType("character varying(16)")
+                                .HasColumnName("UrgenceTelephone");
+                        });
 
                     b.HasKey("Id");
 
@@ -1788,7 +1861,91 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                                 .HasForeignKey("MembrePersonnelId");
                         });
 
+                    b.OwnsOne("Shwo.Domain.Personnel.Paie", "Paie", b1 =>
+                        {
+                            b1.Property<Guid>("MembrePersonnelId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("CompteBancaire")
+                                .HasMaxLength(40)
+                                .HasColumnType("character varying(40)")
+                                .HasColumnName("PaieCompteBancaire");
+
+                            b1.Property<string>("MobileMoney")
+                                .HasMaxLength(16)
+                                .HasColumnType("character varying(16)")
+                                .HasColumnName("PaieMobileMoney");
+
+                            b1.Property<string>("Mode")
+                                .HasMaxLength(30)
+                                .HasColumnType("character varying(30)")
+                                .HasColumnName("PaieMode");
+
+                            b1.Property<string>("NumeroCnps")
+                                .HasMaxLength(30)
+                                .HasColumnType("character varying(30)")
+                                .HasColumnName("PaieNumeroCnps");
+
+                            b1.Property<decimal?>("Remuneration")
+                                .HasPrecision(12)
+                                .HasColumnType("numeric(12,0)")
+                                .HasColumnName("PaieRemuneration");
+
+                            b1.HasKey("MembrePersonnelId");
+
+                            b1.ToTable("membres_personnel");
+
+                            b1.WithOwner()
+                                .HasForeignKey("MembrePersonnelId");
+                        });
+
+                    b.OwnsOne("Shwo.Domain.ValueObjects.EtatCivil", "EtatCivil", b1 =>
+                        {
+                            b1.Property<Guid>("MembrePersonnelId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateOnly?>("DateNaissance")
+                                .HasColumnType("date")
+                                .HasColumnName("DateNaissance");
+
+                            b1.Property<string>("LieuNaissance")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("LieuNaissance");
+
+                            b1.Property<string>("Nationalite")
+                                .HasMaxLength(2)
+                                .HasColumnType("character varying(2)")
+                                .HasColumnName("Nationalite");
+
+                            b1.Property<string>("Quartier")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("Quartier");
+
+                            b1.Property<string>("Sexe")
+                                .HasMaxLength(30)
+                                .HasColumnType("character varying(30)")
+                                .HasColumnName("Sexe");
+
+                            b1.Property<string>("Ville")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("Ville");
+
+                            b1.HasKey("MembrePersonnelId");
+
+                            b1.ToTable("membres_personnel");
+
+                            b1.WithOwner()
+                                .HasForeignKey("MembrePersonnelId");
+                        });
+
+                    b.Navigation("EtatCivil");
+
                     b.Navigation("NiveauxEnseignes");
+
+                    b.Navigation("Paie");
                 });
 
             modelBuilder.Entity("Shwo.Domain.Plateforme.Facture", b =>

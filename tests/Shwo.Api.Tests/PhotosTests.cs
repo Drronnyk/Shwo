@@ -35,7 +35,7 @@ public sealed class PhotosTests(ApiShwo api) : IClassFixture<ApiShwo>
             "/api/apprenants", new { nom = "Ndongo", prenom = "Paul", telephone = "677 00 11 22", langueInterface = "Francais", siteId = akwa, profil = Outils.Profil() },
             HttpStatusCode.Created)).Champ("apprenantId");
         Guid membre = (await directeur.PosterAsync(
-            "/api/personnel", new { nom = "Ndi", prenom = "Rose", telephone = "677 30 04 12", role = "Secretaire", siteId = akwa, languesEnseignees = Array.Empty<Guid>() },
+            "/api/personnel", new { nom = "Ndi", prenom = "Rose", telephone = "677 30 04 12", role = "Secretaire", siteId = akwa, languesEnseignees = Array.Empty<Guid>(), dossier = Outils.Dossier() },
             HttpStatusCode.Created)).Champ("id");
         Guid examen = (await directeur.PosterAsync(
             "/api/examens", new { nom = $"Examen {n}", langueId, niveau = "B1" }, HttpStatusCode.Created)).Champ("id");

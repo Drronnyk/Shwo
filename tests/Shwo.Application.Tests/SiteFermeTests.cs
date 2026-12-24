@@ -102,7 +102,7 @@ public class SiteFermeTests
     {
         Resultat<MembrePersonnelDto> resultat = await new EnregistrerMembrePersonnel(
                 _membres, _sites, _langues, _uniteDeTravail, _horloge, new FausseUniciteEmail(), _centre)
-            .ExecuterAsync(new EnregistrerMembrePersonnelCommande("Ngo", "Lydie", "677000999", null, RolePersonnel.Secretaire, _bastos.Id, []));
+            .ExecuterAsync(new EnregistrerMembrePersonnelCommande("Ngo", "Lydie", "677000999", null, RolePersonnel.Secretaire, _bastos.Id, [], Profils.Personnel));
 
         SiteFerme(resultat, "personnel");
         Assert.Empty(_membres.Membres);
