@@ -35,7 +35,7 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     table.PrimaryKey("PK_forfaits", x => x.Id);
                 });
 
-            // Les trois forfaits de départ, modifiables ensuite dans l'espace d'administration. SMS : affichés « bientôt ».
+            // Les trois forfaits de départ, modifiables ensuite dans l'espace d'administration.
             migrationBuilder.InsertData(
                 table: "forfaits",
                 columns: ["Id", "Nom", "PourQui", "PrixMensuel", "PrixImport", "Support", "Ordre", "MisEnAvant", "Publie",

@@ -19,8 +19,7 @@ export function lignesForfait({ limites, support, prixImportFcfa }: Pick<Forfait
     ligne(limites.comptes, 'compte utilisateur', 'comptes utilisateurs', 'Comptes utilisateurs illimités'),
     ligne(limites.emplacements, 'emplacement', 'emplacements', 'Emplacements illimités'),
     ligne(limites.emailsParMois, 'e-mail par mois', 'e-mails par mois', 'E-mails illimités'),
-    // Shwo n'envoie pas encore de SMS : retirer « (bientôt) » le jour où il le fera.
-    ligne(limites.smsParMois, 'SMS par mois (bientôt)', 'SMS par mois (bientôt)', 'SMS illimités (bientôt)'),
+    ligne(limites.smsParMois, 'SMS par mois', 'SMS par mois', 'SMS illimités'),
     support,
     ligneImport(prixImportFcfa),
   ].filter((texte) => texte !== null);
@@ -37,5 +36,5 @@ function ligneImport(prix: number | null): string | null {
   if (prix === null) {
     return null;
   }
-  return prix === 0 ? 'Import de vos données offert' : `Import de vos données\u00a0: ${formaterFcfa(prix)} FCFA, une seule fois`;
+  return prix === 0 ? 'Import de vos données offert' : `Import de vos données au démarrage\u00a0: ${formaterFcfa(prix)} FCFA`;
 }

@@ -16,12 +16,12 @@ describe('Forfaits en toutes lettres', () => {
     ]);
   });
 
-  it('annonce les SMS « bientôt » et l’import payé une seule fois', () => {
+  it('compte les SMS et donne le prix de l’import', () => {
     const avec = (prixImportFcfa: number) =>
       lire(lignesForfait({ limites: { ...LIMITES, smsParMois: 50 }, support: 'S', prixImportFcfa }));
 
-    expect(avec(25000)).toContain('50 SMS par mois (bientôt)');
-    expect(avec(25000)).toContain('Import de vos données : 25 000 FCFA, une seule fois');
+    expect(avec(25000)).toContain('50 SMS par mois');
+    expect(avec(25000)).toContain('Import de vos données au démarrage : 25 000 FCFA');
     expect(avec(0)).toContain('Import de vos données offert');
   });
 });

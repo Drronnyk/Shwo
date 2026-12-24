@@ -23,7 +23,7 @@ const CRITERES: CritereForfait[] = [
   { cle: 'comptes', libelle: 'Comptes utilisateurs', minimum: 1 },
   { cle: 'emplacements', libelle: 'Emplacements', minimum: 1 },
   { cle: 'emailsParMois', libelle: 'E-mails par mois', minimum: 0, aide: '0 : non compris, la ligne ne s’affiche pas.' },
-  { cle: 'smsParMois', libelle: 'SMS par mois', minimum: 0, aide: 'Affichés « bientôt ». 0 : non compris.' },
+  { cle: 'smsParMois', libelle: 'SMS par mois', minimum: 0, aide: 'Shwo n’en envoie pas encore. 0 : non compris, la ligne ne s’affiche pas.' },
 ];
 
 type Limite = FormGroup<{ nombre: FormControl<number | null>; illimite: FormControl<boolean> }>;
