@@ -122,6 +122,11 @@ public static class DependencyInjection
         services.AddScoped<Sessions.ModifierCreneau>();
         services.AddScoped<Sessions.ChangerEtatCreneau>();
         services.AddScoped<Sessions.ListerCreneaux>();
+        services.AddScoped<Calendrier.ListerJoursFermes>();
+        services.AddScoped<Calendrier.CreerJourFerme>();
+        services.AddScoped<Calendrier.ModifierJourFerme>();
+        services.AddScoped<Calendrier.SupprimerJourFerme>();
+        services.AddScoped<Calendrier.AjouterJoursFeries>();
         services.AddScoped<Examens.CreerExamen>();
         services.AddScoped<Examens.ModifierExamen>();
         services.AddScoped<Examens.ChangerCatalogueExamen>();

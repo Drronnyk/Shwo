@@ -1,5 +1,5 @@
 import type { IconNode } from 'lucide';
-import { BellRing, Building2, Clock, GraduationCap, Image, Landmark, ReceiptText, Scale, ShieldCheck, UserCog, Wallet } from 'lucide';
+import { BellRing, Building2, CalendarOff, Clock, GraduationCap, Image, Landmark, ReceiptText, Scale, ShieldCheck, UserCog, Wallet } from 'lucide';
 
 /**
  * Une entrée du panneau de gauche des Paramètres : un titre, une phrase qui dit ce qu'on y règle,
@@ -40,6 +40,7 @@ export const GROUPES_PARAMETRES: GroupeParametres[] = [
     titre: 'Enseignement',
     sections: [
       { titre: 'Langues et niveaux', sousTitre: 'Durée, contenu et prix', icone: GraduationCap, lien: '/parametres/niveaux' },
+      { titre: 'Calendrier', sousTitre: 'Jours fériés et fermetures', icone: CalendarOff, lien: '/parametres/calendrier' },
     ],
   },
   {

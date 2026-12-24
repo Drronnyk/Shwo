@@ -1,0 +1,95 @@
+<shwo-panneau-section cle="calendrier" titre="Calendrier" sousTitre="Jours fériés et fermetures. Les dates des sessions ne changent pas." [icone]="icones.section">
+  <button actions shwoBouton type="button" [desactive]="enSaisie() !== null" (click)="saisir(null)">
+    <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
+    Nouvelle fermeture
+  </button>
+
+  @if (erreur(); as message) {
+    <p class="etat etat--erreur" role="alert">
+      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+      <span>{{ message }}</span>
+    </p>
+  }
+
+  <ng-template #saisie>
+    <form class="saisie" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+      <shwo-champ class="saisie__nom" libelle="Nom" pour="jour-nom" [obligatoire]="true" [erreur]="erreurChamp('nom')">
+        <input id="jour-nom" formControlName="nom" placeholder="Ex. Congés de Noël" autocomplete="off" aria-required="true" aria-describedby="jour-nom-message" />
+      </shwo-champ>
+      <shwo-champ libelle="Du" pour="jour-debut" [obligatoire]="true" [erreur]="erreurChamp('debut')">
+        <input id="jour-debut" type="date" formControlName="debut" aria-required="true" aria-describedby="jour-debut-message" />
+      </shwo-champ>
+      <shwo-champ libelle="Au" pour="jour-fin" aide="Vide pour un seul jour" [erreur]="erreurChamp('fin')">
+        <input id="jour-fin" type="date" formControlName="fin" aria-describedby="jour-fin-message" />
+      </shwo-champ>
+      <div class="saisie__actions">
+        <button shwoBouton variante="secondaire" type="button" (click)="enSaisie.set(null)">Annuler</button>
+        <button shwoBouton type="submit" [chargement]="envoi() === 'formulaire'">Enregistrer</button>
+      </div>
+    </form>
+  </ng-template>
+
+  @if (enSaisie() === 'nouveau') {
+    <ng-container [ngTemplateOutlet]="saisie" />
+  }
+
+  <div class="barre">
+    <div class="annee" role="group" aria-label="Année affichée">
+      <button type="button" class="annee__fleche" aria-label="Année précédente" (click)="annee.set(annee() - 1)">
+        <shwo-icone [icone]="icones.avant" taille="1.2em" />
+      </button>
+      <span class="annee__valeur" aria-live="polite">{{ annee() }}</span>
+      <button type="button" class="annee__fleche" aria-label="Année suivante" (click)="annee.set(annee() + 1)">
+        <shwo-icone [icone]="icones.apres" taille="1.2em" />
+      </button>
+    </div>
+    <button shwoBouton variante="secondaire" type="button" [desactive]="!jours.hasValue()" [chargement]="envoi() === 'feries'" (click)="ajouterFeries()">
+      Ajouter les jours fériés
+    </button>
+  </div>
+
+  <ul class="jours" [attr.aria-label]="'Jours fermés en ' + annee()">
+    @for (j of lignes(); track j.id) {
+      <li>
+        @if (enSaisie() === j.id) {
+          <ng-container [ngTemplateOutlet]="saisie" />
+        } @else {
+          <div class="jour">
+            <span class="jour__date" aria-hidden="true">
+              <span class="jour__numero">{{ j.debut | date: 'd' }}</span>
+              <span class="jour__mois">{{ j.debut | date: 'MMM' }}</span>
+            </span>
+            <span class="jour__textes">
+              <span class="jour__nom">{{ j.nom }}</span>
+              <span class="jour__detail">
+                @if (j.fin === j.debut) {
+                  {{ j.debut | date: 'EEEE d MMMM' }}
+                } @else {
+                  Du {{ j.debut | date: 'd MMMM' }} au {{ j.fin | date: 'd MMMM y' }}
+                }
+              </span>
+            </span>
+            <shwo-menu-ligne class="jour__menu" [libelle]="'Actions pour ' + j.nom">
+              <button type="button" role="menuitem" class="menu-ligne__choix" (click)="saisir(j)">
+                <shwo-icone [icone]="icones.modifier" taille="1.1em" />
+                Modifier
+              </button>
+              <div class="menu-ligne__separateur" role="separator"></div>
+              <button type="button" role="menuitem" class="menu-ligne__choix menu-ligne__choix--danger" [disabled]="envoi() === j.id" (click)="supprimer(j)">
+                <shwo-icone [icone]="icones.supprimer" taille="1.1em" />
+                Supprimer
+              </button>
+            </shwo-menu-ligne>
+          </div>
+        }
+      </li>
+    } @empty {
+      @if (jours.hasValue()) {
+        <li class="jours__vide">Aucun jour fermé en {{ annee() }}.</li>
+      } @else if (jours.isLoading()) {
+        <li><shwo-chargement libelle="Chargement du calendrier…" /></li>
+      }
+    }
+  </ul>
+  <p class="jours__note">La fin du Ramadan et la fête du Mouton sont à ajouter à la main, une fois leur date annoncée.</p>
+</shwo-panneau-section>

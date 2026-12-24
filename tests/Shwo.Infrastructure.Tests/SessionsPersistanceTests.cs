@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Shwo.Domain.Apprenants;
+using Shwo.Domain.Calendrier;
 using Shwo.Domain.Examens;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Referentiel;
@@ -56,6 +57,31 @@ public sealed class SessionsPersistanceTests(BaseDeTestPostgres postgres) : ICla
         Assert.False(await autreCentre.Sessions.AnyAsync());
         Assert.False(await autreCentre.Examens.AnyAsync());
         Assert.False(await autreCentre.Creneaux.AnyAsync());
+    }
+
+    [Fact]
+    public async Task Un_jour_ferme_est_relu_puis_efface_et_reste_dans_son_centre()
+    {
+        JourFerme conges = JourFerme.Creer("Congés", new(2027, 12, 20), new(2027, 12, 31));
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            new JourFermeDepot(db).Ajouter(conges);
+            await db.SaveChangesAsync();
+        }
+
+        await using (ShwoDbContext autreCentre = postgres.NouveauContexte(Guid.NewGuid()))
+        {
+            Assert.Empty(await new JourFermeDepot(autreCentre).ListerAsync(CancellationToken.None));
+        }
+
+        await using ShwoDbContext lecture = postgres.NouveauContexte();
+        JourFermeDepot depot = new(lecture);
+        JourFerme relu = (await depot.TrouverAsync(conges.Id, CancellationToken.None))!;
+        Assert.Equal(("Congés", conges.Debut, conges.Fin), (relu.Nom, relu.Debut, relu.Fin));
+
+        depot.Supprimer(relu);
+        await lecture.SaveChangesAsync();
+        Assert.Null(await depot.TrouverAsync(conges.Id, CancellationToken.None));
     }
 
     [Fact]

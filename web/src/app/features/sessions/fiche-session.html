@@ -60,6 +60,14 @@
           <dd>{{ s.enseignant ?? 'À désigner' }}</dd>
           <dt>Créneau</dt>
           <dd>{{ emploiDuTemps(s) ?? 'À fixer' }}</dd>
+          @if (s.joursFermes.length > 0) {
+            <dt>Jours fermés</dt>
+            <dd>
+              @for (j of s.joursFermes; track j.id) {
+                <div>{{ j.nom }}, {{ j.debut | date: 'd MMMM' }}{{ j.fin === j.debut ? '' : ' au ' + (j.fin | date: 'd MMMM') }}</div>
+              }
+            </dd>
+          }
         </dl>
       </section>
 

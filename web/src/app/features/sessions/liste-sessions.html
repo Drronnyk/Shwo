@@ -134,7 +134,7 @@
                     <td>
                       <span class="cellule">
                         <span>{{ s.dateDebut | date: 'd MMM' }} → {{ s.dateFin | date: 'd MMM y' }}</span>
-                        <span class="cellule__detail">{{ libellesEtats[s.etat] }}</span>
+                        <span class="cellule__detail">{{ libellesEtats[s.etat] }}{{ s.joursFermes.length > 0 ? ' · ' + fermetures(s.joursFermes.length) : '' }}</span>
                       </span>
                     </td>
                     <td>

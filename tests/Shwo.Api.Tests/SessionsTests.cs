@@ -29,6 +29,28 @@ public sealed class SessionsTests(ApiShwo api) : IClassFixture<ApiShwo>
             HttpStatusCode.Created)).Champ("apprenantId");
 
     [Fact]
+    public async Task Le_directeur_regle_le_calendrier_et_la_session_montre_ses_jours_fermes()
+    {
+        (Guid siteId, Guid langueId, HttpClient directeur, HttpClient secretaire) = await PreparerAsync();
+        DateOnly demain = Outils.AujourdHui.AddDays(1);
+        object conges = new { nom = "Congés", debut = demain };
+        await secretaire.PosterAsync("/api/jours-fermes", conges, HttpStatusCode.Forbidden);
+        await directeur.PosterAsync("/api/jours-fermes", new { nom = "Congés", debut = demain, fin = demain.AddDays(-1) }, HttpStatusCode.BadRequest);
+        await directeur.PosterAsync("/api/jours-fermes/feries", new { annee = 27 }, HttpStatusCode.BadRequest);
+        JsonElement feries = await directeur.PosterAsync("/api/jours-fermes/feries", new { annee = 2040 }, HttpStatusCode.OK);
+        Assert.Equal(8, feries.GetArrayLength());
+        Guid id = (await directeur.PosterAsync("/api/jours-fermes", conges, HttpStatusCode.Created)).Champ("id");
+        Assert.Equal(9, (await secretaire.LireAsync("/api/jours-fermes")).GetArrayLength());
+
+        Guid session = await secretaire.OuvrirSessionAsync(siteId, langueId, "A1");
+        JsonElement fiche = (await secretaire.LireAsync($"/api/sessions/{session}")).GetProperty("session");
+        Assert.Equal(id, Assert.Single(fiche.GetProperty("joursFermes").EnumerateArray()).Champ("id"));
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await secretaire.DeleteAsync($"/api/jours-fermes/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await directeur.DeleteAsync($"/api/jours-fermes/{id}")).StatusCode);
+    }
+
+    [Fact]
     public async Task Une_session_du_matin_se_remplit_puis_un_inscrit_passe_le_soir()
     {
         (Guid siteId, Guid langueId, HttpClient directeur, HttpClient secretaire) = await PreparerAsync();

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Shwo.Application.Abstractions;
 using Shwo.Domain.Apprenants;
+using Shwo.Domain.Calendrier;
 using Shwo.Domain.Centres;
 using Shwo.Domain.Documents;
 using Shwo.Domain.Examens;
@@ -41,6 +42,7 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
         typeof(Inscription), typeof(Echeance), typeof(Paiement), typeof(MembrePersonnel),
         typeof(Document), typeof(StockDocument), typeof(MouvementStock), typeof(VenteDocument),
         typeof(Session), typeof(Creneau), typeof(Examen), typeof(Photo),
+        typeof(JourFerme),
     ];
 
     /// <summary>
@@ -70,6 +72,8 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
     public DbSet<Session> Sessions => Set<Session>();
 
     public DbSet<Creneau> Creneaux => Set<Creneau>();
+
+    public DbSet<JourFerme> JoursFermes => Set<JourFerme>();
 
     public DbSet<Examen> Examens => Set<Examen>();
 
@@ -219,6 +223,7 @@ public sealed class ShwoDbContext(DbContextOptions<ShwoDbContext> options, ICent
         RattacherAuCentre<VenteDocument>(modelBuilder);
         RattacherAuCentre<Session>(modelBuilder);
         RattacherAuCentre<Creneau>(modelBuilder);
+        RattacherAuCentre<JourFerme>(modelBuilder);
         RattacherAuCentre<Examen>(modelBuilder);
         RattacherAuCentre<Photo>(modelBuilder);
 

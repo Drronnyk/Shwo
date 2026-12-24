@@ -4,6 +4,7 @@ using Shwo.Application.Inscriptions;
 using Shwo.Application.Sessions;
 using Shwo.Application.Tests.Fakes;
 using Shwo.Domain.Apprenants;
+using Shwo.Domain.Calendrier;
 using Shwo.Domain.Examens;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Personnel;
@@ -23,6 +24,7 @@ public class SessionsTests
     private readonly FauxTarifDepot _tarifs = new();
     private readonly FauxExamenDepot _examens = new();
     private readonly FauxCreneauDepot _creneaux = new();
+    private readonly FauxJourFermeDepot _joursFermes = new();
     private readonly FauxMembrePersonnelDepot _personnel = new();
     private readonly FauxInscriptionDepot _inscriptions = new();
     private readonly FauxApprenantDepot _apprenants = new();
@@ -52,7 +54,7 @@ public class SessionsTests
 
     private FauxPerimetre Secretaire => new(_akwa.Id);
 
-    private DescriptionSessions Description() => new(_examens, _creneaux, _personnel, _tarifs, _inscriptions, _horloge);
+    private DescriptionSessions Description() => new(_examens, _creneaux, _personnel, _tarifs, _inscriptions, _joursFermes, _horloge);
 
     private CreerSession Creer(FauxPerimetre? qui = null) => new(
         _sessions, _examens, _langues, _sites, new ReglageSession(_personnel, _creneaux, qui ?? FauxPerimetre.Tous), Description(),
@@ -66,6 +68,18 @@ public class SessionsTests
         new((site ?? _akwa).Id, null, _allemand.Id, Niveau.A1, reglages ?? new ReglagesSession(Le6Janvier));
 
     private CreerSessionCommande Preparation(ReglagesSession reglages) => new(_akwa.Id, _goethe.Id, null, null, reglages);
+
+    [Fact]
+    public async Task Une_session_montre_ses_jours_fermes_sans_que_sa_fin_bouge()
+    {
+        _joursFermes.Ajouter(JourFerme.Creer("Fête de la jeunesse", new(2027, 2, 11), new(2027, 2, 11)));
+        _joursFermes.Ajouter(JourFerme.Creer("Assomption", new(2027, 8, 15), new(2027, 8, 15)));
+
+        SessionDto session = (await Creer().ExecuterAsync(CoursA1())).Valeur!;
+
+        Assert.Equal("Fête de la jeunesse", Assert.Single(session.JoursFermes).Nom);
+        Assert.Equal(Le6Janvier.AddDays(42), session.DateFin);
+    }
 
     private MembrePersonnel Enseignant(Guid langueId)
     {

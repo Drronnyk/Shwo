@@ -210,6 +210,32 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.ToTable("apprenants", (string)null);
                 });
 
+            modelBuilder.Entity("Shwo.Domain.Calendrier.JourFerme", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CentreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Debut")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("Fin")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Nom")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CentreId");
+
+                    b.ToTable("jours_fermes", (string)null);
+                });
+
             modelBuilder.Entity("Shwo.Domain.Centres.Centre", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1174,6 +1200,15 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.HasOne("Shwo.Domain.Referentiel.Site", null)
                         .WithMany()
                         .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Calendrier.JourFerme", b =>
+                {
+                    b.HasOne("Shwo.Domain.Centres.Centre", null)
+                        .WithMany()
+                        .HasForeignKey("CentreId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
