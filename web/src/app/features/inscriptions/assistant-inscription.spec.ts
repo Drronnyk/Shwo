@@ -55,6 +55,8 @@ describe('Nouvelle inscription : la vente du manuel', () => {
 
     element.querySelector<HTMLFormElement>('form.vente')!.dispatchEvent(new Event('submit'));
     await attendre();
+    serveur.expectOne('/api/inscriptions/i1').flush({ paiements: [], ventes: [] });
+    await attendre();
     serveur.expectOne('/api/inscriptions/i1/ventes').flush({ venteId: 'v1', numeroRecu: 'REC-000002', montant: 12000, stockRestant: 3 });
     await attendre();
     expect(actions()).toEqual(['Nouvelle inscription', 'Imprimer le reçu']);

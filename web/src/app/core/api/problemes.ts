@@ -30,6 +30,6 @@ export function lireProbleme(erreur: unknown): Probleme {
   return { title: 'Le serveur n’a pas pu répondre. Réessayez dans un instant.', status: erreur.status };
 }
 
-function estProbleme(corps: unknown): corps is Probleme {
+export function estProbleme(corps: unknown): corps is Probleme {
   return typeof corps === 'object' && corps !== null && typeof (corps as Probleme).title === 'string';
 }

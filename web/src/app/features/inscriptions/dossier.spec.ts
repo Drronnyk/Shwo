@@ -82,6 +82,12 @@ describe('Dossier d’inscription', () => {
   const repondreMoyens = (modesPaiement = ['Especes', 'OrangeMoney', 'MtnMobileMoney', 'VirementBancaire']) =>
     serveur.expectOne('/api/centre').flush({ modesPaiement });
 
+  /** Juste avant un envoi d'argent, le dossier est relu : on saura reconnaître l'envoi si la réponse se perd. */
+  async function relireDossier(attendre: () => Promise<void>): Promise<void> {
+    serveur.expectOne('/api/inscriptions/i1').flush(INSCRIPTION);
+    await attendre();
+  }
+
   afterEach(() => serveur.verify());
 
   it('résume chaque onglet à partir des vraies données', async () => {
@@ -132,6 +138,7 @@ describe('Dossier d’inscription', () => {
     reference.dispatchEvent(new Event('input', { bubbles: true }));
     envoyer();
     await attendre();
+    await relireDossier(attendre);
     const requete = serveur.expectOne('/api/inscriptions/i1/paiements');
     expect(requete.request.body).toEqual({ montant: 55000, mode: 'VirementBancaire', reference: 'VIR-2027-031' });
     requete.flush({ paiementId: 'p2', numeroRecu: 'REC-000042', resteAPayer: 0, avance: 0 });
@@ -152,6 +159,7 @@ describe('Dossier d’inscription', () => {
     element.querySelector<HTMLFormElement>('#formulaire-encaissement')!.dispatchEvent(new Event('submit'));
     await attendre();
 
+    await relireDossier(attendre);
     const requete = serveur.expectOne('/api/inscriptions/i1/paiements');
     expect(requete.request.body).toEqual({ montant: 55000, mode: 'Especes', reference: null });
     requete.flush({ paiementId: 'p2', numeroRecu: 'REC-000042', resteAPayer: 0, avance: 0 });
@@ -161,6 +169,51 @@ describe('Dossier d’inscription', () => {
 
     expect(element.textContent).toContain('reçu REC-000042');
     expect(element.querySelector('a[href="/inscriptions/i1/paiements/p2/recu"]')).not.toBeNull();
+  });
+
+  describe('quand la connexion se coupe pendant l’encaissement', () => {
+    const PASSE = {
+      id: 'p2', numeroRecu: 'REC-000042', montant: 55000, mode: 'Especes' as const, reference: null,
+      datePaiement: '2027-02-01', estAnnule: false, motifAnnulation: null,
+    };
+
+    async function couperPendantLEnvoi() {
+      const page = await ouvrir();
+      bouton(page.element, 'Encaisser').click();
+      await page.attendre();
+      repondreMoyens();
+      await page.attendre();
+      page.element.querySelector<HTMLFormElement>('#formulaire-encaissement')!.dispatchEvent(new Event('submit'));
+      await page.attendre();
+      await relireDossier(page.attendre);
+      serveur.expectOne('/api/inscriptions/i1/paiements').error(new ProgressEvent('error'));
+      await page.attendre();
+      return page;
+    }
+
+    it('retrouve le paiement déjà passé, sans l’envoyer une seconde fois', async () => {
+      const { element, attendre } = await couperPendantLEnvoi();
+      expect(element.textContent).toContain('N’encaissez pas à nouveau');
+
+      serveur.expectOne('/api/inscriptions/i1').flush({ ...INSCRIPTION, resteAPayer: 0, paiements: [...INSCRIPTION.paiements, PASSE] });
+      await attendre();
+      serveur.expectOne('/api/inscriptions/i1').flush({ ...INSCRIPTION, resteAPayer: 0 });
+      await attendre();
+
+      expect(element.textContent).toContain('reçu REC-000042');
+      serveur.expectNone('/api/inscriptions/i1/paiements');
+    });
+
+    it('dit que le paiement n’est pas passé et garde la saisie', async () => {
+      const { element, attendre } = await couperPendantLEnvoi();
+      serveur.expectOne('/api/inscriptions/i1').flush(INSCRIPTION);
+      // La seconde lecture laisse au serveur le temps de finir.
+      await vi.waitFor(() => serveur.expectOne('/api/inscriptions/i1').flush(INSCRIPTION), { timeout: 4_000 });
+      await attendre();
+
+      expect(element.textContent).toContain('Le paiement n’a pas été enregistré');
+      expect(element.querySelector<HTMLInputElement>('#montant')!.value).toBe('55000');
+    });
   });
 
   it('vend le manuel du cours, choisi d’avance, puis propose le reçu de la vente', async () => {
@@ -197,6 +250,7 @@ describe('Dossier d’inscription', () => {
 
     element.querySelector<HTMLFormElement>('form.vente')!.dispatchEvent(new Event('submit'));
     await attendre();
+    await relireDossier(attendre);
     const requete = serveur.expectOne('/api/inscriptions/i1/ventes');
     expect(requete.request.body).toEqual({ documentId: 'd1', quantite: 2, mode: 'Especes', reference: null });
     requete.flush({ venteId: 'v2', numeroRecu: 'REC-000043', montant: 24000, stockRestant: 2 });

@@ -1,12 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, resource, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, resource, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { CircleAlert } from 'lucide';
 import { DocumentsApi } from '../../core/api/documents-api';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
 import { lireProbleme } from '../../core/api/problemes';
-import { Niveau, VenteEnregistree } from '../../core/modeles';
+import { EnvoiPerdu, EnvoiVerifie } from '../../core/envoi-verifie';
+import { Niveau, NouvelleVente, VenteEnregistree } from '../../core/modeles';
 import { MoyensPaiement, demandeReference, erreurDeReference, exempleReference } from '../../core/moyens-paiement';
+import { Notifications } from '../../core/notifications';
 import { Referentiel } from '../../core/referentiel';
 import { aVendre, etatStock, exemplaires, rattachement } from '../documents/stock';
 import { libelleMode } from '../../shared/format/libelles';
@@ -193,6 +195,8 @@ export class FormulaireVente {
 
   private readonly documentsApi = inject(DocumentsApi);
   private readonly inscriptionsApi = inject(InscriptionsApi);
+  private readonly envoiVerifie = inject(EnvoiVerifie);
+  private readonly notifications = inject(Notifications);
   protected readonly referentiel = inject(Referentiel);
   protected readonly icones = { alerte: CircleAlert };
   private readonly moyens = inject(MoyensPaiement);
@@ -238,7 +242,11 @@ export class FormulaireVente {
     return choisi && Number.isInteger(quantite) && quantite > 0 ? choisi.document.prix * quantite : null;
   });
 
+  /** Le panneau a pu être fermé pendant qu'on attendait le retour de la connexion. */
+  private quitte = false;
+
   constructor() {
+    inject(DestroyRef).onDestroy(() => (this.quitte = true));
     void this.referentiel.charger().catch(() => undefined);
     void this.moyens.actualiser();
     // Le mode choisi vient d'être désactivé : on passe au premier qui reste.
@@ -286,14 +294,24 @@ export class FormulaireVente {
     const { quantite, mode, reference } = this.formulaire.getRawValue();
     this.envoi.set(true);
     try {
-      const resultat = await this.inscriptionsApi.vendre(this.inscriptionId(), {
+      const resultat = await this.enregistrer({
         documentId: choisi.document.id,
         quantite: quantite!,
         mode,
         reference: demandeReference(mode) ? reference.trim() : null,
       });
-      this.vendu.emit(resultat);
+      if (this.quitte) {
+        this.notifications.afficher(`Vente enregistrée. Reçu ${resultat.numeroRecu}.`);
+      } else {
+        this.vendu.emit(resultat);
+      }
     } catch (e) {
+      if (e instanceof EnvoiPerdu) {
+        const message = 'La vente n’a pas été enregistrée à cause de la coupure. Vous pouvez la refaire.';
+        this.erreur.set(message);
+        if (this.quitte) this.notifications.afficher(message, 'erreur');
+        return;
+      }
       const probleme = lireProbleme(e);
       this.erreur.set(probleme.detail ?? probleme.title);
       // Le stock a pu changer entre-temps (un autre guichet) : on le relit.
@@ -301,5 +319,24 @@ export class FormulaireVente {
     } finally {
       this.envoi.set(false);
     }
+  }
+
+  /** Comme pour un paiement : après une coupure, on cherche la vente dans le dossier avant de laisser recommencer. */
+  private enregistrer(vente: NouvelleVente): Promise<VenteEnregistree> {
+    const id = this.inscriptionId();
+    return this.envoiVerifie.executer({
+      lire: async (attendreLeRetour) => (await this.inscriptionsApi.obtenir(id, { attendreLeRetour })).ventes,
+      envoyer: () => this.inscriptionsApi.vendre(id, vente),
+      estLeMeme: (v) =>
+        !v.estAnnulee && v.documentId === vente.documentId && v.quantite === vente.quantite && v.mode === vente.mode &&
+        (v.reference ?? null) === vente.reference,
+      retrouver: async (v) => {
+        const document = (await this.documentsApi.lister()).find((d) => d.id === v.documentId);
+        const stockRestant = document?.stocks.find((s) => s.siteId === this.siteId())?.quantite ?? 0;
+        return { venteId: v.id, numeroRecu: v.numeroRecu, montant: v.montant, stockRestant };
+      },
+      interrompu: () =>
+        this.erreur.set('Connexion coupée pendant la vente. Ne la refaites pas : Shwo vérifie dès le retour si elle est passée.'),
+    });
   }
 }
