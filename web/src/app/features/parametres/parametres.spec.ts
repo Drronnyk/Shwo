@@ -9,6 +9,7 @@ import { SectionCentre } from './section-centre';
 import { COTE_MIN_LOGO, SectionLogo, TAILLE_MAX_LOGO, refusDimensionsLogo, refusLogo } from './section-logo';
 import { SectionMentionsLegales } from './section-mentions-legales';
 import { SectionPaiements } from './section-paiements';
+import { SectionRelances } from './section-relances';
 import { SectionRecus } from './section-recus';
 import { GROUPES_PARAMETRES } from './sections';
 
@@ -25,6 +26,7 @@ const CENTRE: ParametresCentre = {
   numeroAgrement: '123/MINEFOP',
   numeroContribuable: null,
   styleRecu: 'Classique',
+  messageRelance: 'Bonjour {prénom}, il reste {montant}.',
 };
 
 describe('refusLogo', () => {
@@ -76,6 +78,7 @@ describe('Onglet Paramètres', () => {
               { path: 'mentions-legales', component: SectionMentionsLegales },
               { path: 'paiements', component: SectionPaiements },
               { path: 'recus', component: SectionRecus },
+              { path: 'relances', component: SectionRelances },
             ],
           },
         ]),
@@ -129,6 +132,30 @@ describe('Onglet Paramètres', () => {
     requete.flush({ ...CENTRE, numeroAgrement: null, numeroContribuable: 'M012345678901A' });
     await attendre();
     expect(element.querySelector<HTMLInputElement>('#numeroContribuable')!.value).toBe('M012345678901A');
+  });
+
+  it('rédige le message de relance avec un aperçu, et revient au texte de Shwo', async () => {
+    const { element, attendre } = await ouvrir('/parametres/relances');
+    expect(element.querySelector('.apercu')!.textContent).toBe('Bonjour Aïcha, il reste 35 000 FCFA.');
+
+    saisir(element, '#messageRelance', 'Merci, ');
+    const zone = element.querySelector<HTMLTextAreaElement>('#messageRelance')!;
+    zone.setSelectionRange(7, 7);
+    element.querySelectorAll<HTMLButtonElement>('.mot')[3].click();
+    expect(zone.value).toBe('Merci, {centre}');
+    element.querySelector<HTMLButtonElement>('button[form="formulaire-relances"]')!.click();
+    const requete = serveur.expectOne('/api/centre/relances/message');
+    expect(requete.request.body).toEqual({ message: 'Merci, {centre}' });
+    requete.flush({ ...CENTRE, messageRelance: 'Merci, {centre}' });
+    await attendre();
+    expect(element.querySelector('.apercu')!.textContent).toBe('Merci, BingDeutsch');
+
+    Array.from(element.querySelectorAll('button')).find((b) => b.textContent!.includes('Texte de Shwo'))!.click();
+    const retour = serveur.expectOne('/api/centre/relances/message');
+    expect(retour.request.body).toEqual({ message: null });
+    retour.flush(CENTRE);
+    await attendre();
+    expect(zone.value).toBe(CENTRE.messageRelance);
   });
 
   it('active et désactive les moyens de paiement, mais jamais le dernier', async () => {

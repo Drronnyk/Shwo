@@ -22,6 +22,11 @@ export class CentreApi {
     return firstValueFrom(this.http.put<ParametresCentre>(`${this.url}/mentions-legales`, mentions));
   }
 
+  /** Null : le centre reprend le texte de Shwo. */
+  modifierMessageRelance(message: string | null): Promise<ParametresCentre> {
+    return firstValueFrom(this.http.put<ParametresCentre>(`${this.url}/relances/message`, { message }));
+  }
+
   choisirStyleRecu(style: StyleRecu): Promise<ParametresCentre> {
     return firstValueFrom(this.http.put<ParametresCentre>(`${this.url}/recu/style`, { style }));
   }

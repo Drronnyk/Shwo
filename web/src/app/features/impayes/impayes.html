@@ -67,6 +67,7 @@
                   <th scope="col">Retard</th>
                   <th scope="col" class="nombre">En retard</th>
                   <th scope="col" class="nombre">Reste dû</th>
+                  <th scope="col"><span class="visuellement-cache">Relance</span></th>
                   <th scope="col"><span class="visuellement-cache">Dossier</span></th>
                 </tr>
               </thead>
@@ -101,6 +102,16 @@
                     </td>
                     <td class="nombre"><shwo-montant [valeur]="d.montantEnRetard" ton="retard" /></td>
                     <td class="nombre"><shwo-montant [valeur]="d.resteAPayer" /></td>
+                    <td class="impayes__relance">
+                      @if (d.email) {
+                        <button shwoBouton variante="secondaire" type="button" [attr.aria-label]="'Relancer ' + d.prenom + ' ' + d.nom" (click)="aRelancer.set(d)">Relancer</button>
+                      } @else {
+                        <a shwoBouton variante="secondaire" [href]="'tel:' + d.telephone" [attr.aria-label]="'Appeler ' + d.prenom + ' ' + d.nom + ', sans e-mail'">Appeler</a>
+                      }
+                      @if (d.relanceLe) {
+                        <span class="impayes__depuis">Relancé le {{ d.relanceLe | date: 'd MMM' }}</span>
+                      }
+                    </td>
                     <td class="impayes__ouvrir">
                       <a [routerLink]="['/inscriptions', d.inscriptionId]" tabindex="-1" aria-hidden="true">
                         <shwo-icone [icone]="icones.ouvrir" taille="1.1em" />
@@ -117,4 +128,8 @@
       <shwo-chargement libelle="Chargement des impayés…" />
     }
   </div>
+
+  @if (aRelancer(); as d) {
+    <shwo-boite-relance [dossier]="d" (fermer)="aRelancer.set(null)" (envoyee)="relanceEnvoyee()" />
+  }
 </div>

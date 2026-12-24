@@ -43,6 +43,16 @@ public sealed class CentreController : ControllerBase
         ModifierMentionsLegalesCommande commande, [FromServices] ModifierMentionsLegales modifier, CancellationToken ct) =>
         Repondre(await modifier.ExecuterAsync(commande, ct));
 
+    /// <summary>Modifie le texte proposé à chaque relance. Un texte vide revient à celui de Shwo.</summary>
+    /// <response code="400">Texte de plus de 1000 caractères : rien n'est changé.</response>
+    [HttpPut("relances/message")]
+    [Authorize(Policy = Politiques.Direction)]
+    [ProducesResponseType<CentreDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<CentreDto>> ModifierMessageRelance(
+        ModifierMessageRelanceCommande commande, [FromServices] ModifierMessageRelance modifier, CancellationToken ct) =>
+        Repondre(await modifier.ExecuterAsync(commande, ct));
+
     /// <summary>Choisit la mise en page des reçus : Classique, Moderne ou Compact.</summary>
     /// <response code="400">Style inconnu : rien n'est changé.</response>
     [HttpPut("recu/style")]

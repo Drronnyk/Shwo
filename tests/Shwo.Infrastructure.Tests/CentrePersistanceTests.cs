@@ -52,6 +52,7 @@ public class CentrePersistanceTests(BaseDeTestPostgres postgres) : IClassFixture
             Centre relu = (await db.Centres.FindAsync(centre.Id))!;
             Assert.Equal(4, relu.ModesPaiement.Count);
             relu.ChoisirStyleRecu(StyleRecu.Compact);
+            relu.ModifierMessageRelance("Bonjour {prénom}");
             relu.ChoisirModesPaiement([ModePaiement.VirementBancaire, ModePaiement.Especes]);
             await db.SaveChangesAsync();
         }
@@ -60,6 +61,7 @@ public class CentrePersistanceTests(BaseDeTestPostgres postgres) : IClassFixture
         Centre apres = (await lecture.Centres.FindAsync(centre.Id))!;
         Assert.Equal([ModePaiement.Especes, ModePaiement.VirementBancaire], apres.ModesPaiement);
         Assert.Equal(StyleRecu.Compact, apres.StyleRecu);
+        Assert.Equal("Bonjour {prénom}", apres.MessageRelance);
     }
 
     [Fact]

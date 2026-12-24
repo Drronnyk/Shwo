@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { ListeImpayes } from '../modeles';
+import { ListeImpayes, Relance } from '../modeles';
 import { URL_API } from './configuration';
 
 /** Les appels de /api/impayes. */
@@ -17,5 +17,14 @@ export class ImpayesApi {
   lister(siteId: string | null): Promise<ListeImpayes> {
     const params: Record<string, string> = siteId ? { siteId } : {};
     return firstValueFrom(this.http.get<ListeImpayes>(this.url, { params }));
+  }
+
+  /** L'e-mail prérempli : rien n'est envoyé. */
+  preparerRelance(inscriptionId: string): Promise<Relance> {
+    return firstValueFrom(this.http.get<Relance>(`${this.url}/${inscriptionId}/relance`));
+  }
+
+  envoyerRelance(inscriptionId: string, message: string): Promise<{ relanceLe: string }> {
+    return firstValueFrom(this.http.post<{ relanceLe: string }>(`${this.url}/${inscriptionId}/relance`, { message }));
   }
 }

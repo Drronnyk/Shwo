@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ChevronRight, CircleAlert, CircleCheck, RefreshCw } from 'lucide';
 import { ImpayesApi } from '../../core/api/impayes-api';
+import { Impaye } from '../../core/modeles';
 import { lireProbleme } from '../../core/api/problemes';
 import { Referentiel } from '../../core/referentiel';
 import { Session } from '../../core/session';
@@ -15,6 +16,7 @@ import { Montant } from '../../shared/ui/montant';
 import { Bouton } from '../../shared/ui/bouton';
 import { Pastille } from '../../shared/ui/pastille';
 import { Visage } from '../../shared/ui/visage';
+import { BoiteRelance } from './boite-relance';
 import { accordDu, CleTri, libelleRetard, motifRetard, tonRetard, trierImpayes } from './tri';
 
 const TRIS: { cle: CleTri; libelle: string }[] = [
@@ -32,7 +34,7 @@ const TRIS: { cle: CleTri; libelle: string }[] = [
 @Component({
   selector: 'shwo-impayes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Bouton, Chargement, RouterLink, DatePipe, TelephonePipe, Icone, Montant, Pastille, Visage],
+  imports: [BoiteRelance, Bouton, Chargement, RouterLink, DatePipe, TelephonePipe, Icone, Montant, Pastille, Visage],
   templateUrl: './impayes.html',
   styleUrl: './impayes.scss',
 })
@@ -83,8 +85,16 @@ export class ListeDesImpayes {
     return site === null ? 'votre site' : `le site ${this.referentiel.nomSite(site)}`;
   });
 
+  /** Le dossier dont la relance est ouverte. */
+  protected readonly aRelancer = signal<Impaye | null>(null);
+
   constructor() {
     void this.referentiel.charger().catch(() => undefined);
+  }
+
+  protected relanceEnvoyee(): void {
+    this.aRelancer.set(null);
+    this.liste.reload();
   }
 
   protected choisirTri(evenement: Event): void {

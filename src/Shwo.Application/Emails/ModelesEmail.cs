@@ -77,6 +77,27 @@ public static class ModelesEmail
         return new MessageEmail(destinataire, "Choisissez un nouveau mot de passe Shwo", html, texte);
     }
 
+    /// <summary>La relance d'un apprenant, au nom de son centre. Le message est du texte simple, relu par la personne qui l'envoie.</summary>
+    public static MessageEmail Relance(string destinataire, string objet, string message, string centre, string? emailCentre)
+    {
+        string corps = E(message).ReplaceLineEndings("<br>");
+        string html = $"""
+            <!DOCTYPE html>
+            <html lang="fr">
+            <body style="margin:0;padding:24px;background:#f7f5fd;font-family:Arial,Helvetica,sans-serif;color:#1c1236;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;">
+                <tr><td style="padding:32px;">
+                  <p style="margin:0 0 24px;font-size:20px;font-weight:bold;color:#6439d2;">{E(centre)}</p>
+                  <p style="margin:0;line-height:1.5;">{corps}</p>
+                </td></tr>
+              </table>
+            </body>
+            </html>
+            """;
+
+        return new MessageEmail(destinataire, objet, html, message, emailCentre, centre);
+    }
+
     /// <summary>La mise en page commune : un message, un bouton, puis la durée du lien et quoi faire en cas d'erreur.</summary>
     /// <param name="introduction">Déjà en HTML : les noms saisis y sont échappés par l'appelant.</param>
     private static string Html(string introduction, string bouton, string lien, string validite, string sinon) => $"""

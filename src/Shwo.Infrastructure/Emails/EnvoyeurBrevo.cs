@@ -19,11 +19,12 @@ internal sealed class EnvoyeurBrevo(HttpClient client, IOptions<OptionsEmail> op
     {
         OptionsEmail reglages = options.Value;
         CorpsBrevo corps = new(
-            new AdresseBrevo(reglages.ExpediteurEmail, reglages.ExpediteurNom),
+            new AdresseBrevo(reglages.ExpediteurEmail, message.NomExpediteur ?? reglages.ExpediteurNom),
             [new AdresseBrevo(message.Destinataire, null)],
             message.Objet,
             message.Html,
-            message.Texte);
+            message.Texte,
+            message.ReponseA is null ? null : new AdresseBrevo(message.ReponseA, message.NomExpediteur));
 
         using HttpRequestMessage requete = new(HttpMethod.Post, "smtp/email") { Content = JsonContent.Create(corps) };
         requete.Headers.Add("api-key", reglages.CleApiBrevo);
@@ -60,5 +61,6 @@ internal sealed class EnvoyeurBrevo(HttpClient client, IOptions<OptionsEmail> op
         [property: JsonPropertyName("to")] AdresseBrevo[] Destinataires,
         [property: JsonPropertyName("subject")] string Objet,
         [property: JsonPropertyName("htmlContent")] string Html,
-        [property: JsonPropertyName("textContent")] string Texte);
+        [property: JsonPropertyName("textContent")] string Texte,
+        [property: JsonPropertyName("replyTo"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AdresseBrevo? ReponseA);
 }

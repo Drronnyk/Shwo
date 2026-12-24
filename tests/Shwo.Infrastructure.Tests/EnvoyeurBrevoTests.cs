@@ -42,6 +42,22 @@ public sealed class EnvoyeurBrevoTests
     }
 
     [Fact]
+    public async Task Un_message_d_un_centre_porte_son_nom_et_recoit_les_reponses_a_son_adresse()
+    {
+        (EnvoyeurBrevo envoyeur, FauxServeur serveur) = Creer();
+
+        await envoyeur.EnvoyerAsync(
+            Message with { ReponseA = "contact@bingdeutsch.cm", NomExpediteur = "BingDeutsch" }, CancellationToken.None);
+        await envoyeur.EnvoyerAsync(Message, CancellationToken.None);
+
+        JsonElement duCentre = JsonDocument.Parse(serveur.Requetes[0].Corps).RootElement;
+        Assert.Equal("noreply@shwo.test", duCentre.GetProperty("sender").GetProperty("email").GetString());
+        Assert.Equal("BingDeutsch", duCentre.GetProperty("sender").GetProperty("name").GetString());
+        Assert.Equal("contact@bingdeutsch.cm", duCentre.GetProperty("replyTo").GetProperty("email").GetString());
+        Assert.False(JsonDocument.Parse(serveur.Requetes[1].Corps).RootElement.TryGetProperty("replyTo", out _));
+    }
+
+    [Fact]
     public async Task Le_corps_porte_l_expediteur_le_destinataire_l_objet_et_les_deux_versions_du_texte()
     {
         (EnvoyeurBrevo envoyeur, FauxServeur serveur) = Creer();

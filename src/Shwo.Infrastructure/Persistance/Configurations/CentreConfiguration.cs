@@ -18,6 +18,7 @@ internal sealed class CentreConfiguration : IEntityTypeConfiguration<Centre>
         builder.Property(c => c.MentionsRecu).HasMaxLength(Centre.LongueurMaxMentionsRecu);
         builder.Property(c => c.NumeroAgrement).HasMaxLength(Centre.LongueurMaxNumeroOfficiel);
         builder.Property(c => c.NumeroContribuable).HasMaxLength(Centre.LongueurMaxNumeroOfficiel);
+        builder.Property(c => c.MessageRelance).HasMaxLength(Centre.LongueurMaxMessageRelance);
         builder.Property(c => c.CreeLe).IsRequired();
         builder.Property(c => c.Actif).IsRequired();
 

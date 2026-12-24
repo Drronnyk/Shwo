@@ -241,6 +241,10 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("MessageRelance")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
                     b.Property<string>("ModesPaiement")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -539,6 +543,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<decimal>("Prix")
                         .HasPrecision(12)
                         .HasColumnType("numeric(12,0)");
+
+                    b.Property<DateTimeOffset?>("RelanceLe")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid?>("SessionId")
                         .HasColumnType("uuid");

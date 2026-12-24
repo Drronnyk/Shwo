@@ -141,6 +141,34 @@ describe('Liste des impayés', () => {
     await attendre();
   });
 
+  it('relance par e-mail avec le message relu, puis actualise la liste ; sans e-mail, propose d’appeler', async () => {
+    const { element, attendre, lignes } = await ouvrir('Secretaire', 's1');
+    const avec = (relanceLe: string | null) => ({ ...LISTE, dossiers: [{ ...LISTE.dossiers[0], email: 'aicha@exemple.cm', relanceLe }, LISTE.dossiers[1]] });
+    serveur.expectOne((r) => r.url === '/api/impayes').flush(avec(null));
+    await attendre();
+    expect(element.querySelector('a[href="tel:+237699000111"]')!.textContent).toContain('Appeler');
+
+    element.querySelector<HTMLButtonElement>('button[aria-label="Relancer Aïcha Mbarga"]')!.click();
+    await attendre();
+    serveur.expectOne('/api/impayes/i1/relance').flush({ destinataire: 'aicha@exemple.cm', objet: 'BingDeutsch', message: 'Bonjour Aïcha', relanceLe: null });
+    await attendre();
+    await attendre();
+    const message = element.querySelector<HTMLTextAreaElement>('#message')!;
+    expect(message.value).toBe('Bonjour Aïcha');
+    message.value = 'Bonjour Aïcha, à bientôt';
+    message.dispatchEvent(new Event('input'));
+    element.querySelector<HTMLFormElement>('#formulaire-relance')!.dispatchEvent(new Event('submit'));
+    const envoi = serveur.expectOne('/api/impayes/i1/relance');
+    expect(envoi.request.body).toEqual({ message: 'Bonjour Aïcha, à bientôt' });
+    envoi.flush({ relanceLe: '2027-03-01T09:00:00Z' });
+    await attendre();
+    await attendre();
+    serveur.expectOne((r) => r.url === '/api/impayes').flush(avec('2027-03-01T09:00:00Z'));
+    await attendre();
+    expect(element.querySelector('#formulaire-relance')).toBeNull();
+    expect(lignes()[0]).toContain('Relancé le 1 mars');
+  });
+
   it('dit clairement quand tout le monde est à jour', async () => {
     const { element, attendre } = await ouvrir('Secretaire', 's1');
     serveur.expectOne((r) => r.url === '/api/impayes').flush({ date: '2027-03-01', montantTotal: 0, dossiers: [] });

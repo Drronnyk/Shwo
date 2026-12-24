@@ -88,6 +88,19 @@ public class CentreTests
     }
 
     [Fact]
+    public void Le_message_de_relance_se_remplace_et_un_texte_vide_revient_a_celui_de_Shwo()
+    {
+        Centre centre = BingDeutsch();
+
+        centre.ModifierMessageRelance(" Bonjour {prénom} ");
+        Assert.Equal("Bonjour {prénom}", centre.MessageRelance);
+        Assert.Throws<ArgumentException>(() => centre.ModifierMessageRelance(new string('a', Centre.LongueurMaxMessageRelance + 1)));
+
+        centre.ModifierMessageRelance("  ");
+        Assert.Null(centre.MessageRelance);
+    }
+
+    [Fact]
     public void Un_centre_garde_au_moins_un_moyen_de_paiement()
     {
         Centre centre = BingDeutsch();

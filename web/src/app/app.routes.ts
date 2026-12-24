@@ -116,6 +116,11 @@ export const routes: Routes = [
             title: 'Reçus · Paramètres · Shwo',
             loadComponent: () => import('./features/parametres/section-recus').then((m) => m.SectionRecus),
           },
+          {
+            path: 'relances',
+            title: 'Relances · Paramètres · Shwo',
+            loadComponent: () => import('./features/parametres/section-relances').then((m) => m.SectionRelances),
+          },
         ],
       },
       {

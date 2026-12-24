@@ -50,6 +50,9 @@ public sealed class Inscription : Entite
     /// <summary>Quand les cours se sont réellement arrêtés, une fois l'inscription terminée.</summary>
     public DateOnly? DateFin { get; private set; }
 
+    /// <summary>La dernière relance envoyée à l'apprenant pour ce dossier. Null : jamais relancé.</summary>
+    public DateTimeOffset? RelanceLe { get; private set; }
+
     public StatutInscription Statut { get; private set; }
 
     /// <summary>Le prix du niveau, copié depuis le tarif au moment de l'inscription.</summary>
@@ -346,6 +349,17 @@ public sealed class Inscription : Entite
     public Montant ResteAPayer => TotalPaye >= TotalDu ? Montant.Zero : TotalDu - TotalPaye;
 
     public Montant Avance => TotalPaye > TotalDu ? TotalPaye - TotalDu : Montant.Zero;
+
+    /// <summary>Retient qu'une relance est partie. On ne relance que pour une somme en retard.</summary>
+    public void NoterRelance(DateTimeOffset le, DateOnly aujourdHui)
+    {
+        if (Impayes(aujourdHui).Count == 0)
+        {
+            throw new InvalidOperationException("Ce dossier n'a rien en retard : il n'y a pas de relance à envoyer.");
+        }
+
+        RelanceLe = le;
+    }
 
     /// <summary>
     /// Répartit les paiements valides sur les échéances, de la plus ancienne à la plus récente.
