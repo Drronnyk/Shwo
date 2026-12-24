@@ -39,6 +39,9 @@
               @if (c.telephone || c.email) {
                 <p>{{ c.telephone ? (c.telephone | telephone) : '' }}{{ c.telephone && c.email ? ' · ' : '' }}{{ c.email }}</p>
               }
+              @if (mentionsLegales(c); as numeros) {
+                <p>{{ numeros }}</p>
+              }
             </div>
           </div>
         } @else {

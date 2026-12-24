@@ -5,6 +5,7 @@ import { CircleAlert, ReceiptText } from 'lucide';
 import { lireProbleme } from '../../core/api/problemes';
 import { LogoCentre } from '../../core/logo-centre';
 import { Notifications } from '../../core/notifications';
+import { libelleMentionsLegales } from '../../shared/format/libelles';
 import { TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
@@ -30,6 +31,7 @@ export class SectionRecus implements OnInit {
   protected readonly logo = inject(LogoCentre);
   protected readonly icones = { section: ReceiptText, alerte: CircleAlert };
   protected readonly mentionsMax = 500;
+  protected readonly mentionsLegales = libelleMentionsLegales;
 
   protected readonly formulaire = inject(FormBuilder).nonNullable.group({
     mentionsRecu: ['', [Validators.maxLength(this.mentionsMax)]],

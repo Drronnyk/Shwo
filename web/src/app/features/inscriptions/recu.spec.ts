@@ -33,7 +33,10 @@ const RECU: Recu = {
     email: 'contact@bingdeutsch.cm',
     mentionsRecu: 'Aucun remboursement après le début du niveau.',
     aLogo: false,
-    logoModifieLe: null, modesPaiement: ['Especes'],
+    logoModifieLe: null,
+    modesPaiement: ['Especes'],
+    numeroAgrement: '123/MINEFOP',
+    numeroContribuable: null,
   },
 };
 
@@ -59,6 +62,7 @@ describe('Reçu de paiement', () => {
     fixture.detectChanges();
 
     const element: HTMLElement = fixture.nativeElement;
+    expect(element.textContent).toContain('Agrément n° 123/MINEFOP');
     expect(element.querySelector('.recu__nom-centre')!.textContent).toContain('BingDeutsch');
     expect(element.querySelector('.recu__coordonnees')!.textContent).toContain('Site de Akwa');
     expect(element.querySelector('.recu__coordonnees')!.textContent).toContain('contact@bingdeutsch.cm');

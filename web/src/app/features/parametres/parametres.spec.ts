@@ -7,6 +7,7 @@ import { ParametresCentre } from '../../core/modeles';
 import { Parametres } from './parametres';
 import { SectionCentre } from './section-centre';
 import { COTE_MIN_LOGO, SectionLogo, TAILLE_MAX_LOGO, refusDimensionsLogo, refusLogo } from './section-logo';
+import { SectionMentionsLegales } from './section-mentions-legales';
 import { SectionPaiements } from './section-paiements';
 import { SectionRecus } from './section-recus';
 import { GROUPES_PARAMETRES } from './sections';
@@ -21,6 +22,8 @@ const CENTRE: ParametresCentre = {
   aLogo: false,
   logoModifieLe: null,
   modesPaiement: ['Especes', 'OrangeMoney', 'MtnMobileMoney', 'VirementBancaire'],
+  numeroAgrement: '123/MINEFOP',
+  numeroContribuable: null,
 };
 
 describe('refusLogo', () => {
@@ -69,6 +72,7 @@ describe('Onglet Paramètres', () => {
               { path: '', pathMatch: 'full', redirectTo: 'centre' },
               { path: 'centre', component: SectionCentre },
               { path: 'logo', component: SectionLogo },
+              { path: 'mentions-legales', component: SectionMentionsLegales },
               { path: 'paiements', component: SectionPaiements },
               { path: 'recus', component: SectionRecus },
             ],
@@ -110,6 +114,20 @@ describe('Onglet Paramètres', () => {
     expect(navigation.querySelector('[aria-current="page"]')!.textContent).toContain('Identité du centre');
     expect(element.querySelector('h2')!.textContent).toContain('Identité du centre');
     expect(element.querySelector<HTMLInputElement>('#nom')!.value).toBe('BingDeutsch');
+  });
+
+  it('enregistre les mentions légales, et un champ vide efface l’ancien numéro', async () => {
+    const { element, attendre } = await ouvrir('/parametres/mentions-legales');
+    expect(element.querySelector<HTMLInputElement>('#numeroAgrement')!.value).toBe('123/MINEFOP');
+
+    saisir(element, '#numeroAgrement', ' ');
+    saisir(element, '#numeroContribuable', ' M012345678901A ');
+    element.querySelector<HTMLButtonElement>('button[form="formulaire-mentions-legales"]')!.click();
+    const requete = serveur.expectOne('/api/centre/mentions-legales');
+    expect(requete.request.body).toEqual({ numeroAgrement: null, numeroContribuable: 'M012345678901A' });
+    requete.flush({ ...CENTRE, numeroAgrement: null, numeroContribuable: 'M012345678901A' });
+    await attendre();
+    expect(element.querySelector<HTMLInputElement>('#numeroContribuable')!.value).toBe('M012345678901A');
   });
 
   it('active et désactive les moyens de paiement, mais jamais le dernier', async () => {

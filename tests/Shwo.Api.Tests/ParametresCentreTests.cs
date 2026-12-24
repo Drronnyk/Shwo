@@ -65,6 +65,22 @@ public sealed class ParametresCentreTests(ApiShwo api) : IClassFixture<ApiShwo>
     }
 
     [Fact]
+    public async Task Les_mentions_legales_sont_enregistrees_par_le_directeur_seul_et_survivent_a_l_identite()
+    {
+        HttpClient directeur = await api.DirecteurDUnAutreCentreAsync();
+        HttpClient secretaire = await SecretaireAsync(directeur);
+        object mentions = new { numeroAgrement = "123/MINEFOP", numeroContribuable = "M012345678901A" };
+
+        await secretaire.ModifierAsync("/api/centre/mentions-legales", mentions, HttpStatusCode.Forbidden);
+        await directeur.ModifierAsync("/api/centre/mentions-legales", mentions, HttpStatusCode.OK);
+        await directeur.ModifierAsync("/api/centre", new { nom = "Goethe Douala" }, HttpStatusCode.OK);
+
+        JsonElement lu = await secretaire.LireAsync("/api/centre");
+        Assert.Equal("123/MINEFOP", lu.GetProperty("numeroAgrement").GetString());
+        Assert.Equal("M012345678901A", lu.GetProperty("numeroContribuable").GetString());
+    }
+
+    [Fact]
     public async Task Le_logo_s_importe_se_lit_et_se_retire()
     {
         HttpClient directeur = await api.DirecteurDUnAutreCentreAsync();

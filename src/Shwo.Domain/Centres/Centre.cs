@@ -18,6 +18,7 @@ public sealed class Centre : Entite
     public const int LongueurMaxAdresse = 200;
     public const int LongueurMaxEmail = 254;
     public const int LongueurMaxMentionsRecu = 500;
+    public const int LongueurMaxNumeroOfficiel = 50;
 
     public string Nom { get; private set; }
 
@@ -27,8 +28,14 @@ public sealed class Centre : Entite
 
     public string? Email { get; private set; }
 
-    /// <summary>Le petit texte en bas des reçus (conditions de remboursement, numéro de contribuable…).</summary>
+    /// <summary>Le petit texte en bas des reçus (conditions de remboursement…).</summary>
     public string? MentionsRecu { get; private set; }
+
+    /// <summary>Le numéro d'agrément du centre, imprimé en tête des documents. Null : rien ne s'imprime.</summary>
+    public string? NumeroAgrement { get; private set; }
+
+    /// <summary>Le numéro de contribuable (NIU), imprimé en tête des documents. Null : rien ne s'imprime.</summary>
+    public string? NumeroContribuable { get; private set; }
 
     public DateTimeOffset CreeLe { get; private set; }
 
@@ -75,6 +82,20 @@ public sealed class Centre : Entite
         Telephone = telephone;
         Email = emailValide;
         MentionsRecu = mentionsValides;
+    }
+
+    /// <summary>
+    /// Remplace les numéros officiels du centre. Un champ vide efface l'ancienne valeur. Leur format n'est pas contrôlé :
+    /// il dépend de l'administration qui les délivre, et un numéro valide ne doit jamais être refusé.
+    /// </summary>
+    public void ModifierMentionsLegales(string? numeroAgrement, string? numeroContribuable)
+    {
+        string? agrementValide = TexteFacultatif(numeroAgrement, "Le numéro d'agrément", LongueurMaxNumeroOfficiel, nameof(numeroAgrement));
+        string? contribuableValide = TexteFacultatif(
+            numeroContribuable, "Le numéro de contribuable", LongueurMaxNumeroOfficiel, nameof(numeroContribuable));
+
+        NumeroAgrement = agrementValide;
+        NumeroContribuable = contribuableValide;
     }
 
     public void ChoisirModesPaiement(IEnumerable<ModePaiement> modes)

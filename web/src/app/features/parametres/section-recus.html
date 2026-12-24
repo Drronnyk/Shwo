@@ -41,6 +41,9 @@
               @if (c.telephone || c.email) {
                 <span>{{ c.telephone ? (c.telephone | telephone) : '' }}{{ c.telephone && c.email ? ' · ' : '' }}{{ c.email }}</span>
               }
+              @if (mentionsLegales(c); as numeros) {
+                <span>{{ numeros }}</span>
+              }
             </div>
             <span class="apercu__numero">Reçu n° REC-000001</span>
           </div>

@@ -1,4 +1,4 @@
-import type { Echeance, ModePaiement, Role, StatutInscription } from '../../core/modeles';
+import type { Echeance, MentionsLegales, ModePaiement, Role, StatutInscription } from '../../core/modeles';
 import type { TonPastille } from '../ui/pastille';
 
 /**
@@ -18,6 +18,15 @@ const STATUTS: Record<StatutInscription, { libelle: string; ton: TonPastille }> 
   Suspendue: { libelle: 'Suspendue', ton: 'attente' },
   Terminee: { libelle: 'Terminée', ton: 'neutre' },
 };
+
+/** « Agrément n° 123 · Contribuable n° M0123 », sans les numéros que le centre n'a pas saisis. */
+export const libelleMentionsLegales = (centre: MentionsLegales): string =>
+  [
+    centre.numeroAgrement && `Agrément n° ${centre.numeroAgrement}`,
+    centre.numeroContribuable && `Contribuable n° ${centre.numeroContribuable}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
 export const libelleMode = (mode: ModePaiement): string => MODES[mode];
 

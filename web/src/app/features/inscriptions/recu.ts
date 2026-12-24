@@ -5,7 +5,7 @@ import { ArrowLeft, CircleAlert, Printer } from 'lucide';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { LogoCentre } from '../../core/logo-centre';
-import { libelleMode } from '../../shared/format/libelles';
+import { libelleMentionsLegales, libelleMode } from '../../shared/format/libelles';
 import { FcfaPipe, TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
 import { Chargement } from '../../shared/ui/chargement';
@@ -32,6 +32,7 @@ export class RecuPaiement {
   private readonly api = inject(InscriptionsApi);
   protected readonly icones = { retour: ArrowLeft, imprimer: Printer, alerte: CircleAlert };
   protected readonly libelleMode = libelleMode;
+  protected readonly mentionsLegales = libelleMentionsLegales;
   protected readonly lireProbleme = lireProbleme;
 
   protected readonly recu = resource({

@@ -251,6 +251,14 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("NumeroAgrement")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("NumeroContribuable")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<string>("Telephone")
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");

@@ -45,7 +45,11 @@ export interface ParametresCentre {
   logoModifieLe: string | null;
   /** Les moyens de paiement proposés au guichet, au moins un. */
   modesPaiement: ModePaiement[];
+  numeroAgrement: string | null;
+  numeroContribuable: string | null;
 }
+
+export type MentionsLegales = Pick<ParametresCentre, 'numeroAgrement' | 'numeroContribuable'>;
 
 export interface ModificationCentre {
   nom: string;

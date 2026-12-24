@@ -32,6 +32,16 @@ public sealed class CentreController : ControllerBase
         ModifierCentreCommande commande, [FromServices] ModifierCentre modifier, CancellationToken ct) =>
         Repondre(await modifier.ExecuterAsync(commande, ct));
 
+    /// <summary>Modifie le numéro d'agrément et le numéro de contribuable. Un champ vide efface l'ancienne valeur.</summary>
+    /// <response code="400">Numéro de plus de 50 caractères : rien n'est changé.</response>
+    [HttpPut("mentions-legales")]
+    [Authorize(Policy = Politiques.Direction)]
+    [ProducesResponseType<CentreDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<CentreDto>> ModifierMentionsLegales(
+        ModifierMentionsLegalesCommande commande, [FromServices] ModifierMentionsLegales modifier, CancellationToken ct) =>
+        Repondre(await modifier.ExecuterAsync(commande, ct));
+
     /// <summary>Choisit les moyens de paiement proposés au guichet : la liste envoyée remplace la précédente.</summary>
     /// <response code="400">Liste vide ou moyen inconnu : un centre garde toujours au moins un moyen.</response>
     [HttpPut("modes-paiement")]
