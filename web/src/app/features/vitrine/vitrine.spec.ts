@@ -1,15 +1,15 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { FAMILLES, SALUTS } from './contenu';
-import { Forfait, Forfaits } from './forfaits';
+import { Forfait } from '../../core/modeles';
 import { Vitrine } from './vitrine';
 
 const FORFAIT: Forfait = {
-  code: 'essai', nom: 'Forfait d’essai', pourQui: 'Pour essayer', prixMensuelFcfa: 25000,
-  etudiants: 1, comptes: 2, emplacements: 1, emailsParMois: null, smsParMois: 100, support: 'Support par e-mail',
+  id: 'essai', nom: 'Forfait d’essai', pourQui: 'Pour essayer', prixMensuelFcfa: 25000, prixImportFcfa: null,
+  limites: { etudiants: 1, comptes: 2, emplacements: 1, emailsParMois: null, smsParMois: 100 },
+  support: 'Support par e-mail', misEnAvant: false, publie: true,
 };
 
 describe('Page d’accueil publique', () => {
@@ -22,8 +22,16 @@ describe('Page d’accueil publique', () => {
 
   afterEach(() => serveur.verify());
 
-  async function ouvrir() {
+  /** Null : l'API ne répond pas. */
+  async function ouvrir(forfaits: Forfait[] | null = [FORFAIT]) {
     const fixture = TestBed.createComponent(Vitrine);
+    fixture.detectChanges();
+    const requete = serveur.expectOne('/api/forfaits');
+    if (forfaits) {
+      requete.flush(forfaits);
+    } else {
+      requete.error(new ProgressEvent('error'));
+    }
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
     const attendre = async () => {
@@ -101,10 +109,19 @@ describe('Page d’accueil publique', () => {
     expect(lus.map((mot) => [mot.getAttribute('lang'), mot.textContent])).toEqual(SALUTS.map((s) => [s.langue, s.mot]));
   });
 
-  it('affiche les forfaits que donne le service, avec leur prix ou « Prix sur demande »', async () => {
-    const liste = signal([FORFAIT, { ...FORFAIT, code: 'autre', prixMensuelFcfa: null }]).asReadonly();
-    Object.assign(TestBed.inject(Forfaits), { liste });
-    const { element } = await ouvrir();
+  it.each([[null], [[]]])('sans forfait à montrer (%s), la section Tarifs mène à la démo sans inventer de prix', async (forfaits) => {
+    const { element, attendre } = await ouvrir(forfaits);
+    await attendre();
+    const section = element.querySelector('#tarifs')!;
+
+    expect(section.querySelector('.forfait')).toBeNull();
+    expect(section.querySelector('a[href="#demo"]')).not.toBeNull();
+    expect(section.textContent).not.toContain('Chargement');
+  });
+
+  it('affiche les forfaits publiés, avec leur prix ou « Prix sur demande »', async () => {
+    const { element, attendre } = await ouvrir([FORFAIT, { ...FORFAIT, id: 'autre', prixMensuelFcfa: null }]);
+    await attendre();
     const [avecPrix, sansPrix] = [...element.querySelectorAll('.forfait')].map((f) => f.textContent!.replace(/\s/g, ' '));
 
     expect(avecPrix).toContain('Forfait d’essai');

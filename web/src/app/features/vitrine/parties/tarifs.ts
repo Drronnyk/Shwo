@@ -1,10 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Check } from 'lucide';
-import { formaterFcfa } from '../../../shared/format/fcfa';
+import { ForfaitsApi } from '../../../core/api/forfaits-api';
+import { Forfait } from '../../../core/modeles';
+import { lignesForfait, prixForfait } from '../../../shared/format/forfait';
 import { Icone } from '../../../shared/ui/icone';
-import { Forfaits, lignesForfait } from '../forfaits';
 
-/** Les forfaits, tels que les donne le service Forfaits : la page n'écrit aucun nom ni aucun prix elle-même. */
+/**
+ * Les forfaits publiés par l'administration : la page n'écrit aucun nom ni aucun prix elle-même.
+ * S'ils ne se chargent pas, elle propose la démo plutôt qu'un prix peut-être périmé.
+ */
 @Component({
   selector: 'shwo-vitrine-tarifs',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -15,17 +19,16 @@ import { Forfaits, lignesForfait } from '../forfaits';
         <h2 class="vit-titre">Un forfait à la taille de votre centre</h2>
         <p>Choisissez selon votre nombre d’étudiants, et changez de forfait quand votre centre grandit.</p>
       </div>
+      @if (forfaits() === null) {
+        <p class="note" role="status">Chargement des forfaits…</p>
+      }
       <div class="forfaits">
-        @for (forfait of forfaits(); track forfait.code) {
+        @for (forfait of forfaits(); track forfait.id) {
           <article class="forfait" [class.forfait--avant]="forfait.misEnAvant">
             <h3>{{ forfait.nom }}</h3>
             <p>{{ forfait.pourQui }}</p>
             <div class="prix">
-              @if (forfait.prix; as prix) {
-                <strong class="vit-chiffre">{{ prix }}</strong> FCFA par mois
-              } @else {
-                <strong class="vit-chiffre">Prix sur demande</strong>
-              }
+              <strong class="vit-chiffre">{{ forfait.prix.montant }}</strong> {{ forfait.prix.suite }}
             </div>
             <ul>
               @for (ligne of forfait.lignes; track ligne) {
@@ -36,7 +39,10 @@ import { Forfaits, lignesForfait } from '../forfaits';
           </article>
         }
       </div>
-      <p class="note">Vous avez déjà des fichiers&nbsp;? Notre équipe peut importer vos données au démarrage, en option.</p>
+      @if (forfaits()?.length === 0) {
+        <p class="note">Nous vous présentons nos tarifs pendant la démo. <a href="#demo">Demander une démo</a></p>
+      }
+      <p class="note">Vous avez déjà des fichiers&nbsp;? Notre équipe peut les importer au démarrage.</p>
     </div>
   `,
   styles: `
@@ -60,13 +66,17 @@ import { Forfaits, lignesForfait } from '../forfaits';
   `,
 })
 export class Tarifs {
-  private readonly service = inject(Forfaits);
   protected readonly coche = Check;
-  protected readonly forfaits = computed(() =>
-    this.service.liste().map((forfait) => ({
-      ...forfait,
-      prix: forfait.prixMensuelFcfa === null ? null : formaterFcfa(forfait.prixMensuelFcfa),
-      lignes: lignesForfait(forfait),
-    })),
+  /** Null pendant le chargement. */
+  private readonly liste = signal<Forfait[] | null>(null);
+  protected readonly forfaits = computed(
+    () => this.liste()?.map((forfait) => ({ ...forfait, prix: prixForfait(forfait), lignes: lignesForfait(forfait) })) ?? null,
   );
+
+  constructor() {
+    inject(ForfaitsApi)
+      .publies()
+      .then((liste) => this.liste.set(liste))
+      .catch(() => this.liste.set([]));
+  }
 }

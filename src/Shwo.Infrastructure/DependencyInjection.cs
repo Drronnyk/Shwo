@@ -48,6 +48,7 @@ public static class DependencyInjection
         services.AddScoped<IJournalDepot, JournalDepot>();
         services.AddScoped<IExamenDepot, ExamenDepot>();
         services.AddScoped<IPhotoDepot, PhotoDepot>();
+        services.AddScoped<IForfaitDepot, ForfaitDepot>();
 
         // Sans état : une seule instance suffit.
         services.AddSingleton<IGenerateurRecu, GenerateurRecu>();

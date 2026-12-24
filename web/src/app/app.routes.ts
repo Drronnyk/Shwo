@@ -148,6 +148,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/plateforme/centres').then((m) => m.CentresPlateforme),
       },
       {
+        path: 'plateforme/forfaits',
+        title: 'Forfaits et tarifs · Shwo',
+        canActivate: [exigeAdministrateurPlateforme],
+        loadComponent: () => import('./features/plateforme/forfaits').then((m) => m.ForfaitsPlateforme),
+      },
+      {
         path: 'personnel',
         title: 'Personnel · Shwo',
         canActivate: [exigeRole('Directeur')],

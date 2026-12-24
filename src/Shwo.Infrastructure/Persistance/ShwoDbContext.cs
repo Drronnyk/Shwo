@@ -11,6 +11,7 @@ using Shwo.Domain.Images;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Journal;
 using Shwo.Domain.Personnel;
+using Shwo.Domain.Plateforme;
 using Shwo.Domain.Referentiel;
 using Shwo.Domain.Sessions;
 using Shwo.Infrastructure.Identite;
@@ -61,6 +62,9 @@ public sealed class ShwoDbContext(
 
     /// <summary>Les centres de langues clients de Shwo (les tenants).</summary>
     public DbSet<Centre> Centres => Set<Centre>();
+
+    /// <summary>Les abonnements à Shwo : communs à la plateforme, donc sans centre ni filtre.</summary>
+    public DbSet<Forfait> Forfaits => Set<Forfait>();
 
     public DbSet<Site> Sites => Set<Site>();
 
