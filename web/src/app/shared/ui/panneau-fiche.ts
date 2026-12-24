@@ -4,7 +4,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import type { IconNode } from 'lucide';
 import { X } from 'lucide';
-import { EntetePanneau } from './actions-panneau';
+import { PiedPanneau } from './actions-panneau';
 import { Icone } from './icone';
 import { AlerteSaisie, SaisieEnCours } from './saisie-en-cours';
 
@@ -30,9 +30,9 @@ export interface OngletFiche {
  *     <button panneauAction …>Modifier</button>
  *     … le contenu de l'onglet actif …
  *   </shwo-panneau-fiche>
- * En-tête (drapeau ou initiales, nom, description, actions, croix), onglets en bandeau s'il y en a, puis le contenu.
- * Toutes les actions sont en haut à droite : celles du panneau (panneauAction) et celles du formulaire affiché
- * (shwoActionsPanneau).
+ * En-tête (drapeau ou initiales, nom, description, actions, croix), onglets en bandeau s'il y en a, le contenu, puis le pied.
+ * En haut à droite, ce qu'on peut faire de la fiche (panneauAction : « Modifier »). En bas à droite, toujours visible,
+ * ce qui confirme le formulaire ou l'étape affichés (shwoActionsPanneau : « Annuler », « Enregistrer »).
  * C'est une boîte modale native : le focus y reste, et la fiche se ferme par la croix, Échap ou un clic à côté.
  * Si un formulaire marqué shwoSaisie a été modifié, une alerte demande d'abord s'il faut abandonner ou continuer.
  */
@@ -40,7 +40,7 @@ export interface OngletFiche {
   selector: 'shwo-panneau-fiche',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [AlerteSaisie, Icone, NgTemplateOutlet],
-  providers: [SaisieEnCours, EntetePanneau],
+  providers: [SaisieEnCours, PiedPanneau],
   template: `
     <dialog #boite class="panneau" aria-labelledby="panneau-titre" (cancel)="echap($event)"
             (close)="fermee($event)" (click)="clic($event)">
@@ -64,7 +64,6 @@ export interface OngletFiche {
           </div>
           <div class="panneau__actions">
             <ng-content select="[panneauAction]" />
-            <ng-container [ngTemplateOutlet]="entete.actions()" />
             <button type="button" class="panneau__fermer" aria-label="Fermer" (click)="quitter()">
               <shwo-icone [icone]="iconeFermer" taille="1.25em" />
             </button>
@@ -106,6 +105,12 @@ export interface OngletFiche {
         <section class="panneau__contenu">
           <ng-content />
         </section>
+
+        @if (pied.actions(); as actions) {
+          <footer class="panneau__pied">
+            <ng-container [ngTemplateOutlet]="actions" />
+          </footer>
+        }
       </div>
       <shwo-alerte-saisie />
     </dialog>
@@ -269,12 +274,25 @@ export interface OngletFiche {
       padding: var(--e5) var(--e5) var(--e7);
     }
 
+    .panneau__pied {
+      display: flex;
+      flex: none;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: var(--e2);
+      padding: var(--e3) var(--e5) max(var(--e3), env(safe-area-inset-bottom));
+      border-top: 1px solid var(--trait);
+      background: var(--surface);
+    }
+
     @media (max-width: 600px) {
       .panneau__entete { flex-wrap: wrap; gap: var(--e3) var(--e2); padding: var(--e4) var(--e4) var(--e3); }
-      .panneau__actions { order: -1; flex: 1 1 100%; justify-content: flex-end; gap: var(--e1); }
+      /* Avec « Modifier », les actions passent au-dessus du titre ; la croix seule reste à côté. */
+      .panneau__actions:has(> :not(.panneau__fermer)) { order: -1; flex: 1 1 100%; justify-content: flex-end; gap: var(--e1); }
       .panneau__initiales { width: 2.75rem; height: 2.75rem; font-size: 1rem; }
       .panneau__onglets { padding: 0 var(--e3); }
       .panneau__contenu { padding: var(--e4) var(--e4) var(--e6); }
+      .panneau__pied { padding-inline: var(--e4); }
     }
   `,
 })
@@ -297,7 +315,7 @@ export class PanneauFiche {
   readonly fermer = output<void>();
 
   protected readonly iconeFermer = X;
-  protected readonly entete = inject(EntetePanneau);
+  protected readonly pied = inject(PiedPanneau);
   private readonly saisie = inject(SaisieEnCours);
   private readonly boite = viewChild.required<ElementRef<HTMLDialogElement>>('boite');
 

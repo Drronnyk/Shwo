@@ -26,7 +26,7 @@ function telephoneValide(groupe: AbstractControl): ValidationErrors | null {
  * La fiche d'un apprenant, en saisie :
  * - sans identifiant : un nouvel apprenant, enregistré dans le site affiché en haut de la page ;
  * - avec : on corrige sa fiche sur place. Le site ne change pas ici.
- * Toujours dans un panneau, qui reçoit ses boutons en haut à droite et prévient si l'on part sans enregistrer.
+ * Toujours dans un panneau, qui reçoit ses boutons en bas à droite et prévient si l'on part sans enregistrer.
  */
 @Component({
   selector: 'shwo-formulaire-apprenant',

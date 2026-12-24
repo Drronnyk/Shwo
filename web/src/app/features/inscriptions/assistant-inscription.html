@@ -63,7 +63,7 @@
         </div>
       </div>
       @if (!vente()) {
-        <!-- L'étape suivante, dans le contenu : l'en-tête n'a de place que pour deux actions. -->
+        <!-- L'étape suivante, dans le contenu : le pied n'a de place que pour deux actions. -->
         <button shwoBouton variante="secondaire" type="button" class="assistant__suite" (click)="onglet.set('manuels')">
           <shwo-icone [icone]="icones.manuels" taille="1.1em" />
           Vendre un manuel
@@ -104,32 +104,32 @@
     }
   }
 
-  <!-- Les actions de l'étape, en haut à droite : un seul élément par bloc, pour qu'Angular le projette bien. -->
+  <!-- Les actions de l'étape, en bas à droite. Un formulaire affiché place les siennes lui-même. -->
   @if (onglet() === 'apprenant') {
-    <div panneauAction class="actions">
+    <ng-template shwoActionsPanneau>
       <button shwoBouton variante="secondaire" type="button" (click)="nouvelApprenant()">
         <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
         Nouvel apprenant
       </button>
       <button shwoBouton type="button" [desactive]="!choisi()" (click)="passerAuCours()">Choisir le cours</button>
-    </div>
+    </ng-template>
   }
   @if (onglet() === 'paiement' && paiement(); as p) {
-    <div panneauAction class="actions">
+    <ng-template shwoActionsPanneau>
       <button shwoBouton variante="secondaire" type="button" (click)="recommencer()">Nouvelle inscription</button>
       <a shwoBouton [routerLink]="['/inscriptions', inscriptionId(), 'paiements', p.paiementId, 'recu']">
         <shwo-icone [icone]="icones.imprimer" taille="1.1em" />
         Imprimer le reçu
       </a>
-    </div>
+    </ng-template>
   }
   @if (onglet() === 'manuels' && vente(); as v) {
-    <div panneauAction class="actions">
+    <ng-template shwoActionsPanneau>
       <button shwoBouton variante="secondaire" type="button" (click)="recommencer()">Nouvelle inscription</button>
       <a shwoBouton [routerLink]="['/inscriptions', inscriptionId(), 'ventes', v.venteId, 'recu']">
         <shwo-icone [icone]="icones.imprimer" taille="1.1em" />
         Imprimer le reçu
       </a>
-    </div>
+    </ng-template>
   }
 </shwo-panneau-fiche>

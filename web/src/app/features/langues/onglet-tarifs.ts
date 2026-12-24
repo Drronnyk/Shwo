@@ -40,19 +40,11 @@ const TOUS = '*';
     @if (langue().niveaux.length === 0) {
       <p class="etat">Cette langue ne propose encore aucun niveau : cochez-les d'abord dans l'onglet Niveaux.</p>
     } @else {
-      <div class="grille__entete" [shwoSaisie]="modifiee()">
-        <div>
-          <h3 class="prix__titre">Prix du niveau, par site</h3>
-          <p class="formulaire__aide">
-            Le prix du niveau entier, en FCFA. Il se règle en un ou plusieurs versements, jusqu'à la fin du niveau.
-          </p>
-        </div>
-        @if (peutModifier()) {
-          <button shwoBouton type="button" [chargement]="envoi()" [desactive]="!modifiee()" (click)="enregistrer()">
-            <shwo-icone [icone]="icones.enregistrer" taille="1.1em" />
-            Enregistrer les prix
-          </button>
-        }
+      <div [shwoSaisie]="modifiee()">
+        <h3 class="prix__titre">Prix du niveau, par site</h3>
+        <p class="formulaire__aide">
+          Le prix du niveau entier, en FCFA. Il se règle en un ou plusieurs versements, jusqu'à la fin du niveau.
+        </p>
       </div>
       <div class="grille__defilement">
         <table class="tableau grille">
@@ -128,27 +120,29 @@ const TOUS = '*';
         }
 
         <p class="formulaire__aide grille__note">Les inscriptions déjà faites gardent leur prix. Une case vide retire le prix de ce niveau sur ce site.</p>
+        <div class="prix__confirmer">
+          <button shwoBouton type="button" [chargement]="envoi()" [desactive]="!modifiee()" (click)="enregistrer()">
+            <shwo-icone [icone]="icones.enregistrer" taille="1.1em" />
+            Enregistrer les prix
+          </button>
+        </div>
       }
     }
 
     <section class="frais" [shwoSaisie]="peutModifier() && frais() !== fraisServeur()" aria-labelledby="titre-frais">
-      <div class="grille__entete">
-        <div>
-          <h3 id="titre-frais" class="prix__titre">Frais d'inscription</h3>
-          <p class="formulaire__aide">Payés une seule fois, au début de chaque inscription à {{ langue().nom }}.</p>
-        </div>
-        @if (peutModifier()) {
-          <button shwoBouton type="button" [chargement]="envoiFrais()" [desactive]="frais() === fraisServeur()" (click)="enregistrerFrais()">
-            <shwo-icone [icone]="icones.enregistrer" taille="1.1em" />
-            Enregistrer les frais
-          </button>
-        }
-      </div>
+      <h3 id="titre-frais" class="prix__titre">Frais d'inscription</h3>
+      <p class="formulaire__aide">Payés une seule fois, au début de chaque inscription à {{ langue().nom }}.</p>
       @if (peutModifier()) {
         <div class="frais__saisie">
           <input class="saisie-compacte" type="number" min="0" step="500" inputmode="numeric" [value]="frais()"
             aria-label="Frais d'inscription en FCFA" (input)="frais.set($any($event.target).value)" />
           <span>FCFA</span>
+        </div>
+        <div class="prix__confirmer">
+          <button shwoBouton type="button" [chargement]="envoiFrais()" [desactive]="frais() === fraisServeur()" (click)="enregistrerFrais()">
+            <shwo-icone [icone]="icones.enregistrer" taille="1.1em" />
+            Enregistrer les frais
+          </button>
         </div>
       } @else {
         <p class="frais__valeur">
@@ -175,9 +169,8 @@ const TOUS = '*';
     }
     .copie__champ { display: flex; align-items: center; gap: var(--e2); min-width: 0; }
     .copie__champ select { max-width: 12rem; }
-    .grille__entete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--e3); }
-    .grille__entete > div { flex: 1 1 16rem; }
-    .grille__entete > button { margin-left: auto; }
+    /* Deux saisies dans le même onglet : chacune se confirme en bas à droite de son bloc. */
+    .prix__confirmer { display: flex; justify-content: flex-end; margin-top: var(--e4); }
     .grille__note { margin-top: var(--e3); }
     .frais { margin-top: var(--e6); padding-top: var(--e5); border-top: 1px solid var(--trait); }
     .frais__saisie { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); margin-top: var(--e3); }

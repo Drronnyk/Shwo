@@ -45,16 +45,32 @@
           <ng-container [ngTemplateOutlet]="saisie" />
         } @else {
           <div class="creneau" [class.creneau--retire]="!c.actif">
-            <span class="creneau__nom">{{ c.nom }}</span>
-            <span class="creneau__heures">{{ heures(c) }}</span>
+            <span class="creneau__pastille" aria-hidden="true"><shwo-icone [icone]="icones.section" taille="1.15em" /></span>
+            <span class="creneau__textes">
+              <span class="creneau__nom">{{ c.nom }}</span>
+              <span class="creneau__heures">{{ heures(c) }}</span>
+            </span>
             @if (!c.actif) {
               <shwo-pastille ton="neutre">Retiré</shwo-pastille>
             }
-            <span class="creneau__actions">
-              <button shwoBouton variante="discret" type="button" [attr.aria-label]="'Modifier ' + c.nom" (click)="saisir(c)">Modifier</button>
-              <button shwoBouton variante="discret" type="button" [attr.aria-label]="(c.actif ? 'Retirer ' : 'Remettre ') + c.nom"
-                      [chargement]="envoi() === c.id" (click)="changerEtat(c)">{{ c.actif ? 'Retirer' : 'Remettre' }}</button>
-            </span>
+            <shwo-menu-ligne class="creneau__menu" [libelle]="'Actions pour ' + c.nom">
+              <button type="button" role="menuitem" class="menu-ligne__choix" (click)="saisir(c)">
+                <shwo-icone [icone]="icones.modifier" taille="1.1em" />
+                Modifier
+              </button>
+              <div class="menu-ligne__separateur" role="separator"></div>
+              @if (c.actif) {
+                <button type="button" role="menuitem" class="menu-ligne__choix menu-ligne__choix--danger" [disabled]="envoi() === c.id" (click)="changerEtat(c)">
+                  <shwo-icone [icone]="icones.retirer" taille="1.1em" />
+                  Retirer
+                </button>
+              } @else {
+                <button type="button" role="menuitem" class="menu-ligne__choix" [disabled]="envoi() === c.id" (click)="changerEtat(c)">
+                  <shwo-icone [icone]="icones.remettre" taille="1.1em" />
+                  Remettre
+                </button>
+              }
+            </shwo-menu-ligne>
           </div>
         }
       </li>

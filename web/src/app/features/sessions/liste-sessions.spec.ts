@@ -319,12 +319,23 @@ describe('Paramètres : les créneaux', () => {
     expect(Array.from(element.querySelectorAll('.creneau__nom')).map((c) => c.textContent)).toEqual(['Matin', 'Soir']);
     expect(texte()).toContain('8 h – 10 h 30');
 
-    await cliquer(element.querySelector<HTMLElement>('button[aria-label="Modifier Soir"]')!);
+    // Rien d'exposé sur la ligne : les actions sont dans le menu ⋮.
+    const boutons = Array.from(element.querySelectorAll('.creneau button'));
+    expect(boutons.map((b) => b.getAttribute('aria-label'))).toEqual(['Actions pour Matin', 'Actions pour Soir']);
+    const choix = () => Array.from(element.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+
+    await cliquer(element.querySelector<HTMLElement>('button[aria-label="Actions pour Soir"]')!);
+    expect(choix().map((c) => c.textContent!.trim())).toEqual(['Modifier', 'Retirer']);
+    await cliquer(choix()[0]);
     expect(element.querySelector<HTMLInputElement>('#creneau-debut')!.value).toBe('17:00');
     await cliquer(bouton('Annuler'));
 
-    await cliquer(element.querySelector<HTMLElement>('button[aria-label="Retirer Matin"]')!);
+    await cliquer(element.querySelector<HTMLElement>('button[aria-label="Actions pour Matin"]')!);
+    await cliquer(choix()[1]);
     await repondre('/api/creneaux/c1/retrait', { ...MATIN, actif: false });
     expect(element.querySelector('.creneau--retire')!.textContent).toContain('Matin');
+
+    await cliquer(element.querySelector<HTMLElement>('button[aria-label="Actions pour Matin"]')!);
+    expect(choix().map((c) => c.textContent!.trim())).toEqual(['Modifier', 'Remettre']);
   });
 });

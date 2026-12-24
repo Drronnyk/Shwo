@@ -4,8 +4,6 @@
   sousTitre="Le nom et les coordonnées imprimés en tête des reçus remis aux apprenants."
   [icone]="icones.section"
 >
-  <button actions shwoBouton type="submit" form="formulaire-centre" [chargement]="envoi()">Enregistrer</button>
-
   <form id="formulaire-centre" class="formulaire" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
     @if (erreur(); as message) {
       <p class="etat etat--erreur" role="alert">
@@ -37,4 +35,6 @@
       </shwo-champ>
     </div>
   </form>
+
+  <button confirmation shwoBouton type="submit" form="formulaire-centre" [chargement]="envoi()">Enregistrer</button>
 </shwo-panneau-section>

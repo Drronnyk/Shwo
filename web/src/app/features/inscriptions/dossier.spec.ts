@@ -197,7 +197,7 @@ describe('Dossier d’inscription', () => {
     ]);
     await attendre();
 
-    const vendre = element.querySelector<HTMLButtonElement>('.panneau__actions button[type="submit"]')!;
+    const vendre = element.querySelector<HTMLButtonElement>('.panneau__pied button[type="submit"]')!;
     expect(vendre.textContent).toContain('Vendre');
     expect(vendre.getAttribute('form')).toBe(element.querySelector('form.vente')!.id);
 

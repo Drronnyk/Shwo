@@ -7,6 +7,7 @@ import { InscriptionsApi } from '../../core/api/inscriptions-api';
 import { LigneApprenant, PaiementEnregistre, VenteEnregistree } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
 import { FcfaPipe, TelephonePipe } from '../../shared/format/pipes';
+import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Avatar } from '../../shared/ui/avatar';
 import { Bouton } from '../../shared/ui/bouton';
 import { Icone } from '../../shared/ui/icone';
@@ -27,7 +28,7 @@ const DELAI_DE_FRAPPE = 250;
 @Component({
   selector: 'shwo-assistant-inscription',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FcfaPipe, TelephonePipe, Avatar, Bouton, Icone, PanneauFiche, FormulaireInscription, FormulaireEncaissement,
+  imports: [RouterLink, FcfaPipe, TelephonePipe, ActionsPanneau, Avatar, Bouton, Icone, PanneauFiche, FormulaireInscription, FormulaireEncaissement,
     FormulaireVente],
   templateUrl: './assistant-inscription.html',
   styleUrl: './assistant-inscription.scss',

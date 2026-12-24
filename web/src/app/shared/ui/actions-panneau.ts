@@ -1,13 +1,14 @@
 import { DestroyRef, Directive, Injectable, OnInit, TemplateRef, ViewContainerRef, inject, signal } from '@angular/core';
 
-/** L'en-tête d'un panneau : les boutons que le formulaire affiché y place. Fourni par chaque panneau. */
+/** Le pied d'un panneau : les boutons que le formulaire ou l'étape affichés y placent. Fourni par chaque panneau. */
 @Injectable()
-export class EntetePanneau {
+export class PiedPanneau {
   readonly actions = signal<TemplateRef<unknown> | null>(null);
 }
 
 /**
- * Les boutons d'un formulaire, montés en haut à droite du panneau qui le contient : la même place que sur les pages.
+ * Les boutons d'un formulaire, placés en bas à droite du panneau qui le contient : on confirme là où la saisie se termine.
+ * Le pied reste visible quand le formulaire défile.
  *   <ng-template shwoActionsPanneau>
  *     <button shwoBouton variante="secondaire" type="button">Annuler</button>
  *     <button shwoBouton type="submit" form="formulaire-site">Enregistrer</button>
@@ -18,20 +19,20 @@ export class EntetePanneau {
 export class ActionsPanneau implements OnInit {
   private readonly modele = inject<TemplateRef<unknown>>(TemplateRef);
   private readonly place = inject(ViewContainerRef);
-  private readonly entete = inject(EntetePanneau, { optional: true });
+  private readonly pied = inject(PiedPanneau, { optional: true });
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       // Le formulaire suivant a pu déjà poser les siens : on ne retire que les nôtres.
-      if (this.entete?.actions() === this.modele) {
-        this.entete.actions.set(null);
+      if (this.pied?.actions() === this.modele) {
+        this.pied.actions.set(null);
       }
     });
   }
 
   ngOnInit(): void {
-    if (this.entete) {
-      this.entete.actions.set(this.modele);
+    if (this.pied) {
+      this.pied.actions.set(this.modele);
     } else {
       this.place.createEmbeddedView(this.modele);
     }

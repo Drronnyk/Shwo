@@ -4,8 +4,6 @@
   sousTitre="Les mentions imprimées en bas de chaque reçu, et l’aperçu d’un reçu tel que l’apprenant le recevra."
   [icone]="icones.section"
 >
-  <button actions shwoBouton type="submit" form="formulaire-recus" [chargement]="envoi()">Enregistrer</button>
-
   <div class="recus">
     <form id="formulaire-recus" class="formulaire" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
       @if (erreur(); as message) {
@@ -55,4 +53,6 @@
       }
     </div>
   </div>
+
+  <button confirmation shwoBouton type="submit" form="formulaire-recus" [chargement]="envoi()">Enregistrer</button>
 </shwo-panneau-section>

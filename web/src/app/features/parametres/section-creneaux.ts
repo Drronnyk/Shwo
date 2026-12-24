@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, resource, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
-import { CircleAlert, Clock, Plus } from 'lucide';
+import { CircleAlert, Clock, Pencil, Plus, RotateCcw, Trash2 } from 'lucide';
 import { CreneauxApi } from '../../core/api/creneaux-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { Creneau } from '../../core/modeles';
@@ -9,6 +9,7 @@ import { Notifications } from '../../core/notifications';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
 import { Icone } from '../../shared/ui/icone';
+import { MenuLigne } from '../../shared/ui/menu-ligne';
 import { Pastille } from '../../shared/ui/pastille';
 import { heuresCreneau } from '../sessions/affichage';
 import { PanneauSection } from './panneau-section';
@@ -26,14 +27,14 @@ function finApresDebut(groupe: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'shwo-section-creneaux',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, ReactiveFormsModule, Bouton, Champ, Icone, PanneauSection, Pastille],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, Bouton, Champ, Icone, MenuLigne, PanneauSection, Pastille],
   templateUrl: './section-creneaux.html',
   styleUrl: './section-creneaux.scss',
 })
 export class SectionCreneaux {
   private readonly api = inject(CreneauxApi);
   private readonly notifications = inject(Notifications);
-  protected readonly icones = { section: Clock, alerte: CircleAlert, nouveau: Plus };
+  protected readonly icones = { section: Clock, alerte: CircleAlert, nouveau: Plus, modifier: Pencil, retirer: Trash2, remettre: RotateCcw };
   protected readonly heures = heuresCreneau;
 
   protected readonly creneaux = resource({ loader: () => this.api.lister() });
