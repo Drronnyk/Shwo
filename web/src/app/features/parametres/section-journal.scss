@@ -1,0 +1,66 @@
+.journee { margin-top: var(--e5); }
+
+.journee__date {
+  margin: 0;
+  padding-bottom: var(--e2);
+  border-bottom: 1px solid var(--trait);
+  font-size: var(--taille-s);
+  font-weight: 600;
+  color: var(--texte-doux);
+
+  &::first-letter { text-transform: uppercase; }
+}
+
+.journee__actions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.action {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e3);
+  padding: var(--e3) 0;
+
+  & + & { border-top: 1px solid var(--trait); }
+}
+
+.action__icone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--lavande);
+  color: var(--amethyste);
+}
+
+.action__textes {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.action__texte { color: var(--encre); }
+
+.action__auteur,
+.action__heure {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.action__heure {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.vide {
+  margin-top: var(--e4);
+  color: var(--texte-doux);
+}
+
+.plus { margin-top: var(--e4); }

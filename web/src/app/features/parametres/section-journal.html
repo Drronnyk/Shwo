@@ -1,0 +1,43 @@
+<shwo-panneau-section cle="journal" titre="Journal d’activité" sousTitre="Qui a fait quoi, et quand." [icone]="icones.section">
+  <div class="bascule-vue" role="group" aria-label="Filtrer le journal">
+    @for (f of filtres; track f.libelle) {
+      <button type="button" [attr.aria-pressed]="categorie() === f.valeur" (click)="filtrer(f.valeur)">{{ f.libelle }}</button>
+    }
+  </div>
+
+  @if (erreur(); as message) {
+    <p class="etat etat--erreur" role="alert">
+      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+      <span>{{ message }}</span>
+      <button shwoBouton variante="discret" type="button" (click)="lirePlus()">Réessayer</button>
+    </p>
+  }
+
+  @for (j of jours(); track j.date) {
+    <section class="journee">
+      <h3 class="journee__date">{{ j.date | date: 'EEEE d MMMM y' }}</h3>
+      <ul class="journee__actions">
+        @for (e of j.entrees; track e.id) {
+          <li class="action">
+            <span class="action__icone" aria-hidden="true"><shwo-icone [icone]="iconesCategories[e.categorie]" taille="1.15em" /></span>
+            <span class="action__textes">
+              <span class="action__texte">{{ e.texte }}</span>
+              <span class="action__auteur">{{ e.auteur }}</span>
+            </span>
+            <time class="action__heure" [attr.datetime]="e.le">{{ e.le | date: 'HH:mm' }}</time>
+          </li>
+        }
+      </ul>
+    </section>
+  } @empty {
+    @if (charge()) {
+      <shwo-chargement libelle="Chargement du journal…" />
+    } @else if (!erreur()) {
+      <p class="vide">Rien à afficher pour le moment.</p>
+    }
+  }
+
+  @if (suite()) {
+    <button class="plus" shwoBouton variante="secondaire" type="button" [chargement]="charge()" (click)="lirePlus()">Voir plus ancien</button>
+  }
+</shwo-panneau-section>

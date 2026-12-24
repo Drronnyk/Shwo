@@ -1,5 +1,5 @@
 import type { IconNode } from 'lucide';
-import { BellRing, Building2, CalendarOff, Clock, GraduationCap, Image, Landmark, ReceiptText, Scale, ShieldCheck, UserCog, Wallet } from 'lucide';
+import { BellRing, Building2, CalendarOff, Clock, GraduationCap, History, Image, Landmark, ReceiptText, Scale, ShieldCheck, UserCog, Wallet } from 'lucide';
 
 /**
  * Une entrée du panneau de gauche des Paramètres : un titre, une phrase qui dit ce qu'on y règle,
@@ -32,6 +32,7 @@ export const GROUPES_PARAMETRES: GroupeParametres[] = [
       { titre: 'Logo', sousTitre: 'Image en tête des reçus', icone: Image, lien: '/parametres/logo' },
       { titre: 'Mentions légales', sousTitre: 'Agrément et contribuable', icone: Scale, lien: '/parametres/mentions-legales' },
       { titre: 'Utilisateurs et accès', sousTitre: 'Comptes et rôles', icone: ShieldCheck, lien: '/parametres/utilisateurs' },
+      { titre: 'Journal d’activité', sousTitre: 'Qui a fait quoi, et quand', icone: History, lien: '/parametres/journal' },
       { titre: 'Sites', sousTitre: 'Lieux, horaires et langues', icone: Building2, lien: '/sites', ailleurs: true },
       { titre: 'Personnel', sousTitre: 'Les fiches de l’équipe', icone: UserCog, lien: '/personnel', ailleurs: true },
     ],
