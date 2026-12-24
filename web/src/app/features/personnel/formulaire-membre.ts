@@ -46,7 +46,6 @@ function languesValides(groupe: AbstractControl): ValidationErrors | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ActionsPanneau, Bouton, Champ, ChoixLangues, Icone, ReactiveFormsModule, SuiviSaisie, SelecteurIndicatif],
   templateUrl: './formulaire-membre.html',
-  styleUrl: './formulaire-membre.scss',
 })
 export class FormulaireMembre implements OnInit {
   /** Le membre à corriger. Absent : c'est un nouveau membre. */
@@ -92,7 +91,6 @@ export class FormulaireMembre implements OnInit {
   protected readonly chargement = signal(false);
   protected readonly introuvable = signal(false);
   /** En modification : le site de la fiche, affiché sans pouvoir le changer. Null pour un directeur. */
-  protected readonly siteFiche = signal<string | null>(null);
 
   protected readonly tentee = signal(false);
   protected readonly envoi = signal(false);
@@ -123,7 +121,6 @@ export class FormulaireMembre implements OnInit {
       });
       // Le poste se change ailleurs : ici il sert seulement à afficher ou non les langues.
       this.formulaire.controls.role.disable();
-      this.siteFiche.set(membre.siteId);
     } catch {
       this.introuvable.set(true);
     } finally {

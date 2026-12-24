@@ -9,57 +9,6 @@
   white-space: nowrap;
 }
 
-// Une petite jauge : où en est le niveau, ou ce qui est payé. Le texte d'abord, la barre en appui.
-.jauge {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 9rem;
-}
-
-.jauge__texte {
-  font-size: var(--taille-s);
-  font-weight: 500;
-  color: var(--encre);
-  white-space: nowrap;
-}
-
-.jauge__detail {
-  font-size: var(--taille-xs);
-  color: var(--texte-doux);
-  white-space: nowrap;
-}
-
-.jauge__barre {
-  display: block;
-  height: 3px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--amethyste) 12%, var(--surface));
-
-  span {
-    display: block;
-    height: 100%;
-    border-radius: 999px;
-    background: var(--amethyste);
-  }
-}
-
-.jauge--argent .jauge__barre {
-  background: color-mix(in srgb, var(--vert) 14%, var(--surface));
-
-  span {
-    background: var(--vert);
-  }
-}
-
-.jauge--retard .jauge__barre span {
-  background: var(--rouge);
-}
-
-.jauge__solde {
-  color: var(--vert);
-}
-
 .fin__date {
   display: flex;
   flex-direction: column;

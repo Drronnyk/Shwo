@@ -22,25 +22,19 @@
     <p class="formulaire__legende"><span aria-hidden="true">*</span> Champ obligatoire</p>
 
     <section class="chapitre" aria-labelledby="chapitre-identite">
-      <div>
-        <h3 id="chapitre-identite" class="chapitre__titre">Identité</h3>
-        <p class="chapitre__aide">Le nom affiché dans l’équipe et sur les encaissements.</p>
-      </div>
+      <h3 id="chapitre-identite" class="chapitre__titre">Identité</h3>
       <div class="formulaire__ligne">
         <shwo-champ libelle="Prénom" pour="prenom" [obligatoire]="true" [erreur]="erreurChamp('prenom')">
           <input id="prenom" formControlName="prenom" autocomplete="off" placeholder="Ex. Esther" aria-required="true" aria-describedby="prenom-message" />
         </shwo-champ>
-        <shwo-champ libelle="Nom de famille" pour="nom" [obligatoire]="true" [erreur]="erreurChamp('nom')">
+        <shwo-champ libelle="Nom" pour="nom" [obligatoire]="true" [erreur]="erreurChamp('nom')">
           <input id="nom" formControlName="nom" autocomplete="off" placeholder="Ex. Ngo Bayiha" aria-required="true" aria-describedby="nom-message" />
         </shwo-champ>
       </div>
     </section>
 
     <section class="chapitre" aria-labelledby="chapitre-contact">
-      <div>
-        <h3 id="chapitre-contact" class="chapitre__titre">Contact</h3>
-        <p class="chapitre__aide">L’adresse e-mail reçoit l’invitation à créer un compte.</p>
-      </div>
+      <h3 id="chapitre-contact" class="chapitre__titre">Contact</h3>
       <div class="formulaire__colonne">
         <shwo-champ libelle="Téléphone" pour="telephone" [obligatoire]="true" [erreur]="erreurChamp('telephone')">
           <div class="telephone">
@@ -57,51 +51,37 @@
             />
           </div>
         </shwo-champ>
-        <shwo-champ libelle="Adresse e-mail" pour="email" [facultatif]="true" [erreur]="erreurChamp('email')">
+        <shwo-champ libelle="E-mail" pour="email" [erreur]="erreurChamp('email')">
           <input id="email" type="email" inputmode="email" formControlName="email" placeholder="Ex. esther.ngo@gmail.com" aria-describedby="email-message" />
         </shwo-champ>
       </div>
     </section>
 
-    <section class="chapitre" aria-labelledby="chapitre-poste">
-      <div>
-        <h3 id="chapitre-poste" class="chapitre__titre">Poste</h3>
-        <p class="chapitre__aide">
-          @if (enModification()) {
-            Le poste et le site se modifient dans l’onglet Poste de la fiche.
-          } @else {
-            Il détermine les écrans et les actions accessibles.
+    <!-- En modification, le poste se change dans l'onglet Poste : il ne reste ici que les langues d'un enseignant. -->
+    @if (!enModification() || role() === 'Enseignant') {
+      <section class="chapitre" aria-labelledby="chapitre-poste">
+        <h3 id="chapitre-poste" class="chapitre__titre">{{ enModification() ? 'Langues' : 'Poste' }}</h3>
+        <div class="formulaire__colonne">
+          @if (!enModification()) {
+            <shwo-champ libelle="Poste" pour="role" [obligatoire]="true" [erreur]="erreurChamp('role')">
+              <select id="role" formControlName="role" aria-required="true" aria-describedby="role-message">
+                <option value="" disabled>Choisir…</option>
+                @for (r of roles; track r) {
+                  <option [value]="r">{{ libelleRole(r) }}</option>
+                }
+              </select>
+            </shwo-champ>
+            @if (role() === 'Directeur') {
+              <p class="formulaire__aide">Tous les sites</p>
+            } @else if (siteCourantId(); as siteId) {
+              <p class="formulaire__aide">Site {{ referentiel.nomSite(siteId) }}</p>
+            }
           }
-        </p>
-      </div>
-      <div class="formulaire__colonne">
-        <shwo-champ libelle="Poste" pour="role" [obligatoire]="!enModification()" [erreur]="erreurChamp('role')">
-          <select id="role" formControlName="role" aria-required="true" aria-describedby="role-message">
-            <option value="" disabled>Choisissez un poste</option>
-            @for (r of roles; track r) {
-              <option [value]="r">{{ libelleRole(r) }}</option>
-            }
-          </select>
-        </shwo-champ>
-        @if (enModification()) {
-          <p class="formulaire__aide">
-            @if (siteFiche(); as siteId) {
-              Site : {{ referentiel.nomSite(siteId) }}.
-            } @else {
-              Tous les sites.
-            }
-          </p>
-        } @else if (role() === 'Directeur') {
-          <p class="formulaire__aide">Un directeur travaille sur tous les sites.</p>
-        } @else if (siteCourantId(); as siteId) {
-          <p class="formulaire__aide">
-            Rattachement au site {{ referentiel.nomSite(siteId) }}. Pour un autre site, sélectionnez-le d’abord en haut de l’écran.
-          </p>
-        }
-        @if (role() === 'Enseignant') {
-          <shwo-choix-langues formControlName="langues" [erreur]="erreurChamp('langues')" />
-        }
-      </div>
-    </section>
+          @if (role() === 'Enseignant') {
+            <shwo-choix-langues formControlName="langues" [erreur]="erreurChamp('langues')" />
+          }
+        </div>
+      </section>
+    }
   </form>
 }

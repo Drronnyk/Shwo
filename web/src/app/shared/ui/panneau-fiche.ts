@@ -30,7 +30,7 @@ export interface OngletFiche {
  *     <button panneauAction …>Modifier</button>
  *     … le contenu de l'onglet actif …
  *   </shwo-panneau-fiche>
- * En-tête (drapeau ou initiales, nom, description, actions, croix), onglets en bandeau s'il y en a, le contenu, puis le pied.
+ * En-tête (drapeau ou initiales, nom, description, actions, croix), onglets à la verticale s'il y en a, le contenu, puis le pied.
  * En haut à droite, ce qu'on peut faire de la fiche (panneauAction : « Modifier »). En bas à droite, toujours visible,
  * ce qui confirme le formulaire ou l'étape affichés (shwoActionsPanneau : « Annuler », « Enregistrer »).
  * C'est une boîte modale native : le focus y reste, et la fiche se ferme par la croix, Échap ou un clic à côté.
@@ -42,7 +42,7 @@ export interface OngletFiche {
   imports: [AlerteSaisie, Icone, NgTemplateOutlet],
   providers: [SaisieEnCours, PiedPanneau],
   template: `
-    <dialog #boite class="panneau" aria-labelledby="panneau-titre" (cancel)="echap($event)"
+    <dialog #boite class="panneau" [class.panneau--large]="onglets().length > 0" aria-labelledby="panneau-titre" (cancel)="echap($event)"
             (close)="fermee($event)" (click)="clic($event)">
       <div class="panneau__cadre" [style.--couleur-fiche]="couleur()">
         <header class="panneau__entete">
@@ -70,41 +70,43 @@ export interface OngletFiche {
           </div>
         </header>
 
-        @if (onglets().length > 0) {
-          <nav class="panneau__onglets" aria-label="Rubriques de la fiche">
-            <ul>
-              @for (o of onglets(); track o.cle) {
-                <li>
-                  <button
-                    type="button"
-                    class="panneau__onglet"
-                    [class.panneau__onglet--actif]="o.cle === onglet()"
-                    [attr.aria-current]="o.cle === onglet() ? 'page' : null"
-                    [disabled]="o.bientot || o.desactive"
-                    (click)="changerDOnglet(o.cle)"
-                  >
-                    <shwo-icone [icone]="o.icone" taille="1.1em" />
-                    <span class="panneau__libelle">{{ o.libelle }}</span>
-                    @if (o.compteur !== undefined && o.compteur !== null) {
-                      <span class="panneau__compteur">{{ o.compteur }}</span>
-                    }
-                    @if (o.alerte) {
-                      <span class="panneau__alerte" aria-hidden="true"></span>
-                      <span class="visuellement-cache">, demande votre attention</span>
-                    }
-                    @if (o.bientot) {
-                      <span class="panneau__bientot">Bientôt</span>
-                    }
-                  </button>
-                </li>
-              }
-            </ul>
-          </nav>
-        }
+        <div class="panneau__corps">
+          @if (onglets().length > 0) {
+            <nav class="panneau__onglets" aria-label="Rubriques de la fiche">
+              <ul>
+                @for (o of onglets(); track o.cle) {
+                  <li>
+                    <button
+                      type="button"
+                      class="panneau__onglet"
+                      [class.panneau__onglet--actif]="o.cle === onglet()"
+                      [attr.aria-current]="o.cle === onglet() ? 'page' : null"
+                      [disabled]="o.bientot || o.desactive"
+                      (click)="changerDOnglet(o.cle)"
+                    >
+                      <shwo-icone [icone]="o.icone" taille="1.1em" />
+                      <span class="panneau__libelle">{{ o.libelle }}</span>
+                      @if (o.compteur !== undefined && o.compteur !== null) {
+                        <span class="panneau__compteur">{{ o.compteur }}</span>
+                      }
+                      @if (o.alerte) {
+                        <span class="panneau__alerte" aria-hidden="true"></span>
+                        <span class="visuellement-cache">, demande votre attention</span>
+                      }
+                      @if (o.bientot) {
+                        <span class="panneau__bientot">Bientôt</span>
+                      }
+                    </button>
+                  </li>
+                }
+              </ul>
+            </nav>
+          }
 
-        <section class="panneau__contenu">
-          <ng-content />
-        </section>
+          <section class="panneau__contenu">
+            <ng-content />
+          </section>
+        </div>
 
         @if (pied.actions(); as actions) {
           <footer class="panneau__pied">
@@ -119,7 +121,7 @@ export interface OngletFiche {
     .panneau {
       position: fixed;
       inset: 0 0 0 auto;
-      width: min(48rem, 100vw);
+      width: min(44rem, 100vw);
       max-width: none;
       height: 100dvh;
       max-height: none;
@@ -132,6 +134,7 @@ export interface OngletFiche {
       color: var(--texte);
       box-shadow: var(--ombre-flottante);
     }
+    .panneau--large { width: min(62rem, 100vw); }
     .panneau[open] { animation: panneau-entree 220ms ease-out; }
     .panneau::backdrop {
       background: color-mix(in srgb, var(--encre) 35%, transparent);
@@ -144,14 +147,14 @@ export interface OngletFiche {
       display: flex;
       flex-direction: column;
       height: 100%;
-      border-top: 6px solid var(--couleur-fiche, var(--amethyste));
     }
 
     .panneau__entete {
       display: flex;
       align-items: center;
       gap: var(--e4);
-      padding: var(--e5) var(--e5) var(--e4);
+      padding: var(--e4) var(--e5);
+      border-bottom: 1px solid var(--trait);
     }
     .panneau__drapeau {
       flex: none;
@@ -169,12 +172,14 @@ export interface OngletFiche {
       border-radius: var(--bulle);
       background: var(--degrade-marque);
       color: var(--blanc);
-      font-size: 1.15rem;
-      font-weight: 600;
+      font-size: 1.05rem;
+      font-weight: var(--graisse-initiales);
     }
     .panneau__titres { flex: 1; min-width: 0; }
     .panneau__titre {
       font-size: var(--taille-xl);
+      font-weight: 550;
+      letter-spacing: -0.02em;
       color: var(--encre);
       overflow-wrap: anywhere;
     }
@@ -183,12 +188,13 @@ export interface OngletFiche {
       padding: 1px var(--e2);
       border-radius: 6px;
       vertical-align: middle;
-      background: var(--couleur-fiche, var(--amethyste));
-      color: #fff;
-      font-size: var(--taille-s);
+      background: var(--lavande);
+      color: var(--texte-doux);
+      font-size: var(--taille-xs);
       font-weight: 600;
+      letter-spacing: 0;
     }
-    .panneau__sous-titre { margin-top: 2px; color: var(--texte-doux); }
+    .panneau__sous-titre { margin-top: 2px; font-size: var(--taille-s); color: var(--texte-doux); }
     .panneau__actions { display: flex; align-items: center; gap: var(--e2); flex: none; }
     .panneau__fermer {
       display: grid;
@@ -204,71 +210,16 @@ export interface OngletFiche {
     .panneau__fermer:hover { background: var(--lavande); color: var(--encre); }
     .panneau__fermer:focus-visible { outline: none; box-shadow: var(--focus); }
 
-    /* Sans onglets, un filet sépare quand même l'en-tête du formulaire. */
-    .panneau__entete:not(:has(+ .panneau__onglets)) { border-bottom: 1px solid var(--trait); }
-
-    .panneau__onglets {
-      position: relative;
-      flex: none;
-      overflow-x: auto;
-      padding: 0 var(--e5);
-      border-bottom: var(--filet) solid var(--trait);
-      scrollbar-width: thin;
+    /* Les onglets à gauche, le contenu à droite ; en bande au-dessus sur un écran étroit (styles/_panneaux.scss). */
+    .panneau__corps {
+      display: grid;
+      flex: 1;
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+      min-height: 0;
     }
-    .panneau__onglets ul { display: flex; gap: var(--e1); margin: 0; padding: 0; list-style: none; }
-    .panneau__onglet {
-      position: relative;
-      display: flex;
-      align-items: center;
-      gap: var(--e2);
-      padding: var(--e3) var(--e3);
-      border: 0;
-      border-radius: var(--rayon-controle) var(--rayon-controle) 0 0;
-      background: none;
-      font: inherit;
-      font-weight: 500;
-      color: var(--texte-doux);
-      white-space: nowrap;
-      cursor: pointer;
-      transition: background-color var(--duree), color var(--duree);
-    }
-    .panneau__onglet:hover:not(:disabled) { background: var(--lavande); color: var(--encre); }
-    .panneau__onglet:focus-visible { outline: none; box-shadow: inset var(--focus); }
-    /* Le trait de l'onglet actif recouvre la bordure du bandeau. */
-    .panneau__onglet::after {
-      content: '';
-      position: absolute;
-      left: var(--e2);
-      right: var(--e2);
-      bottom: -1.5px;
-      height: 3px;
-      border-radius: 3px 3px 0 0;
-      background: transparent;
-    }
-    .panneau__onglet--actif { color: var(--encre); }
-    .panneau__onglet--actif::after { background: var(--couleur-fiche, var(--amethyste)); }
-    .panneau__onglet--actif shwo-icone { color: var(--couleur-fiche, var(--amethyste)); }
-    .panneau__onglet:disabled { cursor: not-allowed; opacity: 0.55; }
-    .panneau__compteur {
-      min-width: 1.4rem;
-      padding: 0 6px;
-      border-radius: 999px;
-      background: var(--lavande);
-      color: var(--amethyste-fonce);
-      font-size: var(--taille-xs);
-      text-align: center;
-      line-height: 1.3rem;
-    }
-    .panneau__alerte { width: 8px; height: 8px; border-radius: 50%; background: var(--rouge); }
-    .panneau__bientot {
-      padding: 1px var(--e2);
-      border-radius: 999px;
-      background: var(--lavande);
-      font-size: var(--taille-xs);
-    }
+    .panneau--large .panneau__corps { grid-template-columns: 14rem minmax(0, 1fr); }
 
     .panneau__contenu {
-      flex: 1;
       min-height: 0;
       overflow-y: auto;
       padding: var(--e5) var(--e5) var(--e7);
@@ -285,12 +236,14 @@ export interface OngletFiche {
       background: var(--surface);
     }
 
+    @media (max-width: 760px) {
+      .panneau--large .panneau__corps { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+    }
     @media (max-width: 600px) {
       .panneau__entete { flex-wrap: wrap; gap: var(--e3) var(--e2); padding: var(--e4) var(--e4) var(--e3); }
       /* Avec « Modifier », les actions passent au-dessus du titre ; la croix seule reste à côté. */
       .panneau__actions:has(> :not(.panneau__fermer)) { order: -1; flex: 1 1 100%; justify-content: flex-end; gap: var(--e1); }
       .panneau__initiales { width: 2.75rem; height: 2.75rem; font-size: 1rem; }
-      .panneau__onglets { padding: 0 var(--e3); }
       .panneau__contenu { padding: var(--e4) var(--e4) var(--e6); }
       .panneau__pied { padding-inline: var(--e4); }
     }
@@ -305,9 +258,9 @@ export class PanneauFiche {
   readonly drapeau = input<string | null>(null);
   /** Une étiquette à côté du titre (ex. le code « DE » d'une langue). */
   readonly badge = input<string | null>(null);
-  /** La couleur du liseré et de l'onglet actif ; par défaut, le violet de Shwo. */
+  /** La couleur de l'onglet actif ; par défaut, le violet de Shwo. */
   readonly couleur = input<string | null>(null);
-  /** Vide pour un simple formulaire : pas de bandeau d'onglets. */
+  /** Vide pour un simple formulaire : pas d'onglets. */
   readonly onglets = input<OngletFiche[]>([]);
   /** La clé de l'onglet affiché ; lié dans les deux sens : [(onglet)]. */
   readonly onglet = model('');

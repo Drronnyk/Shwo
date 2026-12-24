@@ -138,7 +138,7 @@ describe('Formulaire d’un apprenant', () => {
     const { element, enregistres, champ, attendre } = await ouvrir(undefined, { siteId: null, role: 'Directeur' });
 
     expect(element.querySelector('#site')).toBeNull();
-    expect(element.textContent!.replace(/\s+/g, ' ')).toContain('L’apprenant est rattaché au site affiché. Bastos');
+    expect(element.textContent!.replace(/\s+/g, '')).toContain('SiteBastos');
 
     for (const [id, valeur] of [['prenom', 'Paul'], ['nom', 'Ndongo'], ['telephone', '677123456']]) {
       champ(id).value = valeur;

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, resource, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CircleAlert, Plus, RefreshCw, Search } from 'lucide';
+import { BookOpen, CircleAlert, Eye, PackageMinus, PackageX, Pencil, Plus, Power, RefreshCw, RotateCcw, Search } from 'lucide';
+import type { IconNode } from 'lucide';
 import { DocumentsApi } from '../../core/api/documents-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { DocumentVendu } from '../../core/modeles';
@@ -8,26 +9,36 @@ import { Notifications } from '../../core/notifications';
 import { Referentiel } from '../../core/referentiel';
 import { Session } from '../../core/session';
 import { SiteCourant } from '../../core/site-courant';
-import { FcfaPipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
 import { Icone } from '../../shared/ui/icone';
+import { MenuLigne } from '../../shared/ui/menu-ligne';
+import { Montant } from '../../shared/ui/montant';
 import { PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { Pastille } from '../../shared/ui/pastille';
 import { FicheDocument } from './fiche-document';
 import { FormulaireDocument } from './formulaire-document';
 import { correspond, etatStock, exemplaires, quantiteDans, rattachement } from './stock';
 
+/** Ce que l'on regarde : une vue par indicateur. */
+type Vue = 'EnVente' | 'StockBas' | 'Epuises' | 'Retires';
+
+const INDICATEURS: { vue: Vue; libelle: string; icone: IconNode; ton: 'neutre' | 'ocre' | 'rouge' }[] = [
+  { vue: 'EnVente', libelle: 'En vente', icone: BookOpen, ton: 'neutre' },
+  { vue: 'StockBas', libelle: 'Stock bas', icone: PackageMinus, ton: 'ocre' },
+  { vue: 'Epuises', libelle: 'Épuisés', icone: PackageX, ton: 'rouge' },
+  { vue: 'Retires', libelle: 'Retirés', icone: Power, ton: 'neutre' },
+];
+
 /**
- * L'onglet Documents (directeur et secrétaire) : les manuels et documents vendus par le centre, une carte chacun,
- * avec leur stock sur le site où l'on travaille. Un clic ouvre la fiche (stock, historique, informations) ;
+ * L'onglet Documents (directeur et secrétaire) : les manuels et documents vendus par le centre, sur le modèle des
+ * autres listes, avec leur stock sur le site où l'on travaille. Un clic sur le titre ouvre la fiche ;
  * « Nouveau document » (directeur) ouvre le formulaire.
  */
 @Component({
   selector: 'shwo-liste-documents',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, FcfaPipe, Bouton, Icone, PanneauFiche, Pastille, FicheDocument, FormulaireDocument],
+  imports: [FormsModule, Bouton, Icone, MenuLigne, Montant, PanneauFiche, Pastille, FicheDocument, FormulaireDocument],
   templateUrl: './liste-documents.html',
-  styleUrl: './liste-documents.scss',
 })
 export class ListeDocuments {
   private readonly api = inject(DocumentsApi);
@@ -35,8 +46,11 @@ export class ListeDocuments {
   private readonly session = inject(Session);
   protected readonly referentiel = inject(Referentiel);
   protected readonly siteCourant = inject(SiteCourant);
-  protected readonly icones = { nouveau: Plus, actualiser: RefreshCw, alerte: CircleAlert, recherche: Search };
-  protected readonly etatStock = etatStock;
+  protected readonly icones = {
+    nouveau: Plus, actualiser: RefreshCw, alerte: CircleAlert, recherche: Search, reinitialiser: RotateCcw, voir: Eye, modifier: Pencil,
+  };
+  protected readonly indicateurs = INDICATEURS;
+  protected readonly vues = INDICATEURS;
   protected readonly exemplaires = exemplaires;
 
   protected readonly estDirecteur = computed(() => this.session.utilisateur()?.role === 'Directeur');
@@ -49,7 +63,10 @@ export class ListeDocuments {
   });
 
   protected readonly recherche = signal('');
-  protected readonly voirRetires = signal(false);
+  protected readonly langue = signal('');
+  /** Vide : tous les documents en vente. */
+  protected readonly vue = signal<Vue | ''>('');
+  protected readonly filtresActifs = computed(() => !!this.recherche().trim() || !!this.langue() || !!this.vue());
 
   protected readonly site = computed(() => this.referentiel.sites().find((s) => s.id === this.siteCourant.id()) ?? null);
 
@@ -60,12 +77,12 @@ export class ListeDocuments {
     return [...charges.map((d) => retouches.get(d.id) ?? d), ...[...retouches.values()].filter((d) => !connus.has(d.id))];
   });
 
-  protected readonly cartes = computed(() => {
+  protected readonly lignes = computed(() => {
     const langues = this.referentiel.langues();
-    const siteId = this.siteCourant.id();
+    const vue = this.vue();
     return this.documents()
       .map((document) => {
-        const quantite = quantiteDans(document, siteId);
+        const quantite = quantiteDans(document, this.siteCourant.id());
         return {
           document,
           quantite,
@@ -74,30 +91,42 @@ export class ListeDocuments {
           drapeau: langues.find((l) => l.id === document.langueId)?.drapeau ?? null,
         };
       })
-      .filter((c) => (this.voirRetires() || c.document.actif) && correspond(this.recherche(), c.document.titre, c.rattachement))
-      .sort((a, b) => Number(b.document.actif) - Number(a.document.actif) || a.document.titre.localeCompare(b.document.titre, 'fr'));
-  });
-
-  protected readonly enVente = computed(() => this.documents().filter((d) => d.actif));
-  protected readonly retires = computed(() => this.documents().length - this.enVente().length);
-  /** Les documents en vente épuisés ou presque sur ce site : à recommander. */
-  protected readonly aRecommander = computed(
-    () => this.enVente().filter((d) => etatStock(quantiteDans(d, this.siteCourant.id())).ton !== 'actif').length,
-  );
-
-  /** « 4 en vente, dont 1 à recommander. » */
-  protected readonly resume = computed(() => {
-    const enVente = this.enVente().length;
-    const aRecommander = this.aRecommander();
-    return `${enVente} en vente${aRecommander > 0 ? `, dont ${aRecommander} à recommander` : ''}.`;
+      .filter((l) => (vue ? this.dansLaVue(vue, l.document) : l.document.actif))
+      .filter((l) => !this.langue() || l.document.langueId === this.langue())
+      .filter((l) => correspond(this.recherche(), l.document.titre, l.rattachement))
+      .sort((a, b) => a.document.titre.localeCompare(b.document.titre, 'fr'));
   });
 
   protected readonly ouvert = signal<string | null>(null);
   protected readonly documentOuvert = computed(() => this.documents().find((d) => d.id === this.ouvert()) ?? null);
+  protected readonly edition = signal(false);
   protected readonly creation = signal(false);
 
   constructor() {
     void this.referentiel.charger().catch(() => undefined);
+  }
+
+  /** Le chiffre d'un indicateur : celui du site entier, quels que soient les filtres. */
+  protected nombre(vue: Vue): number {
+    return this.documents().filter((d) => this.dansLaVue(vue, d)).length;
+  }
+
+  private dansLaVue(vue: Vue, document: DocumentVendu): boolean {
+    if (vue === 'Retires' || !document.actif) {
+      return vue === 'Retires' && !document.actif;
+    }
+    return vue === 'EnVente' || etatStock(quantiteDans(document, this.siteCourant.id())).ton === (vue === 'Epuises' ? 'alerte' : 'attente');
+  }
+
+  protected reinitialiser(): void {
+    this.recherche.set('');
+    this.langue.set('');
+    this.vue.set('');
+  }
+
+  protected voir(id: string, edition = false): void {
+    this.edition.set(edition);
+    this.ouvert.set(id);
   }
 
   protected actualiser(): void {
@@ -112,7 +141,7 @@ export class ListeDocuments {
   protected documentCree(document: DocumentVendu): void {
     this.retenir(document);
     this.creation.set(false);
-    this.ouvert.set(document.id);
-    this.notifications.afficher(`« ${document.titre} » ajouté au catalogue. Mettez-le en stock dans l’onglet Stock.`);
+    this.voir(document.id);
+    this.notifications.afficher(`« ${document.titre} » ajouté au catalogue.`);
   }
 }

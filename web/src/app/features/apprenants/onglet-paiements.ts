@@ -32,33 +32,33 @@ const TAILLE = 50;
       } @else if (paiements.hasValue()) {
         @let p = paiements.value();
         @if (p.totalFiltre === 0) {
-          <p class="vide">Aucun paiement encaissé pour le moment.</p>
+          <p class="rubrique__aide">Aucun paiement.</p>
         } @else {
-          <p class="total">
-            <span>{{ p.totalFiltre }} {{ p.totalFiltre > 1 ? 'paiements' : 'paiement' }}, en tout</span>
+          <div class="rubrique__entete total">
+            <h3 class="rubrique__titre">{{ p.totalFiltre }} {{ p.totalFiltre > 1 ? 'paiements' : 'paiement' }}</h3>
             <shwo-montant [valeur]="p.montantTotal" />
-          </p>
-          <ul class="paiements">
+          </div>
+          <ul class="rangees">
             @for (e of p.lignes; track e.paiementId) {
-              <li class="paiement">
-                <div class="paiement__haut">
-                  <span class="paiement__date">{{ e.datePaiement | date: 'd MMMM y' }}</span>
-                  <shwo-montant [valeur]="e.montant" />
-                </div>
-                <div class="paiement__bas">
-                  <span>
-                    {{ estVente(e) ? libelleVente(e) : referentiel.nomFormation(e) }} · {{ libelleMode(e.mode) }}{{ e.reference ? ', réf. ' + e.reference : '' }}
+              <li class="rangee">
+                <span class="rangee__textes">
+                  <span class="rangee__nom">{{ estVente(e) ? libelleVente(e) : referentiel.nomFormation(e) }}</span>
+                  <span class="rangee__detail">
+                    {{ e.datePaiement | date: 'd MMM y' }} · {{ libelleMode(e.mode) }}{{ e.reference ? ', réf. ' + e.reference : '' }}
                   </span>
-                  <span>
+                </span>
+                <span class="paiement__montant">
+                  <shwo-montant [valeur]="e.montant" />
+                  <span class="rangee__detail">
                     @if (e.soldeApres === null || e.soldeApres === undefined) {
-                      <span class="solde">Document</span>
+                      Document
                     } @else if (e.soldeApres > 0) {
                       reste <shwo-montant [valeur]="e.soldeApres" ton="du" />
                     } @else {
-                      <span class="solde">Soldé</span>
+                      <span class="paiement__solde">Soldé</span>
                     }
                   </span>
-                </div>
+                </span>
                 <a class="paiement__recu" [routerLink]="lienRecu(e)">
                   <shwo-icone [icone]="icones.recu" taille="1em" />
                   Reçu {{ e.numeroRecu }}
@@ -79,33 +79,20 @@ const TAILLE = 50;
           }
         }
       } @else {
-        <p class="vide">Chargement des paiements…</p>
+        <p class="rubrique__aide">Chargement des paiements…</p>
       }
     </div>
   `,
   styles: `
-    .vide { color: var(--texte-doux); }
-    .total {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--e2);
-      margin-bottom: var(--e4); padding: var(--e3) var(--e4); border-radius: var(--rayon-controle);
-      background: var(--lavande); color: var(--texte-doux); font-size: var(--taille-s);
-    }
+    .total { margin-bottom: var(--e2); }
     .total shwo-montant { font-size: var(--taille-l); }
-    .paiements { display: flex; flex-direction: column; gap: var(--e2); margin: 0; padding: 0; list-style: none; }
-    .paiement {
-      display: flex; flex-direction: column; gap: var(--e1); padding: var(--e3) var(--e4);
-      border: var(--filet) solid var(--trait); border-radius: var(--rayon-controle); background: var(--surface);
-    }
-    .paiement__haut, .paiement__bas {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--e1) var(--e3);
-    }
-    .paiement__date { font-weight: 600; color: var(--encre); }
-    .paiement__bas { font-size: var(--taille-s); color: var(--texte-doux); }
-    .solde { font-weight: 600; color: var(--vert); }
+    .paiement__montant { display: flex; flex-direction: column; align-items: flex-end; }
+    .paiement__solde { font-weight: 600; color: var(--vert); }
     .paiement__recu {
-      display: inline-flex; align-items: center; gap: var(--e1); width: fit-content;
-      font-size: var(--taille-xs); font-weight: 600; color: var(--amethyste);
+      display: inline-flex; align-items: center; gap: var(--e1); min-width: 8.5rem;
+      font-size: var(--taille-xs); font-weight: 550; color: var(--amethyste); text-decoration: none;
     }
+    .paiement__recu:hover { text-decoration: underline; }
     .pages { display: flex; justify-content: center; align-items: center; gap: var(--e3); margin-top: var(--e4); font-size: var(--taille-s); }
   `,
 })

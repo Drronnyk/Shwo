@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, resource, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, resource, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { BookOpen, CircleAlert, History, PackagePlus, Pencil, Power } from 'lucide';
+import { BookOpen, CircleAlert, History, Package, PackagePlus, Pencil, Power } from 'lucide';
 import { DocumentsApi } from '../../core/api/documents-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { DocumentVendu } from '../../core/modeles';
@@ -23,8 +23,8 @@ import { etatStock, exemplaires, libelleMouvement, quantiteDans, rattachement } 
 const QUANTITE_MAX = 10_000;
 
 /**
- * La fiche d'un document, dans le volet de droite. Onglet Stock : le stock du site, l'entrée des exemplaires reçus
- * et l'historique. Onglet Informations : la fiche du catalogue, que seul le directeur modifie ou retire.
+ * La fiche d'un document, dans le volet de droite. Onglet Stock : le stock du site et l'entrée des exemplaires reçus.
+ * Onglet Historique : ses mouvements. Onglet Informations : la fiche du catalogue, que seul le directeur modifie ou retire.
  */
 @Component({
   selector: 'shwo-fiche-document',
@@ -35,6 +35,8 @@ const QUANTITE_MAX = 10_000;
 })
 export class FicheDocument {
   readonly document = input.required<DocumentVendu>();
+  /** Ouvre directement les informations en modification (le « Modifier » du menu ⋮). */
+  readonly edition = input(false);
   readonly fermer = output<void>();
   /**
    * Le document a changé (stock, fiche, catalogue) : la liste derrière se met à jour.
@@ -54,13 +56,14 @@ export class FicheDocument {
   protected readonly quantiteMax = QUANTITE_MAX;
 
   protected readonly estDirecteur = computed(() => this.session.utilisateur()?.role === 'Directeur');
-  protected readonly onglet = signal('stock');
-  protected readonly enEdition = signal(false);
+  protected readonly onglet = linkedSignal<string>(() => (this.edition() ? 'informations' : 'stock'));
+  protected readonly enEdition = linkedSignal(() => this.edition());
   protected readonly envoi = signal<string | null>(null);
   protected readonly erreur = signal<string | null>(null);
 
   protected readonly onglets = computed<OngletFiche[]>(() => [
-    { cle: 'stock', libelle: 'Stock', icone: History },
+    { cle: 'stock', libelle: 'Stock', icone: Package },
+    { cle: 'historique', libelle: 'Historique', icone: History },
     { cle: 'informations', libelle: 'Informations', icone: BookOpen },
   ]);
 

@@ -109,7 +109,7 @@ describe('Onglet Compte de connexion', () => {
     });
 
     expect(element.textContent).toContain('Invitation expirée');
-    expect(element.textContent).toContain('Le lien a expiré');
+    expect(element.textContent).toContain('Expirée le');
     expect(bouton()!.textContent).toContain('Renvoyer');
   });
 

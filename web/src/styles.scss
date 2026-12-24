@@ -4,6 +4,7 @@
 @use '@fontsource-variable/plus-jakarta-sans';
 @use './styles/entree';
 @use './styles/listes';
+@use './styles/panneaux';
 
 // ─── Jetons de design ───────────────────────────────────────────────────────────────────────
 // Toutes les couleurs, tailles et espacements de Shwo viennent d'ici. Un composant n'écrit jamais
@@ -489,8 +490,8 @@ a {
 
 .formulaire__ligne {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: var(--e5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--e4);
 }
 
 .formulaire__choix {
@@ -502,6 +503,7 @@ a {
   border: 0;
 
   legend {
+    margin-bottom: var(--e2);
     padding: 0;
     font-size: var(--taille-s);
     font-weight: 600;
@@ -522,7 +524,7 @@ a {
 
 // « * Champ obligatoire » : discret, en tête du formulaire.
 .formulaire__legende {
-  margin-bottom: var(--e3);
+  margin-bottom: var(--e5);
   font-size: var(--taille-xs);
   color: var(--texte-doux);
 
@@ -530,6 +532,18 @@ a {
     color: var(--rouge);
     font-weight: 700;
   }
+}
+
+.formulaire__erreur {
+  margin-bottom: var(--e4);
+}
+
+// Les champs d'un même chapitre, l'un sous l'autre.
+.formulaire__colonne {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e4);
+  min-width: 0;
 }
 
 // L'indicatif du pays, collé devant le numéro.
@@ -687,12 +701,12 @@ a {
   opacity: 0.6;
 }
 
-// ─── Un formulaire se lit par chapitres : le sujet à gauche, ses champs à droite ───────────
+// ─── Un formulaire se lit par chapitres : le sujet à gauche, en un mot ou deux, ses champs à droite ───
 // Dans un panneau étroit ou sur téléphone, le sujet passe au-dessus de ses champs.
 .chapitre {
   display: grid;
-  grid-template-columns: 11rem minmax(0, 1fr);
-  gap: var(--e3) var(--e6);
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: var(--e3) var(--e5);
   padding: var(--e5) 0;
   border-bottom: 1px solid var(--trait);
 
@@ -713,10 +727,4 @@ a {
   font-size: var(--taille-m);
   font-weight: 600;
   letter-spacing: 0;
-}
-
-.chapitre__aide {
-  margin-top: var(--e1);
-  font-size: var(--taille-s);
-  color: var(--texte-doux);
 }

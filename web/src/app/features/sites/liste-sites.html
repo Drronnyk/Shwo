@@ -83,7 +83,7 @@
   }
 
   @if (creation()) {
-    <shwo-panneau-fiche titre="Nouveau site" sousTitre="Il est ouvert dès sa création." initiales="+" (fermer)="creation.set(false)">
+    <shwo-panneau-fiche titre="Nouveau site" initiales="+" (fermer)="creation.set(false)">
       <shwo-formulaire-site (enregistre)="siteCree()" (annuler)="creation.set(false)" />
     </shwo-panneau-fiche>
   }

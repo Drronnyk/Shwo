@@ -1,4 +1,4 @@
-// Les listes paginées (Apprenants, Personnel) : indicateurs, filtres, tableau, menu ⋮, confirmation, pagination.
+// Les listes (Apprenants, Inscriptions, Sessions, Documents, Examens, Personnel…) : indicateurs, filtres, tableau, menu ⋮, confirmation, pagination.
 // Partagées ici plutôt que copiées dans chaque composant : une seule source, et les feuilles des
 // composants restent sous le budget de taille d'Angular.
 
@@ -80,6 +80,11 @@
   &--vert {
     --accent: var(--vert);
     --accent-fond: var(--vert-fond);
+  }
+
+  &--ocre {
+    --accent: var(--ocre);
+    --accent-fond: var(--ocre-fond);
   }
 
   &--rouge {
@@ -325,6 +330,80 @@
   text-overflow: ellipsis;
   font-size: var(--taille-xs);
   color: var(--texte-doux);
+}
+
+.personne__drapeau {
+  flex: none;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--trait);
+}
+
+// Une ligne en retrait (session terminée, document retiré) s'efface sans disparaître.
+.ligne--retiree td:not(.liste__menu) {
+  opacity: 0.6;
+}
+
+// Deux informations liées dans une cellule : l'essentiel, puis le détail.
+.cellule {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.cellule__detail {
+  font-size: var(--taille-xs);
+  color: var(--texte-doux);
+}
+
+// Une petite jauge : où en est le niveau, ou ce qui est payé. Le texte d'abord, la barre en appui.
+.jauge {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 9rem;
+}
+
+.jauge__texte {
+  font-size: var(--taille-s);
+  font-weight: 500;
+  color: var(--encre);
+  white-space: nowrap;
+}
+
+.jauge__detail {
+  font-size: var(--taille-xs);
+  color: var(--texte-doux);
+  white-space: nowrap;
+}
+
+.jauge__barre {
+  display: block;
+  height: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--amethyste) 12%, var(--surface));
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--amethyste);
+  }
+}
+
+.jauge--argent .jauge__barre {
+  background: color-mix(in srgb, var(--vert) 14%, var(--surface));
+
+  span {
+    background: var(--vert);
+  }
+}
+
+.jauge--retard .jauge__barre span {
+  background: var(--rouge);
+}
+
+.jauge__solde {
+  color: var(--vert);
 }
 
 .liste__telephone {

@@ -1,7 +1,7 @@
 <shwo-panneau-section
   cle="recus"
   titre="Reçus"
-  sousTitre="Les mentions imprimées en bas de chaque reçu, et l’aperçu d’un reçu tel que l’apprenant le recevra."
+  sousTitre="Les mentions en bas des reçus."
   [icone]="icones.section"
 >
   <div class="recus">
@@ -14,10 +14,9 @@
       }
 
       <shwo-champ
-        libelle="Mentions en bas des reçus"
+        libelle="Mentions"
         pour="mentionsRecu"
-        [facultatif]="true"
-        [aide]="longueurMentions() + ' / ' + mentionsMax + ' caractères. Ex. conditions de remboursement, numéro de contribuable.'"
+        [aide]="longueurMentions() + ' / ' + mentionsMax + ' caractères'"
         [erreur]="erreurMentions()"
       >
         <textarea id="mentionsRecu" formControlName="mentionsRecu" rows="6" aria-describedby="mentionsRecu-message"></textarea>

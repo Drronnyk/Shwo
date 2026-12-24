@@ -20,69 +20,61 @@
       @if (enEdition()) {
         <shwo-formulaire-site [site]="site()" [personnel]="responsablesPossibles()" (enregistre)="modifie()" (annuler)="enEdition.set(false)" />
       } @else {
-        <dl class="infos">
-          <div>
+        <section class="rubrique" aria-label="Coordonnées">
+          <dl class="fiche">
             <dt>Adresse</dt>
             <dd>{{ site().adresse || 'Non renseignée' }}</dd>
-          </div>
-          <div>
             <dt>Téléphone</dt>
             <dd>{{ site().telephone ? (site().telephone! | telephone) : 'Non renseigné' }}</dd>
-          </div>
-          <div>
             <dt>Responsable</dt>
             <dd>{{ responsable() ? responsable()!.prenom + ' ' + responsable()!.nom : 'Non désigné' }}</dd>
-          </div>
-        </dl>
+          </dl>
+        </section>
 
-        <section class="bloc-horaires" aria-labelledby="titre-horaires">
-          <h3 id="titre-horaires">Horaires d’ouverture</h3>
-          <ul class="semaine">
+        <section class="rubrique" aria-labelledby="titre-horaires">
+          <h3 id="titre-horaires" class="rubrique__titre">Horaires</h3>
+          <dl class="fiche">
             @for (j of horaires(); track j.jour.cle) {
-              <li [class.semaine__ferme]="!j.horaire">
-                <span class="semaine__jour">{{ j.jour.nom }}</span>
-                <span>{{ j.horaire ? enHeure(j.horaire.ouverture) + ' – ' + enHeure(j.horaire.fermeture) : 'Fermé' }}</span>
-              </li>
+              <dt class="jour">{{ j.jour.nom }}</dt>
+              <dd [class.jour__ferme]="!j.horaire">{{ j.horaire ? enHeure(j.horaire.ouverture) + ' – ' + enHeure(j.horaire.fermeture) : 'Fermé' }}</dd>
             }
-          </ul>
+          </dl>
         </section>
 
         <!-- Fermer un site : une décision, donc confirmée ; rouvrir est immédiat. -->
-        <section class="etat-site" [class.etat-site--ferme]="site().actif === false" aria-labelledby="titre-etat">
-          <h3 id="titre-etat">{{ site().actif === false ? 'Site fermé' : 'Site ouvert' }}</h3>
-          <p>
-            {{ site().actif === false
-              ? 'Il n’accepte plus de nouveaux apprenants, inscriptions, comptes ni membres du personnel. Ses dossiers et paiements restent consultables.'
-              : 'Il accepte les nouvelles inscriptions et les nouveaux comptes.' }}
-          </p>
-          @if (confirmerFermeture()) {
-            <p class="etat-site__alerte" role="alert">
-              Fermer {{ site().nom }} ? Les nouvelles inscriptions n’y seront plus possibles. Les cours en cours se poursuivent, et le site pourra être rouvert.
-            </p>
-          }
-          <div class="etat-site__actions">
-            <button shwoBouton [variante]="site().actif === false ? 'principal' : 'danger'" type="button"
-                    [chargement]="envoi() === 'etat'" (click)="changerEtat()">
-              <shwo-icone [icone]="icones.etat" taille="1.1em" />
-              {{ site().actif === false ? 'Rouvrir le site' : confirmerFermeture() ? 'Confirmer la fermeture' : 'Fermer le site' }}
-            </button>
-            @if (confirmerFermeture()) {
-              <button shwoBouton variante="discret" type="button" (click)="confirmerFermeture.set(false)">Annuler</button>
-            }
+        <section class="rubrique" aria-labelledby="titre-etat">
+          <div class="rubrique__entete">
+            <h3 id="titre-etat" class="rubrique__titre">{{ site().actif === false ? 'Site fermé' : 'Site ouvert' }}</h3>
+            <div class="etat-site__actions">
+              @if (confirmerFermeture()) {
+                <button shwoBouton variante="discret" type="button" (click)="confirmerFermeture.set(false)">Annuler</button>
+              }
+              <button shwoBouton [variante]="site().actif === false ? 'principal' : 'danger'" type="button"
+                      [chargement]="envoi() === 'etat'" (click)="changerEtat()">
+                <shwo-icone [icone]="icones.etat" taille="1.1em" />
+                {{ site().actif === false ? 'Rouvrir le site' : confirmerFermeture() ? 'Confirmer la fermeture' : 'Fermer le site' }}
+              </button>
+            </div>
           </div>
+          @if (confirmerFermeture()) {
+            <p class="etat etat--attention" role="alert">
+              Fermer {{ site().nom }} ? Plus de nouvelles inscriptions ; les cours en cours se poursuivent.
+            </p>
+          } @else if (site().actif === false) {
+            <p class="rubrique__aide">Aucune nouvelle inscription. Dossiers et paiements restent consultables.</p>
+          }
         </section>
       }
     }
 
     @case ('langues') {
-      <p class="aide">Une langue ouverte ici est proposée à l’inscription dès que chacun de ses niveaux a un prix sur ce site.</p>
-      <ul class="lignes">
+      <ul class="rangees">
         @for (l of langues(); track l.langue.id) {
-          <li class="ligne" [style.--couleur-langue]="l.langue.couleur">
-            <img class="drapeau" [src]="'drapeaux/' + l.langue.drapeau + '.svg'" alt="" width="24" height="18" />
-            <span class="ligne__textes">
-              <span class="ligne__nom">{{ l.langue.nom }}</span>
-              <span class="ligne__detail" [class.ligne__detail--prete]="l.prete" [class.ligne__detail--manque]="!l.prete">{{ l.prete ? 'Proposée à l’inscription' : l.manque }}</span>
+          <li class="rangee" [style.--couleur-langue]="l.langue.couleur">
+            <img class="rangee__drapeau" [src]="'drapeaux/' + l.langue.drapeau + '.svg'" alt="" width="24" height="18" />
+            <span class="rangee__textes">
+              <span class="rangee__nom">{{ l.langue.nom }}</span>
+              <span class="rangee__detail" [class.rangee__detail--pret]="l.prete" [class.rangee__detail--manque]="!l.prete">{{ l.prete ? 'Proposée à l’inscription' : l.manque }}</span>
             </span>
             <label class="interrupteur">
               <span class="visuellement-cache">Proposer {{ l.langue.nom }} sur le site {{ site().nom }}</span>
@@ -92,39 +84,43 @@
             </label>
           </li>
         } @empty {
-          <li class="aide">Aucune langue n’est encore créée : ajoutez-en dans l’onglet Langues.</li>
+          <li class="rubrique__aide">Aucune langue. Ajoutez-en dans l’onglet Langues.</li>
         }
       </ul>
     }
 
     @case ('personnel') {
       @if (personnel.hasValue()) {
-        <ul class="lignes">
+        <ul class="rangees">
           @for (m of personnelDuSite(); track m.id) {
             <li>
-              <button type="button" class="ligne ligne--bouton" (click)="voirMembre(m.id)">
-                <span class="ligne__textes">
-                  <span class="ligne__nom">{{ m.prenom }} {{ m.nom }}{{ m.id === site().responsableId ? ' · responsable' : '' }}</span>
-                  <span class="ligne__detail">{{ m.telephone | telephone }}</span>
+              <button type="button" class="rangee rangee--lien" (click)="voirMembre(m.id)">
+                <shwo-avatar [nom]="m.nom" [prenom]="m.prenom" taille="2rem" />
+                <span class="rangee__textes">
+                  <span class="rangee__nom">{{ m.prenom }} {{ m.nom }}</span>
+                  <span class="rangee__detail">{{ m.telephone | telephone }}</span>
                 </span>
+                @if (m.id === site().responsableId) {
+                  <span class="rangee__detail">Responsable</span>
+                }
                 <shwo-pastille [ton]="m.role === 'Secretaire' ? 'actif' : 'neutre'">{{ libelleRole(m.role) }}</shwo-pastille>
               </button>
             </li>
           } @empty {
-            <li class="aide">Aucun membre du personnel n’est rattaché à ce site. L’ajout se fait depuis la page Personnel.</li>
+            <li class="rubrique__aide">Aucun membre. Ajoutez-en dans l’onglet Personnel.</li>
           }
         </ul>
       } @else {
-        <p class="aide">Chargement du personnel…</p>
+        <p class="rubrique__aide">Chargement du personnel…</p>
       }
     }
 
     @case ('chiffres') {
       <ul class="chiffres">
-        <li><span class="chiffres__valeur">{{ apercu()?.apprenantsActifs ?? 0 }}</span><span>apprenants actifs</span></li>
-        <li><span class="chiffres__valeur">{{ apercu()?.inscriptionsEnCours ?? 0 }}</span><span>cours en cours</span></li>
-        <li><span class="chiffres__valeur">{{ apercu()?.secretaires ?? 0 }}</span><span>secrétaires</span></li>
-        <li><span class="chiffres__valeur">{{ apercu()?.enseignants ?? 0 }}</span><span>enseignants</span></li>
+        <li><span class="chiffres__libelle">Apprenants actifs</span><span class="chiffres__valeur">{{ apercu()?.apprenantsActifs ?? 0 }}</span></li>
+        <li><span class="chiffres__libelle">Cours en cours</span><span class="chiffres__valeur">{{ apercu()?.inscriptionsEnCours ?? 0 }}</span></li>
+        <li><span class="chiffres__libelle">Secrétaires</span><span class="chiffres__valeur">{{ apercu()?.secretaires ?? 0 }}</span></li>
+        <li><span class="chiffres__libelle">Enseignants</span><span class="chiffres__valeur">{{ apercu()?.enseignants ?? 0 }}</span></li>
       </ul>
     }
   }

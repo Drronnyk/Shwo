@@ -155,5 +155,10 @@ l'icône à quatre tailles et la gamme violette.
 - Les actions d'une ligne (Modifier, Retirer…) se rangent dans le menu ⋮ (`shwo-menu-ligne`), jamais en boutons exposés.
 - Un formulaire ne prend jamais une page : il s'ouvre dans `shwo-panneau-fiche`. Il déclare `shwoSaisie`, pour que
   quitter le panneau avec des modifications non enregistrées demande d'abord d'abandonner ou de continuer.
+- Une collection se présente en liste (`styles/_listes.scss`) : indicateurs cliquables, filtres, tableau, menu ⋮. Pas de cartes.
+- Dans une fiche, les onglets sont à la verticale, à gauche (`styles/_panneaux.scss`). Ils ne passent en bande horizontale
+  que sous 760 px, faute de place.
+- Un formulaire tient en peu de mots : un titre d'un ou deux mots par chapitre (« Identité », « Contact », « Site »), sans phrase
+  d'explication. L'astérisque marque l'obligatoire ; le reste est facultatif, sans l'écrire. Une aide n'est là que si elle évite une erreur.
 - Les phrases sont courtes, neutres et professionnelles : dire ce qui se passe et où agir, sans renvoyer à une personne.
 - Toute cible cliquable fait au moins 44 px de haut au doigt (38 px à la souris).

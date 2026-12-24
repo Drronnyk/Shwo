@@ -22,7 +22,7 @@ import { OngletCompte } from './onglet-compte';
 const ONGLETS: OngletFiche[] = [
   { cle: 'informations', libelle: 'Informations', icone: IdCard },
   { cle: 'poste', libelle: 'Poste', icone: UserCog },
-  { cle: 'compte', libelle: 'Compte de connexion', icone: KeyRound },
+  { cle: 'compte', libelle: 'Compte', icone: KeyRound },
   { cle: 'emploi-du-temps', libelle: 'Emploi du temps', icone: CalendarDays, bientot: true },
 ];
 
@@ -43,6 +43,20 @@ const ONGLETS: OngletFiche[] = [
       [(onglet)]="onglet"
       (fermer)="fermer()"
     >
+      <!-- En haut à droite, l'action de l'onglet ouvert. -->
+      @if (membre.value()?.actif && onglet() === 'informations' && !enEdition()) {
+        <button panneauAction shwoBouton variante="secondaire" type="button" (click)="enEdition.set(true)">
+          <shwo-icone [icone]="icones.modifier" taille="1.1em" />
+          Modifier
+        </button>
+      }
+      @if (membre.value()?.actif && onglet() === 'poste') {
+        <button panneauAction shwoBouton variante="secondaire" type="button" (click)="changerDePoste(membre.value()!)">
+          <shwo-icone [icone]="icones.poste" taille="1.1em" />
+          Changer le rôle ou le site
+        </button>
+      }
+
       @if (erreur(); as probleme) {
         <p class="etat etat--erreur" role="alert">
           <shwo-icone [icone]="icones.alerte" taille="1.15em" />
@@ -51,54 +65,32 @@ const ONGLETS: OngletFiche[] = [
       } @else if (membre.value(); as m) {
         @switch (onglet()) {
           @case ('informations') {
-            <div class="fiche-membre__entete">
-              <h3 class="fiche-membre__titre">Informations</h3>
-              @if (m.actif && !enEdition()) {
-                <button shwoBouton variante="secondaire" type="button" (click)="enEdition.set(true)">
-                  <shwo-icone [icone]="icones.modifier" taille="1.1em" />
-                  Modifier
-                </button>
-              }
-            </div>
             @if (enEdition()) {
               <shwo-formulaire-membre [id]="m.id" (enregistre)="modificationEnregistree()" (annuler)="enEdition.set(false)" />
             } @else {
-              <section class="feuille" aria-label="Coordonnées">
-                <dl class="fiche">
-                  <dt>Téléphone</dt>
-                  <dd>{{ m.telephone | telephone }}</dd>
-                  <dt>E-mail</dt>
-                  <dd>{{ m.email ?? 'Non renseigné' }}</dd>
-                  <dt>Arrivée</dt>
-                  <dd>{{ m.arriveLe | date: 'd MMMM y' }}</dd>
-                  <dt>Statut</dt>
-                  <dd><shwo-pastille [ton]="m.actif ? 'actif' : 'neutre'">{{ m.actif ? 'Actif' : 'Désactivé' }}</shwo-pastille></dd>
-                </dl>
-              </section>
+              <dl class="fiche">
+                <dt>Téléphone</dt>
+                <dd>{{ m.telephone | telephone }}</dd>
+                <dt>E-mail</dt>
+                <dd>{{ m.email ?? 'Non renseigné' }}</dd>
+                <dt>Arrivée</dt>
+                <dd>{{ m.arriveLe | date: 'd MMMM y' }}</dd>
+                <dt>Statut</dt>
+                <dd><shwo-pastille [ton]="m.actif ? 'actif' : 'neutre'">{{ m.actif ? 'Actif' : 'Désactivé' }}</shwo-pastille></dd>
+              </dl>
             }
           }
           @case ('poste') {
-            <div class="fiche-membre__entete">
-              <h3 class="fiche-membre__titre">Poste</h3>
-              @if (m.actif) {
-                <button shwoBouton variante="secondaire" type="button" (click)="changerDePoste(m)">
-                  <shwo-icone [icone]="icones.poste" taille="1.1em" />
-                  Changer le rôle ou le site
-                </button>
+            <dl class="fiche">
+              <dt>Rôle</dt>
+              <dd>{{ libelleRole(m.role) }}</dd>
+              <dt>Site</dt>
+              <dd>{{ m.siteId ? referentiel.nomSite(m.siteId) : 'Tous les sites' }}</dd>
+              @if (m.role === 'Enseignant') {
+                <dt>Langues enseignées</dt>
+                <dd>{{ langues() }}</dd>
               }
-            </div>
-            <section class="feuille" aria-label="Poste">
-              <dl class="fiche">
-                <dt>Rôle</dt>
-                <dd>{{ libelleRole(m.role) }}</dd>
-                <dt>Site</dt>
-                <dd>{{ m.siteId ? referentiel.nomSite(m.siteId) : 'Tous les sites' }}</dd>
-                @if (m.role === 'Enseignant') {
-                  <dt>Langues enseignées</dt>
-                  <dd>{{ langues() }}</dd>
-                }
-              </dl>
-            </section>
+            </dl>
           }
           @case ('compte') {
             <shwo-onglet-compte [membre]="m" (change)="compteChange()" />
@@ -109,21 +101,6 @@ const ONGLETS: OngletFiche[] = [
       }
     </shwo-panneau-fiche>
     <shwo-boite-poste (change)="posteChange($event)" />
-  `,
-  styles: `
-    .fiche-membre__entete {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: var(--e3);
-      margin-bottom: var(--e4);
-    }
-
-    .fiche-membre__titre {
-      font-size: var(--taille-l);
-      color: var(--encre);
-    }
   `,
 })
 export class FicheMembre {

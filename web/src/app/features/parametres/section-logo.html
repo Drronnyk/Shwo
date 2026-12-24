@@ -1,7 +1,7 @@
 <shwo-panneau-section
   cle="logo"
   titre="Logo"
-  sousTitre="L’image imprimée en tête des reçus. Elle est enregistrée dès l’import."
+  sousTitre="En tête des reçus."
   [icone]="icones.section"
 >
   <div class="logo">
@@ -15,12 +15,7 @@
 
     <div class="logo__reglages">
       <p class="formulaire__aide">
-        @if (etat.centre()?.aLogo) {
-          Votre logo remplace celui de Shwo sur les reçus.
-        } @else {
-          Sans logo, les reçus portent celui de Shwo.
-        }
-        Une image PNG, JPEG ou WebP d’au moins {{ coteMin }} × {{ coteMin }} pixels, 1 Mo au plus, sur fond clair de préférence.
+        PNG, JPEG ou WebP, {{ coteMin }} × {{ coteMin }} pixels au moins, 1 Mo au plus.
       </p>
       @if (erreur(); as message) {
         <p class="etat etat--erreur" role="alert">

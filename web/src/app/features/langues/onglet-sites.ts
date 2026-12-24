@@ -24,14 +24,14 @@ import { Icone } from '../../shared/ui/icone';
       </p>
     }
 
-    <ul class="sites" [style.--couleur-langue]="langue().couleur">
+    <ul class="rangees" [style.--couleur-langue]="langue().couleur">
       @for (s of etats(); track s.site.id) {
-        <li class="site" [class.site--ouvert]="s.ouverte">
-          <div class="site__textes">
-            <span class="site__nom">{{ s.site.nom }}</span>
-            <span class="site__ville">{{ s.site.ville }}</span>
-          </div>
-          <span class="site__etat" [class.site__etat--prete]="s.prete">
+        <li class="rangee">
+          <span class="rangee__textes">
+            <span class="rangee__nom">{{ s.site.nom }}</span>
+            <span class="rangee__detail">{{ s.site.ville }}</span>
+          </span>
+          <span class="rangee__detail" [class.rangee__detail--pret]="s.prete" [class.rangee__detail--manque]="!s.prete">
             {{ s.prete ? 'Proposée à l’inscription' : s.manque }}
           </span>
           @if (peutModifier()) {
@@ -42,36 +42,11 @@ import { Icone } from '../../shared/ui/icone';
               <span class="interrupteur__piste" aria-hidden="true"></span>
             </label>
           } @else {
-            <span class="site__lecture">{{ s.ouverte ? 'Autorisée' : 'Non autorisée' }}</span>
+            <span class="rangee__detail">{{ s.ouverte ? 'Autorisée' : 'Non autorisée' }}</span>
           }
         </li>
       }
     </ul>
-    <p class="formulaire__aide sites__aide">
-      Fermer une langue sur un site empêche les nouvelles inscriptions ; celles en cours continuent.
-    </p>
-  `,
-  styles: `
-    .sites { display: flex; flex-direction: column; gap: var(--e2); margin: 0; padding: 0; list-style: none; }
-    .site {
-      display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2) var(--e4);
-      padding: var(--e3) var(--e4); border: 1.5px dashed var(--trait); border-radius: var(--rayon-controle);
-      background: var(--surface);
-    }
-    .site--ouvert {
-      border-style: solid;
-      border-color: color-mix(in srgb, var(--couleur-langue) 40%, var(--trait));
-      background: color-mix(in srgb, var(--couleur-langue) 5%, var(--surface));
-    }
-    .site__textes { display: flex; flex-direction: column; flex: 1 1 10rem; min-width: 0; }
-    .site__nom { font-weight: 600; color: var(--encre); }
-    .site__ville { font-size: var(--taille-s); color: var(--texte-doux); }
-    .site__etat { font-size: var(--taille-s); font-weight: 600; color: var(--ocre); }
-    .site__etat--prete { color: var(--vert); }
-    .site__lecture { font-size: var(--taille-s); font-weight: 600; color: var(--texte-doux); }
-    .sites__aide { margin-top: var(--e4); }
-
-    /* L'interrupteur vient des styles globaux (styles.scss), partagé avec la fiche d'un site. */
   `,
 })
 export class OngletSites {

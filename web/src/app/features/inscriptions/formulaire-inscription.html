@@ -19,7 +19,7 @@
   @if (suivant(); as s) {
     <p class="cours-fixe">
       <strong>{{ referentiel.nomLangue(s.langueId) }} {{ s.niveau }}</strong>
-      <span>Le niveau précédent se termine à la date de sa fin ; les frais d’inscription ne sont pas redemandés.</span>
+      <span>Sans nouveaux frais d’inscription</span>
     </p>
   } @else if (langues().length > 1) {
     <fieldset class="formulaire__choix">
@@ -65,8 +65,7 @@
       </div>
       @if (r.commencee) {
         <p class="resume-cours__note">
-          Cette session a commencé le {{ r.session.dateDebut | date: 'd MMMM' }} : l’apprenant arrive en retard, paie le prix
-          entier et finit avec les autres.
+          Commencée le {{ r.session.dateDebut | date: 'd MMMM' }} : prix entier.
         </p>
       }
     </dl>
@@ -82,11 +81,11 @@
       <shwo-icone [icone]="icones.alerte" taille="1.15em" />
       <span>
         @if (suivant(); as s) {
-          Aucune session de {{ referentiel.nomLangue(s.langueId) }} {{ s.niveau }} n’est en cours ni à venir sur ce site.
+          Aucune session de {{ referentiel.nomLangue(s.langueId) }} {{ s.niveau }} sur ce site.
         } @else {
-          Aucune session n’est en cours ni à venir sur le site {{ referentiel.nomSite(siteId()) }}.
+          Aucune session sur le site {{ referentiel.nomSite(siteId()) }}.
         }
-        Ouvrez-en une dans l’onglet <a routerLink="/sessions">Sessions</a>.
+        <a routerLink="/sessions">Ouvrir une session</a>
       </span>
     </p>
   } @else if (sessions.isLoading()) {

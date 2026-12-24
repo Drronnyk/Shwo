@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, resource, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CalendarDays, CircleAlert, Pencil, Plus, Power, Search } from 'lucide';
+import {
+  Award, CalendarCheck, CalendarDays, CalendarX, CircleAlert, Eye, Pencil, Plus, Power, RefreshCw, RotateCcw, Search,
+} from 'lucide';
+import type { IconNode } from 'lucide';
 import { DatePipe } from '@angular/common';
 import { ExamensApi } from '../../core/api/examens-api';
 import { lireProbleme } from '../../core/api/problemes';
@@ -13,6 +16,7 @@ import { SiteCourant } from '../../core/site-courant';
 import { Recherche } from '../../shared/format/recherche';
 import { Bouton } from '../../shared/ui/bouton';
 import { Icone } from '../../shared/ui/icone';
+import { MenuLigne } from '../../shared/ui/menu-ligne';
 import { PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { Pastille } from '../../shared/ui/pastille';
 import { comparerSessions, etatInscriptions, resumePlaces } from '../sessions/affichage';
@@ -26,16 +30,26 @@ type Volet =
   | { nom: 'session'; sessionId: string }
   | { nom: 'nouveau' };
 
+/** Ce que l'on regarde : une vue par indicateur. */
+type Vue = 'AuCatalogue' | 'EnPreparation' | 'SansPreparation' | 'Retires';
+
+const INDICATEURS: { vue: Vue; libelle: string; icone: IconNode; ton: 'neutre' | 'vert' | 'ocre' }[] = [
+  { vue: 'AuCatalogue', libelle: 'Au catalogue', icone: Award, ton: 'neutre' },
+  { vue: 'EnPreparation', libelle: 'En préparation', icone: CalendarCheck, ton: 'vert' },
+  { vue: 'SansPreparation', libelle: 'Sans préparation', icone: CalendarX, ton: 'ocre' },
+  { vue: 'Retires', libelle: 'Retirés', icone: Power, ton: 'neutre' },
+];
+
 /**
- * L'onglet « Certifications et examens » : les examens que le centre prépare, rangés par langue, et leurs sessions
- * de préparation dans le site où l'on travaille. Le directeur tient le catalogue ; le secrétariat ouvre des préparations.
+ * L'onglet « Certifications et examens » : les examens que le centre prépare, sur le modèle des autres listes, et leurs
+ * sessions de préparation dans le site où l'on travaille. Le directeur tient le catalogue ; le secrétariat ouvre des préparations.
  */
 @Component({
   selector: 'shwo-liste-examens',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Bouton, DatePipe, FicheDeSession, FormsModule, FormulaireExamen, FormulaireSession, Icone, PanneauFiche, Pastille],
+  imports: [Bouton, DatePipe, FicheDeSession, FormsModule, FormulaireExamen, FormulaireSession, Icone, MenuLigne, PanneauFiche, Pastille],
   templateUrl: './liste-examens.html',
-  styleUrls: ['../sessions/cartes.scss', './liste-examens.scss'],
+  styleUrl: './liste-examens.scss',
 })
 export class ListeExamens {
   private readonly api = inject(ExamensApi);
@@ -44,7 +58,12 @@ export class ListeExamens {
   private readonly connexion = inject(Session);
   protected readonly referentiel = inject(Referentiel);
   protected readonly siteCourant = inject(SiteCourant);
-  protected readonly icones = { nouveau: Plus, alerte: CircleAlert, recherche: Search, modifier: Pencil, etat: Power, session: CalendarDays };
+  protected readonly icones = {
+    nouveau: Plus, actualiser: RefreshCw, alerte: CircleAlert, recherche: Search, reinitialiser: RotateCcw, voir: Eye, modifier: Pencil,
+    etat: Power, session: CalendarDays,
+  };
+  protected readonly indicateurs = INDICATEURS;
+  protected readonly vues = INDICATEURS;
   protected readonly etat = etatInscriptions;
   protected readonly places = resumePlaces;
 
@@ -64,8 +83,10 @@ export class ListeExamens {
   private readonly tous = computed(() => (this.examens.hasValue() ? this.examens.value() : []));
 
   protected readonly recherche = signal('');
-  protected readonly voirRetires = signal(false);
-  protected readonly retires = computed(() => this.tous().filter((e) => !e.actif).length);
+  protected readonly langue = signal('');
+  /** Vide : tous les examens au catalogue. */
+  protected readonly vue = signal<Vue | ''>('');
+  protected readonly filtresActifs = computed(() => !!this.recherche().trim() || !!this.langue() || !!this.vue());
 
   /** Les préparations à venir et en cours de chaque examen, dans ce site. */
   private readonly preparations = computed(() => {
@@ -78,23 +99,23 @@ export class ListeExamens {
     return parExamen;
   });
 
-  /** Une rubrique par langue, dans l'ordre alphabétique ; les examens du plus petit niveau au plus grand. */
-  protected readonly rubriques = computed(() => {
-    const affiches = this.tous().filter(
-      (e) =>
-        (this.voirRetires() || e.actif) &&
-        Recherche.correspond(`${e.nom} ${e.organisme ?? ''} ${this.referentiel.nomLangue(e.langueId)}`, '', '', this.recherche()),
-    );
-    return [...new Set(affiches.map((e) => e.langueId))]
-      .map((langueId) => ({
-        langueId,
-        nom: this.referentiel.nomLangue(langueId),
-        drapeau: this.referentiel.langue(langueId)?.drapeau ?? null,
-        examens: affiches
-          .filter((e) => e.langueId === langueId)
-          .sort((a, b) => a.niveau.localeCompare(b.niveau) || a.nom.localeCompare(b.nom, 'fr')),
+  /** Rangés par langue, puis du plus petit niveau au plus grand. */
+  protected readonly lignes = computed(() => {
+    const vue = this.vue();
+    return this.tous()
+      .filter((e) => (vue ? this.dansLaVue(vue, e) : e.actif))
+      .filter((e) => !this.langue() || e.langueId === this.langue())
+      .map((examen) => ({
+        examen,
+        langue: this.referentiel.nomLangue(examen.langueId),
+        drapeau: this.referentiel.langue(examen.langueId)?.drapeau ?? null,
+        preparations: this.preparationsDe(examen).length,
       }))
-      .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+      .filter((l) => Recherche.correspond(`${l.examen.nom} ${l.examen.organisme ?? ''} ${l.langue}`, '', '', this.recherche()))
+      .sort((a, b) =>
+        a.langue.localeCompare(b.langue, 'fr')
+        || a.examen.niveau.localeCompare(b.examen.niveau)
+        || a.examen.nom.localeCompare(b.examen.nom, 'fr'));
   });
 
   protected readonly volet = signal<Volet | null>(null);
@@ -116,9 +137,27 @@ export class ListeExamens {
     return this.preparations().get(examen.id) ?? [];
   }
 
-  protected resumePreparations(examen: Examen): string {
-    const n = this.preparationsDe(examen).length;
-    return n === 0 ? 'Aucune préparation ouverte' : n === 1 ? '1 préparation ouverte' : `${n} préparations ouvertes`;
+  /** Le chiffre d'un indicateur : celui du catalogue entier, quels que soient les filtres. */
+  protected nombre(vue: Vue): number {
+    return this.tous().filter((e) => this.dansLaVue(vue, e)).length;
+  }
+
+  private dansLaVue(vue: Vue, examen: Examen): boolean {
+    if (vue === 'Retires' || !examen.actif) {
+      return vue === 'Retires' && !examen.actif;
+    }
+    return vue === 'AuCatalogue' || this.preparationsDe(examen).length > 0 === (vue === 'EnPreparation');
+  }
+
+  protected reinitialiser(): void {
+    this.recherche.set('');
+    this.langue.set('');
+    this.vue.set('');
+  }
+
+  protected actualiser(): void {
+    this.examens.reload();
+    this.sessions.reload();
   }
 
   protected ouvrir(examen: Examen): void {

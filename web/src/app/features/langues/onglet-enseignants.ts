@@ -29,9 +29,9 @@ import { Pastille } from '../../shared/ui/pastille';
     @if (enseignants.error()) {
       <p class="etat etat--erreur" role="alert">Impossible de charger les enseignants.</p>
     } @else if (enseignants.hasValue()) {
-      <ul class="enseignants" [style.--couleur-langue]="langue().couleur">
+      <ul class="rangees" [style.--couleur-langue]="langue().couleur">
         @for (e of enseignants.value(); track e.membreId) {
-          <li class="enseignant" [class.enseignant--inactif]="!e.actif">
+          <li class="rangee enseignant" [class.enseignant--inactif]="!e.actif">
             <div class="personne">
               <shwo-avatar [nom]="e.nom" [prenom]="e.prenom" taille="2.25rem" />
               <div class="personne__textes">
@@ -62,12 +62,10 @@ import { Pastille } from '../../shared/ui/pastille';
             </div>
           </li>
         } @empty {
-          <li class="enseignants__vide">
-            <p>Aucun enseignant n'enseigne encore {{ langue().nom.toLowerCase() }}.</p>
+          <li class="rubrique__aide">
+            Aucun enseignant.
             @if (peutModifier()) {
-              <p class="formulaire__aide">
-                Rattachez un enseignant à cette langue depuis sa fiche, dans l'onglet <a routerLink="/personnel">Personnel</a>.
-              </p>
+              Ajoutez-en dans l'onglet <a routerLink="/personnel">Personnel</a>.
             }
           </li>
         }
@@ -77,11 +75,7 @@ import { Pastille } from '../../shared/ui/pastille';
     }
   `,
   styles: `
-    .enseignants { display: flex; flex-direction: column; gap: var(--e2); margin: 0; padding: 0; list-style: none; }
-    .enseignant {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--e3);
-      padding: var(--e3) var(--e4); border: var(--filet) solid var(--trait); border-radius: var(--rayon-controle);
-    }
+    .enseignant { justify-content: space-between; }
     .enseignant--inactif { opacity: 0.65; }
     .enseignant__niveaux { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e1); }
     .enseignant__tous { font-size: var(--taille-xs); color: var(--texte-doux); }
@@ -92,7 +86,6 @@ import { Pastille } from '../../shared/ui/pastille';
     button.puce { cursor: pointer; }
     button.puce:focus-visible { outline: none; box-shadow: var(--focus); }
     .puce--choisie { border-color: var(--couleur-langue); background: color-mix(in srgb, var(--couleur-langue) 14%, var(--surface)); color: var(--encre); }
-    .enseignants__vide { padding: var(--e4); color: var(--texte-doux); }
   `,
 })
 export class OngletEnseignants {

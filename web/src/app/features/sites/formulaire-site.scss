@@ -1,33 +1,6 @@
-.formulaire-site {
-  display: flex;
-  flex-direction: column;
-  gap: var(--e4);
-}
-
-.horaires {
-  display: flex;
-  flex-direction: column;
-  gap: var(--e3);
-  margin: 0;
-  padding: 0;
-  border: 0;
-
-  legend {
-    padding: 0;
-    font-weight: 600;
-    color: var(--encre);
-  }
-}
-
-.horaires__aide {
-  font-size: var(--taille-s);
-  color: var(--texte-doux);
-}
-
 .horaires__jours {
   display: flex;
   flex-direction: column;
-  gap: var(--e1);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -40,15 +13,11 @@
   align-items: center;
   gap: var(--e2) var(--e4);
   min-height: 3rem;
-  padding: var(--e2) var(--e3);
-  border: var(--filet) solid var(--trait);
-  border-radius: var(--rayon-controle);
-  background: var(--surface);
-}
+  padding: var(--e2) 0;
 
-.jour--ouvert {
-  border-color: color-mix(in srgb, var(--amethyste) 40%, var(--trait));
-  background: color-mix(in srgb, var(--amethyste) 5%, var(--surface));
+  & + & {
+    border-top: 1px solid var(--trait);
+  }
 }
 
 .jour__nom {
@@ -56,7 +25,7 @@
   align-items: center;
   gap: var(--e2);
   min-width: 7.5rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--encre);
   text-transform: capitalize;
   cursor: pointer;

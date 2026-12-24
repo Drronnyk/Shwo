@@ -1,7 +1,7 @@
 <shwo-panneau-section
   cle="creneaux"
   titre="Créneaux"
-  sousTitre="Les plages horaires de vos cours. Chaque session choisit son créneau, puis ses jours de la semaine."
+  sousTitre="Les plages horaires des cours."
   [icone]="icones.section"
 >
   <button actions shwoBouton type="button" [desactive]="enSaisie() !== null" (click)="saisir(null)">
@@ -76,7 +76,7 @@
       </li>
     } @empty {
       @if (creneaux.hasValue() && enSaisie() === null) {
-        <li class="creneaux__vide">Aucun créneau pour le moment. Commencez par exemple par « Matin, 8 h – 10 h 30 ».</li>
+        <li class="creneaux__vide">Aucun créneau.</li>
       }
     }
   </ul>

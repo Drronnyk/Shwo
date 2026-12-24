@@ -49,7 +49,7 @@ function posteComplet(groupe: AbstractControl): ValidationErrors | null {
             </shwo-champ>
 
             @if (role() === 'Directeur') {
-              <p class="formulaire__aide">Un directeur travaille sur tous les sites.</p>
+              <p class="formulaire__aide">Tous les sites</p>
             } @else {
               <shwo-champ libelle="Site" pour="poste-site">
                 <select id="poste-site" formControlName="siteId">
@@ -78,7 +78,7 @@ function posteComplet(groupe: AbstractControl): ValidationErrors | null {
 
           <div class="confirmation__actions">
             <button shwoBouton variante="discret" type="button" (click)="fermer()">Annuler</button>
-            <button shwoBouton type="submit" [chargement]="envoi()" [desactive]="formulaire.invalid">Enregistrer le poste</button>
+            <button shwoBouton type="submit" [chargement]="envoi()" [desactive]="formulaire.invalid">Enregistrer</button>
           </div>
         </form>
       }

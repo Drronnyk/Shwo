@@ -18,18 +18,18 @@ import { Montant } from '../../shared/ui/montant';
       <p class="etat etat--erreur" role="alert">Impossible de charger les statistiques.</p>
     } @else if (stats.hasValue()) {
       @let s = stats.value();
-      <div class="tuiles">
-        <div class="tuile">
-          <span class="tuile__libelle">Inscrits en cours</span>
-          <span class="tuile__valeur">{{ s.total.inscrits }}</span>
-        </div>
-        <div class="tuile">
-          <span class="tuile__libelle">Encaissé depuis le début</span>
+      <ul class="chiffres">
+        <li>
+          <span class="chiffres__libelle">Inscrits en cours</span>
+          <span class="chiffres__valeur">{{ s.total.inscrits }}</span>
+        </li>
+        <li>
+          <span class="chiffres__libelle">Encaissé</span>
           <shwo-montant [valeur]="s.total.encaisse" taille="grand" />
-        </div>
-      </div>
+        </li>
+      </ul>
 
-      <h3 class="stats__titre">Inscrits en cours par niveau{{ siteId() ? ', ' + referentiel.nomSite(siteId()!) : '' }}</h3>
+      <h3 class="rubrique__titre stats__titre">Par niveau{{ siteId() ? ', ' + referentiel.nomSite(siteId()!) : '' }}</h3>
       <table class="barres" [style.--couleur-langue]="langue().couleur">
         <caption class="visuellement-cache">Inscrits en cours et encaissé, par niveau</caption>
         <thead class="visuellement-cache">
@@ -50,7 +50,7 @@ import { Montant } from '../../shared/ui/montant';
       </table>
 
       @if (s.parSite.length > 1) {
-        <h3 class="stats__titre">Par site</h3>
+        <h3 class="rubrique__titre stats__titre">Par site</h3>
         <table class="tableau">
           <thead>
             <tr><th scope="col">Site</th><th scope="col" class="nombre">Inscrits en cours</th><th scope="col" class="nombre">Encaissé</th></tr>
@@ -71,11 +71,7 @@ import { Montant } from '../../shared/ui/montant';
     }
   `,
   styles: `
-    .tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--e3); }
-    .tuile { display: flex; flex-direction: column; gap: var(--e1); padding: var(--e4); border: 1px solid var(--trait); border-radius: var(--rayon-controle); }
-    .tuile__libelle { font-size: var(--taille-s); font-weight: 600; color: var(--texte-doux); }
-    .tuile__valeur { font-size: var(--taille-xxl); font-weight: 600; color: var(--encre); }
-    .stats__titre { margin: var(--e5) 0 var(--e3); font-size: var(--taille-m); font-weight: 600; }
+    .stats__titre { margin: var(--e5) 0 var(--e2); }
     .barres { width: 100%; border-collapse: collapse; }
     .barres tr:hover { background: var(--brume); }
     .barres th, .barres td { padding: var(--e2) var(--e2); }

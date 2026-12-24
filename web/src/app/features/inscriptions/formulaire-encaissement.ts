@@ -59,21 +59,20 @@ export const MODES: { valeur: ModePaiement; libelle: string }[] = [
 
       <div class="formulaire__ligne">
         <shwo-champ
-          libelle="Montant reçu, en FCFA"
+          libelle="Montant (FCFA)"
           pour="montant"
-          [aide]="resteAPayer() > 0 ? 'Reste à payer : ' + (resteAPayer() | fcfa) + '. Un montant plus élevé devient une avance.' : 'L’inscription est à jour : ce paiement sera une avance.'"
+          [aide]="resteAPayer() > 0 ? 'Reste à payer : ' + (resteAPayer() | fcfa) : 'À jour : ce paiement sera une avance.'"
           [erreur]="erreurMontant()"
         >
           <input id="montant" type="number" inputmode="numeric" min="1" step="1" formControlName="montant" aria-describedby="montant-message" />
         </shwo-champ>
         @if (mobileMoney()) {
           <shwo-champ
-            libelle="Référence de la transaction"
+            libelle="Référence"
             pour="reference"
-            aide="Elle figure dans le SMS de confirmation, par exemple MP250108.1234.A56789."
             [erreur]="erreurReference()"
           >
-            <input id="reference" formControlName="reference" autocomplete="off" spellcheck="false" aria-describedby="reference-message" />
+            <input id="reference" placeholder="Ex. MP250108.1234.A56789" formControlName="reference" autocomplete="off" spellcheck="false" aria-describedby="reference-message" />
           </shwo-champ>
         }
       </div>
