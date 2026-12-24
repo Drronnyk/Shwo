@@ -10,6 +10,7 @@ import { formaterFcfa } from '../../shared/format/fcfa';
 import { Anneau, PartAnneau } from '../../shared/graphiques/anneau';
 import { part } from '../../shared/graphiques/echelles';
 import { GraphiqueMensuel, PointMensuel } from '../../shared/graphiques/graphique-mensuel';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { Montant } from '../../shared/ui/montant';
 import { ComparaisonSites } from './comparaison-sites';
@@ -32,7 +33,7 @@ const nombre = (valeur: number): string => formaterFcfa(valeur);
 @Component({
   selector: 'shwo-tableau-de-bord',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icone, Montant, Anneau, GraphiqueMensuel, FiltrePeriode, StatutsInscriptions, ComparaisonSites],
+  imports: [Chargement, RouterLink, Icone, Montant, Anneau, GraphiqueMensuel, FiltrePeriode, StatutsInscriptions, ComparaisonSites],
   templateUrl: './tableau-de-bord.html',
   styleUrl: './tableau-de-bord.scss',
 })

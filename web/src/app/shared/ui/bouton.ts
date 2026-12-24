@@ -1,16 +1,18 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { Logo } from './logo';
 
 export type VarianteBouton = 'principal' | 'secondaire' | 'discret' | 'danger';
 
 /**
  * Bouton de Shwo, posé sur un vrai <button> pour garder le clavier, le focus et les lecteurs d'écran :
  *   <button shwoBouton variante="principal" [chargement]="envoi()">Encaisser</button>
- * Pendant le chargement, le bouton est désactivé et garde sa largeur (pas de saut de mise en page).
+ * Pendant le chargement, le logo tourne à la place du libellé ; le bouton est désactivé et garde sa largeur (pas de saut de mise en page).
  * [desactive]="formulaire.invalid" le grise tant que la saisie n'est pas complète.
  */
 @Component({
   selector: 'button[shwoBouton], a[shwoBouton]',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Logo],
   host: {
     class: 'bouton',
     '[class]': "'bouton bouton--' + variante()",
@@ -21,7 +23,7 @@ export type VarianteBouton = 'principal' | 'secondaire' | 'discret' | 'danger';
   template: `
     <span class="bouton__texte"><ng-content /></span>
     @if (chargement()) {
-      <span class="bouton__points" aria-hidden="true"><i></i><i></i><i></i></span>
+      <shwo-logo class="bouton__attente" aria-hidden="true" ton="mono" taille="1.4em" [avecNom]="false" [tourne]="true" />
     }
   `,
   styles: `
@@ -62,14 +64,7 @@ export type VarianteBouton = 'principal' | 'secondaire' | 'discret' | 'danger';
     :host(.bouton--icone) { width: var(--hauteur-bouton); padding: 0; }
     .bouton__texte { display: inline-flex; align-items: center; gap: var(--e2); }
     :host(.bouton--chargement) .bouton__texte { visibility: hidden; }
-    .bouton__points { position: absolute; display: flex; gap: 4px; }
-    .bouton__points i {
-      width: 6px; height: 6px; border-radius: 50%; background: currentColor;
-      animation: rebond 900ms infinite ease-in-out;
-    }
-    .bouton__points i:nth-child(2) { animation-delay: 150ms; }
-    .bouton__points i:nth-child(3) { animation-delay: 300ms; }
-    @keyframes rebond { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+    .bouton__attente { position: absolute; }
   `,
 })
 export class Bouton {

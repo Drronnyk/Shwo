@@ -9,6 +9,7 @@ import { Notifications } from '../../core/notifications';
 import { Referentiel } from '../../core/referentiel';
 import { TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { MenuLigne } from '../../shared/ui/menu-ligne';
 import { PanneauFiche } from '../../shared/ui/panneau-fiche';
@@ -27,7 +28,7 @@ type Vue = 'cartes' | 'tableau';
 @Component({
   selector: 'shwo-liste-sites',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TelephonePipe, Bouton, Icone, MenuLigne, PanneauFiche, Pastille, FicheSite, FormulaireSite],
+  imports: [Chargement, TelephonePipe, Bouton, Icone, MenuLigne, PanneauFiche, Pastille, FicheSite, FormulaireSite],
   templateUrl: './liste-sites.html',
   styleUrl: './liste-sites.scss',
 })

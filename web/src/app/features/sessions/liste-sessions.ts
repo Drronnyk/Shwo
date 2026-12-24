@@ -13,6 +13,7 @@ import { Referentiel } from '../../core/referentiel';
 import { SiteCourant } from '../../core/site-courant';
 import { Recherche } from '../../shared/format/recherche';
 import { Bouton } from '../../shared/ui/bouton';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { MenuLigne } from '../../shared/ui/menu-ligne';
 import { PanneauFiche } from '../../shared/ui/panneau-fiche';
@@ -48,7 +49,7 @@ const LIBELLES_ETATS: Record<EtatSession, string> = { EnCours: 'En cours', AVeni
 @Component({
   selector: 'shwo-liste-sessions',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, Bouton, Icone, MenuLigne, PanneauFiche, Pastille, FicheDeSession, FormulaireSession],
+  imports: [Chargement, DatePipe, FormsModule, Bouton, Icone, MenuLigne, PanneauFiche, Pastille, FicheDeSession, FormulaireSession],
   templateUrl: './liste-sessions.html',
   styles: `.places { min-width: 5rem; }`,
 })

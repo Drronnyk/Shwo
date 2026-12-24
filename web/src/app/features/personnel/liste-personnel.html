@@ -104,6 +104,9 @@
           </div>
         } @else {
           <div class="liste__defilement">
+            @if (liste.isLoading()) {
+              <shwo-chargement forme="superpose" libelle="Actualisation de la liste…" />
+            }
             <table class="tableau liste__tableau" [class.liste__tableau--chargement]="liste.isLoading()">
               <caption class="visuellement-cache">Personnel, par ordre alphabétique, {{ plage() }}</caption>
               <thead>
@@ -223,7 +226,7 @@
           }
         </footer>
       } @else {
-        <p class="liste__chargement">Chargement du personnel…</p>
+        <shwo-chargement libelle="Chargement du personnel…" />
       }
     </div>
   </section>

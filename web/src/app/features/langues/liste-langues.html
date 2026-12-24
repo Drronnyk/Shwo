@@ -91,6 +91,8 @@
         <shwo-icone [icone]="icones.alerte" taille="1.15em" />
         <span>{{ message }}</span>
       </p>
+    } @else if (lignes().length === 0 && referentiel.enChargement()) {
+      <shwo-chargement libelle="Chargement des langues…" />
     } @else if (lignes().length === 0) {
       <div class="liste__vide">
         <p>Aucune langue n'est encore enregistrée.</p>

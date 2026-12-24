@@ -77,6 +77,8 @@
     } @empty {
       @if (creneaux.hasValue() && enSaisie() === null) {
         <li class="creneaux__vide">Aucun créneau.</li>
+      } @else if (creneaux.isLoading()) {
+        <li><shwo-chargement libelle="Chargement des créneaux…" /></li>
       }
     }
   </ul>

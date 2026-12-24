@@ -12,6 +12,7 @@ import { SiteCourant } from '../../core/site-courant';
 import { FcfaPipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { Pastille } from '../../shared/ui/pastille';
@@ -29,7 +30,7 @@ const QUANTITE_MAX = 10_000;
 @Component({
   selector: 'shwo-fiche-document',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Bouton, Champ, DatePipe, FcfaPipe, FormsModule, FormulaireDocument, Icone, PanneauFiche, Pastille, SuiviSaisie],
+  imports: [Bouton, Champ, Chargement, DatePipe, FcfaPipe, FormsModule, FormulaireDocument, Icone, PanneauFiche, Pastille, SuiviSaisie],
   templateUrl: './fiche-document.html',
   styleUrl: './fiche-document.scss',
 })

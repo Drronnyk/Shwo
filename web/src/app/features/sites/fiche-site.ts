@@ -11,6 +11,7 @@ import { Notifications } from '../../core/notifications';
 import { Referentiel } from '../../core/referentiel';
 import { TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { Pastille } from '../../shared/ui/pastille';
@@ -25,7 +26,7 @@ import { JOURS, enHeure } from './horaires';
 @Component({
   selector: 'shwo-fiche-site',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TelephonePipe, Bouton, Icone, PanneauFiche, Pastille, FormulaireSite, Visage],
+  imports: [Chargement, TelephonePipe, Bouton, Icone, PanneauFiche, Pastille, FormulaireSite, Visage],
   templateUrl: './fiche-site.html',
   styleUrl: './fiche-site.scss',
 })

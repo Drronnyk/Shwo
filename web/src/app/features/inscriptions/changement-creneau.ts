@@ -8,6 +8,7 @@ import { Inscription, SessionFormation } from '../../core/modeles';
 import { Notifications } from '../../core/notifications';
 import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { estComplete, resumeEmploiDuTemps } from '../sessions/affichage';
 import { ChoixSession } from '../sessions/choix-session';
@@ -20,7 +21,7 @@ const refusDeChangement = (s: SessionFormation): string | null =>
 @Component({
   selector: 'shwo-changement-creneau',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActionsPanneau, Bouton, ChoixSession, FormsModule, Icone],
+  imports: [ActionsPanneau, Bouton, Chargement, ChoixSession, FormsModule, Icone],
   template: `
     <ng-template shwoActionsPanneau>
       <button shwoBouton variante="secondaire" type="button" (click)="annuler.emit()">Annuler</button>
@@ -44,6 +45,8 @@ const refusDeChangement = (s: SessionFormation): string | null =>
           <shwo-icone [icone]="icones.alerte" taille="1.15em" />
           <span>Aucun autre créneau pour ce cours à ces dates.</span>
         </p>
+      } @else if (sessions.isLoading()) {
+        <shwo-chargement forme="ligne" libelle="Chargement des créneaux…" />
       }
     </form>
   `,

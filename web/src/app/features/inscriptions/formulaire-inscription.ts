@@ -10,6 +10,7 @@ import { Niveau, SessionFormation } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
 import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { Montant } from '../../shared/ui/montant';
 import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
@@ -38,7 +39,7 @@ export function aujourdhuiIso(): string {
 @Component({
   selector: 'shwo-formulaire-inscription',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActionsPanneau, Bouton, ChoixSession, DatePipe, FormsModule, Icone, Montant, RouterLink, SuiviSaisie],
+  imports: [ActionsPanneau, Bouton, Chargement, ChoixSession, DatePipe, FormsModule, Icone, Montant, RouterLink, SuiviSaisie],
   templateUrl: './formulaire-inscription.html',
   styleUrl: './formulaire-inscription.scss',
 })

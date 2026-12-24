@@ -55,7 +55,7 @@ Le nom prend la couleur du texte autour (`currentColor`) : il passe du clair au 
 
 - Zone de protection : autour du logo, laisser au moins la moitié du côté de l'icône.
 - Taille minimale : 16 px pour l'icône seule, 24 px pour l'icône avec le nom.
-- Ne pas déformer, recolorer, tourner (sauf l'emblème décoratif de l'accueil), ni ajouter d'ombre au logo.
+- Ne pas déformer, recolorer, tourner (sauf l'emblème décoratif de l'accueil et les chargements), ni ajouter d'ombre au logo.
 - Ne pas poser l'icône sur un fond violet moyen (`--violet-400` à `--violet-600`) : elle s'y perd.
   Sur une photo, toujours un voile de nuit dessous.
 
@@ -144,6 +144,23 @@ distincte, c'est le seul endroit à changer.
 
 L'atelier des composants (`/atelier`) ouvre sur une section « La marque » : le logo sur clair et sur nuit,
 l'icône à quatre tailles et la gamme violette.
+
+## Chargements
+
+Dès qu'une réponse se fait attendre, le logo tourne : c'est l'indicateur de chargement (*spinner*) de Shwo.
+
+| Situation | Ce qui tourne |
+| --- | --- |
+| L'application démarre | Le logo au centre de l'écran, écrit dans `index.html` |
+| Une page arrive | `shwo-chargement-page`, au centre de l'écran |
+| Une zone attend ses données | `<shwo-chargement libelle="Chargement des impayés…" />` |
+| Une ligne dans un panneau ou un menu | `<shwo-chargement forme="ligne" … />` |
+| Un contenu déjà affiché s'actualise | `<shwo-chargement forme="superpose" … />`, par-dessus le contenu estompé |
+| Un bouton envoie | `[chargement]="envoi()"` : les deux bulles, dans la couleur du libellé |
+
+- Le libellé dit ce qu'on attend. Il est toujours lu par les lecteurs d'écran, même quand seul le logo se voit.
+- Le logo n'apparaît qu'après 200 à 300 ms : une réponse rapide ne fait rien clignoter.
+- Si le système demande de réduire les animations, le logo reste immobile.
 
 ## Règles
 

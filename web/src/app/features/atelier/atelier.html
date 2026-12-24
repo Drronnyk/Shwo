@@ -189,6 +189,20 @@
   </div>
 </section>
 
+<section class="atelier__section" aria-labelledby="titre-chargement">
+  <h2 id="titre-chargement">Chargement</h2>
+  <p class="atelier__explication">
+    Dès qu'une réponse se fait attendre, le logo tourne et le texte dit ce qui arrive. Dans un bouton, il remplace le
+    libellé.
+  </p>
+  <div class="atelier__rangee">
+    <shwo-chargement libelle="Chargement des impayés…" />
+    <shwo-chargement forme="ligne" libelle="Recherche des apprenants…" />
+    <button shwoBouton type="button" [chargement]="true">Encaisser</button>
+    <button shwoBouton variante="secondaire" type="button" [chargement]="true">Imprimer le reçu</button>
+  </div>
+</section>
+
 <section class="atelier__section" aria-labelledby="titre-champs">
   <h2 id="titre-champs">Champs de saisie</h2>
   <p class="atelier__explication">L'aide dit ce qui est attendu ; l'erreur, quand elle existe, dit comment corriger.</p>

@@ -10,6 +10,7 @@ import { Referentiel } from '../../core/referentiel';
 import { Session } from '../../core/session';
 import { formaterFcfa } from '../../shared/format/fcfa';
 import { Bouton } from '../../shared/ui/bouton';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { Montant } from '../../shared/ui/montant';
 import { Pastille } from '../../shared/ui/pastille';
@@ -56,7 +57,7 @@ const LIBELLES_ETATS: Record<EtatLangue, string> = { prete: 'Prête', 'a-complet
 @Component({
   selector: 'shwo-liste-langues',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BoiteLangue, Bouton, FicheLangue, Icone, Montant, Pastille],
+  imports: [BoiteLangue, Bouton, Chargement, FicheLangue, Icone, Montant, Pastille],
   templateUrl: './liste-langues.html',
   styleUrl: './liste-langues.scss',
 })

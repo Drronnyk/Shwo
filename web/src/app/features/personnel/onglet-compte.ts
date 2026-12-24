@@ -8,6 +8,7 @@ import { CompteMembre, MembrePersonnel, StatutCompteMembre } from '../../core/mo
 import { Notifications } from '../../core/notifications';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { Pastille, TonPastille } from '../../shared/ui/pastille';
 import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
@@ -27,7 +28,7 @@ const STATUTS: Record<StatutCompteMembre, { libelle: string; ton: TonPastille }>
 @Component({
   selector: 'shwo-onglet-compte',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Bouton, Champ, DatePipe, FormsModule, Icone, Pastille, SuiviSaisie],
+  imports: [Bouton, Champ, Chargement, DatePipe, FormsModule, Icone, Pastille, SuiviSaisie],
   template: `
     @if (compte.error()) {
       <p class="etat etat--erreur" role="alert">
@@ -84,7 +85,7 @@ const STATUTS: Record<StatutCompteMembre, { libelle: string; ton: TonPastille }>
         }
       </section>
     } @else {
-      <p class="etat" role="status">Chargement du compte…</p>
+      <shwo-chargement libelle="Chargement du compte…" />
     }
   `,
   styles: `

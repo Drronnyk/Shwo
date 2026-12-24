@@ -13,6 +13,7 @@ import { SiteCourant } from '../../core/site-courant';
 import { prenomDepuisEmail } from '../../shared/format/identite';
 import { libelleMode } from '../../shared/format/libelles';
 import { Bouton } from '../../shared/ui/bouton';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { Montant } from '../../shared/ui/montant';
 import { CarrouselFond } from '../../shared/ui/carrousel-fond';
@@ -59,7 +60,7 @@ const MISSIONS: Record<Role, string> = {
 @Component({
   selector: 'shwo-accueil',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, DatePipe, Bouton, CarrouselFond, Icone, Montant, Visage],
+  imports: [Chargement, RouterLink, DatePipe, Bouton, CarrouselFond, Icone, Montant, Visage],
   templateUrl: './accueil.html',
   styleUrl: './accueil.scss',
 })

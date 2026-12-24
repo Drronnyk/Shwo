@@ -7,6 +7,7 @@ import { lireProbleme } from '../../core/api/problemes';
 import { Referentiel } from '../../core/referentiel';
 import { libelleMode } from '../../shared/format/libelles';
 import { estVente, libelleVente, lienRecu } from '../encaissements/lien-recu';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { Montant } from '../../shared/ui/montant';
 
@@ -21,7 +22,7 @@ const TAILLE = 50;
 @Component({
   selector: 'shwo-onglet-paiements',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, Icone, Montant],
+  imports: [Chargement, DatePipe, RouterLink, Icone, Montant],
   template: `
     <div aria-live="polite">
       @if (erreur(); as message) {
@@ -79,7 +80,7 @@ const TAILLE = 50;
           }
         }
       } @else {
-        <p class="rubrique__aide">Chargement des paiements…</p>
+        <shwo-chargement forme="ligne" libelle="Chargement des paiements…" />
       }
     </div>
   `,

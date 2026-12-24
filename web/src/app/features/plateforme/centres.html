@@ -51,7 +51,7 @@
 
   <div aria-live="polite">
     @if (chargement()) {
-      <p class="etat" role="status">Chargement des centres…</p>
+      <shwo-chargement libelle="Chargement des centres…" />
     } @else if (echecChargement(); as message) {
       <p class="etat etat--erreur" role="alert">
         <shwo-icone [icone]="icones.alerte" taille="1.15em" />

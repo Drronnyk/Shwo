@@ -13,6 +13,7 @@ import { INDICATIF_PAR_DEFAUT, decouperTelephone, numeroValide } from '../../sha
 import { Notifications } from '../../core/notifications';
 import { Champ } from '../../shared/ui/champ';
 import { ChampPhoto } from '../../shared/ui/champ-photo';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 import { SelecteurIndicatif } from '../../shared/ui/selecteur-indicatif';
@@ -32,7 +33,7 @@ function telephoneValide(groupe: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'shwo-formulaire-apprenant',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActionsPanneau, Bouton, Champ, ChampPhoto, Icone, ReactiveFormsModule, SuiviSaisie, SelecteurIndicatif],
+  imports: [ActionsPanneau, Bouton, Champ, ChampPhoto, Chargement, Icone, ReactiveFormsModule, SuiviSaisie, SelecteurIndicatif],
   templateUrl: './formulaire-apprenant.html',
 })
 export class FormulaireApprenant implements OnInit {

@@ -42,7 +42,7 @@
           </p>
         }
       } @else {
-        <p class="assistant__aide">Recherche des apprenants…</p>
+        <shwo-chargement forme="ligne" libelle="Recherche des apprenants…" />
       }
     </section>
   }
@@ -81,7 +81,7 @@
                                     titre="Premier paiement" libelleAnnuler="Plus tard" (encaisse)="paiementEnregistre($event)"
                                     (annuler)="fermer.emit()" />
     } @else {
-      <p class="assistant__aide">Chargement de l’inscription…</p>
+      <shwo-chargement forme="ligne" libelle="Chargement de l’inscription…" />
     }
   }
 
@@ -100,7 +100,7 @@
                              libelleAnnuler="Pas de manuel" (vendu)="venteEnregistree($event)"
                              (annuler)="onglet.set('paiement')" />
     } @else {
-      <p class="assistant__aide">Chargement de l’inscription…</p>
+      <shwo-chargement forme="ligne" libelle="Chargement de l’inscription…" />
     }
   }
 

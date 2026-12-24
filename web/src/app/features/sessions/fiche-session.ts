@@ -10,6 +10,7 @@ import { Referentiel } from '../../core/referentiel';
 import { libelleStatut, tonStatut } from '../../shared/format/libelles';
 import { FcfaPipe, TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { Montant } from '../../shared/ui/montant';
 import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
@@ -22,7 +23,7 @@ import { FormulaireSession } from './formulaire-session';
 @Component({
   selector: 'shwo-fiche-session',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Bouton, DatePipe, FcfaPipe, FormulaireSession, Icone, Montant, PanneauFiche, Pastille, RouterLink, TelephonePipe, Visage],
+  imports: [Bouton, Chargement, DatePipe, FcfaPipe, FormulaireSession, Icone, Montant, PanneauFiche, Pastille, RouterLink, TelephonePipe, Visage],
   templateUrl: './fiche-session.html',
 })
 export class FicheDeSession {

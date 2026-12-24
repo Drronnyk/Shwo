@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
+import { Chargement } from '../../shared/ui/chargement';
 import { Logo } from '../../shared/ui/logo';
 import { Montant } from '../../shared/ui/montant';
 import { Onglet, Onglets } from '../../shared/ui/onglets';
@@ -28,7 +29,7 @@ interface EcheanceExemple {
 @Component({
   selector: 'shwo-atelier',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Bouton, Champ, Icone, Logo, Montant, Onglet, Onglets, Pastille, TelephonePipe, DatePipe],
+  imports: [Bouton, Champ, Chargement, Icone, Logo, Montant, Onglet, Onglets, Pastille, TelephonePipe, DatePipe],
   templateUrl: './atelier.html',
   styleUrl: './atelier.scss',
 })

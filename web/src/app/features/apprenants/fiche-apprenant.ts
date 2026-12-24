@@ -13,6 +13,7 @@ import { initialesDuNom } from '../../shared/format/identite';
 import { libelleStatut, nomComplet, tonStatut } from '../../shared/format/libelles';
 import { FcfaPipe, TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { Montant } from '../../shared/ui/montant';
 import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
@@ -36,7 +37,7 @@ const ONGLET_PAIEMENTS: OngletFiche = { cle: 'paiements', libelle: 'Paiements', 
 @Component({
   selector: 'shwo-fiche-apprenant',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, DatePipe, TelephonePipe, FcfaPipe, Bouton, FormulaireApprenant, FormulaireInscription, Icone, Montant, OngletPaiements, PanneauFiche, Pastille],
+  imports: [Chargement, RouterLink, DatePipe, TelephonePipe, FcfaPipe, Bouton, FormulaireApprenant, FormulaireInscription, Icone, Montant, OngletPaiements, PanneauFiche, Pastille],
   templateUrl: './fiche-apprenant.html',
   styleUrl: './fiche-apprenant.scss',
 })

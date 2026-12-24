@@ -12,6 +12,7 @@ import { FcfaPipe } from '../../shared/format/pipes';
 import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { Pastille } from '../../shared/ui/pastille';
 import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
@@ -29,7 +30,7 @@ export const QUANTITE_MAX_VENTE = 20;
 @Component({
   selector: 'shwo-formulaire-vente',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActionsPanneau, Bouton, Champ, FcfaPipe, Icone, Pastille, ReactiveFormsModule, SuiviSaisie],
+  imports: [ActionsPanneau, Bouton, Champ, Chargement, FcfaPipe, Icone, Pastille, ReactiveFormsModule, SuiviSaisie],
   template: `
     <ng-template shwoActionsPanneau>
       <button shwoBouton variante="secondaire" type="button" (click)="annuler.emit()">{{ libelleAnnuler() }}</button>
@@ -47,7 +48,7 @@ export const QUANTITE_MAX_VENTE = 20;
       }
 
       @if (catalogue.isLoading() && !catalogue.hasValue()) {
-        <p class="formulaire__aide">Chargement des documents…</p>
+        <shwo-chargement forme="ligne" libelle="Chargement des documents…" />
       } @else if (proposes().length === 0) {
         <p class="formulaire__aide">Aucun document au catalogue.</p>
       } @else {

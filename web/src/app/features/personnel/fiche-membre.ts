@@ -12,6 +12,7 @@ import { initialesDuNom } from '../../shared/format/identite';
 import { libelleRole } from '../../shared/format/libelles';
 import { TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
+import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { Pastille } from '../../shared/ui/pastille';
@@ -33,7 +34,7 @@ const ONGLETS: OngletFiche[] = [
 @Component({
   selector: 'shwo-fiche-membre',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, TelephonePipe, BoitePoste, Bouton, FormulaireMembre, Icone, OngletCompte, PanneauFiche, Pastille],
+  imports: [Chargement, DatePipe, TelephonePipe, BoitePoste, Bouton, FormulaireMembre, Icone, OngletCompte, PanneauFiche, Pastille],
   template: `
     <shwo-panneau-fiche
       [titre]="membre.value() ? membre.value()!.prenom + ' ' + membre.value()!.nom : 'Fiche du membre'"
@@ -98,7 +99,7 @@ const ONGLETS: OngletFiche[] = [
           }
         }
       } @else {
-        <p class="etat" role="status">Chargement de la fiche…</p>
+        <shwo-chargement libelle="Chargement de la fiche…" />
       }
     </shwo-panneau-fiche>
     <shwo-boite-poste (change)="posteChange($event)" />
