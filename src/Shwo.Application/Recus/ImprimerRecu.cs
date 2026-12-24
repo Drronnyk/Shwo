@@ -37,7 +37,9 @@ public sealed class ImprimerRecu(ObtenirRecu obtenir, ICentreDepot centres, ICen
 }
 
 /// <summary>Le reçu d'une vente de document, sur la même feuille que celui d'un paiement.</summary>
-public sealed class ImprimerRecuVente(ObtenirRecuVente obtenir, ICentreDepot centres, ICentreCourant courant, IGenerateurRecu generateur)
+/// <remarks>Une vente réglée avec un cours n'a pas de feuille à elle : on rend la facture commune.</remarks>
+public sealed class ImprimerRecuVente(
+    ObtenirRecuVente obtenir, ImprimerRecu imprimerPaiement, ICentreDepot centres, ICentreCourant courant, IGenerateurRecu generateur)
 {
     public async Task<Resultat<FichierRecu>> ExecuterAsync(
         Guid inscriptionId, Guid venteId, FormatRecu format, CancellationToken ct = default)
@@ -46,6 +48,11 @@ public sealed class ImprimerRecuVente(ObtenirRecuVente obtenir, ICentreDepot cen
         if (!recu.EstSucces)
         {
             return recu.Erreur!;
+        }
+
+        if (recu.Valeur!.PaiementId is Guid paiementId)
+        {
+            return await imprimerPaiement.ExecuterAsync(inscriptionId, paiementId, format, ct);
         }
 
         Centre? centre = await CentreDeLaPersonne.TrouverAsync(centres, courant, ct);
@@ -88,7 +95,8 @@ public sealed class ApercuRecu(ICentreDepot centres, ICentreCourant courant, IGe
             null,
             35_000m,
             0m,
-            CentreDto.Depuis(centre) with { MentionsRecu = mentions });
+            CentreDto.Depuis(centre) with { MentionsRecu = mentions },
+            Ventes: [new VenteJointeDto(ObtenirRecu.FormaterNumero(2), "Manuel B1", 1, 12_500m, 12_500m)]);
 
         byte[] image = generateur.Image(RecuImprimable.Depuis(exemple, centre.Logo?.Contenu), commande.Style);
         return Resultat<FichierRecu>.Succes(new FichierRecu(image, "image/png", "apercu.png"));
@@ -99,7 +107,7 @@ internal static class MiseEnPage
 {
     public static Resultat<FichierRecu> Generer(IGenerateurRecu generateur, RecuImprimable recu, Centre? centre, FormatRecu format)
     {
-        StyleRecu style = centre?.StyleRecu ?? StyleRecu.Classique;
+        StyleRecu style = centre?.StyleRecu ?? StyleRecu.FactureA5;
         return Resultat<FichierRecu>.Succes(format == FormatRecu.Pdf
             ? new FichierRecu(generateur.Pdf(recu, style), "application/pdf", $"{recu.Numero}.pdf")
             : new FichierRecu(generateur.Image(recu, style), "image/png", $"{recu.Numero}.png"));

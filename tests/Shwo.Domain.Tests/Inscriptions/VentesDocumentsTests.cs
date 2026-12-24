@@ -137,4 +137,42 @@ public class VentesDocumentsTests
     {
         Assert.Throws<InvalidOperationException>(() => Inscription().AnnulerVente(Guid.NewGuid(), "Erreur"));
     }
+
+    [Fact]
+    public void Un_manuel_regle_avec_le_cours_rejoint_sa_facture_tant_qu_aucun_n_est_annule()
+    {
+        Inscription inscription = Inscription();
+        Paiement paiement = inscription.EnregistrerPaiement(Montant.Creer(10_000m), ModePaiement.Especes, null, Le20Mars);
+        VenteDocument vente = VendreAvec(inscription, paiement, ModePaiement.Especes, null, Le20Mars);
+
+        Assert.Same(vente, Assert.Single(inscription.VentesRegleesAvec(paiement)));
+
+        inscription.AnnulerPaiement(paiement.Id, "Erreur");
+        Assert.Empty(inscription.VentesRegleesAvec(paiement));
+    }
+
+    [Fact]
+    public void Une_vente_reglee_autrement_que_le_cours_garde_son_propre_recu()
+    {
+        Inscription inscription = Inscription();
+        Paiement paiement = inscription.EnregistrerPaiement(Montant.Creer(10_000m), ModePaiement.OrangeMoney, "OM-1", Le20Mars);
+
+        VendreAvec(inscription, paiement, ModePaiement.Especes, null, Le20Mars);
+        VendreAvec(inscription, paiement, ModePaiement.OrangeMoney, "OM-2", Le20Mars);
+        VendreAvec(inscription, paiement, ModePaiement.OrangeMoney, "OM-1", Le20Mars.AddDays(1));
+
+        Assert.All(inscription.Ventes, v => Assert.Null(v.PaiementId));
+        Assert.Empty(inscription.VentesRegleesAvec(paiement));
+    }
+
+    [Fact]
+    public void Une_vente_ne_rejoint_pas_le_paiement_d_une_autre_inscription()
+    {
+        Paiement ailleurs = Inscription().EnregistrerPaiement(Montant.Creer(10_000m), ModePaiement.Especes, null, Le20Mars);
+
+        Assert.Throws<InvalidOperationException>(() => VendreAvec(Inscription(), ailleurs, ModePaiement.Especes, null, Le20Mars));
+    }
+
+    private static VenteDocument VendreAvec(Inscription inscription, Paiement paiement, ModePaiement mode, string? reference, DateOnly date) =>
+        inscription.VendreDocument(ManuelId, "Menschen A1", Montant.Creer(15_000m), 1, mode, reference, date, paiement.Id);
 }

@@ -317,8 +317,10 @@ public sealed class Inscription : Entite
     /// Vend un document à l'apprenant, payé comptant. Le titre et le prix sont copiés du catalogue.
     /// Le stock du site, lui, est tenu par le document : le cas d'usage sort les exemplaires en même temps.
     /// </summary>
+    /// <param name="paiementId">Le paiement de cours fait juste avant, s'il y en a un : réglés ensemble, ils partagent une facture.</param>
     public VenteDocument VendreDocument(
-        Guid documentId, string titre, Montant prixUnitaire, int quantite, ModePaiement mode, string? reference, DateOnly dateVente)
+        Guid documentId, string titre, Montant prixUnitaire, int quantite, ModePaiement mode, string? reference, DateOnly dateVente,
+        Guid? paiementId = null)
     {
         if (Statut == StatutInscription.Terminee)
         {
@@ -326,8 +328,22 @@ public sealed class Inscription : Entite
         }
 
         VenteDocument vente = VenteDocument.Creer(documentId, titre, prixUnitaire, quantite, mode, reference, dateVente);
+        if (paiementId is not null)
+        {
+            Paiement paiement = _paiements.SingleOrDefault(p => p.Id == paiementId)
+                ?? throw new InvalidOperationException("Ce paiement n'appartient pas à cette inscription.");
+            vente.RattacherSiReglesEnsemble(paiement);
+        }
+
         _ventes.Add(vente);
         return vente;
+    }
+
+    /// <summary>Les ventes à porter sur la facture de ce paiement. Une opération annulée n'est plus réunie à une autre.</summary>
+    public IReadOnlyList<VenteDocument> VentesRegleesAvec(Paiement paiement)
+    {
+        ArgumentNullException.ThrowIfNull(paiement);
+        return paiement.EstAnnule ? [] : [.. _ventes.Where(v => v.PaiementId == paiement.Id && !v.EstAnnulee).OrderBy(v => v.NumeroRecu)];
     }
 
     /// <summary>Annule une vente : elle reste dans l'historique avec son motif. Les exemplaires reviennent en stock (cas d'usage).</summary>

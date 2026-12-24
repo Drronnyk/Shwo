@@ -97,7 +97,7 @@
     } @else if (inscription.hasValue()) {
       <shwo-formulaire-vente [inscriptionId]="inscription.value().id" [siteId]="inscription.value().siteId"
                              [langueId]="inscription.value().langueId" [niveau]="inscription.value().niveau"
-                             libelleAnnuler="Pas de manuel" (vendu)="venteEnregistree($event)"
+                             [paiement]="paiementDuCours()" libelleAnnuler="Pas de manuel" (vendu)="venteEnregistree($event)"
                              (annuler)="onglet.set('paiement')" />
     } @else {
       <shwo-chargement forme="ligne" libelle="Chargement de l’inscription…" />

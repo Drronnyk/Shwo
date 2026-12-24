@@ -55,7 +55,7 @@ export interface ParametresCentre {
 }
 
 /** La mise en page des reçus : le contenu est le même dans les trois. */
-export type StyleRecu = 'Classique' | 'Moderne' | 'Compact';
+export type StyleRecu = 'FactureA5' | 'FactureA4' | 'Classique' | 'Moderne' | 'Compact';
 
 export type MentionsLegales = Pick<ParametresCentre, 'numeroAgrement' | 'numeroContribuable'>;
 
@@ -548,6 +548,8 @@ export interface NouvelleVente {
   quantite: number;
   mode: ModePaiement;
   reference: string | null;
+  /** Le paiement de cours fait juste avant : réglés ensemble, ils partagent une facture. */
+  paiementId?: string;
 }
 
 export interface VenteEnregistree {
@@ -573,6 +575,8 @@ export interface RecuVente {
   estAnnulee: boolean;
   motifAnnulation: string | null;
   centre: ParametresCentre | null;
+  /** Le paiement dont la facture porte aussi cette vente ; null si elle a son propre reçu. */
+  paiementId?: string | null;
 }
 
 export interface Inscription {
@@ -636,6 +640,18 @@ export interface Recu {
   centre: ParametresCentre | null;
   /** Pour une préparation d'examen : le nom de l'examen, à afficher à la place de la langue et du niveau. */
   examen?: string | null;
+  /** Les documents réglés en même temps que le cours, sur la même facture. */
+  ventes?: VenteJointe[];
+  /** Le cours et les documents joints. */
+  total: number;
+}
+
+export interface VenteJointe {
+  numero: string;
+  document: string;
+  quantite: number;
+  prixUnitaire: number;
+  montant: number;
 }
 
 /** Un dossier en retard : des frais non soldés 7 jours après le début, ou un solde du niveau dû après la fin du niveau. */

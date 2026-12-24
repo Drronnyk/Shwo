@@ -21,6 +21,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- La copie de web/public/marque/logo-clair.svg : l'image Docker de l'API ne contient pas le dossier web. -->
+    <EmbeddedResource Include="Recus/logo-shwo.svg" LogicalName="logo-shwo.svg" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Shwo.Infrastructure.Tests" />
   </ItemGroup>
 

@@ -74,7 +74,7 @@
       <shwo-panneau-fiche titre="Vendre un document" initiales="VD" [photo]="photo()" (fermer)="venteOuverte.set(false)"
                           [sousTitre]="(apprenant.value() ? nomComplet(apprenant.value()!) + ', ' : '') + referentiel.nomFormation(i)">
         <shwo-formulaire-vente [inscriptionId]="i.id" [siteId]="i.siteId" [langueId]="i.langueId" [niveau]="i.niveau"
-                               (vendu)="venteEnregistree($event)" (annuler)="venteOuverte.set(false)" />
+                               [paiement]="paiementDuCours()" (vendu)="venteEnregistree($event)" (annuler)="venteOuverte.set(false)" />
       </shwo-panneau-fiche>
     }
 

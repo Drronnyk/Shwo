@@ -7,11 +7,15 @@ using Shwo.Domain.Referentiel;
 
 namespace Shwo.Application.Inscriptions;
 
+/// <summary>Un document réglé en même temps que le cours : une ligne de plus sur la même facture.</summary>
+public sealed record VenteJointeDto(string Numero, string Document, int Quantite, decimal PrixUnitaire, decimal Montant);
+
 /// <summary>
 /// Ce qui s'imprime ou s'envoie à l'apprenant après un paiement.
 /// Le reste à payer et l'avance sont ceux du jour où le reçu est consulté.
 /// </summary>
 /// <param name="Centre">L'en-tête du reçu : nom, coordonnées, mentions et logo du centre.</param>
+/// <param name="Montant">Le paiement du cours seul ; <see cref="Total"/> y ajoute les documents réglés en même temps.</param>
 public sealed record RecuDto(
     string Numero,
     DateOnly DatePaiement,
@@ -28,7 +32,11 @@ public sealed record RecuDto(
     decimal ResteAPayer,
     decimal Avance,
     CentreDto? Centre = null,
-    string? Examen = null);
+    string? Examen = null,
+    IReadOnlyList<VenteJointeDto>? Ventes = null)
+{
+    public decimal Total => Montant + (Ventes?.Sum(v => v.Montant) ?? 0m);
+}
 
 /// <summary>
 /// US-11 : la secrétaire remet un reçu numéroté à l'apprenant après chaque paiement.
@@ -80,7 +88,9 @@ public sealed class ObtenirRecu(
             inscription.ResteAPayer.Valeur,
             inscription.Avance.Valeur,
             centre is null ? null : CentreDto.Depuis(centre),
-            inscription.Examen));
+            inscription.Examen,
+            [.. inscription.VentesRegleesAvec(paiement).Select(v => new VenteJointeDto(
+                FormaterNumero(v.NumeroRecu), v.Titre, v.Quantite, v.PrixUnitaire.Valeur, v.Montant.Valeur))]));
     }
 
     /// <summary>« REC-000042 » : 6 chiffres suffisent pour près d'un million de reçus.</summary>

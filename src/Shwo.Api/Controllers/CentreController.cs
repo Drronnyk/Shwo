@@ -71,7 +71,7 @@ public sealed class CentreController : ControllerBase
         ModifierMessageRelanceCommande commande, [FromServices] ModifierMessageRelance modifier, CancellationToken ct) =>
         Repondre(await modifier.ExecuterAsync(commande, ct));
 
-    /// <summary>Choisit la mise en page des reçus : Classique, Moderne ou Compact.</summary>
+    /// <summary>Choisit la mise en page des reçus : FactureA4, FactureA5, Classique, Moderne ou Compact.</summary>
     /// <response code="400">Style inconnu : rien n'est changé.</response>
     [HttpPut("recu/style")]
     [Authorize(Policy = Politiques.Direction)]

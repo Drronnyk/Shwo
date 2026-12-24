@@ -652,6 +652,11 @@ a {
     size: A5;
     margin: 0;
   }
+
+  @page feuille-a4 {
+    size: A4;
+    margin: 0;
+  }
 }
 
 // L'interrupteur : une case à cocher native, dessinée en bascule. Partagé par les langues (sites autorisés)

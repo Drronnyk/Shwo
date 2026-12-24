@@ -95,6 +95,9 @@ internal sealed class VenteDocumentConfiguration : IEntityTypeConfiguration<Vent
         // Un document déjà vendu ne se supprime pas : ses reçus doivent rester lisibles.
         builder.HasOne<Document>().WithMany().HasForeignKey(v => v.DocumentId).OnDelete(DeleteBehavior.Restrict);
 
+        // SetNull : l'inscription supprime ses paiements et ses ventes en cascade, sans ordre garanti.
+        builder.HasOne<Paiement>().WithMany().HasForeignKey(v => v.PaiementId).OnDelete(DeleteBehavior.SetNull);
+
         // Même compteur que les paiements (voir ShwoDbContext) : un numéro de reçu ne sert qu'une fois dans le centre.
         builder.Property(v => v.NumeroRecu).IsRequired();
         builder.HasIndex(ShwoDbContext.ColonneCentre, nameof(VenteDocument.NumeroRecu)).IsUnique();

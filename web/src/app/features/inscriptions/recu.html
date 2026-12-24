@@ -27,7 +27,7 @@
       <span>{{ lireProbleme(erreur).status === 404 ? "Ce reçu n'existe pas, ou il dépend d'un autre site." : lireProbleme(erreur).title }}</span>
     </p>
   } @else if (recu.value(); as r) {
-    <shwo-feuille-recu [inscriptionId]="id()" nature="paiements" [operationId]="paiementId()" [numero]="r.numero">
+    <shwo-feuille-recu [inscriptionId]="id()" nature="paiements" [operationId]="paiementId()" [numero]="r.numero" [a4]="r.centre?.styleRecu === 'FactureA4'">
       <article class="recu" [class.recu--annule]="r.estAnnule" aria-label="Reçu {{ r.numero }}">
         <header class="recu__entete">
           @if (r.centre; as c) {
@@ -74,8 +74,14 @@
           </div>
           <div>
             <dt>Pour</dt>
-            <dd>{{ r.examen ? 'Préparation à l’examen ' + r.examen : 'Cours ' + deLangue(r.langue) + ', niveau ' + r.niveau }}</dd>
+            <dd>{{ r.examen ? 'Préparation à l’examen ' + r.examen : 'Cours ' + deLangue(r.langue) + ', niveau ' + r.niveau }}{{ r.ventes?.length ? ', ' : '' }}{{ r.ventes?.length ? (r.montant | fcfa) : '' }}</dd>
           </div>
+          @for (v of r.ventes; track v.numero) {
+            <div>
+              <dt>Livre</dt>
+              <dd>{{ v.document }}, {{ v.quantite }} × {{ v.prixUnitaire | fcfa }} (reçu {{ v.numero }})</dd>
+            </div>
+          }
           <div>
             <dt>Règlement</dt>
             <dd>{{ libelleMode(r.mode) }}{{ r.reference ? ', référence ' + r.reference : '' }}</dd>
@@ -84,7 +90,7 @@
 
         <div class="recu__montant">
           <p class="recu__libelle">Montant reçu</p>
-          <shwo-montant [valeur]="r.montant" taille="grand" />
+          <shwo-montant [valeur]="r.total" taille="grand" />
         </div>
 
         <p class="recu__solde">

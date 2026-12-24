@@ -24,7 +24,7 @@ const DELAI_DE_FRAPPE = 250;
  * 1. Apprenant : on le cherche par nom ou téléphone dans le site (ou on va l'enregistrer s'il est nouveau).
  * 2. Cours : le formulaire d'inscription habituel, avec ce que coûtera le cours.
  * 3. Paiement : facultatif, le premier encaissement, puis le reçu.
- * 4. Manuels : facultatif, la vente comptant du manuel du cours (proposé en premier), avec son propre reçu.
+ * 4. Manuels : facultatif, la vente comptant du manuel du cours (proposé en premier), sur la même facture s'il est réglé avec le cours.
  */
 @Component({
   selector: 'shwo-assistant-inscription',
@@ -78,6 +78,11 @@ export class AssistantInscription {
     loader: ({ params }) => this.inscriptionsApi.obtenir(params),
   });
 
+  /** Le paiement qu'on vient de faire, relu dans le dossier : le manuel réglé avec lui rejoint sa facture. */
+  protected readonly paiementDuCours = computed(
+    () => (this.inscription.hasValue() ? this.inscription.value().paiements?.find((p) => p.id === this.paiement()?.paiementId) : null) ?? null,
+  );
+
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.minuterie));
   }
@@ -108,6 +113,7 @@ export class AssistantInscription {
 
   protected paiementEnregistre(resultat: PaiementEnregistre): void {
     this.paiement.set(resultat);
+    this.inscription.reload();
     this.modifie.emit();
   }
 

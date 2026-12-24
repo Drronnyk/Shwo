@@ -79,6 +79,47 @@ public class RecuTests
         Assert.Null(recu.Annulation);
     }
 
+    private VenteDocument VendreUnManuel(ModePaiement mode = ModePaiement.OrangeMoney, string? reference = "OM-4521") =>
+        _inscription.VendreDocument(
+            Guid.NewGuid(), "Headway B1", Montant.Creer(12_500m), 1, mode, reference, new DateOnly(2027, 3, 20), _paiement.Id);
+
+    [Fact]
+    public async Task Un_cours_et_un_livre_regles_ensemble_tiennent_sur_une_facture()
+    {
+        VenteDocument vente = VendreUnManuel();
+
+        await Imprimer().ExecuterAsync(_inscription.Id, _paiement.Id, FormatRecu.Pdf);
+
+        RecuImprimable facture = _generateur.Recu!;
+        Assert.Equal(
+            [new ArticleRecu("Frais de cours", "Cours d'anglais, niveau B1", 20_000m), new ArticleRecu("Livre", "Headway B1, 1 exemplaire", 12_500m)],
+            facture.Articles);
+        Assert.Equal(32_500m, facture.Montant);
+        Assert.Equal(2, facture.Numeros.Count);
+        Assert.Equal(("Aïcha Mbarga", "Orange Money", "OM-4521"), (facture.Apprenant, facture.Mode, facture.Reference));
+        Assert.Equal("Reste à payer à ce jour : 15 000 FCFA", facture.Solde!.Replace('\u00a0', ' '));
+
+        // Depuis la vente, on retrouve la même facture : l'argent n'est jamais justifié deux fois.
+        FauxGenerateurRecu generateur = new();
+        ObtenirRecuVente obtenir = new(_inscriptions, _apprenants, _sites, FauxPerimetre.Tous, _centres, new FauxCentreCourant(_centre.Id));
+        await new ImprimerRecuVente(obtenir, new ImprimerRecu(Obtenir(), _centres, new FauxCentreCourant(_centre.Id), generateur),
+            _centres, new FauxCentreCourant(_centre.Id), generateur).ExecuterAsync(_inscription.Id, vente.Id, FormatRecu.Pdf);
+
+        Assert.Equal(facture.Articles, generateur.Recu!.Articles);
+        Assert.Equal(_paiement.Id, (await obtenir.ExecuterAsync(_inscription.Id, vente.Id)).Valeur!.PaiementId);
+    }
+
+    [Fact]
+    public async Task Un_livre_annule_quitte_la_facture_du_cours()
+    {
+        _inscription.AnnulerVente(VendreUnManuel().Id, "Manuel rendu");
+
+        RecuDto recu = (await Obtenir().ExecuterAsync(_inscription.Id, _paiement.Id)).Valeur!;
+
+        Assert.Empty(recu.Ventes!);
+        Assert.Equal(20_000m, recu.Total);
+    }
+
     [Fact]
     public async Task Un_recu_annule_le_dit_et_son_image_est_un_png()
     {
@@ -109,7 +150,7 @@ public class RecuTests
         Assert.True(resultat.EstSucces);
         Assert.Equal((StyleRecu.Compact, "Nouvelle mention"), (_generateur.Style!.Value, _generateur.Recu!.EnTete.Mentions));
         Assert.Equal("BingDeutsch", _generateur.Recu.EnTete.Nom);
-        Assert.Equal(StyleRecu.Classique, _centre.StyleRecu);
+        Assert.Equal(StyleRecu.FactureA5, _centre.StyleRecu);
     }
 
     [Fact]

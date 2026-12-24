@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, resource, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, resource, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { CircleAlert } from 'lucide';
@@ -6,7 +6,7 @@ import { DocumentsApi } from '../../core/api/documents-api';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { EnvoiPerdu, EnvoiVerifie } from '../../core/envoi-verifie';
-import { Niveau, NouvelleVente, VenteEnregistree } from '../../core/modeles';
+import { Niveau, NouvelleVente, Paiement, VenteEnregistree } from '../../core/modeles';
 import { MoyensPaiement, demandeReference, erreurDeReference, exempleReference } from '../../core/moyens-paiement';
 import { Notifications } from '../../core/notifications';
 import { Referentiel } from '../../core/referentiel';
@@ -189,6 +189,8 @@ export class FormulaireVente {
   readonly siteId = input.required<string>();
   readonly langueId = input.required<string>();
   readonly niveau = input.required<Niveau>();
+  /** Le paiement de cours fait juste avant : la vente reprend son règlement et rejoint sa facture. */
+  readonly paiement = input<Paiement | null>(null);
   readonly libelleAnnuler = input('Annuler');
   readonly vendu = output<VenteEnregistree>();
   readonly annuler = output<void>();
@@ -255,6 +257,13 @@ export class FormulaireVente {
         this.formulaire.controls.mode.setValue(this.modes()[0]);
       }
     });
+    // Le cours vient d'être payé : le plus souvent, le manuel est dans la même somme.
+    effect(() => {
+      const paiement = this.paiement();
+      if (paiement) {
+        untracked(() => this.formulaire.patchValue({ mode: paiement.mode, reference: paiement.reference ?? '' }));
+      }
+    });
     // Le manuel du cours, s'il est en stock, est choisi d'avance : le cas le plus courant se fait en un clic.
     effect(() => {
       const premier = this.affiches().find((p) => p.quantite > 0);
@@ -292,6 +301,7 @@ export class FormulaireVente {
     if (!choisi || this.erreurQuantite() || this.erreurReference()) return;
 
     const { quantite, mode, reference } = this.formulaire.getRawValue();
+    const paiement = this.paiement();
     this.envoi.set(true);
     try {
       const resultat = await this.enregistrer({
@@ -299,6 +309,7 @@ export class FormulaireVente {
         quantite: quantite!,
         mode,
         reference: demandeReference(mode) ? reference.trim() : null,
+        ...(paiement && { paiementId: paiement.id }),
       });
       if (this.quitte) {
         this.notifications.afficher(`Vente enregistrée. Reçu ${resultat.numeroRecu}.`);

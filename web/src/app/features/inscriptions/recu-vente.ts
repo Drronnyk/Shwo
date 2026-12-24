@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, resource, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, resource, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ArrowLeft, CircleAlert, Download, Printer } from 'lucide';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
 import { lireProbleme } from '../../core/api/problemes';
@@ -17,6 +17,7 @@ import { FeuilleRecu } from './feuille-recu';
 /**
  * Le reçu d'une vente de document, remis à l'apprenant : la même feuille que le reçu d'un paiement
  * (en-tête du centre, numéro du même compteur), avec le document, la quantité et le prix unitaire.
+ * Une vente réglée avec un cours est sur la facture de ce paiement : on y va directement.
  */
 @Component({
   selector: 'shwo-recu-vente',
@@ -40,10 +41,23 @@ export class RecuVente {
     loader: ({ params }) => this.api.recuVente(params.id, params.venteId),
   });
 
+  /** Null aussi pendant qu'on rejoint la facture commune. */
+  protected readonly seule = computed(() => {
+    const recu = this.recu.value();
+    return recu && !recu.paiementId ? recu : null;
+  });
+
   protected readonly feuille = viewChild(FeuilleRecu);
   protected readonly logo = inject(LogoCentre);
 
   constructor() {
+    const routeur = inject(Router);
+    effect(() => {
+      const paiementId = this.recu.value()?.paiementId;
+      if (paiementId) {
+        void routeur.navigate(['/inscriptions', this.id(), 'paiements', paiementId, 'recu'], { replaceUrl: true });
+      }
+    });
     effect(() => {
       const centre = this.recu.value()?.centre;
       if (centre) {

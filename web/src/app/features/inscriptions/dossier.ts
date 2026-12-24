@@ -137,6 +137,11 @@ export class DossierInscription {
   protected readonly encaissementOuvert = signal(false);
   protected readonly dernierPaiement = signal<PaiementEnregistre | null>(null);
 
+  /** Le paiement qu'on vient de faire : un document vendu dans la foulée rejoint sa facture. */
+  protected readonly paiementDuCours = computed(
+    () => this.paiementsValides().find((p) => p.id === this.dernierPaiement()?.paiementId) ?? null,
+  );
+
   // ─── Vente de documents ──────────────────────────────────────────────────────────────────
   protected readonly venteOuverte = signal(false);
   protected readonly derniereVente = signal<VenteEnregistree | null>(null);

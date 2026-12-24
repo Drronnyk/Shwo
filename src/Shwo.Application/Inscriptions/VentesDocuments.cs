@@ -11,7 +11,9 @@ using Shwo.Domain.ValueObjects;
 
 namespace Shwo.Application.Inscriptions;
 
-public sealed record VendreDocumentCommande(Guid InscriptionId, Guid DocumentId, int Quantite, ModePaiement Mode, string? Reference);
+/// <param name="PaiementId">Le paiement de cours fait juste avant : réglés ensemble, ils partagent une facture.</param>
+public sealed record VendreDocumentCommande(
+    Guid InscriptionId, Guid DocumentId, int Quantite, ModePaiement Mode, string? Reference, Guid? PaiementId = null);
 
 /// <param name="NumeroRecu">Attribué par la base à l'enregistrement, avec le compteur des paiements : « REC-000043 ».</param>
 /// <param name="StockRestant">Les exemplaires qui restent dans le site après la vente.</param>
@@ -39,6 +41,11 @@ public sealed class VendreDocument(
         if (inscription is null || !perimetre.Autorise(inscription.SiteId))
         {
             return Erreur.Introuvable("L'inscription");
+        }
+
+        if (commande.PaiementId is Guid paiementId && inscription.Paiements.All(p => p.Id != paiementId))
+        {
+            return Erreur.Introuvable("Le paiement");
         }
 
         Document? document = await documents.TrouverAsync(commande.DocumentId, ct);
@@ -79,7 +86,7 @@ public sealed class VendreDocument(
         }
 
         VenteDocument vente = inscription.VendreDocument(
-            document.Id, document.Titre, document.Prix, commande.Quantite, commande.Mode, commande.Reference, horloge.AujourdHui());
+            document.Id, document.Titre, document.Prix, commande.Quantite, commande.Mode, commande.Reference, horloge.AujourdHui(), commande.PaiementId);
         document.Destocker(site.Id, vente.Quantite, vente.Id, horloge.GetUtcNow());
 
         await uniteDeTravail.SauvegarderAsync(ct);
@@ -145,6 +152,7 @@ public sealed class AnnulerVenteDocument(
 }
 
 /// <summary>Le reçu remis à l'apprenant après l'achat d'un document.</summary>
+/// <param name="PaiementId">Le paiement dont la facture porte aussi cette vente. Null : la vente a son propre reçu.</param>
 public sealed record RecuVenteDto(
     string Numero,
     DateOnly DateVente,
@@ -159,7 +167,8 @@ public sealed record RecuVenteDto(
     string? Reference,
     bool EstAnnulee,
     string? MotifAnnulation,
-    CentreDto? Centre = null);
+    CentreDto? Centre = null,
+    Guid? PaiementId = null);
 
 public sealed class ObtenirRecuVente(
     IInscriptionDepot inscriptions,
@@ -202,6 +211,7 @@ public sealed class ObtenirRecuVente(
             vente.Reference,
             vente.EstAnnulee,
             vente.MotifAnnulation,
-            centre is null ? null : CentreDto.Depuis(centre)));
+            centre is null ? null : CentreDto.Depuis(centre),
+            inscription.Paiements.SingleOrDefault(p => inscription.VentesRegleesAvec(p).Contains(vente))?.Id));
     }
 }
