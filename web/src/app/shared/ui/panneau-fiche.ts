@@ -4,8 +4,10 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import type { IconNode } from 'lucide';
 import { X } from 'lucide';
+import type { SujetPhoto } from '../../core/api/photos-api';
 import { PiedPanneau } from './actions-panneau';
 import { Icone } from './icone';
+import { PhotoFiche } from './photo-fiche';
 import { AlerteSaisie, SaisieEnCours } from './saisie-en-cours';
 
 export interface OngletFiche {
@@ -30,7 +32,7 @@ export interface OngletFiche {
  *     <button panneauAction …>Modifier</button>
  *     … le contenu de l'onglet actif …
  *   </shwo-panneau-fiche>
- * En-tête (drapeau ou initiales, nom, description, actions, croix), onglets à la verticale s'il y en a, le contenu, puis le pied.
+ * En-tête (photo, drapeau ou initiales, nom, description, actions, croix), onglets à la verticale s'il y en a, le contenu, puis le pied.
  * En haut à droite, ce qu'on peut faire de la fiche (panneauAction : « Modifier »). En bas à droite, toujours visible,
  * ce qui confirme le formulaire ou l'étape affichés (shwoActionsPanneau : « Annuler », « Enregistrer »).
  * C'est une boîte modale native : le focus y reste, et la fiche se ferme par la croix, Échap ou un clic à côté.
@@ -39,18 +41,27 @@ export interface OngletFiche {
 @Component({
   selector: 'shwo-panneau-fiche',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AlerteSaisie, Icone, NgTemplateOutlet],
+  imports: [AlerteSaisie, Icone, NgTemplateOutlet, PhotoFiche],
   providers: [SaisieEnCours, PiedPanneau],
   template: `
     <dialog #boite class="panneau" [class.panneau--large]="onglets().length > 0" aria-labelledby="panneau-titre" (cancel)="echap($event)"
             (close)="fermee($event)" (click)="clic($event)">
       <div class="panneau__cadre" [style.--couleur-fiche]="couleur()">
         <header class="panneau__entete">
-          @if (drapeau(); as d) {
-            <img class="panneau__drapeau" [src]="'drapeaux/' + d + '.svg'" alt="" width="48" height="36" />
+          @if (photo(); as p) {
+            <shwo-photo-fiche [sujet]="p.sujet" [id]="p.id" [version]="p.version" taille="3.5rem">
+              <ng-container [ngTemplateOutlet]="sansPhoto" />
+            </shwo-photo-fiche>
           } @else {
-            <span class="panneau__initiales" aria-hidden="true">{{ initiales() }}</span>
+            <ng-container [ngTemplateOutlet]="sansPhoto" />
           }
+          <ng-template #sansPhoto>
+            @if (drapeau(); as d) {
+              <img class="panneau__drapeau" [src]="'drapeaux/' + d + '.svg'" alt="" width="48" height="36" />
+            } @else {
+              <span class="panneau__initiales" aria-hidden="true">{{ initiales() }}</span>
+            }
+          </ng-template>
           <div class="panneau__titres">
             <h2 id="panneau-titre" class="panneau__titre">
               {{ titre() }}
@@ -256,6 +267,8 @@ export class PanneauFiche {
   readonly initiales = input('');
   /** Le code pays d'un drapeau (fiche d'une langue) : remplace les initiales. */
   readonly drapeau = input<string | null>(null);
+  /** La photo de la fiche : si elle en a une, elle remplace le drapeau et les initiales. */
+  readonly photo = input<{ sujet: SujetPhoto; id: string; version?: string | null } | null>(null);
   /** Une étiquette à côté du titre (ex. le code « DE » d'une langue). */
   readonly badge = input<string | null>(null);
   /** La couleur de l'onglet actif ; par défaut, le violet de Shwo. */

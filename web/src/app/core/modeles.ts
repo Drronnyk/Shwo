@@ -214,6 +214,8 @@ export interface Apprenant {
   email: string | null;
   langueInterface: LangueInterface;
   siteId: string;
+  /** La date de la photo, qui en est aussi la version. Absente : pas de photo. */
+  photoModifieeLe?: string | null;
 }
 
 export type ChampRecherche = 'Tout' | 'Nom' | 'Telephone' | 'Email';
@@ -249,6 +251,8 @@ export interface LigneApprenant {
   situation: SituationApprenant;
   /** Tout ce qui reste dû, toutes inscriptions confondues. */
   resteAPayer: number;
+  /** La date de la photo, qui en est aussi la version. Absente : pas de photo. */
+  photoModifieeLe?: string | null;
 }
 
 /** Les chiffres du site entier, quels que soient la recherche et les filtres. */
@@ -498,6 +502,8 @@ export interface MembrePersonnel {
   /** L'instant de l'enregistrement de la fiche (ISO 8601). */
   arriveLe: string;
   actif: boolean;
+  /** La date de la photo, qui en est aussi la version. Absente : pas de photo. */
+  photoModifieeLe?: string | null;
 }
 
 /** Ce que l'on demande à GET /api/personnel/liste. */
@@ -746,6 +752,8 @@ export interface DocumentVendu {
   /** Faux une fois retiré du catalogue : il ne se met plus en stock et ne se vend plus. */
   actif: boolean;
   stocks: StockSite[];
+  /** La date de la photo, qui en est aussi la version. Absente : pas de photo. */
+  photoModifieeLe?: string | null;
 }
 
 /** Ce que l'on envoie pour créer ou corriger un document. */
@@ -793,6 +801,8 @@ export interface Examen {
   langueId: string;
   niveau: Niveau;
   actif: boolean;
+  /** La date de la photo, qui en est aussi la version. Absente : pas de photo. */
+  photoModifieeLe?: string | null;
 }
 
 export type SaisieExamen = Pick<Examen, 'nom' | 'organisme' | 'langueId' | 'niveau'>;

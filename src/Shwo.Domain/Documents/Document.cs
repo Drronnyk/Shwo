@@ -1,4 +1,5 @@
 using Shwo.Domain.Common;
+using Shwo.Domain.Images;
 using Shwo.Domain.Referentiel;
 using Shwo.Domain.ValueObjects;
 
@@ -13,7 +14,7 @@ namespace Shwo.Domain.Documents;
 /// en premier à une inscription en allemand A1, un dictionnaire général ne l'est à rien.
 /// Un document n'est jamais supprimé : retiré du catalogue, il reste lisible dans l'historique.
 /// </remarks>
-public sealed class Document : Entite
+public sealed class Document : Entite, IAvecPhoto
 {
     public const int LongueurMaxTitre = 150;
 
@@ -39,6 +40,9 @@ public sealed class Document : Entite
     public IReadOnlyList<StockDocument> Stocks => _stocks.AsReadOnly();
 
     public IReadOnlyList<MouvementStock> Mouvements => _mouvements.AsReadOnly();
+
+    /// <inheritdoc />
+    public DateTimeOffset? PhotoModifieeLe { get; private set; }
 
     /// <summary>Constructeur réservé à EF Core.</summary>
     private Document()
@@ -205,4 +209,6 @@ public sealed class Document : Entite
 
         return (titreValide, langue, niveau, prix);
     }
+
+    public void NoterPhoto(DateTimeOffset? modifieeLe) => PhotoModifieeLe = modifieeLe;
 }

@@ -5,9 +5,9 @@ using Shwo.Domain.Referentiel;
 
 namespace Shwo.Application.Examens;
 
-public sealed record ExamenDto(Guid Id, string Nom, string? Organisme, Guid LangueId, Niveau Niveau, bool Actif)
+public sealed record ExamenDto(Guid Id, string Nom, string? Organisme, Guid LangueId, Niveau Niveau, bool Actif, DateTimeOffset? PhotoModifieeLe)
 {
-    public static ExamenDto Depuis(Examen e) => new(e.Id, e.Nom, e.Organisme, e.LangueId, e.Niveau, e.Actif);
+    public static ExamenDto Depuis(Examen e) => new(e.Id, e.Nom, e.Organisme, e.LangueId, e.Niveau, e.Actif, e.PhotoModifieeLe);
 }
 
 public sealed record CreerExamenCommande(string Nom, string? Organisme, Guid LangueId, Niveau Niveau);

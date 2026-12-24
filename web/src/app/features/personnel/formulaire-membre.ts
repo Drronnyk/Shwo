@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { CircleAlert } from 'lucide';
@@ -13,6 +13,7 @@ import { libelleRole } from '../../shared/format/libelles';
 import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
+import { ChampPhoto } from '../../shared/ui/champ-photo';
 import { Icone } from '../../shared/ui/icone';
 import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 import { SelecteurIndicatif } from '../../shared/ui/selecteur-indicatif';
@@ -44,7 +45,7 @@ function languesValides(groupe: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'shwo-formulaire-membre',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActionsPanneau, Bouton, Champ, ChoixLangues, Icone, ReactiveFormsModule, SuiviSaisie, SelecteurIndicatif],
+  imports: [ActionsPanneau, Bouton, Champ, ChampPhoto, ChoixLangues, Icone, ReactiveFormsModule, SuiviSaisie, SelecteurIndicatif],
   templateUrl: './formulaire-membre.html',
 })
 export class FormulaireMembre implements OnInit {
@@ -92,6 +93,10 @@ export class FormulaireMembre implements OnInit {
   protected readonly introuvable = signal(false);
   /** En modification : le site de la fiche, affiché sans pouvoir le changer. Null pour un directeur. */
 
+  /** La photo de la fiche corrigée. Elle s'enregistre après la fiche, par le champ lui-même. */
+  protected readonly photoModifieeLe = signal<string | null>(null);
+  private readonly photo = viewChild(ChampPhoto);
+
   protected readonly tentee = signal(false);
   protected readonly envoi = signal(false);
   protected readonly erreur = signal<string | null>(null);
@@ -110,6 +115,7 @@ export class FormulaireMembre implements OnInit {
     try {
       const membre = await this.api.obtenir(id);
       const { indicatif, national } = decouperTelephone(membre.telephone);
+      this.photoModifieeLe.set(membre.photoModifieeLe ?? null);
       this.formulaire.setValue({
         prenom: membre.prenom,
         nom: membre.nom,
@@ -172,12 +178,14 @@ export class FormulaireMembre implements OnInit {
       const id = this.id();
       if (id) {
         await this.api.modifier(id, fiche);
+        await this.photo()?.enregistrer(id);
         this.notifications.afficher(`Fiche de ${fiche.prenom} ${fiche.nom} mise à jour.`);
         this.enregistre.emit(id);
         return;
       }
 
       const membre = await this.api.enregistrer({ ...fiche, role: v.role, siteId });
+      await this.photo()?.enregistrer(membre.id);
       this.notifications.afficher(`${fiche.prenom} ${fiche.nom} fait maintenant partie du personnel (${libelleRole(v.role).toLowerCase()}).`);
       this.enregistre.emit(membre.id);
     } catch (e) {

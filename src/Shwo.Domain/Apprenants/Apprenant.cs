@@ -1,4 +1,5 @@
 using Shwo.Domain.Common;
+using Shwo.Domain.Images;
 using Shwo.Domain.ValueObjects;
 
 namespace Shwo.Domain.Apprenants;
@@ -6,7 +7,7 @@ namespace Shwo.Domain.Apprenants;
 /// <summary>
 /// Une personne qui suit des cours dans un site du centre.
 /// </summary>
-public sealed class Apprenant : Entite
+public sealed class Apprenant : Entite, IAvecPhoto
 {
     public const int LongueurMaxNom = 100;
     public const int LongueurMaxEmail = 254;
@@ -30,6 +31,9 @@ public sealed class Apprenant : Entite
     public DateTimeOffset? ArchiveLe { get; private set; }
 
     public bool EstArchive => ArchiveLe is not null;
+
+    /// <inheritdoc />
+    public DateTimeOffset? PhotoModifieeLe { get; private set; }
 
     private Apprenant(string nom, string prenom, Telephone telephone, string? email, LangueInterface langueInterface, Guid siteId)
     {
@@ -96,7 +100,7 @@ public sealed class Apprenant : Entite
     {
         if (EstArchive)
         {
-            throw new InvalidOperationException($"Impossible de {action} un apprenant archivé.");
+            throw new InvalidOperationException($"Impossible de {action}{(action.EndsWith('\'') ? string.Empty : " ")}un apprenant archivé.");
         }
     }
 
@@ -113,5 +117,11 @@ public sealed class Apprenant : Entite
     public void ChangerDeSite(Guid siteId)
     {
         SiteId = Garde.IdObligatoire(siteId, "Le site de l'apprenant", nameof(siteId));
+    }
+
+    public void NoterPhoto(DateTimeOffset? modifieeLe)
+    {
+        ExigerActif("changer la photo d'");
+        PhotoModifieeLe = modifieeLe;
     }
 }

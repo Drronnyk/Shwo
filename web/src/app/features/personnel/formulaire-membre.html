@@ -23,13 +23,16 @@
 
     <section class="chapitre" aria-labelledby="chapitre-identite">
       <h3 id="chapitre-identite" class="chapitre__titre">Identité</h3>
-      <div class="formulaire__ligne">
-        <shwo-champ libelle="Prénom" pour="prenom" [obligatoire]="true" [erreur]="erreurChamp('prenom')">
-          <input id="prenom" formControlName="prenom" autocomplete="off" placeholder="Ex. Esther" aria-required="true" aria-describedby="prenom-message" />
-        </shwo-champ>
-        <shwo-champ libelle="Nom" pour="nom" [obligatoire]="true" [erreur]="erreurChamp('nom')">
-          <input id="nom" formControlName="nom" autocomplete="off" placeholder="Ex. Ngo Bayiha" aria-required="true" aria-describedby="nom-message" />
-        </shwo-champ>
+      <div class="formulaire__colonne">
+        <shwo-champ-photo sujet="personnel" [id]="id()" [version]="photoModifieeLe()" />
+        <div class="formulaire__ligne">
+          <shwo-champ libelle="Prénom" pour="prenom" [obligatoire]="true" [erreur]="erreurChamp('prenom')">
+            <input id="prenom" formControlName="prenom" autocomplete="off" placeholder="Ex. Esther" aria-required="true" aria-describedby="prenom-message" />
+          </shwo-champ>
+          <shwo-champ libelle="Nom" pour="nom" [obligatoire]="true" [erreur]="erreurChamp('nom')">
+            <input id="nom" formControlName="nom" autocomplete="off" placeholder="Ex. Ngo Bayiha" aria-required="true" aria-describedby="nom-message" />
+          </shwo-champ>
+        </div>
       </div>
     </section>
 

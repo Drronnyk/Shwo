@@ -200,3 +200,15 @@ public sealed class FauxDocumentDepot : IDocumentDepot
 
     public void Ajouter(Shwo.Domain.Documents.Document document) => Documents.Add(document);
 }
+
+public sealed class FauxPhotoDepot : IPhotoDepot
+{
+    public List<Shwo.Domain.Images.Photo> Photos { get; } = [];
+
+    public Task<Shwo.Domain.Images.Photo?> TrouverAsync(Guid sujetId, CancellationToken ct) =>
+        Task.FromResult(Photos.SingleOrDefault(p => p.SujetId == sujetId));
+
+    public void Ajouter(Shwo.Domain.Images.Photo photo) => Photos.Add(photo);
+
+    public void Retirer(Shwo.Domain.Images.Photo photo) => Photos.Remove(photo);
+}

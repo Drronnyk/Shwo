@@ -111,9 +111,11 @@
                   <tr [class.ligne--retiree]="!l.document.actif">
                     <td>
                       <div class="personne">
-                        @if (l.drapeau) {
-                          <img class="personne__drapeau" [src]="'drapeaux/' + l.drapeau + '.svg'" alt="" width="28" height="21" />
-                        }
+                        <shwo-photo-fiche sujet="documents" [id]="l.document.id" [version]="l.document.photoModifieeLe" taille="2.75rem">
+                          @if (l.drapeau) {
+                            <img class="personne__drapeau" [src]="'drapeaux/' + l.drapeau + '.svg'" alt="" width="28" height="21" />
+                          }
+                        </shwo-photo-fiche>
                         <div class="personne__textes">
                           <button type="button" class="personne__nom" (click)="voir(l.document.id)">{{ l.document.titre }}</button>
                           <span class="personne__email">{{ l.rattachement }}</span>

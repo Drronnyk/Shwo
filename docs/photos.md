@@ -23,3 +23,27 @@ sans badge Unsplash+. Les fichiers viennent du CDN Unsplash (`images.unsplash.co
 de large, entre 140 et 225 Ko.
 
 Connexion : `groupe-lagos`, `participation-lagos`. Accueil : `formation-abuja`, `tutorat-lagos`, `amphitheatre`.
+
+## Photos des fiches
+
+Le visage d'un apprenant ou d'un membre du personnel, le logo d'un examen et la couverture d'un document s'ajoutent
+dans leur formulaire. Le champ est toujours facultatif. Les règles sont celles du logo du centre : PNG, JPEG ou WebP,
+500 × 500 pixels au moins, 1 Mo au plus (une photo plus lourde est réduite par le navigateur avant l'envoi).
+Ces images vivent dans la base (table `photos`), pas dans le dépôt.
+
+## Images de démonstration
+
+Rangées dans `scripts/images-demo/` et importées par `scripts/donnees-demo.ps1`.
+
+| Fichiers | Origine | Licence |
+| --- | --- | --- |
+| `visage-*.webp` | Dessins [Open Peeps](https://www.openpeeps.com/) de Pablo Stanley, assemblés avec [DiceBear](https://www.npmjs.com/package/@dicebear/open-peeps) | CC0 1.0 (domaine public) |
+| `examen-*.webp` | Emblèmes neutres dessinés pour Shwo | Propres au projet |
+| `document-*.webp` | Couvertures inventées, dessinées pour Shwo | Propres au projet |
+
+Jamais ici :
+- la photo d'une vraie personne : une fiche de démonstration lui prêterait un nom, un numéro et des dettes ;
+- le logo officiel d'un examen ou la couverture d'un manuel du commerce : ils appartiennent à leurs éditeurs.
+  Le [guide de marque IELTS du British Council](https://www.britishcouncil.vn/sites/default/files/ielts_registration_partner_brand_guidelines_overview_-_march_2025.pdf),
+  par exemple, réserve son logo aux centres d'inscription, après accord, et l'interdit sur la promotion de cours d'anglais.
+  Un centre qui a cet accord importe le logo lui-même, depuis la fiche de l'examen.

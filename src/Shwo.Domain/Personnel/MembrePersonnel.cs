@@ -1,4 +1,5 @@
 using Shwo.Domain.Common;
+using Shwo.Domain.Images;
 using Shwo.Domain.Referentiel;
 using Shwo.Domain.ValueObjects;
 
@@ -11,7 +12,7 @@ namespace Shwo.Domain.Personnel;
 /// C'est sa fiche, pas son compte de connexion : un enseignant peut être enregistré sans accéder à Shwo.
 /// Le compte, quand il existe, est un détail de l'Infrastructure (ASP.NET Core Identity).
 /// </remarks>
-public sealed class MembrePersonnel : Entite
+public sealed class MembrePersonnel : Entite, IAvecPhoto
 {
     public const int LongueurMaxNom = 100;
     public const int LongueurMaxEmail = 254;
@@ -49,6 +50,9 @@ public sealed class MembrePersonnel : Entite
     /// son nom reste lisible dans l'historique.
     /// </summary>
     public bool Actif { get; private set; }
+
+    /// <inheritdoc />
+    public DateTimeOffset? PhotoModifieeLe { get; private set; }
 
     private MembrePersonnel(string nom, string prenom, Telephone telephone, string? email, DateTimeOffset arriveLe)
     {
@@ -216,5 +220,11 @@ public sealed class MembrePersonnel : Entite
         }
 
         return (site, distinctes);
+    }
+
+    public void NoterPhoto(DateTimeOffset? modifieeLe)
+    {
+        ExigerActif("changer la photo d'");
+        PhotoModifieeLe = modifieeLe;
     }
 }

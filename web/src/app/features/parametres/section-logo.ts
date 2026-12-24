@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { CircleAlert, Image, ImageUp, Trash2 } from 'lucide';
 import { lireProbleme } from '../../core/api/problemes';
+import { COTE_MIN_IMAGE, TAILLE_MAX_IMAGE, TYPES_IMAGE, lireDimensions } from '../../core/images';
 import { LogoCentre } from '../../core/logo-centre';
 import { Notifications } from '../../core/notifications';
 import { Bouton } from '../../shared/ui/bouton';
@@ -10,10 +11,10 @@ import { EtatParametres } from './etat-parametres';
 import { PanneauSection } from './panneau-section';
 
 /** Les mêmes règles que le serveur, qui fait la vérification finale. */
-export const TAILLE_MAX_LOGO = 1024 * 1024;
-export const TYPES_LOGO = ['image/png', 'image/jpeg', 'image/webp'];
+export const TAILLE_MAX_LOGO = TAILLE_MAX_IMAGE;
+export const TYPES_LOGO = TYPES_IMAGE;
 /** La largeur et la hauteur minimales, en pixels : des logos nets à l'impression et uniformes. */
-export const COTE_MIN_LOGO = 500;
+export const COTE_MIN_LOGO = COTE_MIN_IMAGE;
 
 /** Pourquoi ce fichier ne peut pas servir de logo, ou null s'il convient. */
 export function refusLogo(fichier: File): string | null {
@@ -32,21 +33,6 @@ export function refusDimensionsLogo(largeur: number, hauteur: number): string | 
     return null;
   }
   return `Le logo doit mesurer au moins ${COTE_MIN_LOGO} × ${COTE_MIN_LOGO} pixels (celui-ci fait ${largeur} × ${hauteur}) : choisissez une image plus grande.`;
-}
-
-/** La taille de l'image, lue par le navigateur ; null s'il n'y arrive pas (le serveur tranchera). */
-async function lireDimensions(fichier: File): Promise<{ largeur: number; hauteur: number } | null> {
-  if (typeof createImageBitmap !== 'function') {
-    return null;
-  }
-  try {
-    const image = await createImageBitmap(fichier);
-    const dimensions = { largeur: image.width, hauteur: image.height };
-    image.close();
-    return dimensions;
-  } catch {
-    return null;
-  }
 }
 
 /**
