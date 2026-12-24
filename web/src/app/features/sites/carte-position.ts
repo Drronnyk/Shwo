@@ -1,30 +1,20 @@
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, effect, inject, input, output, signal, viewChild,
 } from '@angular/core';
-import type { Map as Carte, Marker } from 'leaflet';
+import { SitesApi } from '../../core/api/sites-api';
+import { GoogleCartes } from '../../core/google-cartes';
 import { PositionSite } from '../../core/modeles';
+import { Theme } from '../../core/theme';
+import { FondDeCarte, OptionsFond } from './fond-de-carte';
+import { ouvrirGoogleMaps } from './fond-google';
+import { ouvrirOpenStreetMap } from './fond-openstreetmap';
 import { VueCarte, versPosition } from './localisation';
-
-/**
- * Le fond de carte : OpenStreetMap, sans clé ni compte, à condition de le créditer sur la carte et de rester raisonnable
- * (https://operations.osmfoundation.org/policies/tiles/). Pour en changer, il suffit de remplacer ces deux lignes.
- */
-const TUILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const CREDIT = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
-
-/** Assez près pour distinguer les bâtiments. */
-const ZOOM_SITE = 17;
-
-const REPERE = `
-  <svg viewBox="0 0 32 42" width="32" height="42" aria-hidden="true">
-    <path d="M16 1C7.7 1 1 7.7 1 16c0 11 15 25 15 25s15-14 15-25C31 7.7 24.3 1 16 1Z" />
-    <circle cx="16" cy="16" r="5.5" />
-  </svg>`;
 
 /**
  * Une carte où l'on place un repère : un clic le pose, on le glisse pour l'ajuster.
  *   <shwo-carte-position [position]="brouillon()" [depart]="vue" (choisir)="brouillon.set($event)" />
  * La carte ne garde rien : elle montre la position reçue et propose la nouvelle.
+ * C'est Google Maps si une clé est configurée, sinon OpenStreetMap, qui prend aussi le relais quand Google ne répond pas.
  */
 @Component({
   selector: 'shwo-carte-position',
@@ -33,6 +23,8 @@ const REPERE = `
     <div #cadre class="carte-position" role="application" aria-label="Carte : cliquez pour placer le site"></div>
     @if (enPanne()) {
       <p class="carte-position__panne" role="status">Le fond de carte ne se charge pas : vérifiez la connexion.</p>
+    } @else if (secours()) {
+      <p class="carte-position__secours" role="status">Google Maps ne répond pas ou refuse la clé : voici OpenStreetMap à la place.</p>
     }
   `,
   styles: `
@@ -45,6 +37,7 @@ const REPERE = `
       background: var(--lavande);
       font: inherit;
       cursor: crosshair;
+      overflow: hidden;
     }
     .carte-position:focus-visible { outline: none; box-shadow: var(--focus); }
     .carte-position__panne {
@@ -58,9 +51,7 @@ const REPERE = `
       color: var(--ocre);
       font-size: var(--taille-s);
     }
-    :host ::ng-deep .repere path { fill: var(--violet-500); stroke: var(--blanc); stroke-width: 2; }
-    :host ::ng-deep .repere circle { fill: var(--blanc); }
-    :host ::ng-deep .repere svg { filter: drop-shadow(0 2px 3px rgb(28 18 54 / 0.4)); }
+    .carte-position__secours { margin-top: var(--e2); font-size: var(--taille-s); color: var(--texte-doux); }
     :host-context([data-theme='sombre']) ::ng-deep .leaflet-tile-pane { filter: brightness(0.75) saturate(0.8); }
   `,
 })
@@ -71,78 +62,97 @@ export class CartePosition {
   readonly choisir = output<PositionSite>();
 
   protected readonly enPanne = signal(false);
+  /** Une clé Google est configurée, mais Google Maps n'a pas pu s'afficher. */
+  protected readonly secours = signal(false);
+  private readonly api = inject(SitesApi);
+  private readonly google = inject(GoogleCartes);
+  private readonly theme = inject(Theme);
   private readonly cadre = viewChild.required<ElementRef<HTMLElement>>('cadre');
-  private readonly carte = signal<Carte | null>(null);
-  private poserRepere: ((position: PositionSite) => Marker) | null = null;
-  private repere: Marker | null = null;
+  private readonly fond = signal<FondDeCarte | null>(null);
+  /** Google Maps est à l'écran : s'il refuse la clé après coup, il faut le remplacer. */
+  private surGoogle = false;
   /** Le dernier point choisi sur la carte : il est déjà sous les yeux, on ne recentre pas dessus. */
   private choisiIci: PositionSite | null = null;
   private detruite = false;
 
   constructor() {
-    afterNextRender(() => void this.ouvrir().catch(() => this.enPanne.set(true)));
+    afterNextRender(() => void this.ouvrir());
     effect(() => {
-      const carte = this.carte();
       const position = this.position();
-      if (carte) {
-        this.montrer(carte, position);
+      const choisiIci = this.choisiIci?.latitude === position?.latitude && this.choisiIci?.longitude === position?.longitude;
+      this.fond()?.montrer(position, !choisiIci);
+    });
+    effect(() => {
+      if (this.google.refusee() && this.surGoogle) {
+        void this.ouvrirSecours();
       }
     });
     inject(DestroyRef).onDestroy(() => {
       this.detruite = true;
-      this.carte()?.remove();
+      this.fond()?.detruire();
     });
   }
 
   private async ouvrir(): Promise<void> {
-    // Leaflet ne se télécharge qu'ici : les autres écrans n'en paient pas le poids.
-    const module = await import('leaflet');
-    const L = module.default ?? module;
+    // Sans réponse de l'API, on fait comme sans clé : une carte vaut mieux que pas de carte.
+    const { cleGoogle } = await this.api.configurationCarte().catch(() => ({ cleGoogle: null }));
+    if (!cleGoogle) {
+      await this.ouvrirOpenStreetMap();
+      return;
+    }
+
+    try {
+      const maps = await this.google.charger(cleGoogle);
+      if (!this.google.refusee()) {
+        this.surGoogle = true;
+        await this.installer((options) => ouvrirGoogleMaps(maps, options, this.theme.mode() === 'sombre'));
+        return;
+      }
+    } catch {
+      // Hors ligne, ou Google bloqué par une extension du navigateur : OpenStreetMap prend le relais.
+    }
+    await this.ouvrirSecours();
+  }
+
+  private async ouvrirSecours(): Promise<void> {
+    this.surGoogle = false;
+    this.secours.set(true);
+    await this.ouvrirOpenStreetMap();
+  }
+
+  private async ouvrirOpenStreetMap(): Promise<void> {
+    try {
+      await this.installer((options) => ouvrirOpenStreetMap(options, (panne) => this.enPanne.set(panne)));
+    } catch {
+      this.enPanne.set(true);
+    }
+  }
+
+  /** Remplace la carte à l'écran. Chacune reçoit un élément neuf : aucune ne nettoie parfaitement derrière elle. */
+  private async installer(ouvrir: (options: OptionsFond) => FondDeCarte | Promise<FondDeCarte>): Promise<void> {
     if (this.detruite) {
       return;
     }
+    this.fond()?.detruire();
+    this.fond.set(null);
 
-    const { latitude, longitude, zoom } = this.depart();
-    const carte = L.map(this.cadre().nativeElement, { zoomControl: false }).setView([latitude, longitude], zoom);
-    carte.attributionControl.setPrefix(false);
-    L.control.zoom({ zoomInTitle: 'Zoomer', zoomOutTitle: 'Dézoomer' }).addTo(carte);
-    L.tileLayer(TUILES, { maxZoom: 19, attribution: CREDIT })
-      .on('tileerror', () => this.enPanne.set(true))
-      .on('tileload', () => this.enPanne.set(false))
-      .addTo(carte);
-    carte.on('click', (e) => this.proposer(e.latlng.wrap()));
-
-    const icone = L.divIcon({ className: 'repere', html: REPERE, iconSize: [32, 42], iconAnchor: [16, 41] });
-    this.poserRepere = (p) => {
-      const repere = L.marker([p.latitude, p.longitude], { icon: icone, draggable: true, keyboard: false, title: 'Glissez pour ajuster' });
-      return repere.on('dragend', () => this.proposer(repere.getLatLng().wrap())).addTo(carte);
-    };
-    this.carte.set(carte);
+    const cadre = document.createElement('div');
+    cadre.style.height = '100%';
+    this.cadre().nativeElement.replaceChildren(cadre);
+    const fond = await ouvrir({ cadre, depart: this.depart(), choisir: (latitude, longitude) => this.proposer(latitude, longitude) });
+    if (this.detruite) {
+      fond.detruire();
+      return;
+    }
+    this.choisiIci = null; // une carte neuve doit d'abord aller au repère
+    this.fond.set(fond);
   }
 
-  private proposer({ lat, lng }: { lat: number; lng: number }): void {
-    const position = versPosition(lat, lng);
+  private proposer(latitude: number, longitude: number): void {
+    const position = versPosition(latitude, longitude);
     if (position) {
       this.choisiIci = position;
       this.choisir.emit(position);
-    }
-  }
-
-  private montrer(carte: Carte, position: PositionSite | null): void {
-    if (!position) {
-      this.repere?.remove();
-      this.repere = null;
-      return;
-    }
-
-    if (this.repere) {
-      this.repere.setLatLng([position.latitude, position.longitude]);
-    } else {
-      this.repere = this.poserRepere!(position);
-    }
-    const choisiIci = this.choisiIci?.latitude === position.latitude && this.choisiIci.longitude === position.longitude;
-    if (!choisiIci) {
-      carte.setView([position.latitude, position.longitude], Math.max(carte.getZoom(), ZOOM_SITE));
     }
   }
 }

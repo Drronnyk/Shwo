@@ -66,6 +66,7 @@ Toutes sont sur le service `shwo-test-api`, onglet **Environment** de Render.
 | `Front__Url` | `render.yaml` | L'adresse du front, pour les liens des e-mails. |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `render.yaml` | Render reçoit le HTTPS et parle en HTTP à l'API : elle retrouve ainsi l'adresse d'origine. |
 | `Google__ClientId` | toi, facultatif | Affiche le bouton « Se connecter avec Google ». |
+| `Google__CleCartes` | toi, facultatif | Affiche Google Maps au lieu d'OpenStreetMap. Voir `docs/google-maps.md`. |
 | `Email__CleApiBrevo` | toi, facultatif (secret) | Envoie vraiment les e-mails. |
 | `Email__ExpediteurEmail` | toi, obligatoire avec la clé Brevo | L'adresse d'expédition vérifiée dans Brevo. |
 

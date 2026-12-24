@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
 
 namespace Shwo.Api.Tests;
 
@@ -43,5 +44,25 @@ public sealed class PositionSitesTests(ApiShwo api) : IClassFixture<ApiShwo>
         HttpClient directeur = await api.DirecteurDUnAutreCentreAsync();
 
         await directeur.ModifierAsync($"/api/sites/{siteVoisin}/position", new { latitude = 4, longitude = 9 }, HttpStatusCode.NotFound);
+    }
+
+    [Theory]
+    [InlineData(" cle-de-test ", "cle-de-test")]
+    [InlineData("", null)]
+    public async Task Le_directeur_recoit_la_cle_google_maps_si_elle_est_configuree(string configuree, string? attendue)
+    {
+        HttpClient connecte = await api.DirecteurAsync();
+        HttpClient directeur = api.WithWebHostBuilder(b => b.UseSetting("Google:CleCartes", configuree)).CreateClient();
+        directeur.DefaultRequestHeaders.Authorization = connecte.DefaultRequestHeaders.Authorization;
+
+        JsonElement configuration = await directeur.LireAsync("/api/sites/carte/configuration");
+
+        Assert.Equal(attendue, configuration.GetProperty("cleGoogle").GetString());
+    }
+
+    [Fact]
+    public async Task La_cle_google_maps_ne_se_lit_pas_sans_etre_connecte()
+    {
+        await api.CreateClient().LireAsync("/api/sites/carte/configuration", HttpStatusCode.Unauthorized);
     }
 }
