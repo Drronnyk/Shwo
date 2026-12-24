@@ -15,7 +15,8 @@ public sealed record MembrePersonnelDto(
     Guid? SiteId,
     IReadOnlyList<Guid> LanguesEnseignees,
     DateTimeOffset ArriveLe,
-    bool Actif)
+    bool Actif,
+    DateTimeOffset? PhotoModifieeLe)
 {
     public static MembrePersonnelDto Depuis(MembrePersonnel membre) => new(
         membre.Id,
@@ -27,5 +28,6 @@ public sealed record MembrePersonnelDto(
         membre.SiteId,
         membre.LanguesEnseignees.ToList(),
         membre.ArriveLe,
-        membre.Actif);
+        membre.Actif,
+        membre.PhotoModifieeLe);
 }

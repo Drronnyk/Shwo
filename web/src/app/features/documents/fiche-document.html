@@ -1,5 +1,6 @@
 <shwo-panneau-fiche [titre]="document().titre" [sousTitre]="rattachement() + ' · ' + (document().prix | fcfa)"
                     [initiales]="document().titre.slice(0, 2).toUpperCase()" [drapeau]="langue()?.drapeau ?? null"
+                    [photo]="{ sujet: 'documents', id: document().id, version: document().photoModifieeLe }"
                     [badge]="document().actif ? null : 'Retiré'" [onglets]="onglets()" [(onglet)]="onglet" (fermer)="fermer.emit()">
   @if (estDirecteur() && !enEdition()) {
     <button panneauAction shwoBouton variante="secondaire" type="button" (click)="modifier()">

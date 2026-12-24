@@ -132,7 +132,9 @@
                   <tr>
                     <td>
                       <div class="personne">
-                        <shwo-avatar [nom]="a.nom" [prenom]="a.prenom" taille="2rem" />
+                        <shwo-photo-fiche sujet="apprenants" [id]="a.id" [version]="a.photoModifieeLe" taille="2rem">
+                          <shwo-avatar [nom]="a.nom" [prenom]="a.prenom" taille="2rem" />
+                        </shwo-photo-fiche>
                         <div class="personne__textes">
                           <button type="button" class="personne__nom" (click)="voir(a.id)">{{ a.prenom }} {{ a.nom }}</button>
                           <span class="personne__email">{{ a.email ?? 'Pas d’e-mail' }}</span>

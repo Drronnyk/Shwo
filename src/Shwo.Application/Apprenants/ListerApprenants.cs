@@ -55,7 +55,8 @@ public sealed record LigneApprenantDto(
     Guid SiteId,
     IReadOnlyList<FormationEnCoursDto> Formations,
     SituationApprenant Situation,
-    decimal ResteAPayer);
+    decimal ResteAPayer,
+    DateTimeOffset? PhotoModifieeLe);
 
 /// <summary>Les chiffres du site entier, quels que soient la recherche et les filtres.</summary>
 public sealed record IndicateursApprenantsDto(int Total, int Inscrits, int EnRetard, int SansInscription);
@@ -149,7 +150,8 @@ public sealed class ListerApprenants(
             apprenant.SiteId,
             enCours,
             situation,
-            liste.Sum(i => i.ResteAPayer.Valeur));
+            liste.Sum(i => i.ResteAPayer.Valeur),
+            apprenant.PhotoModifieeLe);
     }
 
     /// <summary>Sans accents ni majuscules pour les noms ; chiffres seuls pour le téléphone (« 677 12 »).</summary>

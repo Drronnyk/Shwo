@@ -9,6 +9,7 @@
     commencées, avec des paiements partiels, complets ou en avance : chaque écran (recherche, dossier,
     reçu, impayés) a ainsi quelque chose à montrer, et les listes sont assez longues pour tester la
     recherche et le tri. Des sessions à venir attendent de nouveaux inscrits sur le site Akwa.
+    Quatre documents sont en vente, et des images (visages dessinés, emblèmes, couvertures) illustrent les fiches.
 
     Le script appelle l'API comme le ferait le front : les règles métier s'appliquent, et rien de ce
     fichier n'existe en production. Les dates sont calculées à partir d'aujourd'hui, donc les retards
@@ -52,6 +53,27 @@ function Liste([string] $Chemin) {
 function MessageApi($Erreur) {
     try { $probleme = $Erreur.ErrorDetails.Message | ConvertFrom-Json; if ($probleme.detail) { return $probleme.detail }; return $probleme.title }
     catch { return $Erreur.Exception.Message }
+}
+
+# L'envoi d'un fichier (champ « fichier ») : Invoke-RestMethod ne sait pas le faire dans Windows PowerShell 5.1.
+Add-Type -AssemblyName System.Net.Http
+function EnvoyerPhoto([string] $Chemin, [string] $Image) {
+    $client = New-Object System.Net.Http.HttpClient
+    $formulaire = New-Object System.Net.Http.MultipartFormDataContent
+    try {
+        $client.DefaultRequestHeaders.Add('Authorization', $script:entetes.Authorization)
+        $octets = [System.IO.File]::ReadAllBytes((Join-Path $PSScriptRoot "images-demo/$Image.webp"))
+        $fichier = New-Object System.Net.Http.ByteArrayContent -ArgumentList @(, $octets)
+        $fichier.Headers.ContentType = 'image/webp'
+        $formulaire.Add($fichier, 'fichier', "$Image.webp")
+        $reponse = $client.PutAsync("$Api$Chemin/photo", $formulaire).Result
+        if (-not $reponse.IsSuccessStatusCode) {
+            Write-Host "  $Image non importée : $($reponse.Content.ReadAsStringAsync().Result)" -ForegroundColor Yellow
+        }
+    } finally {
+        $formulaire.Dispose()
+        $client.Dispose()
+    }
 }
 
 function IlYa([int] $JoursAvant) {
@@ -311,6 +333,47 @@ if (-not (Liste "/sessions?siteId=$akwa" | Where-Object etat -eq 'AVenir')) {
         $null = Appeler POST '/sessions' $session
     }
 }
+
+# ─── Documents en vente ──────────────────────────────────────────────────────────────────────
+Write-Host 'Documents…'
+$documents = Liste '/documents'
+function Document([string] $Titre, [string] $LangueId, [string] $Niveau, [int] $Prix, [int] $Stock) {
+    if ($documents | Where-Object titre -eq $Titre) { return }
+    $document = Appeler POST '/documents' @{ titre = $Titre; langueId = $LangueId; niveau = $(if ($Niveau) { $Niveau } else { $null }); prix = $Prix }
+    if ($Stock -gt 0) { $null = Appeler POST "/documents/$($document.id)/stock" @{ siteId = $akwa; quantite = $Stock } }
+}
+Document 'Cahier d''exercices, allemand A1' $allemand 'A1' 6500 24
+Document 'Préparer l''examen, allemand B1' $allemand 'B1' 9000 3
+Document 'Cahier d''exercices, anglais A1' $anglais 'A1' 6000 18
+Document 'Dictionnaire de poche anglais-français' $anglais '' 7500 0
+
+# ─── Images ──────────────────────────────────────────────────────────────────────────────────
+# Des dessins libres de droits (voir docs/photos.md). Une fiche qui a déjà sa photo la garde.
+Write-Host 'Images…'
+$visages = [ordered]@{
+    'aicha-mbarga' = '677123456'; 'lydie-ngo-bassa' = '699000111'; 'junior-essomba' = '655443322'; 'brice-fotso' = '670112233'
+    'mireille-tchoupo' = '691223344'; 'paul-abena' = '675009988'; 'christelle-atangana' = '677451209'; 'herve-kamga' = '699318874'
+    'clinton-ndifor' = '670884512'; 'sandrine-tchinda' = '696214470'; 'larissa-djoumessi' = '698441027'
+}
+foreach ($visage in $visages.Keys) {
+    # Le prénom aussi doit correspondre : un numéro peut servir à toute une famille.
+    $prenom = $visage.Split('-')[0]
+    Liste "/apprenants?q=$($visages[$visage])" |
+        Where-Object { -not $_.photoModifieeLe -and ($_.prenom -replace 'ï', 'i' -replace 'é', 'e') -eq $prenom } |
+        Select-Object -First 1 | ForEach-Object { EnvoyerPhoto "/apprenants/$($_.id)" "visage-$visage" }
+}
+if (-not (Appeler GET "/personnel/$enseignanteId").photoModifieeLe) { EnvoyerPhoto "/personnel/$enseignanteId" 'visage-rose-ndi' }
+
+$logos = @{ 'Goethe-Zertifikat A1' = 'allemand-a1'; 'Goethe-Zertifikat B1' = 'allemand-b1'; 'IELTS' = 'anglais-b1' }
+Liste '/examens' | Where-Object { -not $_.photoModifieeLe -and $logos.ContainsKey($_.nom) } |
+    ForEach-Object { EnvoyerPhoto "/examens/$($_.id)" "examen-$($logos[$_.nom])" }
+
+$couvertures = @{
+    'Cahier d''exercices, allemand A1' = 'cahier-allemand-a1'; 'Préparer l''examen, allemand B1' = 'preparation-allemand-b1'
+    'Cahier d''exercices, anglais A1' = 'cahier-anglais-a1'; 'Dictionnaire de poche anglais-français' = 'dictionnaire-anglais'
+}
+Liste '/documents' | Where-Object { -not $_.photoModifieeLe -and $couvertures.ContainsKey($_.titre) } |
+    ForEach-Object { EnvoyerPhoto "/documents/$($_.id)" "document-$($couvertures[$_.titre])" }
 
 # ─── Résumé ──────────────────────────────────────────────────────────────────────────────────
 $impayes = Appeler GET '/impayes'

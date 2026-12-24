@@ -39,6 +39,7 @@ const ONGLETS: OngletFiche[] = [
       [titre]="membre.value() ? membre.value()!.prenom + ' ' + membre.value()!.nom : 'Fiche du membre'"
       [sousTitre]="sousTitre()"
       [initiales]="membre.value() ? initialesDuNom(membre.value()!.prenom, membre.value()!.nom) : ''"
+      [photo]="{ sujet: 'personnel', id: id(), version: membre.value()?.photoModifieeLe }"
       [onglets]="onglets"
       [(onglet)]="onglet"
       (fermer)="fermer()"

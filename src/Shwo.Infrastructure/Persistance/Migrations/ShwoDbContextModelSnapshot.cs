@@ -177,6 +177,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<DateTimeOffset?>("PhotoModifieeLe")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Prenom")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -269,6 +272,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<string>("Niveau")
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
+
+                    b.Property<DateTimeOffset?>("PhotoModifieeLe")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<decimal>("Prix")
                         .HasPrecision(12)
@@ -398,6 +404,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<DateTimeOffset?>("PhotoModifieeLe")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CentreId");
@@ -405,6 +414,36 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.HasIndex("LangueId");
 
                     b.ToTable("examens", (string)null);
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Images.Photo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CentreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Contenu")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<Guid>("SujetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TypeMime")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CentreId");
+
+                    b.HasIndex("SujetId")
+                        .IsUnique();
+
+                    b.ToTable("photos", (string)null);
                 });
 
             modelBuilder.Entity("Shwo.Domain.Inscriptions.Echeance", b =>
@@ -654,6 +693,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset?>("PhotoModifieeLe")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Prenom")
                         .IsRequired()
@@ -1210,6 +1252,15 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.HasOne("Shwo.Domain.Referentiel.Langue", null)
                         .WithMany()
                         .HasForeignKey("LangueId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Images.Photo", b =>
+                {
+                    b.HasOne("Shwo.Domain.Centres.Centre", null)
+                        .WithMany()
+                        .HasForeignKey("CentreId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

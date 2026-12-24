@@ -1,4 +1,5 @@
 using Shwo.Domain.Common;
+using Shwo.Domain.Images;
 using Shwo.Domain.Referentiel;
 
 namespace Shwo.Domain.Examens;
@@ -11,7 +12,7 @@ namespace Shwo.Domain.Examens;
 /// Un examen n'est jamais supprimé : retiré du catalogue, il reste lisible sur les sessions déjà créées.
 /// Le niveau est celui que l'on vise ; un examen passé à plusieurs niveaux se crée une fois par niveau.
 /// </remarks>
-public sealed class Examen : Entite
+public sealed class Examen : Entite, IAvecPhoto
 {
     public const int LongueurMaxNom = 100;
     public const int LongueurMaxOrganisme = 100;
@@ -27,6 +28,9 @@ public sealed class Examen : Entite
 
     /// <summary>Faux une fois retiré du catalogue : plus de nouvelle session de préparation.</summary>
     public bool Actif { get; private set; }
+
+    /// <inheritdoc />
+    public DateTimeOffset? PhotoModifieeLe { get; private set; }
 
     private Examen(string nom, string? organisme, Guid langueId, Niveau niveau)
     {
@@ -80,4 +84,6 @@ public sealed class Examen : Entite
         string.IsNullOrWhiteSpace(organisme)
             ? null
             : Garde.TexteObligatoire(organisme, "L'organisme", LongueurMaxOrganisme, nameof(organisme)));
+
+    public void NoterPhoto(DateTimeOffset? modifieeLe) => PhotoModifieeLe = modifieeLe;
 }

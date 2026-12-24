@@ -119,6 +119,12 @@ public static class DependencyInjection
         services.AddScoped<Examens.ListerExamens>();
         services.AddScoped<ChangerDeCreneau>();
 
+        // Les photos des fiches : apprenants, personnel, examens, documents.
+        services.AddScoped<Images.FichesAvecPhoto>();
+        services.AddScoped<Images.DefinirPhoto>();
+        services.AddScoped<Images.RetirerPhoto>();
+        services.AddScoped<Images.ObtenirPhoto>();
+
         return services;
     }
 }

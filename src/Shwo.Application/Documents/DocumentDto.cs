@@ -14,7 +14,8 @@ public sealed record DocumentDto(
     Niveau? Niveau,
     decimal Prix,
     bool Actif,
-    IReadOnlyList<StockSiteDto> Stocks)
+    IReadOnlyList<StockSiteDto> Stocks,
+    DateTimeOffset? PhotoModifieeLe)
 {
     /// <param name="siteVisible">Null : tous les sites (le directeur). Sinon, le seul site dont on montre le stock.</param>
     public static DocumentDto Depuis(Document document, Guid? siteVisible = null) => new(
@@ -27,7 +28,8 @@ public sealed record DocumentDto(
         document.Stocks
             .Where(s => siteVisible is null || s.SiteId == siteVisible)
             .Select(s => new StockSiteDto(s.SiteId, s.Quantite))
-            .ToList());
+            .ToList(),
+        document.PhotoModifieeLe);
 }
 
 /// <summary>Une ligne de l'historique du stock.</summary>

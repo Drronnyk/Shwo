@@ -113,9 +113,11 @@
                   <tr [class.ligne--retiree]="!e.actif">
                     <td>
                       <div class="personne">
-                        @if (l.drapeau) {
-                          <img class="personne__drapeau" [src]="'drapeaux/' + l.drapeau + '.svg'" alt="" width="28" height="21" />
-                        }
+                        <shwo-photo-fiche sujet="examens" [id]="e.id" [version]="e.photoModifieeLe" taille="2.75rem">
+                          @if (l.drapeau) {
+                            <img class="personne__drapeau" [src]="'drapeaux/' + l.drapeau + '.svg'" alt="" width="28" height="21" />
+                          }
+                        </shwo-photo-fiche>
                         <div class="personne__textes">
                           <button type="button" class="personne__nom" (click)="ouvrir(e)">{{ e.nom }}</button>
                           <span class="personne__email">{{ e.organisme ?? 'Organisme non renseigné' }}</span>
@@ -180,7 +182,8 @@
   @if (examenOuvert(); as e) {
     <shwo-panneau-fiche [titre]="volet()?.nom === 'preparation' ? 'Nouvelle préparation' : e.nom"
                         [sousTitre]="volet()?.nom === 'preparation' ? e.nom + ', site ' + (site()?.nom ?? '') : referentiel.nomLangue(e.langueId) + ' ' + e.niveau + (e.organisme ? ' · ' + e.organisme : '')"
-                        [drapeau]="referentiel.langue(e.langueId)?.drapeau ?? null" [badge]="e.actif ? null : 'Retiré'" (fermer)="volet.set(null)">
+                        [drapeau]="referentiel.langue(e.langueId)?.drapeau ?? null" [photo]="{ sujet: 'examens', id: e.id, version: e.photoModifieeLe }"
+                        [badge]="e.actif ? null : 'Retiré'" (fermer)="volet.set(null)">
       @if (volet()?.nom === 'examen' && estDirecteur()) {
         <button panneauAction shwoBouton variante="secondaire" type="button" (click)="volet.set({ nom: 'edition', examenId: e.id })">
           <shwo-icone [icone]="icones.modifier" taille="1.1em" />

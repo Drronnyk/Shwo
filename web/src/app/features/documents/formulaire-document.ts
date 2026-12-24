@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CircleAlert } from 'lucide';
@@ -9,6 +9,7 @@ import { Referentiel } from '../../core/referentiel';
 import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
+import { ChampPhoto } from '../../shared/ui/champ-photo';
 import { Icone } from '../../shared/ui/icone';
 import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 
@@ -19,7 +20,7 @@ import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 @Component({
   selector: 'shwo-formulaire-document',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActionsPanneau, Bouton, Champ, Icone, ReactiveFormsModule, SuiviSaisie],
+  imports: [ActionsPanneau, Bouton, Champ, ChampPhoto, Icone, ReactiveFormsModule, SuiviSaisie],
   template: `
     <ng-template shwoActionsPanneau>
       <button shwoBouton variante="secondaire" type="button" (click)="annuler.emit()">Annuler</button>
@@ -39,6 +40,7 @@ import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
       <section class="chapitre" aria-labelledby="chapitre-document">
         <h3 id="chapitre-document" class="chapitre__titre">Document</h3>
         <div class="formulaire__colonne">
+          <shwo-champ-photo sujet="documents" [id]="document()?.id" [version]="document()?.photoModifieeLe" />
           <shwo-champ libelle="Titre" pour="document-titre" [obligatoire]="true" [erreur]="erreurChamp('titre')">
             <input id="document-titre" formControlName="titre" placeholder="Ex. Menschen A1" aria-required="true" aria-describedby="document-titre-message" />
           </shwo-champ>
@@ -96,6 +98,7 @@ export class FormulaireDocument implements OnInit {
   /** Les niveaux que la langue choisie propose. */
   protected readonly niveaux = computed<Niveau[]>(() => this.langueChoisie()?.niveaux.map((n) => n.niveau) ?? []);
 
+  private readonly photo = viewChild.required(ChampPhoto);
   protected readonly tentee = signal(false);
   protected readonly envoi = signal(false);
   protected readonly erreur = signal<string | null>(null);
@@ -154,7 +157,8 @@ export class FormulaireDocument implements OnInit {
     this.envoi.set(true);
     try {
       const document = this.document();
-      this.enregistre.emit(document ? await this.api.modifier(document.id, saisie) : await this.api.creer(saisie));
+      const apres = document ? await this.api.modifier(document.id, saisie) : await this.api.creer(saisie);
+      this.enregistre.emit({ ...apres, photoModifieeLe: await this.photo().enregistrer(apres.id) });
     } catch (e) {
       const probleme = lireProbleme(e);
       this.erreur.set(probleme.detail ?? probleme.title);

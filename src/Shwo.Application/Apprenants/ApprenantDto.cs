@@ -13,7 +13,8 @@ public sealed record ApprenantDto(
     string Telephone,
     string? Email,
     LangueInterface LangueInterface,
-    Guid SiteId)
+    Guid SiteId,
+    DateTimeOffset? PhotoModifieeLe)
 {
     public static ApprenantDto Depuis(Apprenant apprenant) => new(
         apprenant.Id,
@@ -22,5 +23,6 @@ public sealed record ApprenantDto(
         apprenant.Telephone.Valeur,
         apprenant.Email,
         apprenant.LangueInterface,
-        apprenant.SiteId);
+        apprenant.SiteId,
+        apprenant.PhotoModifieeLe);
 }

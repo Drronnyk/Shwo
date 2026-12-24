@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { CircleAlert } from 'lucide';
@@ -12,6 +12,7 @@ import { Bouton } from '../../shared/ui/bouton';
 import { INDICATIF_PAR_DEFAUT, decouperTelephone, numeroValide } from '../../shared/format/indicatifs';
 import { Notifications } from '../../core/notifications';
 import { Champ } from '../../shared/ui/champ';
+import { ChampPhoto } from '../../shared/ui/champ-photo';
 import { Icone } from '../../shared/ui/icone';
 import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 import { SelecteurIndicatif } from '../../shared/ui/selecteur-indicatif';
@@ -31,7 +32,7 @@ function telephoneValide(groupe: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'shwo-formulaire-apprenant',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActionsPanneau, Bouton, Champ, Icone, ReactiveFormsModule, SuiviSaisie, SelecteurIndicatif],
+  imports: [ActionsPanneau, Bouton, Champ, ChampPhoto, Icone, ReactiveFormsModule, SuiviSaisie, SelecteurIndicatif],
   templateUrl: './formulaire-apprenant.html',
 })
 export class FormulaireApprenant implements OnInit {
@@ -84,6 +85,10 @@ export class FormulaireApprenant implements OnInit {
   protected readonly chargement = signal(false);
   protected readonly introuvable = signal(false);
 
+  /** La photo de la fiche corrigée. Elle s'enregistre après la fiche, par le champ lui-même. */
+  protected readonly photoModifieeLe = signal<string | null>(null);
+  private readonly photo = viewChild(ChampPhoto);
+
   protected readonly tentee = signal(false);
   protected readonly envoi = signal(false);
   protected readonly erreur = signal<string | null>(null);
@@ -102,6 +107,7 @@ export class FormulaireApprenant implements OnInit {
     try {
       const apprenant = await this.api.obtenir(id);
       const { indicatif, national } = decouperTelephone(apprenant.telephone);
+      this.photoModifieeLe.set(apprenant.photoModifieeLe ?? null);
       this.formulaire.setValue({
         prenom: apprenant.prenom,
         nom: apprenant.nom,
@@ -160,12 +166,14 @@ export class FormulaireApprenant implements OnInit {
       const id = this.id();
       if (id) {
         await this.api.modifier(id, fiche);
+        await this.photo()?.enregistrer(id);
         this.notifications.afficher(`Fiche de ${fiche.prenom} ${fiche.nom} mise à jour.`);
         this.enregistre.emit(id);
         return;
       }
 
       const resultat = await this.api.enregistrer({ ...fiche, siteId: siteId! });
+      await this.photo()?.enregistrer(resultat.apprenantId);
       this.notifications.afficher(
         `Fiche de ${fiche.prenom} ${fiche.nom} enregistrée. Vous pouvez maintenant l’inscrire à un cours.`,
       );
