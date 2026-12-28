@@ -17,7 +17,7 @@ describe('Créer mon mot de passe (lien d’invitation)', () => {
     vi.unstubAllGlobals();
   });
 
-  async function ouvrir(jeton: string | undefined = 'jeton-1', valable = true, mode: ModeMotDePasse = 'invitation', nomDemande = false) {
+  async function ouvrir(jeton: string | undefined = 'jeton-1', valable = true, mode: ModeMotDePasse = 'invitation', premierDirecteur = false) {
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     serveur = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(CreerMotDePasse);
@@ -36,7 +36,8 @@ describe('Créer mon mot de passe (lien d’invitation)', () => {
       );
       expect(verification.request.body).toEqual({ jeton });
       if (valable) {
-        verification.flush({ email: 'awa@shwo.cm', nomDemande });
+        const fiche = premierDirecteur ? { prenom: null, nom: null } : { prenom: 'Awa', nom: 'Ndongo' };
+        verification.flush(mode === 'invitation' ? { email: 'awa@shwo.cm', premierDirecteur, ...fiche } : { email: 'awa@shwo.cm' });
       } else {
         verification.flush(
           { title: 'saisie-invalide', status: 400, detail: 'Ce lien n’est plus valable.' },
@@ -86,8 +87,12 @@ describe('Créer mon mot de passe (lien d’invitation)', () => {
     expect(element.textContent).toContain('Les deux mots de passe ne sont pas identiques.');
   });
 
-  it('enregistre le mot de passe puis invite à se connecter', async () => {
+  it('propose le nom de la fiche, l’enregistre avec le mot de passe, puis invite à se connecter', async () => {
     const { element, saisir, attendre } = await ouvrir();
+    const valeur = (id: string) => element.querySelector<HTMLInputElement>(`#${id}`)!.value;
+    expect([valeur('prenom'), valeur('nom')]).toEqual(['Awa', 'Ndongo']);
+
+    await saisir('prenom', 'Awa Marie ');
 
     await saisir('mot-de-passe', 'Bienvenue2027!');
     await saisir('confirmation', 'Bienvenue2027!');
@@ -95,7 +100,9 @@ describe('Créer mon mot de passe (lien d’invitation)', () => {
     await attendre();
 
     const acceptation = serveur.expectOne('/api/auth/invitation/acceptation');
-    expect(acceptation.request.body).toEqual({ jeton: 'jeton-1', motDePasse: 'Bienvenue2027!', confirmation: 'Bienvenue2027!', nom: null });
+    expect(acceptation.request.body).toEqual({
+      jeton: 'jeton-1', motDePasse: 'Bienvenue2027!', confirmation: 'Bienvenue2027!', prenom: 'Awa Marie', nom: 'Ndongo',
+    });
     acceptation.flush(null, { status: 204, statusText: 'No Content' });
     await attendre();
     await attendre();
@@ -104,7 +111,7 @@ describe('Créer mon mot de passe (lien d’invitation)', () => {
     expect(element.querySelector('a[href="/connexion"]')).not.toBeNull();
   });
 
-  it('demande aussi son nom au directeur d’un nouveau centre', async () => {
+  it('demande son prénom et son nom au directeur d’un nouveau centre', async () => {
     const { element, saisir, attendre } = await ouvrir('jeton-1', true, 'invitation', true);
     expect(element.querySelector('h1')!.textContent).toContain('Activez votre compte');
     const envoyer = async () => {
@@ -115,12 +122,14 @@ describe('Créer mon mot de passe (lien d’invitation)', () => {
     await saisir('mot-de-passe', 'Bienvenue2027!');
     await saisir('confirmation', 'Bienvenue2027!');
     await envoyer();
+    expect(element.textContent).toContain('Saisissez votre prénom.');
     expect(element.textContent).toContain('Saisissez votre nom.');
 
-    await saisir('nom', ' Awa Ndongo ');
+    await saisir('prenom', 'Awa');
+    await saisir('nom', ' Ndongo ');
     await envoyer();
     const acceptation = serveur.expectOne('/api/auth/invitation/acceptation');
-    expect(acceptation.request.body.nom).toBe('Awa Ndongo');
+    expect(acceptation.request.body).toMatchObject({ prenom: 'Awa', nom: 'Ndongo' });
     acceptation.flush(null, { status: 204, statusText: 'No Content' });
     await attendre();
     await attendre();
@@ -169,6 +178,7 @@ describe('Créer mon mot de passe (lien d’invitation)', () => {
   it('après un oubli, enregistre le nouveau mot de passe par le lien de réinitialisation', async () => {
     const { element, saisir, attendre } = await ouvrir('jeton-2', true, 'reinitialisation');
     expect(element.querySelector('h1')!.textContent).toContain('Nouveau mot de passe');
+    expect(element.querySelector('#prenom, #nom')).toBeNull();
 
     await saisir('mot-de-passe', 'Nouveau2027!');
     await saisir('confirmation', 'Nouveau2027!');

@@ -1504,6 +1504,10 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("Prenom")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
                     b.Property<DateTimeOffset?>("ReinitialisationDemandeeLe")
                         .HasColumnType("timestamp with time zone");
 

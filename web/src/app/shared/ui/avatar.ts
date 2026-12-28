@@ -33,7 +33,7 @@ import { initiales, initialesDuNom } from '../format/identite';
 })
 export class Avatar {
   readonly email = input<string>();
-  /** Le nom saisi par la personne pour son compte (« Awa Ndongo » → « AN »). Sans lui, l'adresse suffit. */
+  /** Le prénom et le nom de la personne connectée (« Awa Ndongo » → « AN »). Sans lui, l'adresse suffit. */
   readonly nomComplet = input<string | null>();
   readonly nom = input<string>();
   readonly prenom = input<string>();

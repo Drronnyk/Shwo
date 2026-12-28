@@ -40,6 +40,10 @@ public class InvitationPersonnelTests
 
     private ObtenirCompteMembre Obtenir() => new(_membres, _identite, _horloge);
 
+    private VerifierInvitation Verifier() => new(_identite, _membres);
+
+    private AccepterInvitation Accepter() => new(_identite, _membres, _uniteDeTravail);
+
     private MembrePersonnel Awa(string? email = "awa@shwo.cm", RolePersonnel role = RolePersonnel.Secretaire)
     {
         MembrePersonnel membre = MembrePersonnel.Creer(
@@ -250,8 +254,8 @@ public class InvitationPersonnelTests
         await Inviter().ExecuterAsync(new(awa.Id, "awa@shwo.cm"));
         string jeton = JetonEnvoye();
 
-        Assert.Equal("awa@shwo.cm", (await new VerifierInvitation(_identite).ExecuterAsync(jeton)).Valeur!.Email);
-        Resultat<bool> resultat = await new AccepterInvitation(_identite).ExecuterAsync(new(jeton, "Bienvenue2027!", "Bienvenue2027!"));
+        Assert.Equal("awa@shwo.cm", (await Verifier().ExecuterAsync(jeton)).Valeur!.Email);
+        Resultat<bool> resultat = await Accepter().ExecuterAsync(new(jeton, "Bienvenue2027!", "Bienvenue2027!", "Awa", "Ndongo"));
 
         Assert.True(resultat.EstSucces);
         Assert.NotNull(await _identite.VerifierAsync("awa@shwo.cm", "Bienvenue2027!", CancellationToken.None));
@@ -264,12 +268,12 @@ public class InvitationPersonnelTests
         MembrePersonnel awa = Awa();
         await Inviter().ExecuterAsync(new(awa.Id, "awa@shwo.cm"));
         string jeton = JetonEnvoye();
-        await new AccepterInvitation(_identite).ExecuterAsync(new(jeton, "Bienvenue2027!", "Bienvenue2027!"));
+        await Accepter().ExecuterAsync(new(jeton, "Bienvenue2027!", "Bienvenue2027!", "Awa", "Ndongo"));
 
-        Resultat<bool> deuxieme = await new AccepterInvitation(_identite).ExecuterAsync(new(jeton, "Autre2027!!", "Autre2027!!"));
+        Resultat<bool> deuxieme = await Accepter().ExecuterAsync(new(jeton, "Autre2027!!", "Autre2027!!", "Awa", "Ndongo"));
 
         Assert.Equal("saisie-invalide", deuxieme.Erreur!.Code);
-        Assert.False((await new VerifierInvitation(_identite).ExecuterAsync(jeton)).EstSucces);
+        Assert.False((await Verifier().ExecuterAsync(jeton)).EstSucces);
     }
 
     [Fact]
@@ -278,9 +282,40 @@ public class InvitationPersonnelTests
         MembrePersonnel awa = Awa();
         await Inviter().ExecuterAsync(new(awa.Id, "awa@shwo.cm"));
 
-        Resultat<bool> resultat = await new AccepterInvitation(_identite).ExecuterAsync(new(JetonEnvoye(), "Bienvenue2027!", "Bienvenue2028!"));
+        Resultat<bool> resultat = await Accepter().ExecuterAsync(new(JetonEnvoye(), "Bienvenue2027!", "Bienvenue2028!", "Awa", "Ndongo"));
 
         Assert.Equal("Les deux mots de passe ne sont pas identiques.", resultat.Erreur!.Message);
+        Assert.Equal(string.Empty, Assert.Single(_identite.Comptes).MotDePasse);
+    }
+
+    [Fact]
+    public async Task La_page_propose_le_nom_de_la_fiche_et_ce_que_saisit_le_membre_la_corrige()
+    {
+        MembrePersonnel awa = Awa();
+        await Inviter().ExecuterAsync(new(awa.Id, "awa@shwo.cm"));
+        string jeton = JetonEnvoye();
+
+        Assert.Equal(new InvitationDto("awa@shwo.cm", PremierDirecteur: false, "Awa", "Ndongo"), (await Verifier().ExecuterAsync(jeton)).Valeur);
+        Resultat<bool> resultat = await Accepter().ExecuterAsync(
+            new(jeton, "Bienvenue2027!", "Bienvenue2027!", " Awa   Marie ", "Ndongo Essomba"));
+
+        Assert.True(resultat.EstSucces, resultat.Erreur?.Message);
+        Assert.Equal(("Awa Marie", "Ndongo Essomba"), (awa.Prenom, awa.Nom));
+    }
+
+    [Theory]
+    [InlineData(null, "Ndongo", "Bienvenue2027!", "Saisissez votre prénom.")]
+    [InlineData("Marie", "  ", "Bienvenue2027!", "Saisissez votre nom.")]
+    [InlineData("Marie", "Essomba", "court", "au moins 10 caractères")]
+    public async Task Une_saisie_refusee_ne_change_ni_la_fiche_ni_le_compte(string? prenom, string nom, string motDePasse, string message)
+    {
+        MembrePersonnel awa = Awa();
+        await Inviter().ExecuterAsync(new(awa.Id, "awa@shwo.cm"));
+
+        Resultat<bool> resultat = await Accepter().ExecuterAsync(new(JetonEnvoye(), motDePasse, motDePasse, prenom, nom));
+
+        Assert.Contains(message, resultat.Erreur!.Message);
+        Assert.Equal(("Awa", "Ndongo"), (awa.Prenom, awa.Nom));
         Assert.Equal(string.Empty, Assert.Single(_identite.Comptes).MotDePasse);
     }
 
@@ -290,7 +325,7 @@ public class InvitationPersonnelTests
     [InlineData("jeton-invente")]
     public async Task Un_lien_inconnu_est_refuse_avec_un_message_qui_dit_quoi_faire(string? jeton)
     {
-        Resultat<InvitationDto> resultat = await new VerifierInvitation(_identite).ExecuterAsync(jeton);
+        Resultat<InvitationDto> resultat = await Verifier().ExecuterAsync(jeton);
 
         Assert.Contains("Une nouvelle invitation est nécessaire", resultat.Erreur!.Message);
     }

@@ -29,8 +29,19 @@ export interface UtilisateurConnecte {
   centreId?: string | null;
   /** Vrai pour qui administre la plateforme : il voit l'onglet Centres en plus de son rôle. */
   estAdministrateurPlateforme?: boolean;
-  /** Le nom saisi en activant son compte. Null pour les comptes qui n'en ont pas saisi. */
+  /** Prénom et nom. Null quand Shwo ne les connaît pas. */
   nom?: string | null;
+  /** Le prénom seul, pour saluer la personne. */
+  prenom?: string | null;
+}
+
+/** Ce que porte un lien d'invitation encore valable. Le prénom et le nom viennent de la fiche, quand la personne en a une. */
+export interface Invitation {
+  email: string;
+  /** Vrai pour le premier directeur d'un centre qui vient d'ouvrir. */
+  premierDirecteur: boolean;
+  prenom: string | null;
+  nom: string | null;
 }
 
 /** Le centre de la personne connectée, tel que l'onglet Paramètres le règle et que les reçus l'impriment. */

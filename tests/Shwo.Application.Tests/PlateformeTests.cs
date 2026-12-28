@@ -18,6 +18,7 @@ public class PlateformeTests
     private static readonly DateTimeOffset Maintenant = new(2026, 12, 16, 9, 0, 0, TimeSpan.Zero);
 
     private readonly FauxPlateformeDepot _plateforme = new();
+    private readonly FauxMembrePersonnelDepot _membres = new();
     private readonly FauxServiceIdentite _identite = new();
     private readonly FausseUniciteEmail _unicite = new();
     private readonly FausseUniteDeTravail _uniteDeTravail = new();
@@ -123,13 +124,14 @@ public class PlateformeTests
         MessageEmail message = Assert.Single(_envoyeur.Envoyes);
         Assert.Equal("directrice@goethe.cm", message.Destinataire);
         Assert.Contains("Goethe Douala", message.Objet);
-        Assert.True((await new VerifierInvitation(_identite).ExecuterAsync(JetonEnvoye())).Valeur!.NomDemande);
+        Assert.True((await new VerifierInvitation(_identite, _membres).ExecuterAsync(JetonEnvoye())).Valeur!.PremierDirecteur);
 
-        Resultat<bool> resultat = await new AccepterInvitation(_identite).ExecuterAsync(
-            new(JetonEnvoye(), "Bienvenue2027!", "Bienvenue2027!", "  Awa   Ndongo "));
+        Resultat<bool> resultat = await new AccepterInvitation(_identite, _membres, _uniteDeTravail).ExecuterAsync(
+            new(JetonEnvoye(), "Bienvenue2027!", "Bienvenue2027!", " Awa  Marie ", "Ndongo "));
 
         Assert.True(resultat.EstSucces, resultat.Erreur?.Message);
-        Assert.Equal("Awa Ndongo", (await _identite.VerifierAsync("directrice@goethe.cm", "Bienvenue2027!", default))!.Utilisateur.Nom);
+        UtilisateurConnecte directrice = (await _identite.VerifierAsync("directrice@goethe.cm", "Bienvenue2027!", default))!.Utilisateur;
+        Assert.Equal(("Awa Marie", "Awa Marie Ndongo"), (directrice.Prenom, directrice.Nom));
     }
 
     [Theory]
@@ -140,8 +142,8 @@ public class PlateformeTests
     {
         await Creer().ExecuterAsync(Commande());
 
-        Resultat<bool> resultat = await new AccepterInvitation(_identite).ExecuterAsync(
-            new(JetonEnvoye(), "Bienvenue2027!", "Bienvenue2027!", nom));
+        Resultat<bool> resultat = await new AccepterInvitation(_identite, _membres, _uniteDeTravail).ExecuterAsync(
+            new(JetonEnvoye(), "Bienvenue2027!", "Bienvenue2027!", "Awa", nom));
 
         Assert.Equal("saisie-invalide", resultat.Erreur!.Code);
         Assert.Equal(string.Empty, Assert.Single(_identite.Comptes).MotDePasse);
@@ -171,8 +173,8 @@ public class PlateformeTests
 
         Assert.Equal("directrice@goethe.cm", _envoyeur.Envoyes[^1].Destinataire);
         Assert.Equal("directrice@goethe.cm", Assert.Single(_identite.Comptes).Email);
-        Assert.False((await new VerifierInvitation(_identite).ExecuterAsync(ancien)).EstSucces);
-        Assert.True((await new VerifierInvitation(_identite).ExecuterAsync(JetonEnvoye())).EstSucces);
+        Assert.False((await new VerifierInvitation(_identite, _membres).ExecuterAsync(ancien)).EstSucces);
+        Assert.True((await new VerifierInvitation(_identite, _membres).ExecuterAsync(JetonEnvoye())).EstSucces);
     }
 
     [Fact]

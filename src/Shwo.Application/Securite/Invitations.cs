@@ -1,35 +1,46 @@
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
+using Shwo.Domain.Personnel;
 
 namespace Shwo.Application.Securite;
 
 /// <summary>Ce que la page « Créer mon mot de passe » affiche avant la saisie.</summary>
 /// <param name="Email">L'adresse du compte.</param>
-/// <param name="NomDemande">Vrai pour le premier directeur d'un centre : la page lui demande aussi son nom.</param>
-public sealed record InvitationDto(string Email, bool NomDemande);
+/// <param name="PremierDirecteur">Vrai pour le premier directeur d'un centre : la page l'accueille autrement.</param>
+/// <param name="Prenom">Celui de la fiche, à confirmer. Null pour le premier directeur, qui n'en a pas.</param>
+/// <param name="Nom">Comme le prénom.</param>
+public sealed record InvitationDto(string Email, bool PremierDirecteur, string? Prenom = null, string? Nom = null);
 
 /// <summary>Vérifie le lien d'invitation à l'ouverture de la page, pour dire tout de suite s'il a expiré.</summary>
-public sealed class VerifierInvitation(IServiceIdentite identite)
+public sealed class VerifierInvitation(IServiceIdentite identite, IMembrePersonnelDepot membres)
 {
     public async Task<Resultat<InvitationDto>> ExecuterAsync(string? jeton, CancellationToken ct = default)
     {
         InvitationEnAttente? invitation = string.IsNullOrWhiteSpace(jeton) ? null : await identite.TrouverInvitationAsync(jeton, ct);
-        return invitation is null
-            ? AccepterInvitation.LienInvalide
-            : Resultat<InvitationDto>.Succes(new InvitationDto(invitation.Email, invitation.NomDemande));
+        if (invitation is null)
+        {
+            return AccepterInvitation.LienInvalide;
+        }
+
+        MembrePersonnel? membre = invitation.MembrePersonnelId is Guid id ? await membres.TrouverAsync(id, ct) : null;
+        return Resultat<InvitationDto>.Succes(
+            new InvitationDto(invitation.Email, invitation.MembrePersonnelId is null, membre?.Prenom, membre?.Nom));
     }
 }
 
-/// <param name="Nom">Obligatoire quand l'invitation le demande, ignoré sinon : un membre du personnel a déjà sa fiche.</param>
-public sealed record AccepterInvitationCommande(string? Jeton, string? MotDePasse, string? Confirmation, string? Nom = null);
+public sealed record AccepterInvitationCommande(string? Jeton, string? MotDePasse, string? Confirmation, string? Prenom, string? Nom);
 
 /// <summary>
-/// La personne invitée choisit son mot de passe et, pour le premier directeur d'un centre, donne son nom.
+/// La personne invitée donne son prénom et son nom, et choisit son mot de passe.
 /// Le lien ne sert qu'une fois : ensuite, elle se connecte normalement.
 /// </summary>
-public sealed class AccepterInvitation(IServiceIdentite identite)
+/// <remarks>
+/// Un membre du personnel n'a qu'un nom dans Shwo, celui de sa fiche : ce qu'il saisit la corrige. Le premier directeur
+/// n'a pas de fiche : son nom reste sur son compte.
+/// </remarks>
+public sealed class AccepterInvitation(IServiceIdentite identite, IMembrePersonnelDepot membres, IUniteDeTravail uniteDeTravail)
 {
-    /// <summary>La taille de la colonne : assez pour un nom complet, sans déborder de l'en-tête.</summary>
+    /// <summary>La taille des colonnes du compte, pour le prénom comme pour le nom.</summary>
     public const int LongueurMaxNom = 80;
 
     /// <summary>Même message pour un lien inconnu, expiré ou déjà utilisé : on ne dit pas lequel.</summary>
@@ -44,27 +55,43 @@ public sealed class AccepterInvitation(IServiceIdentite identite)
             return LienInvalide;
         }
 
-        string? nom = null;
-        if (invitation.NomDemande)
-        {
-            // « Awa   Ndongo » devient « Awa Ndongo » : ce nom s'affiche tel quel dans l'application.
-            nom = string.Join(' ', (commande.Nom ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-            if (nom.Length == 0)
-            {
-                return Erreur.Invalide("Saisissez votre nom.");
-            }
-
-            if (nom.Length > LongueurMaxNom)
-            {
-                return Erreur.Invalide($"Votre nom ne peut pas dépasser {LongueurMaxNom} caractères.");
-            }
-        }
-
-        if (SaisieMotDePasse.Verifier(commande.MotDePasse, commande.Confirmation) is Erreur erreur)
+        NomPersonne nom = new(SansEspacesEnTrop(commande.Prenom), SansEspacesEnTrop(commande.Nom));
+        if ((Verifier(nom.Prenom, "prénom") ?? Verifier(nom.Nom, "nom")
+            ?? SaisieMotDePasse.Verifier(commande.MotDePasse, commande.Confirmation)) is Erreur erreur)
         {
             return erreur;
         }
 
-        return await identite.AccepterInvitationAsync(commande.Jeton, commande.MotDePasse!, nom, ct);
+        MembrePersonnel? membre = invitation.MembrePersonnelId is Guid id ? await membres.TrouverAsync(id, ct) : null;
+        if (membre is null)
+        {
+            return await identite.AccepterInvitationAsync(commande.Jeton, commande.MotDePasse!, nom, ct);
+        }
+
+        // Le compte et la fiche ensemble : un mot de passe refusé ne change pas le nom.
+        return await uniteDeTravail.EnTransactionAsync(
+            async () =>
+            {
+                Resultat<bool> acceptation = await identite.AccepterInvitationAsync(commande.Jeton, commande.MotDePasse!, nom: null, ct);
+                if (acceptation.EstSucces)
+                {
+                    membre.ChangerNom(nom.Prenom, nom.Nom);
+                    await uniteDeTravail.SauvegarderAsync(ct);
+                }
+
+                return acceptation;
+            },
+            ct);
     }
+
+    /// <summary>« Awa   Marie » devient « Awa Marie » : ce nom s'affiche tel quel dans l'application.</summary>
+    private static string SansEspacesEnTrop(string? texte) =>
+        string.Join(' ', (texte ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    private static Erreur? Verifier(string valeur, string champ) => valeur.Length switch
+    {
+        0 => Erreur.Invalide($"Saisissez votre {champ}."),
+        > LongueurMaxNom => Erreur.Invalide($"Votre {champ} ne peut pas dépasser {LongueurMaxNom} caractères."),
+        _ => null,
+    };
 }

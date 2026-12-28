@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Jeton, UtilisateurConnecte } from '../modeles';
+import { Invitation, Jeton, UtilisateurConnecte } from '../modeles';
 import { URL_API } from './configuration';
 
 /**
@@ -35,14 +35,14 @@ export class AuthApi {
     );
   }
 
-  /** Le lien d'invitation est-il encore valable ? Renvoie l'adresse du compte, et s'il faut demander le nom ; 400 sinon. */
-  verifierInvitation(jeton: string): Promise<{ email: string; nomDemande?: boolean }> {
-    return firstValueFrom(this.http.post<{ email: string; nomDemande?: boolean }>(`${this.url}/invitation/verification`, { jeton }));
+  /** Le lien d'invitation est-il encore valable ? 400 sinon. */
+  verifierInvitation(jeton: string): Promise<Invitation> {
+    return firstValueFrom(this.http.post<Invitation>(`${this.url}/invitation/verification`, { jeton }));
   }
 
-  /** La personne invitée choisit son mot de passe ; un directeur donne aussi son nom (null : pas demandé). */
-  accepterInvitation(jeton: string, motDePasse: string, confirmation: string, nom: string | null): Promise<void> {
-    return firstValueFrom(this.http.post<void>(`${this.url}/invitation/acceptation`, { jeton, motDePasse, confirmation, nom }));
+  /** La personne invitée donne son prénom et son nom, et choisit son mot de passe. */
+  accepterInvitation(jeton: string, motDePasse: string, confirmation: string, prenom: string, nom: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.url}/invitation/acceptation`, { jeton, motDePasse, confirmation, prenom, nom }));
   }
 
   /** Demande un lien « mot de passe oublié ». La réponse ne dit pas si l'adresse a un compte. */

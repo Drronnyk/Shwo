@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, resource, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, resource, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Check, CircleAlert, CircleCheck, Circle, Eye, EyeOff, KeyRound, LockKeyhole, LogIn, Mail, UserRound } from 'lucide';
 import { AuthApi } from '../../core/api/auth-api';
+import { Invitation } from '../../core/modeles';
 import { lireProbleme } from '../../core/api/problemes';
 import { motDePasseConforme, reglesMotDePasse } from '../../shared/format/mot-de-passe';
 import { PHOTOS_CONNEXION } from '../../shared/photos-fond';
@@ -25,7 +26,7 @@ const TEXTES = {
   invitation: {
     accroche: "Bienvenue dans l'équipe,",
     accent: 'votre compte vous attend.',
-    description: "Définissez votre mot de passe pour activer votre accès. Il est strictement personnel et confidentiel.",
+    description: "Confirmez votre nom et choisissez votre mot de passe pour activer votre accès. Il est strictement personnel et confidentiel.",
     titre: 'Créez votre mot de passe',
     termine: 'Votre compte est prêt. Connectez-vous avec votre adresse e-mail et ce mot de passe.',
     lienInvalide: "Ce lien d'invitation a expiré ou a déjà été utilisé. Une nouvelle invitation est nécessaire pour activer votre compte.",
@@ -74,13 +75,15 @@ export class CreerMotDePasse {
     regleOk: CircleCheck, regleAttente: Circle, succes: Check,
   };
 
-  /** Le premier directeur d'un centre donne aussi son nom : personne ne l'a encore saisi pour lui. */
-  protected readonly nomDemande = computed(() => {
+  /** Ce que porte le lien d'invitation ; undefined après un oubli, où l'on ne demande que le mot de passe. */
+  private readonly invitation = computed((): Invitation | undefined => {
     const lien = this.lien.hasValue() ? this.lien.value() : undefined;
-    return !!lien && 'nomDemande' in lien && !!lien.nomDemande;
+    return lien && 'premierDirecteur' in lien ? (lien as Invitation) : undefined;
   });
 
-  protected readonly textes = computed(() => (this.nomDemande() ? TEXTES.directeur : TEXTES[this.mode()]));
+  protected readonly premierDirecteur = computed(() => !!this.invitation()?.premierDirecteur);
+
+  protected readonly textes = computed(() => (this.premierDirecteur() ? TEXTES.directeur : TEXTES[this.mode()]));
 
   /** L'adresse du compte, si le lien est encore valable. */
   protected readonly lien = resource({
@@ -93,7 +96,9 @@ export class CreerMotDePasse {
   protected readonly lienInvalide = computed(() => !this.jeton() || !!this.lien.error());
 
   protected readonly longueurMaxNom = LONGUEUR_MAX_NOM;
-  protected readonly nom = signal('');
+  /** Préremplis avec la fiche, quand la personne en a une : elle confirme ou corrige. */
+  protected readonly prenom = linkedSignal(() => this.invitation()?.prenom ?? '');
+  protected readonly nom = linkedSignal(() => this.invitation()?.nom ?? '');
   protected readonly motDePasse = signal('');
   protected readonly confirmation = signal('');
   protected readonly visible = signal(false);
@@ -105,8 +110,12 @@ export class CreerMotDePasse {
 
   protected readonly regles = computed(() => reglesMotDePasse(this.motDePasse()));
 
+  protected readonly erreurPrenom = computed(() =>
+    this.tentee() && this.mode() === 'invitation' && !this.prenom().trim() ? 'Saisissez votre prénom.' : null,
+  );
+
   protected readonly erreurNom = computed(() =>
-    this.tentee() && this.nomDemande() && !this.nom().trim() ? 'Saisissez votre nom.' : null,
+    this.tentee() && this.mode() === 'invitation' && !this.nom().trim() ? 'Saisissez votre nom.' : null,
   );
 
   protected readonly erreurMotDePasse = computed(() =>
@@ -126,15 +135,16 @@ export class CreerMotDePasse {
   protected async valider(): Promise<void> {
     this.tentee.set(true);
     this.erreur.set(null);
-    if (this.erreurNom() || this.erreurMotDePasse() || this.erreurConfirmation()) {
+    if (this.erreurPrenom() || this.erreurNom() || this.erreurMotDePasse() || this.erreurConfirmation()) {
       return;
     }
 
     this.envoi.set(true);
     try {
       const saisie = [this.jeton() ?? '', this.motDePasse(), this.confirmation()] as const;
-      const nom = this.nomDemande() ? this.nom().trim() : null;
-      await (this.mode() === 'invitation' ? this.api.accepterInvitation(...saisie, nom) : this.api.reinitialiserParLien(...saisie));
+      await (this.mode() === 'invitation'
+        ? this.api.accepterInvitation(...saisie, this.prenom().trim(), this.nom().trim())
+        : this.api.reinitialiserParLien(...saisie));
       this.termine.set(true);
     } catch (e) {
       const probleme = lireProbleme(e);

@@ -73,7 +73,7 @@ public sealed class PlateformeTests(BaseDeTestPostgres postgres) : IClassFixture
         string jeton = await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
             .PreparerInvitationAsync(cree.Valeur!.DirecteurId, maintenant, maintenant.AddHours(1), CancellationToken.None));
         Resultat<bool> acceptee = await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
-            .AccepterInvitationAsync(jeton, motDePasse, "Awa Ndongo", CancellationToken.None));
+            .AccepterInvitationAsync(jeton, motDePasse, new NomPersonne("Awa", "Ndongo"), CancellationToken.None));
         Assert.True(acceptee.EstSucces, acceptee.Erreur?.Message);
         return cree.Valeur!.CentreId;
     }

@@ -14,6 +14,45 @@ const ABONNEMENT: AbonnementCentre = {
   forfaitId: 'f1', forfait: 'Croissance', debut: '2027-01-01', fin: '2027-01-31', etat: 'BientotFini', joursRestants: 7,
 };
 
+describe('Le compte', () => {
+  afterEach(() => sessionStorage.clear());
+
+  function ouvrir(identite: { prenom?: string; nom?: string }) {
+    sessionStorage.setItem(
+      'shwo.session',
+      JSON.stringify({
+        jeton: { valeur: 'j', expiration: new Date(Date.now() + 86_400_000).toISOString() },
+        utilisateur: { id: 'u1', email: 'ronny.tech.app+gina@gmail.com', role: 'Secretaire', siteId: 's1', ...identite },
+      }),
+    );
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: LOCALE_ID, useValue: 'fr' }],
+    });
+    const fixture = TestBed.createComponent(BarreHaute);
+    fixture.componentRef.setInput('ecranEtroit', false);
+    fixture.componentRef.setInput('replie', false);
+    fixture.componentRef.setInput('tiroirOuvert', false);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const bouton = element.querySelector<HTMLElement>('.barre__compte')!;
+    bouton.click();
+    fixture.detectChanges();
+    return {
+      initiales: bouton.querySelector('shwo-avatar')!.textContent!.trim(),
+      barre: element.querySelector('.barre__compte-nom')!.textContent,
+      menu: element.querySelector('.compte__nom')!.textContent,
+    };
+  }
+
+  it('porte le prénom et le nom dans la barre et dans le menu, et leurs initiales', () => {
+    expect(ouvrir({ prenom: 'Gina', nom: 'Gina Vega' })).toEqual({ initiales: 'GV', barre: 'Gina Vega', menu: 'Gina Vega' });
+  });
+
+  it('se rabat sur l’adresse quand le nom n’est pas connu', () => {
+    expect(ouvrir({}).menu).toBe('ronny.tech.app+gina@gmail.com');
+  });
+});
+
 describe('La cloche', () => {
   afterEach(() => sessionStorage.clear());
 
