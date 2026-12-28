@@ -10,21 +10,26 @@ import { Bouton } from '../shared/ui/bouton';
 import { Icone } from '../shared/ui/icone';
 
 /**
- * Le cadenas affiché quand l'abonnement du centre est terminé. Il couvre toute l'application, et le fermer
- * (bouton ou touche Échap) déconnecte aussitôt. Ce n'est que l'explication : le vrai blocage est dans l'API, qui répond 402.
+ * L'écran de blocage : une page grisée et un cadenas, quand l'administrateur a bloqué le centre ou que son abonnement
+ * est terminé. Il couvre toute l'application, et le fermer (bouton ou touche Échap) déconnecte aussitôt. Au déblocage,
+ * il se retire de lui-même et la page réapparaît telle qu'elle était. Ce n'est que l'explication : le vrai blocage est dans l'API, qui répond 402.
  */
 @Component({
-  selector: 'shwo-cadenas-abonnement',
+  selector: 'shwo-cadenas-acces',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Bouton, FcfaPipe, Icone],
   template: `
-    <dialog #dialogue class="cadenas" aria-labelledby="cadenas-titre" aria-describedby="cadenas-texte" (close)="session.deconnecter()">
+    <dialog #dialogue class="cadenas" aria-labelledby="cadenas-titre" aria-describedby="cadenas-texte" (close)="fermer()">
       <span class="cadenas__icone" aria-hidden="true"><shwo-icone [icone]="icones.cadenas" taille="1.75rem" /></span>
-      <h2 id="cadenas-titre" class="cadenas__titre">Abonnement terminé</h2>
+      <h2 id="cadenas-titre" class="cadenas__titre">{{ blocage()?.suspendu ? 'Accès suspendu' : 'Abonnement terminé' }}</h2>
       <div id="cadenas-texte" class="cadenas__texte">
-        <p>{{ session.abonnementTermine() }}</p>
-        <p>{{ conseil() }}</p>
-        <p>Vos données sont conservées.</p>
+        @if (blocage()?.suspendu) {
+          <p>Vérifiez votre abonnement auprès de l’administrateur de Shwo.</p>
+        } @else {
+          <p>{{ blocage()?.message }}</p>
+          <p>{{ conseil() }}</p>
+          <p>Vos données sont conservées.</p>
+        }
       </div>
       <div class="cadenas__actions">
         @if (facture(); as f) {
@@ -52,7 +57,7 @@ import { Icone } from '../shared/ui/icone';
       text-align: center;
     }
     /* Assez opaque pour ne plus rien laisser lire derrière. */
-    .cadenas::backdrop { background: rgb(28 18 54 / 82%); backdrop-filter: blur(6px); }
+    .cadenas::backdrop { background: rgb(72 72 78 / 88%); backdrop-filter: blur(6px); }
     .cadenas__icone {
       display: inline-grid;
       place-items: center;
@@ -67,9 +72,10 @@ import { Icone } from '../shared/ui/icone';
     .cadenas__texte { display: grid; gap: var(--e2); margin-bottom: var(--e5); }
   `,
 })
-export class CadenasAbonnement {
+export class CadenasAcces {
   protected readonly icones = { cadenas: LockKeyhole, sortir: LogOut, telecharger: Download };
-  protected readonly session = inject(Session);
+  private readonly session = inject(Session);
+  protected readonly blocage = this.session.blocage;
   private readonly dialogue = viewChild.required<ElementRef<HTMLDialogElement>>('dialogue');
 
   private readonly api = inject(FacturesApi);
@@ -77,7 +83,7 @@ export class CadenasAbonnement {
 
   /** La facture à régler, pour le directeur seul : l'API la donne même quand tout le reste est fermé. */
   private readonly factures = resource({
-    params: () => (this.session.abonnementTermine() && this.session.aLeRole('Directeur') ? {} : undefined),
+    params: () => (this.blocage() && this.session.aLeRole('Directeur') ? {} : undefined),
     loader: () => this.api.deMonCentre(),
   });
   protected readonly facture = computed(() =>
@@ -101,9 +107,19 @@ export class CadenasAbonnement {
   constructor() {
     effect(() => {
       const dialogue = this.dialogue().nativeElement;
-      if (this.session.abonnementTermine() && !dialogue.open) {
+      if (this.blocage() && !dialogue.open) {
         dialogue.showModal();
+      } else if (!this.blocage() && dialogue.open) {
+        dialogue.close();
+        this.notifications.afficher('Accès rétabli.');
       }
     });
+  }
+
+  /** Fermé par la personne, pas par le déblocage : elle quitte son poste. */
+  protected fermer(): void {
+    if (this.blocage()) {
+      this.session.deconnecter();
+    }
   }
 }

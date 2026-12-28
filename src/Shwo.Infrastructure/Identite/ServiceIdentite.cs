@@ -16,7 +16,8 @@ namespace Shwo.Infrastructure.Identite;
 /// à chaque changement de droits. Le jeton la contient ; l'API la compare à chaque requête.
 /// Les comptes ne sont pas filtrés par centre dans la base : la connexion doit retrouver un e-mail
 /// quel que soit son centre. La liste et la fiche d'un compte, elles, s'arrêtent au centre courant.
-/// Un centre suspendu ferme la porte à tous ses comptes : connexion refusée, jetons déjà émis refusés.
+/// Un centre bloqué ne change rien ici : on se connecte, puis l'API refuse tout le reste en disant pourquoi
+/// (AbonnementRequis). Seuls les liens reçus par e-mail (invitation, mot de passe oublié) cessent de marcher.
 /// </remarks>
 internal sealed class ServiceIdentite(
     UserManager<Utilisateur> utilisateurs,
@@ -32,12 +33,6 @@ internal sealed class ServiceIdentite(
     {
         Utilisateur? utilisateur = await utilisateurs.FindByEmailAsync(email);
         if (utilisateur is null || !utilisateur.Actif || await utilisateurs.IsLockedOutAsync(utilisateur))
-        {
-            return null;
-        }
-
-        // Un centre suspendu : même réponse qu'un mauvais mot de passe, sans compter d'échec.
-        if (!await db.Centres.AnyAsync(c => c.Id == utilisateur.CentreId && c.Actif, ct))
         {
             return null;
         }
@@ -62,9 +57,8 @@ internal sealed class ServiceIdentite(
             utilisateur = parEmail;
         }
 
-        // Mêmes portes fermées qu'avec un mot de passe : compte désactivé, bloqué, ou centre suspendu.
-        if (utilisateur is null || !utilisateur.Actif || await utilisateurs.IsLockedOutAsync(utilisateur)
-            || !await db.Centres.AnyAsync(c => c.Id == utilisateur.CentreId && c.Actif, ct))
+        // Mêmes portes fermées qu'avec un mot de passe : compte désactivé ou bloqué.
+        if (utilisateur is null || !utilisateur.Actif || await utilisateurs.IsLockedOutAsync(utilisateur))
         {
             return null;
         }
@@ -250,10 +244,7 @@ internal sealed class ServiceIdentite(
     public async Task<bool> JetonEncoreValideAsync(Guid id, string tampon, CancellationToken ct)
     {
         // Lecture légère, sans charger le compte entier : appelée à chaque requête authentifiée.
-        // Le centre doit être actif : une suspension coupe aussi les sessions déjà ouvertes.
-        return await utilisateurs.Users
-            .AnyAsync(u => u.Id == id && u.Actif && u.SecurityStamp == tampon
-                && db.Centres.Any(c => c.Id == u.CentreId && c.Actif), ct);
+        return await utilisateurs.Users.AnyAsync(u => u.Id == id && u.Actif && u.SecurityStamp == tampon, ct);
     }
 
     /// <summary>

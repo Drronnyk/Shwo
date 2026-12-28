@@ -8,6 +8,12 @@ const CLE_STOCKAGE = 'shwo.session';
 /** Au-delà, un poste verrouillé est considéré comme abandonné : on repart de la page de connexion. */
 export const DUREE_DU_VERROU_MS = 10 * 60 * 1000;
 
+/** `suspendu` : l'administrateur a bloqué le centre ; sinon, l'abonnement est arrivé à échéance. */
+export interface BlocageAcces {
+  suspendu: boolean;
+  message: string;
+}
+
 /** Verrouillée : le jeton est oublié, seul le compte reste connu pour redemander son mot de passe. */
 interface SessionStockee {
   jeton: Jeton | null;
@@ -44,15 +50,27 @@ export class Session {
   readonly estConnecte = computed(() => this.jeton() !== null);
   readonly estVerrouillee = computed(() => this.etat()?.verrouillee === true);
 
-  private readonly blocage = signal<string | null>(null);
-  /** Le message de l'API quand l'abonnement du centre est terminé : le cadenas s'affiche. Null : tout va bien. */
-  readonly abonnementTermine = this.blocage.asReadonly();
+  private readonly refus = signal<BlocageAcces | null>(null);
+  private enAttente: ((debloque: boolean) => void)[] = [];
+  /** Pourquoi le centre n'a plus accès à Shwo : l'écran de blocage s'affiche. Null : tout va bien. */
+  readonly blocage = this.refus.asReadonly();
 
-  /** L'API vient de refuser un appel faute d'abonnement. Sans session ouverte, il n'y a rien à bloquer. */
-  signalerAbonnementTermine(message: string): void {
+  /** L'API vient de refuser un appel du centre. Sans session ouverte, il n'y a rien à bloquer. */
+  bloquer(blocage: BlocageAcces): void {
     if (this.estConnecte()) {
-      this.blocage.set(message);
+      this.refus.set(blocage);
     }
+  }
+
+  /** L'API vient d'accepter un appel : le centre a de nouveau accès. */
+  debloquer(): void {
+    this.refus.set(null);
+    this.enAttente.splice(0).forEach((finir) => finir(true));
+  }
+
+  /** Attend la fin du blocage. Faux si la personne se déconnecte avant. */
+  finDuBlocage(): Promise<boolean> {
+    return this.refus() ? new Promise((finir) => this.enAttente.push(finir)) : Promise.resolve(false);
   }
 
   /** Lance une erreur HTTP si l'e-mail ou le mot de passe est faux (401). */
@@ -92,7 +110,8 @@ export class Session {
   deconnecter(): void {
     sessionStorage.removeItem(CLE_STOCKAGE);
     this.etat.set(null);
-    this.blocage.set(null);
+    this.refus.set(null);
+    this.enAttente.splice(0).forEach((finir) => finir(false));
     void this.router.navigate(['/connexion']);
   }
 

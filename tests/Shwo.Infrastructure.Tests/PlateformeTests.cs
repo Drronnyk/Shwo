@@ -259,7 +259,7 @@ public sealed class PlateformeTests(BaseDeTestPostgres postgres) : IClassFixture
     }
 
     [Fact]
-    public async Task Un_centre_suspendu_refuse_la_connexion_et_les_jetons_deja_emis()
+    public async Task Un_centre_bloque_se_lit_dans_son_acces_sans_deconnecter_ses_comptes()
     {
         string email = EmailUnique();
         Guid centreId = await CentreActiveAsync(email, "Directrice2026!");
@@ -272,14 +272,12 @@ public sealed class PlateformeTests(BaseDeTestPostgres postgres) : IClassFixture
             .SuspendreAsync(centreId));
         Assert.False(suspendu.Valeur!.Actif);
 
-        Assert.Null(await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
-            .VerifierAsync(email, "Directrice2026!", CancellationToken.None)));
-        Assert.False(await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
+        // La session reste valable : c'est l'accès du centre, relu à chaque requête, qui ferme tout le reste.
+        Assert.True(await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
             .JetonEncoreValideAsync(avant.Utilisateur.Id, avant.Tampon, CancellationToken.None)));
-
-        // Réactivé, le centre rend l'accès tel quel.
-        await DansUneRequeteAsync(sp => sp.GetRequiredService<ChangerEtatCentre>().ReactiverAsync(centreId));
-        Assert.NotNull(await DansUneRequeteAsync(sp => sp.GetRequiredService<IServiceIdentite>()
-            .VerifierAsync(email, "Directrice2026!", CancellationToken.None)));
+        AccesCentre? acces = await DansUneRequeteAsync(sp => sp.GetRequiredService<ICentreDepot>()
+            .TrouverAccesAsync(centreId, CancellationToken.None));
+        Assert.False(acces!.Actif);
+        Assert.Equal(Essentiel.Fin, acces.Abonnement!.Fin);
     }
 }

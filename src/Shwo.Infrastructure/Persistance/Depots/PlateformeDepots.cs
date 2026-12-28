@@ -115,6 +115,12 @@ internal sealed class CentreDepot(ShwoDbContext db) : ICentreDepot
     public Task<Centre?> TrouverAsync(Guid id, CancellationToken ct) =>
         db.Centres.SingleOrDefaultAsync(c => c.Id == id, ct);
 
+    public async Task<AccesCentre?> TrouverAccesAsync(Guid id, CancellationToken ct)
+    {
+        var acces = await db.Centres.AsNoTracking().Where(c => c.Id == id).Select(c => new { c.Actif, c.Abonnement }).SingleOrDefaultAsync(ct);
+        return acces is null ? null : new AccesCentre(acces.Actif, acces.Abonnement);
+    }
+
     public Task<Abonnement?> TrouverAbonnementAsync(Guid id, CancellationToken ct) =>
         db.Centres.AsNoTracking().Where(c => c.Id == id).Select(c => c.Abonnement).SingleOrDefaultAsync(ct);
 }

@@ -69,7 +69,7 @@ public sealed class EmettreFactures(
 /// Un centre bloqué à la main le reste : c'est une autre décision.
 /// </summary>
 public sealed class ReglerFacture(
-    IFactureDepot factures, IPlateformeDepot plateforme, IUniteDeTravail uniteDeTravail, TimeProvider horloge)
+    IFactureDepot factures, IPlateformeDepot plateforme, IUniteDeTravail uniteDeTravail, SignalAcces signal, TimeProvider horloge)
 {
     public async Task<Resultat<IReadOnlyList<FactureDto>>> ExecuterAsync(
         Guid id, ReglerFactureCommande commande, CancellationToken ct = default)
@@ -85,6 +85,7 @@ public sealed class ReglerFacture(
         facture.Regler(commande.Mode, commande.Reference, aujourdHui);
         centre.Abonner(centre.Abonnement.Renouveler(aujourdHui));
         await uniteDeTravail.SauvegarderAsync(ct);
+        signal.Signaler(centre.Id);
         return Resultat<IReadOnlyList<FactureDto>>.Succes(FactureDto.Depuis(await factures.ListerAsync(centreId: null, ct)));
     }
 }

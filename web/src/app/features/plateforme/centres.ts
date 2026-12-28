@@ -155,7 +155,7 @@ export class CentresPlateforme implements OnInit {
     await this.confirmation.demander({
       operation: `${actif ? 'bloquer' : 'débloquer'} « ${nom} »`,
       consequence: actif
-        ? 'Tous ses comptes sont déconnectés et ne pourront plus se connecter. Ses données restent.'
+        ? 'Ses utilisateurs, même déjà connectés, voient aussitôt l’écran « Accès suspendu ». Ses données restent.'
         : 'Ses comptes retrouvent l’accès.',
       bouton: actif ? 'Bloquer' : 'Débloquer',
       danger: actif,
@@ -163,7 +163,7 @@ export class CentresPlateforme implements OnInit {
         this.remplacer(await (actif ? this.api.suspendre(id) : this.api.reactiver(id)));
         this.notifications.afficher(
           actif
-            ? `« ${nom} » est bloqué : ses comptes ne peuvent plus se connecter. Ses données restent.`
+            ? `« ${nom} » est bloqué. Ses données restent.`
             : `« ${nom} » est débloqué : ses comptes retrouvent l’accès.`,
         );
       },

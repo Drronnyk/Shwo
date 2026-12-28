@@ -45,5 +45,8 @@ public sealed record Erreur(string Code, string Message)
     /// <summary>Le centre n'a plus accès à Shwo tant que son abonnement n'est pas renouvelé.</summary>
     public static Erreur AbonnementTermine(string message) => new("abonnement-termine", message);
 
+    /// <summary>L'administrateur de la plateforme a bloqué le centre.</summary>
+    public static Erreur CentreSuspendu(string message) => new("centre-suspendu", message);
+
     public static Erreur NonAutorise(string message) => new("non-autorise", message);
 }

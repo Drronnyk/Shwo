@@ -1,7 +1,7 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { CanActivateFn, CanMatchFn, Router } from '@angular/router';
-import { catchError, throwError } from 'rxjs';
+import { catchError, from, switchMap, tap, throwError } from 'rxjs';
 import { URL_API } from './api/configuration';
 import { lireProbleme } from './api/problemes';
 import { Role } from './modeles';
@@ -22,16 +22,31 @@ export const intercepteurJeton: HttpInterceptorFn = (requete, suivant) => {
       ? requete.clone({ setHeaders: { Authorization: `Bearer ${jeton}` } })
       : requete;
 
+  // Cette route dit si le centre a accès : elle seule lève le blocage.
+  const acces = requete.url.endsWith('/acces');
+
   return suivant(avecJeton).pipe(
+    tap((evenement) => {
+      if (acces && versApi && evenement instanceof HttpResponse && session.blocage()) {
+        session.debloquer();
+      }
+    }),
     catchError((erreur: unknown) => {
       // Un refus à la connexion (mot de passe ou Google) s'affiche sur la page : rien à déconnecter.
       const connexion = requete.url.endsWith('/auth/connexion') || requete.url.endsWith('/auth/google');
       if (erreur instanceof HttpErrorResponse && erreur.status === 401 && !connexion) {
         session.deconnecter();
       }
-      // 402 : l'abonnement du centre est terminé. Le cadenas s'affiche par-dessus toute l'application.
+      // 402 : centre bloqué ou abonnement terminé. L'écran de blocage s'affiche par-dessus toute l'application.
       if (erreur instanceof HttpErrorResponse && erreur.status === 402 && versApi) {
-        session.signalerAbonnementTermine(lireProbleme(erreur).detail ?? 'L’abonnement de votre centre à Shwo est terminé.');
+        const { title, detail } = lireProbleme(erreur);
+        session.bloquer({ suspendu: title === 'centre-suspendu', message: detail ?? 'Votre centre n’a plus accès à Shwo.' });
+        // Une lecture attend le déblocage puis repart : la page se remplit seule. Un envoi, lui, est refusé pour de bon.
+        if (requete.method === 'GET' && !acces) {
+          return from(session.finDuBlocage()).pipe(
+            switchMap((debloque) => (debloque ? suivant(avecJeton) : throwError(() => erreur))),
+          );
+        }
       }
       return throwError(() => erreur);
     }),

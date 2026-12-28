@@ -86,6 +86,9 @@ public sealed class FauxCentreDepot : ICentreDepot
     public Task<Centre?> TrouverAsync(Guid id, CancellationToken ct) =>
         Task.FromResult(Centres.SingleOrDefault(c => c.Id == id));
 
+    public Task<AccesCentre?> TrouverAccesAsync(Guid id, CancellationToken ct) =>
+        Task.FromResult(Centres.SingleOrDefault(c => c.Id == id) is Centre c ? new AccesCentre(c.Actif, c.Abonnement) : null);
+
     public Task<Abonnement?> TrouverAbonnementAsync(Guid id, CancellationToken ct) =>
         Task.FromResult(Centres.SingleOrDefault(c => c.Id == id)?.Abonnement);
 }

@@ -45,7 +45,7 @@ public class FacturesTests
 
     private EmettreFactures Emettre() => new(_plateforme, _forfaits, _factures, _uniteDeTravail, _horloge);
 
-    private ReglerFacture Regler() => new(_factures, _plateforme, _uniteDeTravail, _horloge);
+    private ReglerFacture Regler() => new(_factures, _plateforme, _uniteDeTravail, new SignalAcces(_horloge), _horloge);
 
     // ---------- Émission ----------
 
@@ -92,7 +92,7 @@ public class FacturesTests
         Abonner(Aujourdhui.AddDays(5));
         await Emettre().ExecuterAsync();
 
-        DefinirAbonnement definir = new(_plateforme, _forfaits, _factures, _uniteDeTravail, _horloge);
+        DefinirAbonnement definir = new(_plateforme, _forfaits, _factures, _uniteDeTravail, new SignalAcces(_horloge), _horloge);
         await definir.ExecuterAsync(_goethe.Id, new SaisieAbonnement(_reseau.Id, new DateOnly(2027, 1, 1), Aujourdhui.AddDays(5)));
 
         Assert.Equal([StatutFacture.Annulee, StatutFacture.APayer], _factures.Factures.Select(f => f.Statut));

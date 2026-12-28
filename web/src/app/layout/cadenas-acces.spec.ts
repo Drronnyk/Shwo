@@ -6,9 +6,9 @@ import { intercepteurJeton } from '../core/authentification';
 import { Role } from '../core/modeles';
 import { Session } from '../core/session';
 import { imiterLesDialogues } from '../shared/ui/dialogue-essais';
-import { CadenasAbonnement } from './cadenas-abonnement';
+import { CadenasAcces } from './cadenas-acces';
 
-describe('Cadenas de l’abonnement terminé', () => {
+describe('L’écran de blocage', () => {
   beforeAll(imiterLesDialogues);
   afterEach(() => sessionStorage.clear());
 
@@ -24,7 +24,7 @@ describe('Cadenas de l’abonnement terminé', () => {
       providers: [provideRouter([]), provideHttpClient(withInterceptors([intercepteurJeton])), provideHttpClientTesting()],
     });
     const naviguer = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    const fixture = TestBed.createComponent(CadenasAbonnement);
+    const fixture = TestBed.createComponent(CadenasAcces);
     await fixture.whenStable();
     const dialogue = (fixture.nativeElement as HTMLElement).querySelector('dialog')!;
     const repondre = async (status: number, title: string) => {
@@ -71,7 +71,7 @@ describe('Cadenas de l’abonnement terminé', () => {
     dialogue.querySelector('button')!.click();
 
     expect(session.estConnecte()).toBe(false);
-    expect(session.abonnementTermine()).toBeNull();
+    expect(session.blocage()).toBeNull();
     expect(naviguer).toHaveBeenCalledWith(['/connexion']);
   });
 
@@ -79,6 +79,38 @@ describe('Cadenas de l’abonnement terminé', () => {
     const { dialogue, repondre } = await ouvrir('Secretaire');
     await repondre(402, 'abonnement-termine');
     expect(dialogue.textContent).toContain('direction de votre centre');
+  });
+
+  it('dit que l’accès est suspendu quand l’administrateur a bloqué le centre', async () => {
+    const { dialogue, repondre } = await ouvrir('Secretaire');
+    await repondre(402, 'centre-suspendu');
+    expect(dialogue.open).toBe(true);
+    expect(dialogue.textContent).toContain('Accès suspendu');
+    expect(dialogue.textContent).toContain('auprès de l’administrateur de Shwo');
+    expect(dialogue.textContent).not.toContain('31 janvier');
+  });
+
+  it('se retire au déblocage sans déconnecter, et la lecture refusée repart seule', async () => {
+    const { dialogue, repondre, fixture, serveur, session } = await ouvrir('Secretaire');
+    await repondre(402, 'centre-suspendu');
+
+    TestBed.inject(HttpClient).get('/api/acces').subscribe();
+    serveur.expectOne('/api/acces').flush(null, { status: 204, statusText: 'No Content' });
+    await new Promise((r) => setTimeout(r));
+    fixture.detectChanges();
+
+    expect(dialogue.open).toBe(false);
+    expect(session.estConnecte()).toBe(true);
+    serveur.expectOne('/api/sites').flush([]);
+  });
+
+  it('refuse un envoi pour de bon', async () => {
+    const { repondre, serveur } = await ouvrir('Secretaire');
+    await repondre(402, 'centre-suspendu');
+    const echec = vi.fn();
+    TestBed.inject(HttpClient).post('/api/apprenants', {}).subscribe({ error: echec });
+    serveur.expectOne('/api/apprenants').flush({ title: 'centre-suspendu', status: 402 }, { status: 402, statusText: 'Refus' });
+    expect(echec).toHaveBeenCalledOnce();
   });
 
   it('reste fermé pour une autre erreur', async () => {

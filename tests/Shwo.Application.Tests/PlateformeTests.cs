@@ -51,7 +51,7 @@ public class PlateformeTests
         new(nom, email, new SaisieAbonnement(_essentiel.Id, new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31)));
 
     /// <summary>L'administrateur est directeur de BingDeutsch : c'est son centre courant.</summary>
-    private ChangerEtatCentre Etat() => new(_plateforme, _uniteDeTravail, new FauxCentreCourant(_bingDeutsch.Id), _horloge);
+    private ChangerEtatCentre Etat() => new(_plateforme, _uniteDeTravail, new FauxCentreCourant(_bingDeutsch.Id), new SignalAcces(_horloge), _horloge);
 
     // ---------- Liste ----------
 

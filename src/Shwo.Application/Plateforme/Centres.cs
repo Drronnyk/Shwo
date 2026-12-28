@@ -86,10 +86,12 @@ public sealed class CreerCentre(
 }
 
 /// <summary>
-/// Suspendre un centre (abonnement impayé…) coupe l'accès de tous ses comptes, jetons déjà émis compris.
+/// Suspendre un centre (abonnement impayé…) ferme tout à ses comptes, sur-le-champ, même déjà connectés : ils gardent leur
+/// session, mais l'API refuse chacune de leurs requêtes et leurs écrans affichent le blocage.
 /// Ses données restent intactes, et la réactivation rend l'accès tel quel.
 /// </summary>
-public sealed class ChangerEtatCentre(IPlateformeDepot plateforme, IUniteDeTravail uniteDeTravail, ICentreCourant centreCourant, TimeProvider horloge)
+public sealed class ChangerEtatCentre(
+    IPlateformeDepot plateforme, IUniteDeTravail uniteDeTravail, ICentreCourant centreCourant, SignalAcces signal, TimeProvider horloge)
 {
     public async Task<Resultat<CentrePlateformeDto>> SuspendreAsync(Guid centreId, CancellationToken ct = default)
     {
@@ -115,6 +117,7 @@ public sealed class ChangerEtatCentre(IPlateformeDepot plateforme, IUniteDeTrava
 
         changement(centre);
         await uniteDeTravail.SauvegarderAsync(ct);
+        signal.Signaler(centreId);
 
         CentrePlateformeDto apres = (await plateforme.ListerCentresAsync(horloge.AujourdHui(), ct)).Single(c => c.Id == centreId);
         return Resultat<CentrePlateformeDto>.Succes(apres);
