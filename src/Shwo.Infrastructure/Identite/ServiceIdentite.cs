@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Identity;
@@ -14,7 +15,7 @@ namespace Shwo.Infrastructure.Identite;
 /// La révocation des jetons repose sur le SecurityStamp d'Identity : une valeur aléatoire, renouvelée
 /// à chaque changement de droits. Le jeton la contient ; l'API la compare à chaque requête.
 /// Les comptes ne sont pas filtrés par centre dans la base : la connexion doit retrouver un e-mail
-/// quel que soit son centre. La liste et la fiche d'un compte, elles, s'arrêtent au centre courant.
+/// quel que soit son centre, et peut en trouver un par centre. La liste et la fiche d'un compte, elles, s'arrêtent au centre courant.
 /// Un centre suspendu ferme la porte à tous ses comptes : connexion refusée, jetons déjà émis refusés.
 /// </remarks>
 internal sealed class ServiceIdentite(
@@ -27,48 +28,101 @@ internal sealed class ServiceIdentite(
     /// <summary>Le nom du centre créé avec le premier directeur, s'il n'est pas donné dans la configuration.</summary>
     public const string NomCentreParDefaut = "Mon centre de langues";
 
-    public async Task<IdentiteVerifiee?> VerifierAsync(string email, string motDePasse, CancellationToken ct)
+    public async Task<IReadOnlyList<AccesCentre>> VerifierAsync(string email, string motDePasse, Guid? centreId, CancellationToken ct)
     {
-        Utilisateur? utilisateur = await utilisateurs.FindByEmailAsync(email);
-        if (utilisateur is null || !utilisateur.Actif || await utilisateurs.IsLockedOutAsync(utilisateur))
+        // Un centre suspendu ou un compte désactivé : même réponse qu'un mauvais mot de passe, sans compter d'échec.
+        string? normalise = utilisateurs.NormalizeEmail(email);
+        List<CompteOuvert> comptes = await ComptesOuvertsAsync(
+            u => u.NormalizedEmail == normalise && (centreId == null || u.CentreId == centreId), ct);
+
+        List<CompteOuvert> ouverts = [];
+        List<CompteOuvert> refuses = [];
+        foreach (CompteOuvert compte in comptes)
         {
-            return null;
+            (await utilisateurs.CheckPasswordAsync(compte.Utilisateur, motDePasse) ? ouverts : refuses).Add(compte);
         }
 
-        // Un centre suspendu : même réponse qu'un mauvais mot de passe, sans compter d'échec.
-        if (!await db.Centres.AnyAsync(c => c.Id == utilisateur.CentreId && c.Actif, ct))
+        if (ouverts.Count == 0)
         {
-            return null;
+            await CompterUnEchecAsync(refuses);
+            return [];
         }
 
-        if (!await utilisateurs.CheckPasswordAsync(utilisateur, motDePasse))
+        // Un directeur peut donner le mot de passe de son choix à un compte de son centre. S'il essayait ainsi, l'un après
+        // l'autre, des mots de passe sur l'adresse de quelqu'un, le choix du centre lui dirait lequel est bon ailleurs.
+        // La première connexion après chaque changement compte donc comme un essai raté sur les autres comptes de l'adresse,
+        // et les suivantes non : qui a deux mots de passe différents ne bloque pas son autre compte en travaillant.
+        if (refuses.Count > 0 && ouverts.Any(c => c.Utilisateur.TamponDerniereConnexion != c.Utilisateur.SecurityStamp))
         {
-            // Compte les échecs : au 5e, Identity bloque le compte pendant 15 minutes.
-            await utilisateurs.AccessFailedAsync(utilisateur);
-            return null;
+            await CompterUnEchecAsync(refuses);
+            foreach (CompteOuvert compte in ouverts)
+            {
+                compte.Utilisateur.TamponDerniereConnexion = compte.Utilisateur.SecurityStamp;
+                await utilisateurs.UpdateAsync(compte.Utilisateur);
+            }
         }
 
-        await utilisateurs.ResetAccessFailedCountAsync(utilisateur);
-        return await IdentiteAsync(utilisateur);
+        foreach (CompteOuvert compte in ouverts)
+        {
+            await utilisateurs.ResetAccessFailedCountAsync(compte.Utilisateur);
+        }
+
+        return await AccesAsync(ouverts);
     }
 
-    public async Task<IdentiteVerifiee?> TrouverPourGoogleAsync(string sujetGoogle, string email, CancellationToken ct)
+    /// <summary>Au 5e échec, Identity bloque le compte pendant 15 minutes.</summary>
+    private async Task CompterUnEchecAsync(List<CompteOuvert> comptes)
     {
-        // D'abord le compte déjà lié ; sinon celui de cet e-mail, s'il n'est pas lié à un autre compte Google.
-        Utilisateur? utilisateur = await utilisateurs.Users.SingleOrDefaultAsync(u => u.GoogleSujet == sujetGoogle, ct);
-        if (utilisateur is null && await utilisateurs.FindByEmailAsync(email) is { GoogleSujet: null } parEmail)
+        foreach (CompteOuvert compte in comptes)
         {
-            utilisateur = parEmail;
+            await utilisateurs.AccessFailedAsync(compte.Utilisateur);
+        }
+    }
+
+    public async Task<IReadOnlyList<AccesCentre>> TrouverPourGoogleAsync(string sujetGoogle, string email, Guid? centreId, CancellationToken ct)
+    {
+        // Dans chaque centre : le compte déjà lié ; s'il n'y en a pas, celui de cet e-mail qui n'est lié à aucun autre.
+        string? normalise = utilisateurs.NormalizeEmail(email);
+        return await AccesAsync(await ComptesOuvertsAsync(
+            u => (centreId == null || u.CentreId == centreId)
+                && (u.GoogleSujet == sujetGoogle
+                    || (u.GoogleSujet == null && u.NormalizedEmail == normalise
+                        && !db.Users.Any(lie => lie.CentreId == u.CentreId && lie.GoogleSujet == sujetGoogle))),
+            ct));
+    }
+
+    private sealed record CompteOuvert(Utilisateur Utilisateur, string NomCentre);
+
+    /// <summary>Parmi ces comptes, ceux qui peuvent se connecter : actifs, pas bloqués, dans un centre actif.</summary>
+    private async Task<List<CompteOuvert>> ComptesOuvertsAsync(Expression<Func<Utilisateur, bool>> filtre, CancellationToken ct)
+    {
+        var lignes = await utilisateurs.Users
+            .Where(filtre)
+            .Where(u => u.Actif)
+            .Join(db.Centres.Where(c => c.Actif), u => u.CentreId, c => c.Id, (u, c) => new { Utilisateur = u, c.Nom })
+            .ToListAsync(ct);
+
+        List<CompteOuvert> comptes = [];
+        foreach (var ligne in lignes)
+        {
+            if (!await utilisateurs.IsLockedOutAsync(ligne.Utilisateur))
+            {
+                comptes.Add(new CompteOuvert(ligne.Utilisateur, ligne.Nom));
+            }
         }
 
-        // Mêmes portes fermées qu'avec un mot de passe : compte désactivé, bloqué, ou centre suspendu.
-        if (utilisateur is null || !utilisateur.Actif || await utilisateurs.IsLockedOutAsync(utilisateur)
-            || !await db.Centres.AnyAsync(c => c.Id == utilisateur.CentreId && c.Actif, ct))
+        return comptes;
+    }
+
+    private async Task<IReadOnlyList<AccesCentre>> AccesAsync(List<CompteOuvert> comptes)
+    {
+        List<AccesCentre> acces = [];
+        foreach (CompteOuvert compte in comptes)
         {
-            return null;
+            acces.Add(new AccesCentre(await IdentiteAsync(compte.Utilisateur), compte.NomCentre));
         }
 
-        return await IdentiteAsync(utilisateur);
+        return acces;
     }
 
     public async Task LierGoogleAsync(Guid id, string sujetGoogle, CancellationToken ct)
@@ -91,7 +145,7 @@ internal sealed class ServiceIdentite(
     /// <summary>Le premier directeur d'un centre ouvert par l'administrateur : il rejoint ce centre-là, sans mot de passe.</summary>
     public Task<Resultat<Guid>> CreerDirecteurInviteAsync(string email, Guid centreId, CancellationToken ct) =>
         CreerInviteAsync(
-            new Utilisateur { Id = Guid.CreateVersion7(), UserName = email, Email = email, CentreId = centreId },
+            new Utilisateur { Id = Guid.CreateVersion7(), Email = email, CentreId = centreId },
             Application.Securite.Roles.Directeur);
 
     public Task<DirecteurInvite?> TrouverDirecteurInviteAsync(Guid centreId, CancellationToken ct) =>
@@ -127,10 +181,11 @@ internal sealed class ServiceIdentite(
 
         Utilisateur utilisateur = new()
         {
-            Id = Guid.CreateVersion7(), UserName = email, Email = email, SiteId = siteId, ApprenantId = apprenantId,
+            Id = Guid.CreateVersion7(), Email = email, SiteId = siteId, ApprenantId = apprenantId,
             CentreId = centreId, EstAdministrateurPlateforme = estAdministrateurPlateforme,
         };
 
+        utilisateur.UserName = utilisateur.Id.ToString();
         IdentityResult creation = await utilisateurs.CreateAsync(utilisateur, motDePasse ?? string.Empty);
         if (!creation.Succeeded)
         {
@@ -302,7 +357,7 @@ internal sealed class ServiceIdentite(
         CreerInviteAsync(
             new Utilisateur
             {
-                Id = Guid.CreateVersion7(), UserName = email, Email = email, SiteId = siteId, CentreId = CentreObligatoire(),
+                Id = Guid.CreateVersion7(), Email = email, SiteId = siteId, CentreId = CentreObligatoire(),
                 MembrePersonnelId = membreId,
             },
             role);
@@ -312,6 +367,7 @@ internal sealed class ServiceIdentite(
         await CreerRoleSiBesoinAsync(role);
 
         // Sans mot de passe : CheckPasswordAsync refuse toute connexion tant que l'invitation n'est pas acceptée.
+        utilisateur.UserName = utilisateur.Id.ToString();
         IdentityResult creation = await utilisateurs.CreateAsync(utilisateur);
         if (!creation.Succeeded)
         {
@@ -326,7 +382,6 @@ internal sealed class ServiceIdentite(
     {
         Utilisateur utilisateur = await TrouverOuEchouerAsync(id);
         utilisateur.Email = email;
-        utilisateur.UserName = email;
         EteindreReinitialisation(utilisateur); // un lien déjà parti à l'ancienne adresse ne vaut plus rien
         IdentityResult resultat = await utilisateurs.UpdateAsync(utilisateur);
         return resultat.Succeeded ? Resultat<bool>.Succes(true) : Erreur.Invalide(Messages(resultat));
@@ -390,27 +445,35 @@ internal sealed class ServiceIdentite(
             ct);
     }
 
-    public async Task<DemandeReinitialisation?> PreparerReinitialisationAsync(
+    public async Task<IReadOnlyList<DemandeReinitialisation>> PreparerReinitialisationAsync(
         string email, DateTimeOffset demandeeLe, DateTimeOffset expireLe, DateTimeOffset dernierEnvoiAvant, CancellationToken ct)
     {
         // Un compte bloqué après 5 échecs y a droit : c'est souvent là qu'on se rend compte de l'oubli.
         // Un compte invité sans mot de passe, non : c'est au directeur de renvoyer l'invitation.
-        Utilisateur? utilisateur = await utilisateurs.FindByEmailAsync(email);
-        if (utilisateur is not { Actif: true, PasswordHash: not null }
-            || utilisateur.ReinitialisationDemandeeLe > dernierEnvoiAvant
-            || !await db.Centres.AnyAsync(c => c.Id == utilisateur.CentreId && c.Actif, ct))
+        string? normalise = utilisateurs.NormalizeEmail(email);
+        var comptes = await utilisateurs.Users
+            .Where(u => u.NormalizedEmail == normalise && u.Actif && u.PasswordHash != null
+                && (u.ReinitialisationDemandeeLe == null || u.ReinitialisationDemandeeLe <= dernierEnvoiAvant))
+            .Join(db.Centres.Where(c => c.Actif), u => u.CentreId, c => c.Id, (u, c) => new { Utilisateur = u, c.Nom })
+            .ToListAsync(ct);
+
+        List<DemandeReinitialisation> demandes = [];
+        foreach (var compte in comptes)
         {
-            return null;
+            string jeton = NouveauJeton();
+            compte.Utilisateur.ReinitialisationEmpreinte = Empreinte(jeton);
+            compte.Utilisateur.ReinitialisationDemandeeLe = demandeeLe;
+            compte.Utilisateur.ReinitialisationExpireLe = expireLe;
+            IdentityResult resultat = await utilisateurs.UpdateAsync(compte.Utilisateur);
+            if (!resultat.Succeeded)
+            {
+                throw new InvalidOperationException($"Impossible de préparer le lien de réinitialisation : {Messages(resultat)}");
+            }
+
+            demandes.Add(new DemandeReinitialisation(compte.Utilisateur.Email!, jeton, compte.Nom));
         }
 
-        string jeton = NouveauJeton();
-        utilisateur.ReinitialisationEmpreinte = Empreinte(jeton);
-        utilisateur.ReinitialisationDemandeeLe = demandeeLe;
-        utilisateur.ReinitialisationExpireLe = expireLe;
-        IdentityResult resultat = await utilisateurs.UpdateAsync(utilisateur);
-        return resultat.Succeeded
-            ? new DemandeReinitialisation(utilisateur.Email!, jeton)
-            : throw new InvalidOperationException($"Impossible de préparer le lien de réinitialisation : {Messages(resultat)}");
+        return demandes;
     }
 
     public async Task<string?> EmailReinitialisationAsync(string jeton, CancellationToken ct) =>

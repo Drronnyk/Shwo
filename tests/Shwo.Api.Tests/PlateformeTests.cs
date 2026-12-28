@@ -284,7 +284,7 @@ public sealed class PlateformeTests(ApiShwo api) : IClassFixture<ApiShwo>
     }
 
     [Fact]
-    public async Task Un_apprenant_ne_peut_pas_prendre_l_adresse_d_un_apprenant_d_un_autre_centre()
+    public async Task Un_apprenant_garde_son_adresse_en_changeant_de_centre_mais_ne_la_partage_pas_dans_un_centre()
     {
         string email = $"partagee-{Guid.NewGuid():N}@tests.cm";
         HttpClient autreDirecteur = await api.DirecteurDUnAutreCentreAsync();
@@ -295,15 +295,18 @@ public sealed class PlateformeTests(ApiShwo api) : IClassFixture<ApiShwo>
             new { nom = "Eto", prenom = "Paul", telephone = "699 00 11 22", email, langueInterface = "Francais", siteId = siteAutre, profil = Outils.Profil() },
             HttpStatusCode.Created);
 
-        HttpClient administrateur = await api.DirecteurAsync();
-        Guid site = (await administrateur.PosterAsync(
+        HttpClient directeur = await api.DirecteurDUnAutreCentreAsync();
+        Guid site = (await directeur.PosterAsync(
             "/api/sites", new { nom = $"Deido {Outils.Unique()}", ville = "Douala" }, HttpStatusCode.Created)).EnGuid();
-        JsonElement refus = await administrateur.PosterAsync(
+        await directeur.PosterAsync(
             "/api/apprenants",
             new { nom = "Ngo", prenom = "Lydie", telephone = "677 00 99 88", email = email.ToUpperInvariant(), langueInterface = "Francais", siteId = site, profil = Outils.Profil() },
-            HttpStatusCode.Conflict);
+            HttpStatusCode.Created);
 
-        // Le message ne dit pas où l'adresse sert : un centre n'apprend rien d'un autre.
+        JsonElement refus = await directeur.PosterAsync(
+            "/api/apprenants",
+            new { nom = "Copie", prenom = "Lydie", telephone = "677 00 99 77", email, langueInterface = "Francais", siteId = site, profil = Outils.Profil() },
+            HttpStatusCode.Conflict);
         Assert.Equal("Cette adresse e-mail est déjà utilisée.", refus.GetProperty("detail").GetString());
     }
 

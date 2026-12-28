@@ -87,9 +87,9 @@ public class SecuriteTests
     {
         await Creer().ExecuterAsync(new CreerUtilisateurCommande("dir@shwo.cm", "MotDePasse1!", Roles.Directeur, null));
 
-        Resultat<Jeton> resultat = await Connecter().ExecuterAsync(new ConnexionCommande("dir@shwo.cm", "MotDePasse1!"));
+        Resultat<ResultatConnexion> resultat = await Connecter().ExecuterAsync(new ConnexionCommande("dir@shwo.cm", "MotDePasse1!"));
 
-        Assert.Equal("jeton-de-dir@shwo.cm-Directeur", resultat.Valeur!.Valeur);
+        Assert.Equal("jeton-de-dir@shwo.cm-Directeur", resultat.Valeur!.Jeton!.Valeur);
     }
 
     [Theory]
@@ -100,7 +100,7 @@ public class SecuriteTests
     {
         await Creer().ExecuterAsync(new CreerUtilisateurCommande("dir@shwo.cm", "MotDePasse1!", Roles.Directeur, null));
 
-        Resultat<Jeton> resultat = await Connecter().ExecuterAsync(new ConnexionCommande(email, motDePasse));
+        Resultat<ResultatConnexion> resultat = await Connecter().ExecuterAsync(new ConnexionCommande(email, motDePasse));
 
         Assert.Equal("non-autorise", resultat.Erreur!.Code);
         Assert.Equal("E-mail ou mot de passe incorrect.", resultat.Erreur.Message);

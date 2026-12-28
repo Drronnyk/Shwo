@@ -20,7 +20,7 @@ public class EnregistrerApprenantTests
 
     public EnregistrerApprenantTests() => _sites.Ajouter(_douala);
 
-    private EnregistrerApprenant CasDUsage() => new(_apprenants, _sites, _uniteDeTravail, FauxPerimetre.Tous, new FausseUniciteEmail(), FauxForfait.SansLimite(), _horloge);
+    private EnregistrerApprenant CasDUsage() => new(_apprenants, _sites, _uniteDeTravail, FauxPerimetre.Tous, new FausseUniciteEmail(), new FauxCentreCourant(Guid.NewGuid()), FauxForfait.SansLimite(), _horloge);
 
     private EnregistrerApprenantCommande Commande(string telephone = "677 12 34 56", Guid? siteId = null, ProfilApprenantDto? profil = null) =>
         new("Mbarga", "Aïcha", telephone, null, LangueInterface.Francais, siteId ?? _douala.Id, profil ?? Profils.Majeur);

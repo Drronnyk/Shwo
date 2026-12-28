@@ -49,9 +49,9 @@ public sealed class ReinitialisationIdentiteTests(BaseDeTestPostgres postgres) :
         return (creation.Valeur, email);
     }
 
-    private Task<DemandeReinitialisation?> PreparerAsync(string email, DateTimeOffset? expireLe = null) =>
-        DansUneRequeteAsync(i => i.PreparerReinitialisationAsync(
-            email, Maintenant, expireLe ?? Maintenant.AddHours(1), Maintenant.AddMinutes(-2), default));
+    private async Task<DemandeReinitialisation?> PreparerAsync(string email, DateTimeOffset? expireLe = null) =>
+        (await DansUneRequeteAsync(i => i.PreparerReinitialisationAsync(
+            email, Maintenant, expireLe ?? Maintenant.AddHours(1), Maintenant.AddMinutes(-2), default))).SingleOrDefault();
 
     private Task<string?> EmailAsync(string jeton) => DansUneRequeteAsync(i => i.EmailReinitialisationAsync(jeton, default));
 

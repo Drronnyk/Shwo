@@ -5,18 +5,34 @@ using Shwo.Application.Plateforme;
 
 namespace Shwo.Application.Securite;
 
-public sealed record ConnexionCommande(string Email, string MotDePasse);
+/// <param name="CentreId">Le centre choisi, quand la même adresse ouvre plusieurs centres. Null au premier essai.</param>
+public sealed record ConnexionCommande(string Email, string MotDePasse, Guid? CentreId = null);
+
+/// <summary>Un centre proposé à qui a un compte dans plusieurs.</summary>
+public sealed record CentreAuChoix(Guid Id, string Nom);
+
+/// <summary>
+/// L'issue d'une connexion acceptée : un jeton, ou les centres entre lesquels choisir quand la personne a prouvé
+/// qu'elle a un compte dans plusieurs. Un jeton n'ouvre jamais qu'un seul centre.
+/// </summary>
+public sealed record ResultatConnexion(Jeton? Jeton, IReadOnlyList<CentreAuChoix> Centres)
+{
+    internal static ResultatConnexion Ouvrir(Jeton jeton) => new(jeton, []);
+
+    internal static ResultatConnexion Choisir(IEnumerable<AccesCentre> acces) =>
+        new(null, [.. acces.Select(a => new CentreAuChoix(a.Identite.Utilisateur.CentreId!.Value, a.NomCentre)).OrderBy(c => c.Nom)]);
+}
 
 /// <summary>Échange un e-mail et un mot de passe contre un jeton JWT.</summary>
 public sealed class SeConnecter(IServiceIdentite identite, IGenerateurJeton generateur, ILogger<SeConnecter> journal)
 {
-    public async Task<Resultat<Jeton>> ExecuterAsync(ConnexionCommande commande, CancellationToken ct = default)
+    public async Task<Resultat<ResultatConnexion>> ExecuterAsync(ConnexionCommande commande, CancellationToken ct = default)
     {
-        IdentiteVerifiee? verifiee = string.IsNullOrWhiteSpace(commande.Email) || string.IsNullOrEmpty(commande.MotDePasse)
-            ? null
-            : await identite.VerifierAsync(commande.Email.Trim(), commande.MotDePasse, ct);
+        IReadOnlyList<AccesCentre> acces = string.IsNullOrWhiteSpace(commande.Email) || string.IsNullOrEmpty(commande.MotDePasse)
+            ? []
+            : await identite.VerifierAsync(commande.Email.Trim(), commande.MotDePasse, commande.CentreId, ct);
 
-        if (verifiee is null)
+        if (acces.Count == 0)
         {
             // Une série d'échecs sur un même e-mail signale quelqu'un qui essaie de deviner un mot de passe.
             // On journalise l'e-mail tenté, jamais le mot de passe.
@@ -26,8 +42,14 @@ public sealed class SeConnecter(IServiceIdentite identite, IGenerateurJeton gene
             return Erreur.NonAutorise("E-mail ou mot de passe incorrect.");
         }
 
+        if (acces.Count > 1)
+        {
+            return Resultat<ResultatConnexion>.Succes(ResultatConnexion.Choisir(acces));
+        }
+
+        IdentiteVerifiee verifiee = acces[0].Identite;
         journal.LogInformation("Connexion de {Email} ({Role})", verifiee.Utilisateur.Email, verifiee.Utilisateur.Role);
-        return Resultat<Jeton>.Succes(generateur.Generer(verifiee));
+        return Resultat<ResultatConnexion>.Succes(ResultatConnexion.Ouvrir(generateur.Generer(verifiee)));
     }
 }
 
@@ -47,9 +69,9 @@ public sealed class CreerUtilisateur(
 
         (string role, Guid? siteId) = roleEtSite.Valeur!;
 
-        // Une adresse e-mail ne sert qu'une fois sur la plateforme ; seule la fiche de ce membre dans ce centre la partage.
+        // Une adresse e-mail ne sert qu'une fois dans le centre (et sur Shwo pour un directeur) ; seule la fiche de ce membre la partage.
         string email = (commande.Email ?? string.Empty).Trim();
-        if (await ControleEmail.PourCompteAsync(unicite, email, centreCourant.CentreId ?? Guid.Empty, apprenantId: null, ct)
+        if (await ControleEmail.PourCompteAsync(unicite, email, centreCourant.CentreId ?? Guid.Empty, apprenantId: null, role == Roles.Directeur, ct)
             is Erreur dejaUtilisee)
         {
             return dejaUtilisee;

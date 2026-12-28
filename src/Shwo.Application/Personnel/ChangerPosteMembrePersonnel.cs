@@ -21,7 +21,9 @@ public sealed class ChangerPosteMembrePersonnel(
     ISiteDepot sites,
     ILangueDepot langues,
     IUniteDeTravail uniteDeTravail,
-    IServiceIdentite identite)
+    IServiceIdentite identite,
+    IUniciteEmail unicite,
+    ICentreCourant centreCourant)
 {
     public async Task<Resultat<MembrePersonnelDto>> ExecuterAsync(
         ChangerPosteMembrePersonnelCommande commande,
@@ -38,6 +40,18 @@ public sealed class ChangerPosteMembrePersonnel(
         if (erreur is not null)
         {
             return erreur;
+        }
+
+        if (commande.Role == RolePersonnel.Directeur && membre.Role != RolePersonnel.Directeur)
+        {
+            // La fiche et le compte peuvent porter deux adresses différentes : les deux deviennent celles d'un directeur.
+            CompteMembre? compte = await identite.TrouverCompteDuMembreAsync(membre.Id, membre.Email, ct);
+            Guid centreId = centreCourant.CentreId ?? Guid.Empty;
+            if ((await ControleEmail.PourNouveauDirecteurAsync(unicite, membre.Email, centreId, ct)
+                ?? await ControleEmail.PourNouveauDirecteurAsync(unicite, compte?.Email, centreId, ct)) is Erreur adresse)
+            {
+                return adresse;
+            }
         }
 
         membre.ChangerDeRole(commande.Role, commande.SiteId, commande.LanguesEnseignees);

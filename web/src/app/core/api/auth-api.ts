@@ -14,13 +14,14 @@ export class AuthApi {
   private readonly http = inject(HttpClient);
   private readonly url = `${inject(URL_API)}/auth`;
 
-  connecter(email: string, motDePasse: string): Promise<Jeton> {
-    return firstValueFrom(this.http.post<Jeton>(`${this.url}/connexion`, { email, motDePasse }));
+  /** 409 « choix-du-centre » : l'adresse ouvre plusieurs centres. On refait l'appel avec celui qui est choisi. */
+  connecter(email: string, motDePasse: string, centreId?: string): Promise<Jeton> {
+    return firstValueFrom(this.http.post<Jeton>(`${this.url}/connexion`, { email, motDePasse, ...(centreId && { centreId }) }));
   }
 
-  /** Échange le jeton d'identité Google contre un jeton Shwo. 401 : aucun compte ; 403 : pas ouvert à ce compte. */
-  connecterAvecGoogle(jetonGoogle: string): Promise<Jeton> {
-    return firstValueFrom(this.http.post<Jeton>(`${this.url}/google`, { jetonGoogle }));
+  /** Échange le jeton d'identité Google contre un jeton Shwo. 401 : aucun compte ; 403 : pas ouvert à ce compte ; 409 : centre à choisir. */
+  connecterAvecGoogle(jetonGoogle: string, centreId?: string): Promise<Jeton> {
+    return firstValueFrom(this.http.post<Jeton>(`${this.url}/google`, { jetonGoogle, ...(centreId && { centreId }) }));
   }
 
   /** L'identifiant client Google ; null quand la connexion avec Google n'est pas configurée. */

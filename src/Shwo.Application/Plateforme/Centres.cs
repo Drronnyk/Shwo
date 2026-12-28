@@ -62,8 +62,8 @@ public sealed class CreerCentre(
         SaisieAbonnement abonnement = commande.Abonnement!;
         centre.Abonner(Abonnement.Creer(abonnement.ForfaitId, abonnement.Debut, abonnement.Fin));
 
-        // Le centre n'a encore personne : l'adresse ne doit servir nulle part ailleurs sur la plateforme.
-        if (await ControleEmail.PourCompteAsync(unicite, email, centre.Id, apprenantId: null, ct) is Erreur dejaUtilisee)
+        // L'adresse d'un directeur ne doit servir nulle part ailleurs sur la plateforme.
+        if (await ControleEmail.PourCompteAsync(unicite, email, centre.Id, apprenantId: null, estDirecteur: true, ct) is Erreur dejaUtilisee)
         {
             return dejaUtilisee;
         }

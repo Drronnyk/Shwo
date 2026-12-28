@@ -130,7 +130,8 @@ public sealed class InviterMembrePersonnel(
         }
 
         Guid centreId = centreCourant.CentreId ?? Guid.Empty;
-        if (await ControleEmail.PourMembreAsync(unicite, commande.Email, membre.Id, centreId, ct) is Erreur dejaUtilisee)
+        if (await ControleEmail.PourMembreAsync(unicite, commande.Email, membre.Id, centreId, membre.Role == RolePersonnel.Directeur, ct)
+            is Erreur dejaUtilisee)
         {
             return dejaUtilisee;
         }

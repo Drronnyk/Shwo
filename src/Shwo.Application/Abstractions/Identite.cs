@@ -23,6 +23,9 @@ public sealed record UtilisateurConnecte(
 /// </summary>
 public sealed record IdentiteVerifiee(UtilisateurConnecte Utilisateur, string Tampon);
 
+/// <summary>Un compte qui ouvre un centre, avec le nom de ce centre pour le proposer à qui en a plusieurs.</summary>
+public sealed record AccesCentre(IdentiteVerifiee Identite, string NomCentre);
+
 /// <summary>Un compte du personnel, tel que le directeur le voit dans la liste.</summary>
 /// <param name="MembrePersonnelId">La fiche du personnel liée au compte, quand il vient d'une invitation.</param>
 /// <param name="MotDePasseDefini">Faux tant que la personne n'a pas accepté son invitation.</param>
@@ -44,8 +47,8 @@ public sealed record InvitationEnAttente(string Email, bool NomDemande);
 /// <summary>Le premier directeur d'un centre, tant qu'il n'a pas accepté son invitation.</summary>
 public sealed record DirecteurInvite(Guid Id, string Email);
 
-/// <summary>Un lien « mot de passe oublié » prêt à partir : l'adresse du compte et le jeton en clair.</summary>
-public sealed record DemandeReinitialisation(string Email, string Jeton);
+/// <summary>Un lien « mot de passe oublié » prêt à partir : l'adresse du compte, le jeton en clair et le centre du compte.</summary>
+public sealed record DemandeReinitialisation(string Email, string Jeton, string NomCentre);
 
 /// <summary>
 /// Les comptes utilisateurs. L'implémentation (ASP.NET Core Identity) est dans l'Infrastructure :
@@ -54,9 +57,11 @@ public sealed record DemandeReinitialisation(string Email, string Jeton);
 public interface IServiceIdentite
 {
     /// <summary>
-    /// Renvoie le compte si l'e-mail et le mot de passe correspondent et que le compte est actif, sinon null.
+    /// Les comptes actifs que cet e-mail et ce mot de passe ouvrent : aucun, un, ou un par centre quand la même
+    /// personne a le même mot de passe dans plusieurs.
     /// </summary>
-    Task<IdentiteVerifiee?> VerifierAsync(string email, string motDePasse, CancellationToken ct);
+    /// <param name="centreId">Ne regarder que ce centre ; null pour tous.</param>
+    Task<IReadOnlyList<AccesCentre>> VerifierAsync(string email, string motDePasse, Guid? centreId, CancellationToken ct);
 
     /// <summary>Échoue avec « saisie-invalide » si le mot de passe ne respecte pas les règles.</summary>
     Task<Resultat<Guid>> CreerAsync(string email, string motDePasse, string role, Guid? siteId, CancellationToken ct);
@@ -106,11 +111,12 @@ public interface IServiceIdentite
     Task<bool> JetonEncoreValideAsync(Guid id, string tampon, CancellationToken ct);
 
     /// <summary>
-    /// Le compte qui correspond à un compte Google : d'abord celui qui y est déjà lié, sinon celui qui porte
-    /// cet e-mail et n'est lié à aucun compte Google. Null si aucun, ou si le compte est désactivé, bloqué
-    /// ou que son centre est suspendu. Ne crée jamais de compte.
+    /// Les comptes qui correspondent à un compte Google, au plus un par centre : celui qui y est déjà lié, sinon celui
+    /// qui porte cet e-mail et n'est lié à aucun compte Google. Sans les comptes désactivés ou bloqués, ni ceux d'un
+    /// centre suspendu. Ne crée jamais de compte.
     /// </summary>
-    Task<IdentiteVerifiee?> TrouverPourGoogleAsync(string sujetGoogle, string email, CancellationToken ct);
+    /// <param name="centreId">Ne regarder que ce centre ; null pour tous.</param>
+    Task<IReadOnlyList<AccesCentre>> TrouverPourGoogleAsync(string sujetGoogle, string email, Guid? centreId, CancellationToken ct);
 
     /// <summary>Lie le compte à ce compte Google, s'il ne l'est pas déjà.</summary>
     Task LierGoogleAsync(Guid id, string sujetGoogle, CancellationToken ct);
@@ -147,11 +153,11 @@ public interface IServiceIdentite
     Task<Resultat<bool>> AccepterInvitationAsync(string jeton, string motDePasse, string? nom, CancellationToken ct);
 
     /// <summary>
-    /// Fabrique un jeton « mot de passe oublié » pour le compte de cette adresse ; seule son empreinte est gardée.
-    /// Null si aucun compte actif avec un mot de passe ne la porte, si son centre est suspendu, ou si un lien a déjà
-    /// été demandé après <paramref name="dernierEnvoiAvant"/>.
+    /// Fabrique un jeton « mot de passe oublié » pour chaque compte de cette adresse, un par centre ; seule son
+    /// empreinte est gardée. Sans les comptes inactifs ou sans mot de passe, ceux d'un centre suspendu, ni ceux dont
+    /// un lien a déjà été demandé après <paramref name="dernierEnvoiAvant"/>.
     /// </summary>
-    Task<DemandeReinitialisation?> PreparerReinitialisationAsync(
+    Task<IReadOnlyList<DemandeReinitialisation>> PreparerReinitialisationAsync(
         string email, DateTimeOffset demandeeLe, DateTimeOffset expireLe, DateTimeOffset dernierEnvoiAvant, CancellationToken ct);
 
     /// <summary>L'adresse du compte, si le jeton « mot de passe oublié » est encore valable. Sinon null.</summary>

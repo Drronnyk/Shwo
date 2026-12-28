@@ -22,6 +22,7 @@ public sealed class ModifierApprenant(
     IUniteDeTravail uniteDeTravail,
     IPerimetreUtilisateur perimetre,
     IUniciteEmail unicite,
+    ICentreCourant centreCourant,
     TimeProvider horloge)
 {
     public async Task<Resultat<ApprenantDto>> ExecuterAsync(ModifierApprenantCommande commande, CancellationToken ct = default)
@@ -34,8 +35,9 @@ public sealed class ModifierApprenant(
             return Erreur.Introuvable("L'apprenant");
         }
 
-        // Garder sa propre adresse est permis ; prendre celle d'un autre, même d'un autre centre, non.
-        if (await ControleEmail.PourApprenantAsync(unicite, commande.Email, apprenant.Id, ct) is Erreur dejaUtilisee)
+        // Garder sa propre adresse est permis ; prendre celle d'une autre personne du centre, non.
+        if (await ControleEmail.PourApprenantAsync(unicite, commande.Email, apprenant.Id, centreCourant.CentreId ?? Guid.Empty, ct)
+            is Erreur dejaUtilisee)
         {
             return dejaUtilisee;
         }

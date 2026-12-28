@@ -32,10 +32,10 @@ public class ConnexionGoogleTests
         Compte("awa@shwo.cm", role);
         _google.Ajouter("jeton-google", new IdentiteGoogle("sujet-awa", "awa@shwo.cm", EmailVerifie: true));
 
-        Resultat<Jeton> resultat = await Connecter().ExecuterAsync(new ConnexionGoogleCommande("jeton-google"));
+        Resultat<ResultatConnexion> resultat = await Connecter().ExecuterAsync(new ConnexionGoogleCommande("jeton-google"));
 
         Assert.True(resultat.EstSucces);
-        Assert.Equal($"jeton-de-awa@shwo.cm-{role}", resultat.Valeur!.Valeur);
+        Assert.Equal($"jeton-de-awa@shwo.cm-{role}", resultat.Valeur!.Jeton!.Valeur);
     }
 
     [Fact]
@@ -56,10 +56,10 @@ public class ConnexionGoogleTests
         compte.GoogleSujet = "sujet-awa";
         _google.Ajouter("jeton-google", new IdentiteGoogle("sujet-awa", "awa.nouvelle@gmail.com", EmailVerifie: true));
 
-        Resultat<Jeton> resultat = await Connecter().ExecuterAsync(new ConnexionGoogleCommande("jeton-google"));
+        Resultat<ResultatConnexion> resultat = await Connecter().ExecuterAsync(new ConnexionGoogleCommande("jeton-google"));
 
         Assert.True(resultat.EstSucces);
-        Assert.Equal("jeton-de-awa@shwo.cm-Secretaire", resultat.Valeur!.Valeur);
+        Assert.Equal("jeton-de-awa@shwo.cm-Secretaire", resultat.Valeur!.Jeton!.Valeur);
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public class ConnexionGoogleTests
         compte.GoogleSujet = "sujet-d-origine";
         _google.Ajouter("jeton-google", new IdentiteGoogle("autre-sujet", "awa@shwo.cm", EmailVerifie: true));
 
-        Resultat<Jeton> resultat = await Connecter().ExecuterAsync(new ConnexionGoogleCommande("jeton-google"));
+        Resultat<ResultatConnexion> resultat = await Connecter().ExecuterAsync(new ConnexionGoogleCommande("jeton-google"));
 
         Assert.Equal("non-autorise", resultat.Erreur!.Code);
         Assert.Equal("sujet-d-origine", compte.GoogleSujet);
@@ -80,7 +80,7 @@ public class ConnexionGoogleTests
     {
         _google.Ajouter("jeton-google", new IdentiteGoogle("sujet-inconnu", "inconnu@gmail.com", EmailVerifie: true));
 
-        Resultat<Jeton> resultat = await Connecter().ExecuterAsync(new ConnexionGoogleCommande("jeton-google"));
+        Resultat<ResultatConnexion> resultat = await Connecter().ExecuterAsync(new ConnexionGoogleCommande("jeton-google"));
 
         Assert.Equal("non-autorise", resultat.Erreur!.Code);
         Assert.Empty(_identite.Comptes);
@@ -94,7 +94,7 @@ public class ConnexionGoogleTests
         FauxServiceIdentite.Compte compte = Compte("prof@shwo.cm", role);
         _google.Ajouter("jeton-google", new IdentiteGoogle("sujet-prof", "prof@shwo.cm", EmailVerifie: true));
 
-        Resultat<Jeton> resultat = await Connecter().ExecuterAsync(new ConnexionGoogleCommande("jeton-google"));
+        Resultat<ResultatConnexion> resultat = await Connecter().ExecuterAsync(new ConnexionGoogleCommande("jeton-google"));
 
         Assert.Equal("interdit", resultat.Erreur!.Code);
         Assert.Null(compte.GoogleSujet); // rien n'est lié
@@ -106,7 +106,7 @@ public class ConnexionGoogleTests
         FauxServiceIdentite.Compte compte = Compte("admin@shwo.cm", Roles.Directeur, administrateur: true);
         _google.Ajouter("jeton-google", new IdentiteGoogle("sujet-admin", "admin@shwo.cm", EmailVerifie: true));
 
-        Resultat<Jeton> resultat = await Connecter().ExecuterAsync(new ConnexionGoogleCommande("jeton-google"));
+        Resultat<ResultatConnexion> resultat = await Connecter().ExecuterAsync(new ConnexionGoogleCommande("jeton-google"));
 
         Assert.Equal("interdit", resultat.Erreur!.Code);
         Assert.Null(compte.GoogleSujet);
@@ -118,7 +118,7 @@ public class ConnexionGoogleTests
         FauxServiceIdentite.Compte compte = Compte("awa@shwo.cm", Roles.Secretaire);
         _google.Ajouter("jeton-google", new IdentiteGoogle("sujet-awa", "awa@shwo.cm", EmailVerifie: false));
 
-        Resultat<Jeton> resultat = await Connecter().ExecuterAsync(new ConnexionGoogleCommande("jeton-google"));
+        Resultat<ResultatConnexion> resultat = await Connecter().ExecuterAsync(new ConnexionGoogleCommande("jeton-google"));
 
         Assert.Equal("non-autorise", resultat.Erreur!.Code);
         Assert.Null(compte.GoogleSujet);
@@ -131,7 +131,7 @@ public class ConnexionGoogleTests
         compte.Actif = false;
         _google.Ajouter("jeton-google", new IdentiteGoogle("sujet-awa", "awa@shwo.cm", EmailVerifie: true));
 
-        Resultat<Jeton> resultat = await Connecter().ExecuterAsync(new ConnexionGoogleCommande("jeton-google"));
+        Resultat<ResultatConnexion> resultat = await Connecter().ExecuterAsync(new ConnexionGoogleCommande("jeton-google"));
 
         Assert.Equal("non-autorise", resultat.Erreur!.Code);
     }
@@ -144,8 +144,29 @@ public class ConnexionGoogleTests
     {
         Compte("awa@shwo.cm", Roles.Secretaire);
 
-        Resultat<Jeton> resultat = await Connecter().ExecuterAsync(new ConnexionGoogleCommande(jeton!));
+        Resultat<ResultatConnexion> resultat = await Connecter().ExecuterAsync(new ConnexionGoogleCommande(jeton!));
 
         Assert.Equal("non-autorise", resultat.Erreur!.Code);
+    }
+
+    [Fact]
+    public async Task Une_secretaire_de_deux_centres_choisit_le_sien_et_seul_ce_compte_est_lie()
+    {
+        Guid goethe = Guid.NewGuid();
+        Guid bing = Guid.NewGuid();
+        _identite.NomsDesCentres[goethe] = "Goethe";
+        _identite.NomsDesCentres[bing] = "BingDeutsch";
+        FauxServiceIdentite.Compte ailleurs = new(Guid.NewGuid(), "awa@shwo.cm", "MotDePasse1!", Roles.Secretaire, null) { CentreId = goethe };
+        FauxServiceIdentite.Compte ici = new(Guid.NewGuid(), "awa@shwo.cm", "MotDePasse1!", Roles.Secretaire, null) { CentreId = bing };
+        _identite.Comptes.AddRange([ailleurs, ici]);
+        _google.Ajouter("jeton-google", new IdentiteGoogle("sujet-awa", "awa@shwo.cm", EmailVerifie: true));
+
+        ResultatConnexion choix = (await Connecter().ExecuterAsync(new ConnexionGoogleCommande("jeton-google"))).Valeur!;
+        Assert.Null(choix.Jeton);
+        Assert.Equal([new CentreAuChoix(bing, "BingDeutsch"), new CentreAuChoix(goethe, "Goethe")], choix.Centres);
+        Assert.Null(ici.GoogleSujet);
+
+        Assert.NotNull((await Connecter().ExecuterAsync(new ConnexionGoogleCommande("jeton-google", bing))).Valeur!.Jeton);
+        Assert.Equal(("sujet-awa", null), (ici.GoogleSujet, ailleurs.GoogleSujet));
     }
 }

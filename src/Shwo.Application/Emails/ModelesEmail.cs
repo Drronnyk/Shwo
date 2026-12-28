@@ -80,7 +80,8 @@ public static class ModelesEmail
     }
 
     /// <summary>Le lien « mot de passe oublié », pour choisir un nouveau mot de passe.</summary>
-    public static MessageEmail Reinitialisation(string destinataire, string lien)
+    /// <param name="centre">Le centre du compte : la même adresse peut en avoir un dans plusieurs.</param>
+    public static MessageEmail Reinitialisation(string destinataire, string lien, string centre)
     {
         const string validite = "Ce lien ne sert qu'une fois et reste valable une heure.";
         const string sinon = "Si vous n'avez rien demandé, ignorez ce message : votre mot de passe actuel reste valable.";
@@ -88,7 +89,7 @@ public static class ModelesEmail
         string texte = $"""
             Bonjour,
 
-            Vous avez demandé à changer le mot de passe de votre compte Shwo.
+            Vous avez demandé à changer le mot de passe de votre compte Shwo pour {centre}.
             Choisissez-en un nouveau en ouvrant ce lien :
 
             {lien}
@@ -100,16 +101,16 @@ public static class ModelesEmail
             """;
 
         string html = Html(
-            """
+            $"""
             <p style="margin:0 0 16px;">Bonjour,</p>
-            <p style="margin:0 0 16px;">Vous avez demandé à changer le mot de passe de votre compte Shwo. Choisissez-en un nouveau.</p>
+            <p style="margin:0 0 16px;">Vous avez demandé à changer le mot de passe de votre compte Shwo pour <strong>{E(centre)}</strong>. Choisissez-en un nouveau.</p>
             """,
             "Choisir un nouveau mot de passe",
             lien,
             validite,
             sinon);
 
-        return new MessageEmail(destinataire, "Choisissez un nouveau mot de passe Shwo", html, texte);
+        return new MessageEmail(destinataire, $"Choisissez un nouveau mot de passe Shwo pour {centre}", html, texte);
     }
 
     /// <summary>La relance d'un apprenant, au nom de son centre. Le message est du texte simple, relu par la personne qui l'envoie.</summary>

@@ -227,6 +227,27 @@ public sealed class PlateformeTests(BaseDeTestPostgres postgres) : IClassFixture
         Assert.Equal(PostgresErrorCodes.UniqueViolation, Assert.IsType<PostgresException>(erreur.InnerException).SqlState);
     }
 
+    [Fact]
+    public async Task La_base_accepte_la_meme_adresse_dans_deux_centres()
+    {
+        string email = EmailUnique();
+        await AutreCentreAvecUnApprenantAsync(email);
+        await AutreCentreAvecUnApprenantAsync(email);
+
+        Assert.Equal(2, (await DansUneRequeteAsync(sp =>
+            sp.GetRequiredService<IUniciteEmail>().UsagesAsync(email, CancellationToken.None))).Count);
+    }
+
+    [Fact]
+    public async Task La_recherche_d_adresse_reconnait_un_directeur()
+    {
+        string email = EmailUnique();
+        await CentreActiveAsync(email, "Directrice2026!");
+
+        Assert.True(Assert.Single(await DansUneRequeteAsync(sp =>
+            sp.GetRequiredService<IUniciteEmail>().UsagesAsync(email, CancellationToken.None))).EstDirecteur);
+    }
+
     // ---------- L'administrateur et les centres suspendus ----------
 
     [Fact]
@@ -245,13 +266,21 @@ public sealed class PlateformeTests(BaseDeTestPostgres postgres) : IClassFixture
     }
 
     [Fact]
-    public async Task Une_creation_de_centre_qui_echoue_ne_laisse_aucun_centre_en_base()
+    public async Task Un_compte_refuse_par_identity_ne_laisse_aucun_centre_en_base()
     {
+        // La même transaction que CreerCentre : le centre est enregistré, puis Identity refuse le mot de passe.
         string nom = $"Centre raté {Guid.NewGuid():N}";
-        string refusee = $"l'accueil-{EmailUnique()}"; // Identity n'accepte pas l'apostrophe dans un identifiant
-
-        Resultat<CentreCree> cree = await DansUneRequeteAsync(sp => sp.GetRequiredService<CreerCentre>()
-            .ExecuterAsync(new CreerCentreCommande(nom, refusee, Essentiel)));
+        Resultat<Guid> cree = await DansUneRequeteAsync(sp =>
+        {
+            IUniteDeTravail unite = sp.GetRequiredService<IUniteDeTravail>();
+            return unite.EnTransactionAsync(async () =>
+            {
+                sp.GetRequiredService<IPlateformeDepot>().AjouterCentre(Centre.Creer(nom, DateTimeOffset.UtcNow));
+                await unite.SauvegarderAsync(CancellationToken.None);
+                return await sp.GetRequiredService<IServiceIdentite>()
+                    .CreerAsync(EmailUnique(), "court", Application.Securite.Roles.Directeur, null, CancellationToken.None);
+            }, CancellationToken.None);
+        });
 
         Assert.Equal("saisie-invalide", cree.Erreur!.Code);
         await using ShwoDbContext db = postgres.NouveauContexteSansCentre();

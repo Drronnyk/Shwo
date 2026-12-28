@@ -62,7 +62,8 @@ public sealed record ChangerRoleCompteCommande(Guid CompteId, string Role, Guid?
 /// Le directeur change le rôle ou le site d'un compte (une secrétaire mutée à Bonapriso, un enseignant
 /// devenu secrétaire…). Le jeton en cours est refusé : il porte encore l'ancien rôle et l'ancien site.
 /// </summary>
-public sealed class ChangerRoleCompte(IServiceIdentite identite, ISiteDepot sites, ILogger<ChangerRoleCompte> journal)
+public sealed class ChangerRoleCompte(
+    IServiceIdentite identite, ISiteDepot sites, IUniciteEmail unicite, ICentreCourant centreCourant, ILogger<ChangerRoleCompte> journal)
 {
     public async Task<Resultat<CompteDto>> ExecuterAsync(ChangerRoleCompteCommande commande, CancellationToken ct = default)
     {
@@ -90,7 +91,13 @@ public sealed class ChangerRoleCompte(IServiceIdentite identite, ISiteDepot site
             return roleEtSite.Erreur!;
         }
 
-        await identite.ChangerRoleAsync(commande.CompteId, roleEtSite.Valeur!.Role, roleEtSite.Valeur.SiteId, ct);
+        if (roleEtSite.Valeur!.Role == Roles.Directeur && avant.Role != Roles.Directeur
+            && await ControleEmail.PourNouveauDirecteurAsync(unicite, avant.Email, centreCourant.CentreId ?? Guid.Empty, ct) is Erreur adresse)
+        {
+            return adresse;
+        }
+
+        await identite.ChangerRoleAsync(commande.CompteId, roleEtSite.Valeur.Role, roleEtSite.Valeur.SiteId, ct);
         CompteDto apres = (await identite.TrouverAsync(commande.CompteId, ct))!;
 
         journal.LogWarning(

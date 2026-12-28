@@ -241,9 +241,12 @@ public sealed class ShwoDbContext(
         modelBuilder.Entity<Utilisateur>().HasOne<Apprenant>().WithMany().HasForeignKey(u => u.ApprenantId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<Utilisateur>().HasIndex(u => u.ApprenantId).IsUnique();
 
-        // Un compte Google n'ouvre qu'un seul compte Shwo.
+        // Dans un centre, une adresse n'a qu'un compte ; la même personne peut en avoir un dans chaque centre.
+        modelBuilder.Entity<Utilisateur>().HasIndex(u => new { u.CentreId, u.NormalizedEmail }).IsUnique();
+
+        // Un compte Google n'ouvre qu'un seul compte Shwo par centre.
         modelBuilder.Entity<Utilisateur>().Property(u => u.GoogleSujet).HasMaxLength(255);
-        modelBuilder.Entity<Utilisateur>().HasIndex(u => u.GoogleSujet).IsUnique();
+        modelBuilder.Entity<Utilisateur>().HasIndex(u => new { u.GoogleSujet, u.CentreId }).IsUnique();
 
         // Un membre du personnel a au plus un compte, comme un apprenant.
         modelBuilder.Entity<Utilisateur>().HasOne<MembrePersonnel>().WithMany().HasForeignKey(u => u.MembrePersonnelId).OnDelete(DeleteBehavior.Restrict);

@@ -43,7 +43,7 @@ public sealed class ModifierMembrePersonnel(
             return erreur;
         }
 
-        if (await ControleEmail.PourMembreAsync(unicite, commande.Email, membre.Id, centreCourant.CentreId ?? Guid.Empty, ct)
+        if (await ControleEmail.PourMembreAsync(unicite, commande.Email, membre.Id, centreCourant.CentreId ?? Guid.Empty, membre.Role == RolePersonnel.Directeur, ct)
             is Erreur dejaUtilisee)
         {
             return dejaUtilisee;

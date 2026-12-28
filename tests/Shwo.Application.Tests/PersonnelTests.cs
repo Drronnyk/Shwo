@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Time.Testing;
+using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
 using Shwo.Application.Personnel;
 using Shwo.Application.Securite;
@@ -40,7 +41,10 @@ public class PersonnelTests
 
     private readonly FauxServiceIdentite _identite = new();
 
-    private ChangerPosteMembrePersonnel ChangerPoste() => new(_membres, _sites, _langues, _uniteDeTravail, _identite);
+    private ChangerPosteMembrePersonnel ChangerPoste() => new(_membres, _sites, _langues, _uniteDeTravail, _identite, _unicite, new FauxCentreCourant(_centre));
+
+    private readonly FausseUniciteEmail _unicite = new();
+    private readonly Guid _centre = Guid.NewGuid();
 
     private ChangerActivationMembrePersonnel ChangerActivation() => new(_membres, _uniteDeTravail, _identite, FauxForfait.SansLimite());
 
@@ -232,6 +236,24 @@ public class PersonnelTests
         Assert.Equal(2, page.NombreDePages);
         Assert.Equal(17, page.TotalFiltre);
         Assert.Equal(2, page.Membres.Count);
+    }
+
+    [Theory]
+    [InlineData("fiche@shwo.cm")]
+    [InlineData("compte@shwo.cm")]
+    public async Task Un_membre_dont_l_adresse_sert_dans_un_autre_centre_n_est_pas_promu_directeur(string partagee)
+    {
+        MembrePersonnel marie = MembrePersonnel.Creer(
+            "Ngo", "Marie", Telephone.Creer("677000111"), "fiche@shwo.cm", RolePersonnel.Secretaire, _akwa.Id, [], _horloge.GetUtcNow());
+        _membres.Ajouter(marie);
+        _identite.Comptes.Add(new(Guid.NewGuid(), "compte@shwo.cm", "MotDePasse1!", Roles.Secretaire, _akwa.Id) { MembrePersonnelId = marie.Id });
+        _unicite.Ajouter(partagee, new UsageEmail(NatureUsageEmail.Apprenant, Guid.NewGuid(), Guid.NewGuid()));
+
+        Resultat<MembrePersonnelDto> resultat = await ChangerPoste().ExecuterAsync(
+            new ChangerPosteMembrePersonnelCommande(marie.Id, RolePersonnel.Directeur, null, []));
+
+        Assert.Equal(ControleEmail.MessageDirecteur, resultat.Erreur!.Message);
+        Assert.Equal(RolePersonnel.Secretaire, marie.Role);
     }
 
     // ---------- Voir ----------

@@ -13,15 +13,13 @@ using Shwo.Domain.ValueObjects;
 namespace Shwo.Application.Tests;
 
 /// <summary>
-/// Chaque cas d'usage qui enregistre une adresse e-mail la refuse si elle sert déjà ailleurs sur la plateforme,
-/// même dans un autre centre, avec un message neutre et le code 409 ; rien n'est alors enregistré.
+/// Chaque cas d'usage qui enregistre une adresse e-mail la refuse si elle sert déjà dans le centre, avec un message neutre et le code 409 ; rien n'est alors enregistré.
 /// </summary>
 public class EmailsUniquesTests
 {
     private const string Prise = "deja@prise.cm";
 
     private static readonly Guid BingDeutsch = Guid.NewGuid();
-    private static readonly Guid AutreCentre = Guid.NewGuid();
 
     private readonly FauxApprenantDepot _apprenants = new();
     private readonly FauxSiteDepot _sites = new();
@@ -38,8 +36,8 @@ public class EmailsUniquesTests
     public EmailsUniquesTests()
     {
         _sites.Ajouter(_akwa);
-        // L'adresse appartient à un apprenant d'un autre centre.
-        _unicite.Ajouter(Prise, new UsageEmail(NatureUsageEmail.Apprenant, Guid.NewGuid(), AutreCentre));
+        // L'adresse appartient à un autre apprenant du centre.
+        _unicite.Ajouter(Prise, new UsageEmail(NatureUsageEmail.Apprenant, Guid.NewGuid(), BingDeutsch));
     }
 
     private static void DejaUtilisee<T>(Resultat<T> resultat)
@@ -56,9 +54,9 @@ public class EmailsUniquesTests
     }
 
     [Fact]
-    public async Task Enregistrer_un_apprenant_avec_l_adresse_d_un_autre_centre_est_refuse()
+    public async Task Enregistrer_un_apprenant_avec_l_adresse_d_un_autre_est_refuse()
     {
-        EnregistrerApprenant enregistrer = new(_apprenants, _sites, _uniteDeTravail, FauxPerimetre.Tous, _unicite, FauxForfait.SansLimite(), TimeProvider.System);
+        EnregistrerApprenant enregistrer = new(_apprenants, _sites, _uniteDeTravail, FauxPerimetre.Tous, _unicite, _centre, FauxForfait.SansLimite(), TimeProvider.System);
 
         DejaUtilisee(await enregistrer.ExecuterAsync(
             new EnregistrerApprenantCommande("Eto", "Paul", "699001122", Prise, LangueInterface.Francais, _akwa.Id, Profils.Majeur)));
@@ -71,7 +69,7 @@ public class EmailsUniquesTests
     {
         Apprenant aicha = Aicha();
         _unicite.Ajouter("aicha@bing.cm", new UsageEmail(NatureUsageEmail.Apprenant, aicha.Id, BingDeutsch));
-        ModifierApprenant modifier = new(_apprenants, _uniteDeTravail, FauxPerimetre.Tous, _unicite, TimeProvider.System);
+        ModifierApprenant modifier = new(_apprenants, _uniteDeTravail, FauxPerimetre.Tous, _unicite, _centre, TimeProvider.System);
 
         DejaUtilisee(await modifier.ExecuterAsync(
             new ModifierApprenantCommande(aicha.Id, "Mbarga", "Aïcha", "677123456", Prise, LangueInterface.Francais, Profils.Majeur)));

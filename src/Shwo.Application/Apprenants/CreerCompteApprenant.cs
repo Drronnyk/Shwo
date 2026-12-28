@@ -47,7 +47,7 @@ public sealed class CreerCompteApprenant(
 
         // Le compte reprend l'adresse de la fiche de cet apprenant ; toute autre adresse déjà prise est refusée.
         Guid centre = centreCourant.CentreId ?? Guid.Empty;
-        if (await ControleEmail.PourCompteAsync(unicite, email, centre, apprenant.Id, ct) is Erreur dejaUtilisee)
+        if (await ControleEmail.PourCompteAsync(unicite, email, centre, apprenant.Id, estDirecteur: false, ct) is Erreur dejaUtilisee)
         {
             return dejaUtilisee;
         }

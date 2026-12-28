@@ -238,6 +238,21 @@
   }
 }
 
+// Le choix du centre, pour qui travaille dans plusieurs.
+.centres {
+  display: grid;
+  gap: var(--e3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.centres__choix {
+  width: 100%;
+  min-height: 3.25rem;
+  white-space: normal;
+}
+
 // Juste sous le champ du mot de passe, aligné à droite.
 .carte__oubli {
   align-self: flex-end;

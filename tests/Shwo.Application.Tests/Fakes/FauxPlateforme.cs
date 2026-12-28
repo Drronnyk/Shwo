@@ -26,7 +26,8 @@ public sealed class FausseUniciteEmail(FauxServiceIdentite? identite = null) : I
         List<UsageEmail> usages = Usages.TryGetValue(email.Trim(), out List<UsageEmail>? liste) ? [.. liste] : [];
         usages.AddRange((identite?.Comptes ?? [])
             .Where(c => string.Equals(c.Email, email.Trim(), StringComparison.OrdinalIgnoreCase))
-            .Select(c => new UsageEmail(NatureUsageEmail.Compte, c.Id, c.CentreId ?? Guid.Empty, c.ApprenantId)));
+            .Select(c => new UsageEmail(NatureUsageEmail.Compte, c.Id,
+                c.CentreId ?? Guid.Empty, c.ApprenantId, c.EstAdministrateurPlateforme || c.Role == Securite.Roles.Directeur)));
         return Task.FromResult<IReadOnlyList<UsageEmail>>(usages);
     }
 }

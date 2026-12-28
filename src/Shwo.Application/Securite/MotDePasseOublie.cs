@@ -6,7 +6,7 @@ using Shwo.Application.Emails;
 namespace Shwo.Application.Securite;
 
 /// <summary>
-/// « Mot de passe oublié » : envoie un lien de réinitialisation si l'adresse est celle d'un compte.
+/// « Mot de passe oublié » : envoie un lien de réinitialisation par compte de cette adresse (un par centre).
 /// Ne renvoie rien à l'appelant : dire si l'adresse existe permettrait à n'importe qui de découvrir les comptes.
 /// </summary>
 public sealed class DemanderReinitialisation(
@@ -25,23 +25,26 @@ public sealed class DemanderReinitialisation(
     public async Task ExecuterAsync(string email, CancellationToken ct = default)
     {
         DateTimeOffset maintenant = horloge.GetUtcNow();
-        DemandeReinitialisation? demande = await identite.PreparerReinitialisationAsync(
+        IReadOnlyList<DemandeReinitialisation> demandes = await identite.PreparerReinitialisationAsync(
             email.Trim(), maintenant, maintenant + DureeLien, maintenant - DelaiEntreDeuxEnvois, ct);
-        if (demande is null)
+        if (demandes.Count == 0)
         {
             journal.LogInformation("Mot de passe oublié : pas de lien envoyé (aucun compte utilisable, ou lien envoyé à l'instant)");
             return;
         }
 
-        bool envoye = await envoyeur.EnvoyerAsync(
-            ModelesEmail.Reinitialisation(demande.Email, liens.ReinitialiserMotDePasse(demande.Jeton)), ct);
-        if (envoye)
+        foreach (DemandeReinitialisation demande in demandes)
         {
-            journal.LogInformation("Lien de réinitialisation envoyé à {Email}", demande.Email);
-        }
-        else
-        {
-            journal.LogWarning("Le lien de réinitialisation pour {Email} n'est pas parti", demande.Email);
+            bool envoye = await envoyeur.EnvoyerAsync(
+                ModelesEmail.Reinitialisation(demande.Email, liens.ReinitialiserMotDePasse(demande.Jeton), demande.NomCentre), ct);
+            if (envoye)
+            {
+                journal.LogInformation("Lien de réinitialisation envoyé à {Email}", demande.Email);
+            }
+            else
+            {
+                journal.LogWarning("Le lien de réinitialisation pour {Email} n'est pas parti", demande.Email);
+            }
         }
     }
 }

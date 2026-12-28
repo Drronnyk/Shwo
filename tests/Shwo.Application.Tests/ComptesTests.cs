@@ -25,6 +25,9 @@ public class ComptesTests
         _awa = Ajouter("awa@shwo.cm", Roles.Secretaire, _akwa.Id);
     }
 
+    private static readonly Guid _centre = Guid.NewGuid();
+    private readonly FausseUniciteEmail _unicite = new();
+
     private FauxServiceIdentite.Compte Ajouter(string email, string role, Guid? siteId)
     {
         FauxServiceIdentite.Compte compte = new(Guid.NewGuid(), email, "MotDePasse1", role, siteId);
@@ -34,7 +37,7 @@ public class ComptesTests
 
     private ChangerActivationCompte Activation() => new(_identite, FauxForfait.SansLimite(), NullLogger<ChangerActivationCompte>.Instance);
 
-    private ChangerRoleCompte Role() => new(_identite, _sites, NullLogger<ChangerRoleCompte>.Instance);
+    private ChangerRoleCompte Role() => new(_identite, _sites, _unicite, new FauxCentreCourant(_centre), NullLogger<ChangerRoleCompte>.Instance);
 
     private SeConnecter Connecter() => new(_identite, new FauxGenerateurJeton(), NullLogger<SeConnecter>.Instance);
 
@@ -47,7 +50,7 @@ public class ComptesTests
 
         Assert.False(resultat.Valeur!.Actif);
         Assert.False(await _identite.JetonEncoreValideAsync(_awa.Id, ancienTampon, CancellationToken.None));
-        Resultat<Jeton> connexion = await Connecter().ExecuterAsync(new ConnexionCommande("awa@shwo.cm", "MotDePasse1"));
+        Resultat<ResultatConnexion> connexion = await Connecter().ExecuterAsync(new ConnexionCommande("awa@shwo.cm", "MotDePasse1"));
         Assert.Equal("E-mail ou mot de passe incorrect.", connexion.Erreur!.Message);
     }
 
@@ -98,6 +101,19 @@ public class ComptesTests
             new ChangerRoleCompteCommande(_awa.Id, Roles.Directeur, _akwa.Id, _directeur.Id));
 
         Assert.Null(resultat.Valeur!.SiteId);
+    }
+
+    [Fact]
+    public async Task Un_compte_dont_l_adresse_sert_dans_un_autre_centre_ne_devient_pas_directeur()
+    {
+        _unicite.Ajouter("awa@shwo.cm", new UsageEmail(NatureUsageEmail.Compte, _awa.Id, _centre));
+        _unicite.Ajouter("awa@shwo.cm", new UsageEmail(NatureUsageEmail.Compte, Guid.NewGuid(), Guid.NewGuid()));
+
+        Resultat<CompteDto> resultat = await Role().ExecuterAsync(
+            new ChangerRoleCompteCommande(_awa.Id, Roles.Directeur, null, _directeur.Id));
+
+        Assert.Equal(ControleEmail.MessageDirecteur, resultat.Erreur!.Message);
+        Assert.Equal(Roles.Secretaire, _awa.Role);
     }
 
     [Theory]

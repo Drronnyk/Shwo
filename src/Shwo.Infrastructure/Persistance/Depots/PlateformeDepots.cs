@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Shwo.Application.Abstractions;
 using Shwo.Application.Securite;
 using Shwo.Domain.Centres;
+using Shwo.Domain.Personnel;
 using Shwo.Domain.Plateforme;
 using Shwo.Infrastructure.Identite;
 
@@ -91,18 +92,21 @@ internal sealed class UniciteEmail(ShwoDbContext db) : IUniciteEmail
 
         List<UsageEmail> usages = await db.Apprenants.IgnoreQueryFilters()
             .Where(a => a.Email == adresse)
-            .Select(a => new UsageEmail(NatureUsageEmail.Apprenant, a.Id, EF.Property<Guid>(a, ShwoDbContext.ColonneCentre), null))
+            .Select(a => new UsageEmail(NatureUsageEmail.Apprenant, a.Id, EF.Property<Guid>(a, ShwoDbContext.ColonneCentre), null, false))
             .ToListAsync(ct);
 
         usages.AddRange(await db.MembresPersonnel.IgnoreQueryFilters()
             .Where(m => m.Email == adresse)
-            .Select(m => new UsageEmail(NatureUsageEmail.MembrePersonnel, m.Id, EF.Property<Guid>(m, ShwoDbContext.ColonneCentre), null))
+            .Select(m => new UsageEmail(NatureUsageEmail.MembrePersonnel, m.Id, EF.Property<Guid>(m, ShwoDbContext.ColonneCentre), null, m.Role == RolePersonnel.Directeur))
             .ToListAsync(ct));
 
         // Les comptes n'ont pas de filtre de centre : IgnoreQueryFilters n'y change rien, mais dit l'intention.
         usages.AddRange(await db.Users.IgnoreQueryFilters()
             .Where(u => u.NormalizedEmail == normalisee)
-            .Select(u => new UsageEmail(NatureUsageEmail.Compte, u.Id, u.CentreId, u.ApprenantId))
+            .Select(u => new UsageEmail(
+                NatureUsageEmail.Compte, u.Id, u.CentreId, u.ApprenantId,
+                u.EstAdministrateurPlateforme || db.UserRoles.Any(attribution => attribution.UserId == u.Id
+                    && db.Roles.Any(role => role.Id == attribution.RoleId && role.Name == Roles.Directeur))))
             .ToListAsync(ct));
 
         return usages;

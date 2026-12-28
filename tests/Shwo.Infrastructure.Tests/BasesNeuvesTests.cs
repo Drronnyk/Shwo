@@ -132,6 +132,9 @@ public sealed class BasesNeuvesTests
             Assert.True(drapeaux[premier]);
             Assert.False(drapeaux[second]);
             Assert.False(drapeaux[directeurAutreCentre]);
+
+            // L'adresse ne sert plus d'identifiant : la même peut avoir un compte dans deux centres.
+            Assert.All(await db.Users.AsNoTracking().ToListAsync(), u => Assert.Equal(u.Id.ToString(), u.UserName));
         }
         finally
         {

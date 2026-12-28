@@ -55,14 +55,14 @@ export class Session {
     }
   }
 
-  /** Lance une erreur HTTP si l'e-mail ou le mot de passe est faux (401). */
-  async connecter(email: string, motDePasse: string): Promise<void> {
-    await this.ouvrir(await this.api.connecter(email, motDePasse));
+  /** Lance une erreur HTTP si l'e-mail ou le mot de passe est faux (401), ou s'il faut choisir un centre (409). */
+  async connecter(email: string, motDePasse: string, centreId?: string): Promise<void> {
+    await this.ouvrir(await this.api.connecter(email, motDePasse, centreId));
   }
 
-  /** Avec le jeton d'identité du bouton Google. Erreur HTTP 401 ou 403 si Google n'ouvre pas ce compte. */
-  async connecterAvecGoogle(jetonGoogle: string): Promise<void> {
-    await this.ouvrir(await this.api.connecterAvecGoogle(jetonGoogle));
+  /** Avec le jeton d'identité du bouton Google. Erreur HTTP 401 ou 403 si Google n'ouvre pas ce compte, 409 s'il faut choisir un centre. */
+  async connecterAvecGoogle(jetonGoogle: string, centreId?: string): Promise<void> {
+    await this.ouvrir(await this.api.connecterAvecGoogle(jetonGoogle, centreId));
   }
 
   private async ouvrir(jeton: Jeton): Promise<void> {
@@ -82,11 +82,12 @@ export class Session {
 
   /** Reprend la session verrouillée avec le mot de passe du même compte. Erreur HTTP 401 s'il est faux. */
   async deverrouiller(motDePasse: string): Promise<void> {
-    const email = this.utilisateur()?.email;
-    if (!email || !this.estVerrouillee()) {
+    const utilisateur = this.utilisateur();
+    if (!utilisateur || !this.estVerrouillee()) {
       throw new Error('Aucune session verrouillée.');
     }
-    await this.connecter(email, motDePasse);
+    // Le centre du poste verrouillé : la même adresse peut en ouvrir un autre.
+    await this.connecter(utilisateur.email, motDePasse, utilisateur.centreId ?? undefined);
   }
 
   deconnecter(): void {

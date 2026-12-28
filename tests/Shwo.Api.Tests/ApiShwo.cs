@@ -95,7 +95,7 @@ public sealed class ApiShwo : WebApplicationFactory<Program>, IAsyncLifetime
             await db.SaveChangesAsync();
 
             UserManager<Utilisateur> utilisateurs = portee.ServiceProvider.GetRequiredService<UserManager<Utilisateur>>();
-            Utilisateur directeur = new() { Id = Guid.CreateVersion7(), UserName = email, Email = email, CentreId = centre.Id };
+            Utilisateur directeur = new() { Id = Guid.CreateVersion7(), UserName = Guid.NewGuid().ToString(), Email = email, CentreId = centre.Id };
             IdentityResult creation = await utilisateurs.CreateAsync(directeur, motDePasse);
             Assert.True(creation.Succeeded, string.Join(" ", creation.Errors.Select(e => e.Description)));
             await utilisateurs.AddToRoleAsync(directeur, Roles.Directeur);

@@ -33,18 +33,34 @@ public sealed class AuthController : ControllerBase
     /// <summary>Se connecter : renvoie un jeton à envoyer ensuite dans l'en-tête « Authorization: Bearer … ».</summary>
     /// <response code="200">Identifiants corrects.</response>
     /// <response code="401">E-mail ou mot de passe incorrect.</response>
+    /// <response code="409">
+    /// La personne a un compte dans plusieurs centres : « centres » les liste. Refaire l'appel avec le « centreId » choisi.
+    /// </response>
     [HttpPost("connexion")]
     [AllowAnonymous]
     [ProducesResponseType<Jeton>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<Jeton>> Connexion(
         ConnexionCommande commande,
         [FromServices] SeConnecter seConnecter,
         CancellationToken ct)
     {
-        Resultat<Jeton> resultat = await seConnecter.ExecuterAsync(commande, ct);
+        return VersReponse(await seConnecter.ExecuterAsync(commande, ct));
+    }
 
-        return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
+    private ActionResult<Jeton> VersReponse(Resultat<ResultatConnexion> resultat)
+    {
+        if (!resultat.EstSucces)
+        {
+            return this.VersProbleme(resultat.Erreur!);
+        }
+
+        return resultat.Valeur!.Jeton is Jeton jeton
+            ? Ok(jeton)
+            : Problem(
+                statusCode: StatusCodes.Status409Conflict, title: "choix-du-centre", detail: "Choisissez votre centre.",
+                extensions: new Dictionary<string, object?> { ["centres"] = resultat.Valeur.Centres });
     }
 
     /// <summary>L'identifiant client Google, pour afficher le bouton « Se connecter avec Google ».</summary>
@@ -64,19 +80,19 @@ public sealed class AuthController : ControllerBase
     /// <response code="200">Compte trouvé et autorisé.</response>
     /// <response code="401">Jeton Google invalide, adresse non vérifiée, ou aucun compte Shwo actif correspondant.</response>
     /// <response code="403">Le compte existe, mais la connexion avec Google ne lui est pas ouverte.</response>
+    /// <response code="409">Un compte dans plusieurs centres : comme pour la connexion par mot de passe.</response>
     [HttpPost("google")]
     [AllowAnonymous]
     [ProducesResponseType<Jeton>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<Jeton>> ConnexionGoogle(
         ConnexionGoogleCommande commande,
         [FromServices] SeConnecterAvecGoogle seConnecter,
         CancellationToken ct)
     {
-        Resultat<Jeton> resultat = await seConnecter.ExecuterAsync(commande, ct);
-
-        return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
+        return VersReponse(await seConnecter.ExecuterAsync(commande, ct));
     }
 
     /// <summary>Changer son propre mot de passe (tout compte connecté).</summary>

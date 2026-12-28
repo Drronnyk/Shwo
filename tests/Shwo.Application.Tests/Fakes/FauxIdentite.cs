@@ -58,13 +58,22 @@ public sealed class FauxServiceIdentite : IServiceIdentite
 
     private Compte? Trouver(Guid id) => Comptes.SingleOrDefault(c => c.Id == id);
 
-    public Task<IdentiteVerifiee?> VerifierAsync(string email, string motDePasse, CancellationToken ct)
-    {
-        Compte? compte = Comptes.SingleOrDefault(c =>
-            string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase) && c.MotDePasse == motDePasse && c.Actif);
+    /// <summary>Le nom de chaque centre, posé à la main quand un test le regarde.</summary>
+    public Dictionary<Guid, string> NomsDesCentres { get; } = [];
 
-        return Task.FromResult(compte?.VersIdentite());
-    }
+    private string NomDuCentre(Compte compte) => NomsDesCentres.GetValueOrDefault(compte.CentreId ?? Guid.Empty, "Centre de test");
+
+    private Task<IReadOnlyList<AccesCentre>> Acces(Func<Compte, bool> filtre, Guid? centreId) =>
+        Task.FromResult<IReadOnlyList<AccesCentre>>([.. Comptes
+            .Where(c => c.Actif && (centreId is null || c.CentreId == centreId) && filtre(c))
+            .Select(c => new AccesCentre(c.VersIdentite(), NomDuCentre(c)))]);
+
+    public Task<IReadOnlyList<AccesCentre>> VerifierAsync(string email, string motDePasse, Guid? centreId, CancellationToken ct) =>
+        Acces(c => string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase) && c.MotDePasse == motDePasse, centreId);
+
+    /// <summary>Le seul compte que cet e-mail et ce mot de passe ouvrent ; null si aucun.</summary>
+    public async Task<IdentiteVerifiee?> VerifierAsync(string email, string motDePasse, CancellationToken ct) =>
+        (await VerifierAsync(email, motDePasse, null, ct)).SingleOrDefault()?.Identite;
 
     public Task<Resultat<Guid>> CreerAsync(string email, string motDePasse, string role, Guid? siteId, CancellationToken ct)
     {
@@ -165,14 +174,12 @@ public sealed class FauxServiceIdentite : IServiceIdentite
     public Task<bool> JetonEncoreValideAsync(Guid id, string tampon, CancellationToken ct) =>
         Task.FromResult(Trouver(id) is { Actif: true } compte && compte.Tampon == tampon);
 
-    public Task<IdentiteVerifiee?> TrouverPourGoogleAsync(string sujetGoogle, string email, CancellationToken ct)
-    {
-        Compte? compte = Comptes.SingleOrDefault(c => c.GoogleSujet == sujetGoogle)
-            ?? Comptes.SingleOrDefault(c =>
-                c.GoogleSujet is null && string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase));
-
-        return Task.FromResult(compte is { Actif: true } ? compte.VersIdentite() : null);
-    }
+    public Task<IReadOnlyList<AccesCentre>> TrouverPourGoogleAsync(string sujetGoogle, string email, Guid? centreId, CancellationToken ct) =>
+        Acces(
+            c => c.GoogleSujet == sujetGoogle
+                || (c.GoogleSujet is null && string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase)
+                    && !Comptes.Any(lie => lie.CentreId == c.CentreId && lie.GoogleSujet == sujetGoogle)),
+            centreId);
 
     public Task LierGoogleAsync(Guid id, string sujetGoogle, CancellationToken ct)
     {
@@ -200,7 +207,7 @@ public sealed class FauxServiceIdentite : IServiceIdentite
 
     public Task<Resultat<Guid>> CreerCompteInviteAsync(string email, string role, Guid? siteId, Guid membreId, CancellationToken ct)
     {
-        if (Comptes.Any(c => string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase)))
+        if (Comptes.Any(c => c.CentreId == CentreCourant && string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase)))
         {
             return Task.FromResult<Resultat<Guid>>(Erreur.Invalide($"L'adresse {email} est déjà prise."));
         }
@@ -252,19 +259,20 @@ public sealed class FauxServiceIdentite : IServiceIdentite
         return Task.FromResult(Resultat<bool>.Succes(true));
     }
 
-    public Task<DemandeReinitialisation?> PreparerReinitialisationAsync(
+    public Task<IReadOnlyList<DemandeReinitialisation>> PreparerReinitialisationAsync(
         string email, DateTimeOffset demandeeLe, DateTimeOffset expireLe, DateTimeOffset dernierEnvoiAvant, CancellationToken ct)
     {
-        Compte? compte = Comptes.SingleOrDefault(c => string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase));
-        if (compte is not { Actif: true, MotDePasse.Length: > 0 } || compte.ReinitialisationDemandeeLe > dernierEnvoiAvant)
+        List<DemandeReinitialisation> demandes = [];
+        foreach (Compte compte in Comptes.Where(c => string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase)
+            && c is { Actif: true, MotDePasse.Length: > 0 } && !(c.ReinitialisationDemandeeLe > dernierEnvoiAvant)))
         {
-            return Task.FromResult<DemandeReinitialisation?>(null);
+            compte.JetonReinitialisation = Guid.NewGuid().ToString("N");
+            compte.ReinitialisationDemandeeLe = demandeeLe;
+            compte.ReinitialisationExpireLe = expireLe;
+            demandes.Add(new DemandeReinitialisation(compte.Email, compte.JetonReinitialisation, NomDuCentre(compte)));
         }
 
-        compte.JetonReinitialisation = Guid.NewGuid().ToString("N");
-        compte.ReinitialisationDemandeeLe = demandeeLe;
-        compte.ReinitialisationExpireLe = expireLe;
-        return Task.FromResult<DemandeReinitialisation?>(new(compte.Email, compte.JetonReinitialisation));
+        return Task.FromResult<IReadOnlyList<DemandeReinitialisation>>(demandes);
     }
 
     private Compte? CompteAReinitialiser(string jeton) =>

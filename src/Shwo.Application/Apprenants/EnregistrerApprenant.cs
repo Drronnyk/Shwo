@@ -32,6 +32,7 @@ public sealed class EnregistrerApprenant(
     IUniteDeTravail uniteDeTravail,
     IPerimetreUtilisateur perimetre,
     IUniciteEmail unicite,
+    ICentreCourant centreCourant,
     LimitesDuForfait limites,
     TimeProvider horloge)
 {
@@ -56,8 +57,9 @@ public sealed class EnregistrerApprenant(
             return ferme;
         }
 
-        // Une adresse e-mail ne sert qu'une fois sur toute la plateforme, tous centres confondus.
-        if (await ControleEmail.PourApprenantAsync(unicite, commande.Email, apprenantId: null, ct) is Erreur dejaUtilisee)
+        // Une adresse e-mail ne sert qu'une fois dans le centre.
+        if (await ControleEmail.PourApprenantAsync(unicite, commande.Email, apprenantId: null, centreCourant.CentreId ?? Guid.Empty, ct)
+            is Erreur dejaUtilisee)
         {
             return dejaUtilisee;
         }

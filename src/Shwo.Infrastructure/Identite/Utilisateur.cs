@@ -6,6 +6,10 @@ namespace Shwo.Infrastructure.Identite;
 /// Un compte du personnel. Ce n'est pas une entité du domaine : c'est un détail technique
 /// d'ASP.NET Core Identity (hachage du mot de passe, verrouillage…), d'où sa place ici.
 /// </summary>
+/// <remarks>
+/// UserName vaut l'Id du compte, pas l'adresse : Identity l'exige unique sur toute la base, alors qu'une même adresse
+/// peut avoir un compte dans plusieurs centres.
+/// </remarks>
 public sealed class Utilisateur : IdentityUser<Guid>
 {
     /// <summary>Le centre de langues du compte. Il ne voit que les données de ce centre.</summary>
@@ -64,4 +68,10 @@ public sealed class Utilisateur : IdentityUser<Guid>
     public DateTimeOffset? ReinitialisationDemandeeLe { get; set; }
 
     public DateTimeOffset? ReinitialisationExpireLe { get; set; }
+
+    /// <summary>
+    /// Le tampon de sécurité du compte lors de sa dernière connexion où la même adresse avait, dans un autre centre,
+    /// un compte au mot de passe différent. Voir ServiceIdentite.VerifierAsync.
+    /// </summary>
+    public string? TamponDerniereConnexion { get; set; }
 }

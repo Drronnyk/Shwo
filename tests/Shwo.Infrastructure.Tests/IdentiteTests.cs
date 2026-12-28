@@ -62,11 +62,11 @@ public sealed class IdentiteTests(BaseDeTestPostgres postgres) : IClassFixture<B
             .ExecuterAsync(new CreerUtilisateurCommande(email, "MotDePasse1!", Roles.Secretaire, site.Id)));
         Assert.True(creation.EstSucces, creation.Erreur?.Message);
 
-        Resultat<Jeton> connexion = await DansUneRequeteAsync(sp => sp.GetRequiredService<SeConnecter>()
+        Resultat<ResultatConnexion> connexion = await DansUneRequeteAsync(sp => sp.GetRequiredService<SeConnecter>()
             .ExecuterAsync(new ConnexionCommande(email, "MotDePasse1!")));
 
         TokenValidationResult validation = await new JsonWebTokenHandler().ValidateTokenAsync(
-            connexion.Valeur!.Valeur,
+            connexion.Valeur!.Jeton!.Valeur,
             new TokenValidationParameters
             {
                 ValidIssuer = "shwo-api",
@@ -86,7 +86,7 @@ public sealed class IdentiteTests(BaseDeTestPostgres postgres) : IClassFixture<B
         await DansUneRequeteAsync(sp => sp.GetRequiredService<CreerUtilisateur>()
             .ExecuterAsync(new CreerUtilisateurCommande(email, "MotDePasse1!", Roles.Directeur, null)));
 
-        Resultat<Jeton> connexion = await DansUneRequeteAsync(sp => sp.GetRequiredService<SeConnecter>()
+        Resultat<ResultatConnexion> connexion = await DansUneRequeteAsync(sp => sp.GetRequiredService<SeConnecter>()
             .ExecuterAsync(new ConnexionCommande(email, "MotDePasse2!")));
 
         Assert.Equal("non-autorise", connexion.Erreur!.Code);
@@ -115,7 +115,7 @@ public sealed class IdentiteTests(BaseDeTestPostgres postgres) : IClassFixture<B
                 .ExecuterAsync(new ConnexionCommande(email, "MauvaisMotDePasse1!")));
         }
 
-        Resultat<Jeton> connexion = await DansUneRequeteAsync(sp => sp.GetRequiredService<SeConnecter>()
+        Resultat<ResultatConnexion> connexion = await DansUneRequeteAsync(sp => sp.GetRequiredService<SeConnecter>()
             .ExecuterAsync(new ConnexionCommande(email, "MotDePasse1!")));
 
         Assert.Equal("non-autorise", connexion.Erreur!.Code);

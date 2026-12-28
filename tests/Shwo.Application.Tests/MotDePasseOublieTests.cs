@@ -144,4 +144,20 @@ public class MotDePasseOublieTests
 
         Assert.Contains("Demandez un nouveau lien", resultat.Erreur!.Message);
     }
+
+    [Fact]
+    public async Task Une_adresse_de_deux_centres_recoit_un_lien_par_centre_et_chacun_ne_change_que_le_sien()
+    {
+        Guid goethe = Guid.NewGuid();
+        _identite.NomsDesCentres[goethe] = "Goethe Douala";
+        _identite.Comptes.Add(new(Guid.NewGuid(), "awa@shwo.cm", "Goethe2026!!", Roles.Enseignant, null) { CentreId = goethe });
+
+        await DemanderAsync();
+
+        Assert.Equal(2, _envoyeur.Envoyes.Count);
+        MessageEmail message = Assert.Single(_envoyeur.Envoyes, m => m.Texte.Contains("pour Goethe Douala"));
+        string jeton = message.Texte.Split("jeton=")[1].Split('\n')[0].Trim();
+        Assert.True((await ChoisirAsync(jeton, "Nouveau2027!", "Nouveau2027!")).EstSucces);
+        Assert.Equal("Ancien2026!!", _awa.MotDePasse);
+    }
 }

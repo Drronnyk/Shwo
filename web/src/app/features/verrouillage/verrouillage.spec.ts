@@ -17,7 +17,7 @@ describe('Écran de verrouillage', () => {
         jeton: null,
         verrouillee: true,
         verrouilleeLe: new Date().toISOString(),
-        utilisateur: { id: '1', email: 'awa.ndongo@shwo.cm', role: 'Secretaire', siteId: 's1' },
+        utilisateur: { id: '1', email: 'awa.ndongo@shwo.cm', role: 'Secretaire', siteId: 's1', centreId: 'c1' },
       }),
     );
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
@@ -76,7 +76,7 @@ describe('Écran de verrouillage', () => {
     saisir('Secretaire2026');
 
     const connexion = serveur.expectOne('/api/auth/connexion');
-    expect(connexion.request.body).toEqual({ email: 'awa.ndongo@shwo.cm', motDePasse: 'Secretaire2026' });
+    expect(connexion.request.body).toEqual({ email: 'awa.ndongo@shwo.cm', motDePasse: 'Secretaire2026', centreId: 'c1' });
     connexion.flush({ valeur: 'neuf', expiration: new Date(Date.now() + 86_400_000).toISOString() });
     await attendre();
     serveur.expectOne('/api/auth/moi').flush({ id: '1', email: 'awa.ndongo@shwo.cm', role: 'Secretaire', siteId: 's1' });

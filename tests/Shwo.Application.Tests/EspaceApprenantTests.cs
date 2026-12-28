@@ -110,7 +110,9 @@ public class EspaceApprenantTests
     // --- Création du compte par la secrétaire ---
 
     private CreerCompteApprenant CreerCompte(Guid? siteSecretaire) =>
-        new(_apprenants, _identite, new FauxPerimetre(siteSecretaire), new FausseUniciteEmail(_identite), new FauxCentreCourant(Guid.NewGuid()), new FauxSiteDepot());
+        new(_apprenants, _identite, new FauxPerimetre(siteSecretaire), new FausseUniciteEmail(_identite), new FauxCentreCourant(_centre), new FauxSiteDepot());
+
+    private readonly Guid _centre = Guid.NewGuid();
 
     [Fact]
     public async Task La_secretaire_cree_le_compte_avec_l_email_de_l_apprenant_par_defaut()
@@ -150,7 +152,7 @@ public class EspaceApprenantTests
     [Fact]
     public async Task Un_email_deja_pris_est_refuse()
     {
-        _identite.Comptes.Add(new FauxServiceIdentite.Compte(Guid.NewGuid(), "aicha@mail.cm", "MotDePasse1", Roles.Secretaire, _akwa.Id));
+        _identite.Comptes.Add(new FauxServiceIdentite.Compte(Guid.NewGuid(), "aicha@mail.cm", "MotDePasse1", Roles.Secretaire, _akwa.Id) { CentreId = _centre });
 
         Resultat<Guid> resultat = await CreerCompte(_akwa.Id).ExecuterAsync(new CreerCompteApprenantCommande(_aicha.Id, null, "Apprenant2026"));
 
@@ -172,7 +174,7 @@ public class EspaceApprenantTests
         await CreerCompte(_akwa.Id).ExecuterAsync(new CreerCompteApprenantCommande(_aicha.Id, null, "Apprenant2026"));
         Guid compteId = Assert.Single(_identite.Comptes).Id;
 
-        Resultat<CompteDto> resultat = await new ChangerRoleCompte(_identite, _sites, NullLogger<ChangerRoleCompte>.Instance)
+        Resultat<CompteDto> resultat = await new ChangerRoleCompte(_identite, _sites, new FausseUniciteEmail(), new FauxCentreCourant(Guid.NewGuid()), NullLogger<ChangerRoleCompte>.Instance)
             .ExecuterAsync(new ChangerRoleCompteCommande(compteId, Roles.Secretaire, _akwa.Id, Guid.NewGuid()));
 
         Assert.Equal("conflit", resultat.Erreur!.Code);

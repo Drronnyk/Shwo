@@ -50,7 +50,7 @@ describe('Connexion avec Google', () => {
     configuration!.callback({ credential: 'jeton-google' });
     await fixture.whenStable();
 
-    expect(connecterAvecGoogle).toHaveBeenCalledWith('jeton-google');
+    expect(connecterAvecGoogle).toHaveBeenCalledWith('jeton-google', undefined);
     expect(naviguer).toHaveBeenCalledWith('/');
   });
 
@@ -74,6 +74,32 @@ describe('Connexion avec Google', () => {
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
       'La connexion avec Google n’est pas ouverte à votre compte',
     );
+  });
+
+  it('fait choisir son centre à qui travaille dans plusieurs, puis y entre', async () => {
+    connecterAvecGoogle.mockRejectedValueOnce(
+      new HttpErrorResponse({
+        status: 409,
+        error: { title: 'choix-du-centre', status: 409, centres: [{ id: 'c1', nom: 'BingDeutsch' }, { id: 'c2', nom: 'Goethe Douala' }] },
+      }),
+    );
+    const naviguer = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const fixture = await ouvrir();
+    const page: HTMLElement = fixture.nativeElement;
+
+    configuration!.callback({ credential: 'jeton-google' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const centres = [...page.querySelectorAll<HTMLButtonElement>('.centres__choix')];
+    expect(centres.map((c) => c.textContent?.trim())).toEqual(['BingDeutsch', 'Goethe Douala']);
+    expect(page.querySelector('[role="alert"]')).toBeNull();
+    expect(naviguer).not.toHaveBeenCalled();
+
+    centres[1].click();
+    await fixture.whenStable();
+    expect(connecterAvecGoogle).toHaveBeenLastCalledWith('jeton-google', 'c2');
+    expect(naviguer).toHaveBeenCalledWith('/');
   });
 
   it('propose à qui n’a pas de compte de demander une démo sur la page d’accueil', async () => {

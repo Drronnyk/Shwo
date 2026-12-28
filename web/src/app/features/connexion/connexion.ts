@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { lireProbleme } from '../../core/api/problemes';
+import { CentreAuChoix, Probleme, lireCentresAuChoix, lireProbleme } from '../../core/api/problemes';
 import { Session } from '../../core/session';
 import { Bouton } from '../../shared/ui/bouton';
 import { BoutonGoogle } from '../../shared/ui/bouton-google';
@@ -11,7 +11,7 @@ import { CarrouselFond } from '../../shared/ui/carrousel-fond';
 import { PHOTOS_CONNEXION } from '../../shared/photos-fond';
 import { Icone } from '../../shared/ui/icone';
 import {
-  BellRing, Building2, CircleAlert, Eye, EyeOff, LockKeyhole, LogIn, Mail, ReceiptText, UserPlus,
+  ArrowLeft, BellRing, Building2, CircleAlert, Eye, EyeOff, LockKeyhole, LogIn, Mail, ReceiptText, UserPlus,
 } from 'lucide';
 
 @Component({
@@ -27,7 +27,7 @@ export class Connexion {
 
   protected readonly icones = {
     alerte: CircleAlert, afficher: Eye, masquer: EyeOff, email: Mail, cadenas: LockKeyhole,
-    entrer: LogIn,
+    entrer: LogIn, centre: Building2, retour: ArrowLeft,
   };
 
   protected readonly photos = PHOTOS_CONNEXION;
@@ -52,6 +52,9 @@ export class Connexion {
   protected readonly motDePasseVisible = signal(false);
   protected readonly tentee = signal(false);
 
+  /** Les centres entre lesquels choisir, pour qui travaille dans plusieurs, et comment entrer dans l'un d'eux. */
+  protected readonly choix = signal<{ centres: CentreAuChoix[]; entrer: (centreId: string) => Promise<void> } | null>(null);
+
   protected erreurChamp(nom: 'email' | 'motDePasse'): string | null {
     const champ = this.formulaire.controls[nom];
     if (!this.tentee() || champ.valid) {
@@ -70,33 +73,46 @@ export class Connexion {
       return;
     }
 
-    this.envoi.set(true);
-    try {
-      const { email, motDePasse } = this.formulaire.getRawValue();
-      await this.session.connecter(email.trim(), motDePasse);
-      await this.router.navigateByUrl(this.retour() ?? '/');
-    } catch (e) {
-      const probleme = lireProbleme(e);
-      this.erreur.set(
-        probleme.status === 401
-          ? 'E-mail ou mot de passe incorrect. Après 5 essais, le compte est bloqué 15 minutes.'
-          : probleme.title,
-      );
-    } finally {
-      this.envoi.set(false);
-    }
+    const { email, motDePasse } = this.formulaire.getRawValue();
+    await this.entrer(
+      (centreId) => this.session.connecter(email.trim(), motDePasse, centreId),
+      ({ status, title }) =>
+        status === 401 ? 'E-mail ou mot de passe incorrect. Après 5 essais, le compte est bloqué 15 minutes.' : title,
+    );
   }
 
   /** Réservé pour l'instant aux directeurs et aux secrétaires : l'API explique tout refus. */
   protected async seConnecterAvecGoogle(jetonGoogle: string): Promise<void> {
+    await this.entrer(
+      (centreId) => this.session.connecterAvecGoogle(jetonGoogle, centreId),
+      ({ status, title, detail }) => (status === 401 || status === 403 ? (detail ?? title) : title),
+    );
+  }
+
+  protected annulerChoix(): void {
+    this.choix.set(null);
+    this.erreur.set(null);
+  }
+
+  private async entrer(
+    connecter: (centreId?: string) => Promise<void>,
+    message: (probleme: Probleme) => string,
+    centreId?: string,
+  ): Promise<void> {
     this.erreur.set(null);
     this.envoi.set(true);
     try {
-      await this.session.connecterAvecGoogle(jetonGoogle);
+      await connecter(centreId);
       await this.router.navigateByUrl(this.retour() ?? '/');
     } catch (e) {
-      const probleme = lireProbleme(e);
-      this.erreur.set(probleme.status === 401 || probleme.status === 403 ? (probleme.detail ?? probleme.title) : probleme.title);
+      const centres = lireCentresAuChoix(e);
+      if (centres) {
+        this.choix.set({ centres, entrer: (id) => this.entrer(connecter, message, id) });
+      } else {
+        // Un refus après le choix (jeton Google expiré, compte désactivé…) se lit sur le formulaire.
+        this.choix.set(null);
+        this.erreur.set(message(lireProbleme(e)));
+      }
     } finally {
       this.envoi.set(false);
     }

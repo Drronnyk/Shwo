@@ -82,7 +82,8 @@ public static class DependencyInjection
         services
             .AddIdentityCore<Utilisateur>(options =>
             {
-                options.User.RequireUniqueEmail = true;
+                // Identity ne sait vérifier l'unicité que sur toute la base : ValidateurEmailParCentre s'en charge.
+                options.User.RequireUniqueEmail = false;
                 // Au moins 10 caractères, avec majuscule, minuscule, chiffre et caractère spécial (les quatre exigés
                 // par défaut par Identity). Les mots de passe déjà créés restent valables : la règle joue à la saisie.
                 options.Password.RequiredLength = 10;
@@ -91,6 +92,7 @@ public static class DependencyInjection
                 options.Lockout.MaxFailedAccessAttempts = 5;
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
             })
+            .AddUserValidator<ValidateurEmailParCentre>()
             .AddErrorDescriber<ErreursIdentiteEnFrancais>()
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<ShwoDbContext>();

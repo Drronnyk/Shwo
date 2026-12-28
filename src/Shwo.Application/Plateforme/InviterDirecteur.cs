@@ -66,7 +66,7 @@ public sealed class InviterDirecteur(
 
         if (!string.Equals(directeur.Email, email, StringComparison.OrdinalIgnoreCase))
         {
-            if (await ControleEmail.PourCompteAsync(unicite, email, centreId, apprenantId: null, ct) is Erreur dejaUtilisee)
+            if (await ControleEmail.PourCompteAsync(unicite, email, centreId, apprenantId: null, estDirecteur: true, ct) is Erreur dejaUtilisee)
             {
                 return dejaUtilisee;
             }

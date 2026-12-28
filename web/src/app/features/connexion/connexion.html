@@ -31,69 +31,92 @@
   </section>
 
   <section class="acces">
-    <form class="carte" [formGroup]="formulaire" (ngSubmit)="seConnecter()" novalidate>
-      <div class="carte__embleme" aria-hidden="true">
-        <shwo-logo [avecNom]="false" taille="4.5rem" />
+    @if (choix(); as c) {
+      <div class="carte">
+        <div class="carte__embleme" aria-hidden="true">
+          <shwo-logo [avecNom]="false" taille="4.5rem" />
+        </div>
+        <h1 class="titre-scene carte__titre">Choisissez votre centre</h1>
+        <ul class="centres">
+          @for (centre of c.centres; track centre.id) {
+            <li>
+              <button shwoBouton variante="secondaire" type="button" class="centres__choix" [desactive]="envoi()" (click)="c.entrer(centre.id)">
+                <shwo-icone [icone]="icones.centre" taille="1.25rem" />
+                {{ centre.nom }}
+              </button>
+            </li>
+          }
+        </ul>
+        <button shwoBouton variante="discret" type="button" [desactive]="envoi()" (click)="annulerChoix()">
+          <shwo-icone [icone]="icones.retour" taille="1.15em" />
+          Retour
+        </button>
       </div>
-      <h1 class="titre-scene carte__titre">Bienvenue sur Shwo</h1>
+    } @else {
+      <form class="carte" [formGroup]="formulaire" (ngSubmit)="seConnecter()" novalidate>
+        <div class="carte__embleme" aria-hidden="true">
+          <shwo-logo [avecNom]="false" taille="4.5rem" />
+        </div>
+        <h1 class="titre-scene carte__titre">Bienvenue sur Shwo</h1>
 
-      @if (erreur(); as message) {
-        <p class="carte__erreur" role="alert">
-          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
-          <span>{{ message }}</span>
+        @if (erreur(); as message) {
+          <p class="carte__erreur" role="alert">
+            <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+            <span>{{ message }}</span>
+          </p>
+        }
+
+        <shwo-champ libelle="Adresse e-mail" pour="email" [erreur]="erreurChamp('email')">
+          <div class="saisie-icone">
+            <shwo-icone class="saisie-icone__icone" [icone]="icones.email" taille="1.15rem" />
+            <input
+              id="email"
+              type="email"
+              formControlName="email"
+              autocomplete="username"
+              inputmode="email"
+              placeholder="prenom@shwo.cm"
+              aria-describedby="email-message"
+            />
+          </div>
+        </shwo-champ>
+
+        <shwo-champ libelle="Mot de passe" pour="mot-de-passe" [erreur]="erreurChamp('motDePasse')">
+          <div class="saisie-icone">
+            <shwo-icone class="saisie-icone__icone" [icone]="icones.cadenas" taille="1.15rem" />
+            <input
+              id="mot-de-passe"
+              [type]="motDePasseVisible() ? 'text' : 'password'"
+              formControlName="motDePasse"
+              autocomplete="current-password"
+              aria-describedby="mot-de-passe-message"
+            />
+            <button
+              type="button"
+              class="saisie-icone__bouton"
+              [attr.aria-pressed]="motDePasseVisible()"
+              [attr.aria-label]="motDePasseVisible() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+              (click)="motDePasseVisible.set(!motDePasseVisible())"
+            >
+              <shwo-icone [icone]="motDePasseVisible() ? icones.masquer : icones.afficher" taille="1.15rem" />
+            </button>
+          </div>
+        </shwo-champ>
+
+        <a class="carte__lien carte__oubli" routerLink="/mot-de-passe-oublie">Mot de passe oublié ?</a>
+
+        <button shwoBouton type="submit" class="carte__envoyer" [chargement]="envoi()">
+          <shwo-icone [icone]="icones.entrer" taille="1.15em" />
+          Se connecter
+        </button>
+
+        <shwo-bouton-google (connecte)="seConnecterAvecGoogle($event)" />
+
+        <p class="carte__demo">
+          Pas encore de compte ?
+          <a class="carte__lien" routerLink="/" fragment="demo">Demander une démo</a>
         </p>
-      }
-
-      <shwo-champ libelle="Adresse e-mail" pour="email" [erreur]="erreurChamp('email')">
-        <div class="saisie-icone">
-          <shwo-icone class="saisie-icone__icone" [icone]="icones.email" taille="1.15rem" />
-          <input
-            id="email"
-            type="email"
-            formControlName="email"
-            autocomplete="username"
-            inputmode="email"
-            placeholder="prenom@shwo.cm"
-            aria-describedby="email-message"
-          />
-        </div>
-      </shwo-champ>
-
-      <shwo-champ libelle="Mot de passe" pour="mot-de-passe" [erreur]="erreurChamp('motDePasse')">
-        <div class="saisie-icone">
-          <shwo-icone class="saisie-icone__icone" [icone]="icones.cadenas" taille="1.15rem" />
-          <input
-            id="mot-de-passe"
-            [type]="motDePasseVisible() ? 'text' : 'password'"
-            formControlName="motDePasse"
-            autocomplete="current-password"
-            aria-describedby="mot-de-passe-message"
-          />
-          <button
-            type="button"
-            class="saisie-icone__bouton"
-            [attr.aria-pressed]="motDePasseVisible()"
-            [attr.aria-label]="motDePasseVisible() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
-            (click)="motDePasseVisible.set(!motDePasseVisible())"
-          >
-            <shwo-icone [icone]="motDePasseVisible() ? icones.masquer : icones.afficher" taille="1.15rem" />
-          </button>
-        </div>
-      </shwo-champ>
-
-      <a class="carte__lien carte__oubli" routerLink="/mot-de-passe-oublie">Mot de passe oublié ?</a>
-
-      <button shwoBouton type="submit" class="carte__envoyer" [chargement]="envoi()">
-        <shwo-icone [icone]="icones.entrer" taille="1.15em" />
-        Se connecter
-      </button>
-
-      <shwo-bouton-google (connecte)="seConnecterAvecGoogle($event)" />
-
-      <p class="carte__demo">
-        Pas encore de compte ?
-        <a class="carte__lien" routerLink="/" fragment="demo">Demander une démo</a>
-      </p>
-    </form>
+      </form>
+    }
   </section>
 </main>

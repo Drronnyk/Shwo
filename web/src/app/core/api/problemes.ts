@@ -30,6 +30,21 @@ export function lireProbleme(erreur: unknown): Probleme {
   return { title: 'Le serveur n’a pas pu répondre. Réessayez dans un instant.', status: erreur.status };
 }
 
+/** Un centre proposé à qui a un compte dans plusieurs. */
+export interface CentreAuChoix {
+  id: string;
+  nom: string;
+}
+
+/** Les centres entre lesquels choisir, quand c'est ce que répond l'API à la connexion. Sinon null. */
+export function lireCentresAuChoix(erreur: unknown): CentreAuChoix[] | null {
+  if (!(erreur instanceof HttpErrorResponse) || erreur.status !== 409) {
+    return null;
+  }
+  const corps = erreur.error as { title?: string; centres?: CentreAuChoix[] } | null;
+  return corps?.title === 'choix-du-centre' ? (corps.centres ?? null) : null;
+}
+
 export function estProbleme(corps: unknown): corps is Probleme {
   return typeof corps === 'object' && corps !== null && typeof (corps as Probleme).title === 'string';
 }

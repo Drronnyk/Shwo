@@ -17,9 +17,9 @@ internal sealed class ApprenantConfiguration : IEntityTypeConfiguration<Apprenan
         builder.Property(a => a.Prenom).HasMaxLength(Apprenant.LongueurMaxNom).IsRequired();
         builder.Property(a => a.Telephone).IsRequired();
         builder.Property(a => a.Email).HasMaxLength(Apprenant.LongueurMaxEmail);
-        // Une adresse ne sert qu'une fois sur la plateforme : la base le garantit aussi, même entre deux centres.
+        // Une adresse ne sert qu'une fois dans un centre : la base le garantit aussi.
         // Partiel : plusieurs apprenants sans adresse (NULL) restent possibles. Le domaine range les adresses en minuscules.
-        builder.HasIndex(a => a.Email).IsUnique().HasFilter("\"Email\" IS NOT NULL");
+        builder.HasIndex(ShwoDbContext.ColonneCentre, nameof(Apprenant.Email)).IsUnique().HasFilter("\"Email\" IS NOT NULL");
 
         // Rangés dans la table des apprenants. Tout est null sur une fiche créée avant ces champs.
         builder.ComplexProperty(a => a.Piece, piece =>

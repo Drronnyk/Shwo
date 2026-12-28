@@ -282,13 +282,13 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
                     b.HasIndex("CentreId");
 
-                    b.HasIndex("Email")
-                        .IsUnique()
-                        .HasFilter("\"Email\" IS NOT NULL");
-
                     b.HasIndex("SiteId");
 
                     b.HasIndex("Telephone");
+
+                    b.HasIndex("CentreId", "Email")
+                        .IsUnique()
+                        .HasFilter("\"Email\" IS NOT NULL");
 
                     b.HasIndex("Nom", "Prenom");
 
@@ -1016,11 +1016,11 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
                     b.HasIndex("CentreId");
 
-                    b.HasIndex("Email")
+                    b.HasIndex("SiteId");
+
+                    b.HasIndex("CentreId", "Email")
                         .IsUnique()
                         .HasFilter("\"Email\" IS NOT NULL");
-
-                    b.HasIndex("SiteId");
 
                     b.HasIndex("Nom", "Prenom");
 
@@ -1520,6 +1520,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<Guid?>("SiteId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("TamponDerniereConnexion")
+                        .HasColumnType("text");
+
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("boolean");
 
@@ -1530,11 +1533,6 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ApprenantId")
-                        .IsUnique();
-
-                    b.HasIndex("CentreId");
-
-                    b.HasIndex("GoogleSujet")
                         .IsUnique();
 
                     b.HasIndex("InvitationEmpreinte")
@@ -1554,6 +1552,12 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .IsUnique();
 
                     b.HasIndex("SiteId");
+
+                    b.HasIndex("CentreId", "NormalizedEmail")
+                        .IsUnique();
+
+                    b.HasIndex("GoogleSujet", "CentreId")
+                        .IsUnique();
 
                     b.ToTable("utilisateurs", (string)null);
                 });

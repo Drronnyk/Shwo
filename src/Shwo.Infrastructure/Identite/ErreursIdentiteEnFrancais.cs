@@ -25,11 +25,6 @@ internal sealed class ErreursIdentiteEnFrancais : IdentityErrorDescriber
     public override IdentityError InvalidEmail(string? email) =>
         new() { Code = nameof(InvalidEmail), Description = $"L'adresse e-mail « {email} » n'est pas valide." };
 
-    public override IdentityError InvalidUserName(string? userName) =>
-        new() { Code = nameof(InvalidUserName), Description = $"L'adresse e-mail « {userName} » n'est pas valide." };
-
     public override IdentityError DuplicateEmail(string email) =>
         new() { Code = nameof(DuplicateEmail), Description = $"Un compte existe déjà pour « {email} »." };
-
-    public override IdentityError DuplicateUserName(string userName) => DuplicateEmail(userName);
 }

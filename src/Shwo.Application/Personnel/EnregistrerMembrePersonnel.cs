@@ -41,8 +41,8 @@ public sealed class EnregistrerMembrePersonnel(
             return erreur;
         }
 
-        // Une adresse e-mail ne sert qu'une fois sur la plateforme ; le compte de ce membre, dans ce centre, peut la reprendre.
-        if (await ControleEmail.PourMembreAsync(unicite, commande.Email, membreId: null, centreCourant.CentreId ?? Guid.Empty, ct)
+        // Une adresse e-mail ne sert qu'une fois dans le centre (et sur Shwo pour un directeur) ; seul le compte de ce membre peut la reprendre.
+        if (await ControleEmail.PourMembreAsync(unicite, commande.Email, membreId: null, centreCourant.CentreId ?? Guid.Empty, commande.Role == RolePersonnel.Directeur, ct)
             is Erreur dejaUtilisee)
         {
             return dejaUtilisee;
