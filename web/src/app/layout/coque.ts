@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { NavigationEnd, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { LayoutGrid } from 'lucide';
 import { FicheOuverte } from '../core/fiche-ouverte';
 import { Referentiel } from '../core/referentiel';
 import { Session } from '../core/session';
@@ -11,7 +10,7 @@ import { Logo } from '../shared/ui/logo';
 import { BarreHaute } from './barre-haute';
 import { CadenasAbonnement } from './cadenas-abonnement';
 import { HoteFiche } from './hote-fiche';
-import { navigationPour } from './navigation';
+import { navigationPour, piedPour } from './navigation';
 
 const CLE_REPLIE = 'shwo.menu-replie';
 const ECRAN_ETROIT = '(max-width: 900px)';
@@ -31,12 +30,16 @@ const ECRAN_ETROIT = '(max-width: 900px)';
   styleUrl: './coque.scss',
 })
 export class Coque {
-  protected readonly icones = { atelier: LayoutGrid };
   private readonly session = inject(Session);
 
   protected readonly sections = computed(() => {
     const utilisateur = this.session.utilisateur();
     return utilisateur ? navigationPour(utilisateur.role, utilisateur.estAdministrateurPlateforme === true) : [];
+  });
+
+  protected readonly pied = computed(() => {
+    const utilisateur = this.session.utilisateur();
+    return utilisateur ? piedPour(utilisateur.role) : [];
   });
 
   private readonly requeteEtroite = matchMedia(ECRAN_ETROIT);

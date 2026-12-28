@@ -152,4 +152,31 @@ public sealed class ParametresCentreTests(ApiShwo api) : IClassFixture<ApiShwo>
 
         await directeurB.LireAsync("/api/centre/logo", HttpStatusCode.NotFound);
     }
+
+    [Fact]
+    public async Task Le_directeur_d_un_centre_client_regle_le_sien_sans_toucher_a_celui_des_autres()
+    {
+        HttpClient directeurA = await api.DirecteurDUnAutreCentreAsync();
+        HttpClient directeurB = await api.DirecteurDUnAutreCentreAsync();
+        Guid creneauA = (await directeurA.PosterAsync(
+            "/api/creneaux", new { nom = "Matin A", heureDebut = "08:00", heureFin = "10:00" }, HttpStatusCode.Created)).Champ("id");
+        Guid fermetureA = (await directeurA.PosterAsync(
+            "/api/jours-fermes", new { nom = "Congés A", debut = "2027-08-01", fin = "2027-08-15" }, HttpStatusCode.Created)).Champ("id");
+        string centreA = (await directeurA.LireAsync("/api/centre")).GetRawText();
+
+        // Le directeur B règle son centre…
+        await directeurB.ModifierAsync("/api/centre", new { nom = "Centre B" }, HttpStatusCode.OK);
+        await directeurB.ModifierAsync("/api/centre/modes-paiement", new { modes = new[] { "Especes" } }, HttpStatusCode.OK);
+        await directeurB.ModifierAsync("/api/centre/relances/message", new { message = "Bonjour {prénom}" }, HttpStatusCode.OK);
+        await directeurB.PosterAsync("/api/creneaux", new { nom = "Matin B", heureDebut = "08:00", heureFin = "10:00" }, HttpStatusCode.Created);
+
+        // … et ne voit ni ne change rien de celui de A.
+        Assert.Equal("Matin B", Assert.Single((await directeurB.LireAsync("/api/creneaux")).EnumerateArray()).GetProperty("nom").GetString());
+        Assert.Empty((await directeurB.LireAsync("/api/jours-fermes")).EnumerateArray());
+        await directeurB.PosterAsync($"/api/creneaux/{creneauA}/retrait", new { }, HttpStatusCode.NotFound);
+        Assert.Equal(HttpStatusCode.NotFound, (await directeurB.DeleteAsync($"/api/jours-fermes/{fermetureA}")).StatusCode);
+        Assert.DoesNotContain("Congés A", (await directeurB.LireAsync("/api/journal")).GetRawText());
+        Assert.Equal(centreA, (await directeurA.LireAsync("/api/centre")).GetRawText());
+        Assert.Equal("Centre B", (await directeurB.LireAsync("/api/centre")).GetProperty("nom").GetString());
+    }
 }

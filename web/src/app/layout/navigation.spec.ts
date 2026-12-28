@@ -1,4 +1,4 @@
-import { navigationPour } from './navigation';
+import { navigationPour, piedPour } from './navigation';
 
 describe('Navigation', () => {
   const libelles = (role: Parameters<typeof navigationPour>[0]) =>
@@ -9,12 +9,12 @@ describe('Navigation', () => {
     expect(titres).toEqual(['Pilotage', 'Guichet', 'Référentiel', 'Administration']);
   });
 
-  it('donne au directeur les treize onglets de l’application, dans l’ordre', () => {
+  it('donne au directeur les onglets de l’application, dans l’ordre', () => {
     expect(libelles('Directeur')).toEqual([
       ['Pilotage', ['Accueil', 'Tableau de bord']],
       ['Guichet', ['Apprenants', 'Inscriptions', 'Sessions', 'Encaissements', 'Impayés', 'Documents']],
       ['Référentiel', ['Sites', 'Langues', 'Certifications et examens']],
-      ['Administration', ['Personnel', 'Paramètres']],
+      ['Administration', ['Personnel']],
     ]);
   });
 
@@ -54,6 +54,13 @@ describe('Navigation', () => {
       ['Centres', '/plateforme/centres'],
       ['Factures', '/plateforme/factures'],
       ['Forfaits et tarifs', '/plateforme/forfaits'],
+      ['Atelier des composants', '/atelier'],
     ]);
+  });
+
+  it('garde les Paramètres au pied du menu, pour le directeur seul', () => {
+    expect(piedPour('Directeur').map((e) => [e.libelle, e.lien])).toEqual([['Paramètres', '/parametres']]);
+    expect(piedPour('Secretaire')).toEqual([]);
+    expect(piedPour('Enseignant')).toEqual([]);
   });
 });

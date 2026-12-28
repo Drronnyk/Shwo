@@ -1,6 +1,6 @@
 import type { IconNode } from 'lucide';
 import {
-  Award, BookOpen, Building2, CalendarDays, ClipboardList, Globe, HandCoins, House, Languages, LayoutDashboard, ReceiptText, Settings, Tag, UserCog, UsersRound, Wallet,
+  Award, BookOpen, Building2, CalendarDays, ClipboardList, Globe, HandCoins, House, Languages, LayoutDashboard, LayoutGrid, ReceiptText, Settings, Tag, UserCog, UsersRound, Wallet,
 } from 'lucide';
 import { Role } from '../core/modeles';
 
@@ -70,8 +70,6 @@ const MENU: SectionMenu[] = [
     titre: 'Administration',
     entrees: [
       { libelle: 'Personnel', icone: UserCog, lien: '/personnel', roles: DIRECTION },
-      // Le centre : nom, coordonnées et logo imprimés sur les reçus.
-      { libelle: 'Paramètres', icone: Settings, lien: '/parametres', roles: DIRECTION },
     ],
   },
   {
@@ -83,9 +81,22 @@ const MENU: SectionMenu[] = [
       { libelle: 'Factures', icone: ReceiptText, lien: '/plateforme/factures', roles: TOUS, plateforme: true },
       // Les abonnements à Shwo affichés sur la page d'accueil publique : prix, limites, ordre.
       { libelle: 'Forfaits et tarifs', icone: Tag, lien: '/plateforme/forfaits', roles: TOUS, plateforme: true },
+      // La galerie des composants : un outil de fabrication, sans intérêt pour un centre.
+      { libelle: 'Atelier des composants', icone: LayoutGrid, lien: '/atelier', roles: TOUS, plateforme: true },
     ],
   },
 ];
+
+/**
+ * Le pied du menu, toujours à l'écran pendant que les sections défilent. Les réglages du centre (identité, logo,
+ * créneaux, reçus…) y sont : tout en bas de la liste, un petit écran les cachait.
+ */
+const PIED: EntreeMenu[] = [{ libelle: 'Paramètres', icone: Settings, lien: '/parametres', roles: DIRECTION }];
+
+/** Les entrées du pied du menu pour ce rôle. Vide : le pied ne s'affiche pas. */
+export function piedPour(role: Role): EntreeMenu[] {
+  return PIED.filter((entree) => entree.roles.includes(role));
+}
 
 /**
  * Les sections que ce rôle voit, sans les entrées qui lui sont fermées ni les sections devenues vides.
