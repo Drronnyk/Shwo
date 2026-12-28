@@ -70,12 +70,6 @@
         <h2 id="titre-centres" class="centres__titre">
           {{ centres().length }} {{ centres().length > 1 ? 'centres' : 'centre' }}, dont {{ actifs() }} {{ actifs() > 1 ? 'actifs' : 'actif' }}
         </h2>
-        @if (erreurEtat(); as message) {
-          <p class="etat etat--erreur" role="alert">
-            <shwo-icone [icone]="icones.alerte" taille="1.15em" />
-            <span>{{ message }}</span>
-          </p>
-        }
         <div class="centres__defilement">
           <table class="tableau">
             <caption class="visuellement-cache">Centres clients, du plus ancien au plus récent</caption>
@@ -142,8 +136,6 @@
                         shwoBouton
                         [variante]="c.actif ? 'danger' : 'secondaire'"
                         type="button"
-                        [chargement]="enCours() === c.id"
-                        [desactive]="enCours() !== null && enCours() !== c.id"
                         [attr.aria-label]="(c.actif ? 'Bloquer ' : 'Débloquer ') + c.nom"
                         (click)="changerEtat(c)"
                       >

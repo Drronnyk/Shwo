@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { MembrePersonnel, PagePersonnel } from '../../core/modeles';
 import { FicheOuverte } from '../../core/fiche-ouverte';
 import { Notifications } from '../../core/notifications';
+import { monterConfirmation } from '../../shared/ui/confirmation-essais';
 import { ListePersonnel } from './liste-personnel';
 
 const ESTHER: MembrePersonnel = {
@@ -135,12 +136,21 @@ describe('Liste du personnel', () => {
     expect(TestBed.inject(FicheOuverte).demande()).toEqual({ type: 'membre', id: 'm1', edition: true });
   });
 
-  it('ne propose que Voir et Réactiver pour un membre désactivé, et réactive sans confirmation', async () => {
+  it('ne propose que Voir et Réactiver pour un membre désactivé, et réactive après confirmation', async () => {
     const { ouvrirLeMenu, attendre } = await ouvrirAvecLaListe();
     const choix = ouvrirLeMenu(2);
     expect(choix.map((c) => c.textContent!.trim())).toEqual(['Voir la fiche', 'Réactiver']);
 
+    const popup = monterConfirmation();
     choix[1].click();
+    await popup.attendre();
+    expect(popup.texte()).toContain('Êtes-vous sûr de vouloir réactiver Anne Fouda ?');
+    await popup.annuler();
+    serveur.expectNone('/api/personnel/m3/reactivation');
+
+    ouvrirLeMenu(2)[1].click();
+    await popup.attendre();
+    await popup.valider();
     const requete = serveur.expectOne('/api/personnel/m3/reactivation');
     expect(requete.request.method).toBe('POST');
     requete.flush({ ...ANNE, actif: true });
@@ -150,19 +160,18 @@ describe('Liste du personnel', () => {
   });
 
   it('désactive après confirmation, puis recharge la liste', async () => {
-    const { element, ouvrirLeMenu, attendre } = await ouvrirAvecLaListe();
+    const { ouvrirLeMenu, attendre } = await ouvrirAvecLaListe();
+    const popup = monterConfirmation();
     ouvrirLeMenu(0)[3].click();
-    await attendre();
-    const dialogue = element.querySelector<HTMLDialogElement>('dialog.confirmation:not(.boite-poste, .alerte-saisie)')!;
-    expect(dialogue.hasAttribute('open')).toBe(true);
-    expect(dialogue.textContent).toContain('Désactiver Esther Ngo Bayiha ?');
+    await popup.attendre();
+    expect(popup.texte()).toContain('Êtes-vous sûr de vouloir désactiver Esther Ngo Bayiha ?');
 
-    dialogue.querySelector<HTMLButtonElement>('.confirmation__valider')!.click();
+    await popup.valider();
     serveur.expectOne('/api/personnel/m1/desactivation').flush({ ...ESTHER, actif: false });
     await attendre();
     serveur.expectOne((r) => r.url === '/api/personnel/liste').flush(PAGE);
     await attendre();
-    expect(dialogue.hasAttribute('open')).toBe(false);
+    expect(popup.ouvert()).toBe(false);
   });
 
   it('change le poste dans une boîte : le site disparaît pour un directeur', async () => {
@@ -181,7 +190,12 @@ describe('Liste du personnel', () => {
     expect(boite.querySelector('#poste-site')).toBeNull();
     expect(boite.querySelector('input[type="checkbox"]')).toBeNull();
 
+    const popup = monterConfirmation();
     boite.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    await popup.attendre();
+    expect(popup.texte()).toContain('changer le poste de Esther Ngo Bayiha ?');
+    expect(popup.texte()).toContain('Nouveau poste : directeur, tous les sites.');
+    await popup.valider();
     const requete = serveur.expectOne('/api/personnel/m1/poste');
     expect(requete.request.method).toBe('PUT');
     expect(requete.request.body).toEqual({ role: 'Directeur', siteId: null, languesEnseignees: [] });

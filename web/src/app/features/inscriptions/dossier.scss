@@ -57,7 +57,7 @@ h2 {
   font-size: var(--taille-l);
 }
 
-// Les documents achetés : le mode de paiement sous le titre, et l'annulation saisie sur une ligne à part.
+// Les documents achetés : le mode de paiement sous le titre.
 .vente__mode {
   display: block;
   font-size: var(--taille-s);
@@ -67,40 +67,6 @@ h2 {
 .vente__action {
   text-align: right;
   white-space: nowrap;
-}
-
-.annulation {
-  display: grid;
-  gap: var(--e2);
-
-  label {
-    font-size: var(--taille-s);
-    font-weight: 600;
-    color: var(--encre);
-  }
-
-  input {
-    flex: 1 1 14rem;
-    min-width: 0;
-    min-height: 2.75rem;
-    padding: 0 var(--e3);
-    border: var(--filet) solid var(--trait);
-    border-radius: var(--rayon-controle);
-    background: var(--surface);
-    font: inherit;
-    color: var(--texte);
-  }
-}
-
-.annulation__ligne {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--e2);
-}
-
-.annulation__erreur {
-  font-size: var(--taille-s);
-  color: var(--rouge);
 }
 
 // Sur un téléphone, chaque vente devient une petite carte : le reçu et le montant en haut,
@@ -138,12 +104,6 @@ h2 {
     td:nth-child(3) { grid-area: date; align-self: center; }
     td:nth-child(4) { grid-area: montant; }
     td:nth-child(5) { grid-area: action; }
-
-    .vente__annulation {
-      display: block;
-
-      td { display: block; }
-    }
   }
 }
 

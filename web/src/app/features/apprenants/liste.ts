@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, inject, input, resource, signal, viewChild,
+  ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, resource, signal,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import {
@@ -18,6 +18,7 @@ import { SiteCourant } from '../../core/site-courant';
 import { TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
 import { Chargement } from '../../shared/ui/chargement';
+import { Confirmation } from '../../shared/ui/confirmation';
 import { Icone } from '../../shared/ui/icone';
 import { MenuLigne } from '../../shared/ui/menu-ligne';
 import { Pastille, TonPastille } from '../../shared/ui/pastille';
@@ -121,12 +122,8 @@ export class ListeApprenants implements OnInit {
     () => !!this.q() || this.champDemande() !== 'Tout' || !!this.situationDemandee() || !!this.langue(),
   );
 
-  // L'archivage : l'apprenant en attente de confirmation, l'envoi en cours, un refus du serveur.
-  private readonly confirmation = viewChild.required<ElementRef<HTMLDialogElement>>('confirmation');
   private readonly notifications = inject(Notifications);
-  protected readonly aArchiver = signal<LigneApprenant | null>(null);
-  protected readonly archivage = signal(false);
-  protected readonly erreurArchivage = signal<string | null>(null);
+  private readonly confirmation = inject(Confirmation);
 
   /** Ce que tape l'utilisateur, envoyé dans l'adresse 300 ms après la dernière touche. */
   protected readonly saisie = signal('');
@@ -220,37 +217,20 @@ export class ListeApprenants implements OnInit {
     this.liste.reload();
   }
 
-  protected demanderArchivage(apprenant: LigneApprenant): void {
-    this.erreurArchivage.set(null);
-    this.aArchiver.set(apprenant);
-    this.confirmation().nativeElement.showModal();
-  }
-
   protected async archiver(apprenant: LigneApprenant): Promise<void> {
-    this.archivage.set(true);
-    this.erreurArchivage.set(null);
-    try {
-      await this.api.archiver(apprenant.id);
-      this.notifications.afficher(`Fiche de ${apprenant.prenom} ${apprenant.nom} archivée.`);
-      this.fermerConfirmation();
-      this.liste.reload();
-    } catch (e) {
-      // Un refus (formation en cours, reste à payer) s'affiche dans la boîte, qui reste ouverte.
-      const probleme = lireProbleme(e);
-      this.erreurArchivage.set(probleme.detail ?? probleme.title);
-    } finally {
-      this.archivage.set(false);
-    }
-  }
-
-  protected fermerConfirmation(): void {
-    this.confirmation().nativeElement.close();
-  }
-
-  /** Fermée par Annuler, par Échap ou après l'archivage. */
-  protected confirmationFermee(): void {
-    this.aArchiver.set(null);
-    this.erreurArchivage.set(null);
+    await this.confirmation.demander({
+      operation: `archiver ${apprenant.prenom} ${apprenant.nom}`,
+      consequence:
+        'La fiche n’apparaît plus dans la liste ni dans la recherche, et l’accès à l’espace apprenant est fermé. '
+        + 'Les inscriptions, les paiements et les reçus restent conservés.',
+      bouton: 'Archiver',
+      danger: true,
+      faire: async () => {
+        await this.api.archiver(apprenant.id);
+        this.notifications.afficher(`Fiche de ${apprenant.prenom} ${apprenant.nom} archivée.`);
+        this.liste.reload();
+      },
+    });
   }
 
   /** Tout changement de recherche ou de filtre ramène à la première page. */

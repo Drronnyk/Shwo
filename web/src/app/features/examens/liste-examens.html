@@ -238,7 +238,7 @@
             <section class="rubrique" aria-labelledby="titre-catalogue">
               <div class="rubrique__entete">
                 <h3 id="titre-catalogue" class="rubrique__titre">{{ e.actif ? 'Au catalogue' : 'Retiré du catalogue' }}</h3>
-                <button shwoBouton [variante]="e.actif ? 'secondaire' : 'principal'" type="button" [chargement]="envoi()" (click)="changerCatalogue(e)">
+                <button shwoBouton [variante]="e.actif ? 'secondaire' : 'principal'" type="button" (click)="changerCatalogue(e)">
                   <shwo-icone [icone]="icones.etat" taille="1.1em" />
                   {{ e.actif ? 'Retirer du catalogue' : 'Remettre au catalogue' }}
                 </button>

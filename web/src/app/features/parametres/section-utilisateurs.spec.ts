@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { FicheOuverte } from '../../core/fiche-ouverte';
 import { MembrePersonnel, Utilisateur } from '../../core/modeles';
 import { Notifications } from '../../core/notifications';
+import { monterConfirmation } from '../../shared/ui/confirmation-essais';
 import { SectionUtilisateurs } from './section-utilisateurs';
 
 const BASE: Utilisateur = {
@@ -76,7 +77,8 @@ describe('Paramètres › Utilisateurs et accès', () => {
       (await choix(texte)).find((b) => b.textContent!.includes(action))!.click();
       await attendre();
     };
-    return { element, attendre, ligne, choix, choisir, afficher };
+    const popup = monterConfirmation();
+    return { element, attendre, ligne, choix, choisir, afficher, popup };
   }
 
   const textes = (boutons: HTMLButtonElement[]) => boutons.map((b) => b.textContent!.trim());
@@ -132,9 +134,12 @@ describe('Paramètres › Utilisateurs et accès', () => {
   });
 
   it('renvoie une invitation expirée', async () => {
-    const { choisir, attendre, afficher } = await ouvrir();
+    const { choisir, attendre, afficher, popup } = await ouvrir();
 
     await choisir('Paul Fouda', 'Renvoyer l’invitation');
+    serveur.expectNone('/api/personnel/m3/invitation');
+    expect(popup.texte()).toContain('Le lien déjà reçu ne marchera plus.');
+    await popup.valider();
     const requete = serveur.expectOne('/api/personnel/m3/invitation');
     expect(requete.request.body).toEqual({ email: 'paul@shwo.cm' });
     requete.flush({ statut: 'InvitationEnvoyee', email: 'paul@shwo.cm', invitationEnvoyeeLe: null, invitationExpireLe: null, emailEnvoye: true });
@@ -145,9 +150,12 @@ describe('Paramètres › Utilisateurs et accès', () => {
   });
 
   it('envoie un lien de mot de passe à l’adresse du compte', async () => {
-    const { choisir, attendre, afficher } = await ouvrir();
+    const { choisir, attendre, afficher, popup } = await ouvrir();
 
     await choisir('Awa Ndongo', 'Envoyer un lien');
+    serveur.expectNone('/api/auth/mot-de-passe-oublie');
+    expect(popup.texte()).toContain('envoyer un lien de mot de passe à awa@shwo.cm ?');
+    await popup.valider();
     const requete = serveur.expectOne('/api/auth/mot-de-passe-oublie');
     expect(requete.request.body).toEqual({ email: 'awa@shwo.cm' });
     requete.flush(null, { status: 202, statusText: 'Accepted' });
@@ -157,12 +165,12 @@ describe('Paramètres › Utilisateurs et accès', () => {
   });
 
   it('désactive par la fiche quand il y en a une, après confirmation', async () => {
-    const { element, choisir, attendre } = await ouvrir();
+    const { choisir, attendre, popup } = await ouvrir();
 
     await choisir('Awa Ndongo', 'Désactiver');
-    expect(element.querySelector('#desactivation-titre')!.textContent).toContain('Désactiver Awa Ndongo');
-    element.querySelector<HTMLButtonElement>('.confirmation__valider')!.click();
-    await attendre();
+    expect(popup.texte()).toContain('Êtes-vous sûr de vouloir désactiver le compte de Awa Ndongo ?');
+    expect(popup.texte()).toContain('sa fiche du personnel sera désactivée');
+    await popup.valider();
 
     serveur.expectOne('/api/personnel/m2/desactivation').flush({});
     await attendre();
@@ -170,17 +178,31 @@ describe('Paramètres › Utilisateurs et accès', () => {
   });
 
   it('désactive le compte lui-même quand il n’a pas de fiche, et montre un refus du serveur', async () => {
-    const { element, choisir, attendre } = await ouvrir();
+    const { choisir, popup } = await ouvrir();
 
     await choisir('guichet@shwo.cm', 'Désactiver');
-    element.querySelector<HTMLButtonElement>('.confirmation__valider')!.click();
-    await attendre();
+    await popup.valider();
     serveur
       .expectOne('/api/utilisateurs/u4/desactivation')
       .flush({ title: 'conflit', status: 409, detail: 'Refusé.' }, { status: 409, statusText: 'Conflict' });
-    await attendre();
+    await popup.attendre();
 
-    expect(element.querySelector('[role="alert"]')!.textContent).toContain('Refusé.');
+    expect(popup.ouvert()).toBe(true);
+    expect(popup.texte()).toContain('Refusé.');
+  });
+
+  it('ne réactive un compte qu’après confirmation', async () => {
+    const { choisir, attendre, afficher, popup } = await ouvrir([BASE, { ...GUICHET, actif: false, statut: 'Desactive' }]);
+
+    await choisir('guichet@shwo.cm', 'Réactiver');
+    expect(popup.texte()).toContain('Êtes-vous sûr de vouloir réactiver le compte de guichet@shwo.cm ?');
+    serveur.expectNone('/api/utilisateurs/u4/reactivation');
+
+    await popup.valider();
+    serveur.expectOne('/api/utilisateurs/u4/reactivation').flush({});
+    await attendre();
+    serveur.expectOne('/api/utilisateurs').flush([BASE, GUICHET]);
+    expect(afficher).toHaveBeenCalledWith('guichet@shwo.cm peut de nouveau se connecter.');
   });
 
   it('change le poste par la fiche quand il y en a une', async () => {
@@ -201,17 +223,22 @@ describe('Paramètres › Utilisateurs et accès', () => {
   });
 
   it('change le rôle d’un compte sans fiche, sans demander de langues à un enseignant', async () => {
-    const { element, choisir, attendre } = await ouvrir();
+    const { element, choisir, attendre, afficher, popup } = await ouvrir();
 
     await choisir('guichet@shwo.cm', 'Changer le rôle');
     const role = element.querySelector<HTMLSelectElement>('#poste-role')!;
     role.value = 'Enseignant';
-    role.dispatchEvent(new Event('change'));
+    // Comme dans un vrai navigateur, l'événement remonte jusqu'à la page : rien n'est encore changé pour autant.
+    role.dispatchEvent(new Event('change', { bubbles: true }));
     await attendre();
     expect(element.querySelector('shwo-choix-langues')).toBeNull();
     element.querySelector('.boite-poste form')!.dispatchEvent(new Event('submit'));
     await attendre();
 
+    serveur.expectNone('/api/utilisateurs/u4/role');
+    expect(afficher).not.toHaveBeenCalled();
+    expect(popup.texte()).toContain('Nouveau poste : enseignant, site Akwa.');
+    await popup.valider();
     const requete = serveur.expectOne('/api/utilisateurs/u4/role');
     expect(requete.request.body).toEqual({ role: 'Enseignant', siteId: 's1' });
     requete.flush({});

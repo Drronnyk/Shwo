@@ -9,6 +9,7 @@ import { Notifications } from '../../core/notifications';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
 import { Chargement } from '../../shared/ui/chargement';
+import { Confirmation } from '../../shared/ui/confirmation';
 import { Icone } from '../../shared/ui/icone';
 import { MenuLigne } from '../../shared/ui/menu-ligne';
 import { Pastille } from '../../shared/ui/pastille';
@@ -35,6 +36,7 @@ function finApresDebut(groupe: AbstractControl): ValidationErrors | null {
 export class SectionCreneaux {
   private readonly api = inject(CreneauxApi);
   private readonly notifications = inject(Notifications);
+  private readonly confirmation = inject(Confirmation);
   protected readonly icones = { section: Clock, alerte: CircleAlert, nouveau: Plus, modifier: Pencil, retirer: Trash2, remettre: RotateCcw };
   protected readonly heures = heuresCreneau;
 
@@ -104,20 +106,28 @@ export class SectionCreneaux {
     });
   }
 
-  protected async changerEtat(creneau: Creneau): Promise<void> {
-    await this.envoyer(creneau.id, async () => {
-      const apres = await (creneau.actif ? this.api.retirer(creneau.id) : this.api.remettre(creneau.id));
-      this.notifications.afficher(apres.actif ? `Le créneau « ${apres.nom} » se choisit de nouveau.` : `Le créneau « ${apres.nom} » est retiré.`);
-      return apres;
+  protected async changerEtat({ id, nom, actif }: Creneau): Promise<void> {
+    await this.confirmation.demander({
+      operation: actif ? `retirer le créneau « ${nom} »` : `remettre le créneau « ${nom} »`,
+      consequence: actif ? 'Il ne se choisira plus ; les sessions qui l’utilisent le gardent.' : undefined,
+      bouton: actif ? 'Retirer' : 'Remettre',
+      danger: actif,
+      faire: async () => {
+        this.remplacer(await (actif ? this.api.retirer(id) : this.api.remettre(id)));
+        this.notifications.afficher(actif ? `Le créneau « ${nom} » est retiré.` : `Le créneau « ${nom} » se choisit de nouveau.`);
+      },
     });
+  }
+
+  private remplacer(creneau: Creneau): void {
+    this.creneaux.set([...this.lignes().filter((c) => c.id !== creneau.id), creneau]);
   }
 
   private async envoyer(quoi: string, action: () => Promise<Creneau>): Promise<void> {
     this.envoi.set(quoi);
     this.echec.set(null);
     try {
-      const creneau = await action();
-      this.creneaux.set([...this.lignes().filter((c) => c.id !== creneau.id), creneau]);
+      this.remplacer(await action());
     } catch (e) {
       const probleme = lireProbleme(e);
       this.echec.set(probleme.detail ?? probleme.title);

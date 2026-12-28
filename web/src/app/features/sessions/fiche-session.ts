@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, resource, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, resource } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CalendarDays, CircleAlert, Lock, LockOpen, Pencil, UsersRound } from 'lucide';
 import { lireProbleme } from '../../core/api/problemes';
@@ -11,6 +11,7 @@ import { libelleStatut, tonStatut } from '../../shared/format/libelles';
 import { FcfaPipe, TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
 import { Chargement } from '../../shared/ui/chargement';
+import { Confirmation } from '../../shared/ui/confirmation';
 import { Icone } from '../../shared/ui/icone';
 import { Montant } from '../../shared/ui/montant';
 import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
@@ -36,6 +37,7 @@ export class FicheDeSession {
 
   private readonly api = inject(SessionsApi);
   private readonly notifications = inject(Notifications);
+  private readonly confirmation = inject(Confirmation);
   protected readonly referentiel = inject(Referentiel);
   protected readonly icones = { alerte: CircleAlert, modifier: Pencil, fermer: Lock, rouvrir: LockOpen };
   protected readonly etat = etatInscriptions;
@@ -54,11 +56,9 @@ export class FicheDeSession {
     { cle: 'reglages', libelle: 'Réglages', icone: CalendarDays },
   ]);
   protected readonly enEdition = linkedSignal(() => this.edition());
-  protected readonly envoi = signal(false);
-  private readonly echec = signal<string | null>(null);
   protected readonly erreur = computed(() => {
     const chargement = this.fiche.error();
-    return this.echec() ?? (chargement ? lireProbleme(chargement).title : null);
+    return chargement ? lireProbleme(chargement).title : null;
   });
 
   protected modifier(): void {
@@ -74,18 +74,18 @@ export class FicheDeSession {
   }
 
   protected async changerInscriptions(session: SessionFormation): Promise<void> {
-    this.envoi.set(true);
-    this.echec.set(null);
-    try {
-      const apres = await (session.inscriptionsFermees ? this.api.rouvrirInscriptions(session.id) : this.api.fermerInscriptions(session.id));
-      this.fiche.reload();
-      this.notifications.afficher(apres.inscriptionsFermees ? 'Inscriptions fermées pour cette session.' : 'Inscriptions rouvertes pour cette session.');
-      this.modifie.emit();
-    } catch (e) {
-      const probleme = lireProbleme(e);
-      this.echec.set(probleme.detail ?? probleme.title);
-    } finally {
-      this.envoi.set(false);
-    }
+    const rouvrir = session.inscriptionsFermees;
+    await this.confirmation.demander({
+      operation: `${rouvrir ? 'rouvrir' : 'fermer'} les inscriptions à ${this.referentiel.nomFormation(session)}`,
+      consequence: rouvrir ? undefined : 'Les inscrits continuent leur cours.',
+      bouton: rouvrir ? 'Rouvrir' : 'Fermer',
+      danger: !rouvrir,
+      faire: async () => {
+        await (rouvrir ? this.api.rouvrirInscriptions(session.id) : this.api.fermerInscriptions(session.id));
+        this.fiche.reload();
+        this.notifications.afficher(rouvrir ? 'Inscriptions rouvertes pour cette session.' : 'Inscriptions fermées pour cette session.');
+        this.modifie.emit();
+      },
+    });
   }
 }

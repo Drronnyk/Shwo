@@ -9,6 +9,7 @@ import { Notifications } from '../../core/notifications';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
 import { Chargement } from '../../shared/ui/chargement';
+import { Confirmation } from '../../shared/ui/confirmation';
 import { Icone } from '../../shared/ui/icone';
 import { MenuLigne } from '../../shared/ui/menu-ligne';
 import { PanneauSection } from './panneau-section';
@@ -30,6 +31,7 @@ function finApresDebut(groupe: AbstractControl): ValidationErrors | null {
 export class SectionCalendrier {
   private readonly api = inject(JoursFermesApi);
   private readonly notifications = inject(Notifications);
+  private readonly confirmation = inject(Confirmation);
   protected readonly icones = {
     section: CalendarOff, alerte: CircleAlert, nouveau: Plus, modifier: Pencil, supprimer: Trash2, avant: ChevronLeft, apres: ChevronRight,
   };
@@ -90,10 +92,15 @@ export class SectionCalendrier {
   }
 
   protected async supprimer(jour: JourFerme): Promise<void> {
-    await this.envoyer(jour.id, async () => {
-      await this.api.supprimer(jour.id);
-      this.notifications.afficher(`« ${jour.nom} » retiré du calendrier.`);
-      return this.autresQue(jour.id);
+    await this.confirmation.demander({
+      operation: `supprimer « ${jour.nom} » du calendrier`,
+      bouton: 'Supprimer',
+      danger: true,
+      faire: async () => {
+        await this.api.supprimer(jour.id);
+        this.jours.set(this.autresQue(jour.id));
+        this.notifications.afficher(`« ${jour.nom} » retiré du calendrier.`);
+      },
     });
   }
 

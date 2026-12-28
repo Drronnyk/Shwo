@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, resource, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, resource, signal, viewChild } from '@angular/core';
 import { CircleAlert, CircleUserRound, Eye, KeyRound, Power, PowerOff, Search, Send, ShieldCheck, UserCog, UserRoundPlus } from 'lucide';
 import { AuthApi } from '../../core/api/auth-api';
 import { PersonnelApi } from '../../core/api/personnel-api';
@@ -13,6 +13,7 @@ import { SiteCourant } from '../../core/site-courant';
 import { libelleRole } from '../../shared/format/libelles';
 import { Bouton } from '../../shared/ui/bouton';
 import { Chargement } from '../../shared/ui/chargement';
+import { Confirmation } from '../../shared/ui/confirmation';
 import { Icone } from '../../shared/ui/icone';
 import { MenuLigne } from '../../shared/ui/menu-ligne';
 import { Pastille, TonPastille } from '../../shared/ui/pastille';
@@ -50,6 +51,7 @@ export class SectionUtilisateurs {
   private readonly auth = inject(AuthApi);
   private readonly fiche = inject(FicheOuverte);
   private readonly notifications = inject(Notifications);
+  private readonly confirmation = inject(Confirmation);
   private readonly site = inject(SiteCourant);
   private readonly moi = inject(Session).utilisateur;
   protected readonly referentiel = inject(Referentiel);
@@ -88,8 +90,6 @@ export class SectionUtilisateurs {
   protected readonly envoi = signal<string | null>(null);
 
   private readonly boitePoste = viewChild.required(BoitePoste);
-  private readonly confirmation = viewChild.required<ElementRef<HTMLDialogElement>>('confirmation');
-  protected readonly aDesactiver = signal<Utilisateur | null>(null);
 
   constructor() {
     void this.referentiel.charger().catch(() => undefined);
@@ -145,43 +145,48 @@ export class SectionUtilisateurs {
     this.utilisateurs.reload();
   }
 
-  protected renvoyerInvitation(u: Utilisateur): Promise<void> {
-    return this.agir(u, async () => {
-      const compte = await this.personnel.inviter(u.membreId!, u.email);
-      if (compte.emailEnvoye === false) {
-        this.notifications.afficher('L’e-mail n’est pas parti. Réessayez dans un instant.', 'erreur');
-      } else {
-        this.notifications.afficher(`Invitation envoyée à ${u.email}.`);
-      }
-      this.utilisateurs.reload();
+  protected async renvoyerInvitation(u: Utilisateur): Promise<void> {
+    await this.confirmation.demander({
+      operation: `renvoyer l’invitation à ${u.email}`,
+      consequence: 'Le lien déjà reçu ne marchera plus.',
+      bouton: 'Renvoyer',
+      faire: async () => {
+        const compte = await this.personnel.inviter(u.membreId!, u.email);
+        if (compte.emailEnvoye === false) {
+          this.notifications.afficher('L’e-mail n’est pas parti. Réessayez dans un instant.', 'erreur');
+        } else {
+          this.notifications.afficher(`Invitation envoyée à ${u.email}.`);
+        }
+        this.utilisateurs.reload();
+      },
     });
   }
 
-  protected envoyerLienMotDePasse(u: Utilisateur): Promise<void> {
-    return this.agir(u, async () => {
-      await this.auth.demanderReinitialisation(u.email);
-      this.notifications.afficher(`Un lien pour changer de mot de passe part à ${u.email}.`);
+  protected async envoyerLienMotDePasse(u: Utilisateur): Promise<void> {
+    await this.confirmation.demander({
+      operation: `envoyer un lien de mot de passe à ${u.email}`,
+      bouton: 'Envoyer',
+      faire: async () => {
+        await this.auth.demanderReinitialisation(u.email);
+        this.notifications.afficher(`Un lien pour changer de mot de passe part à ${u.email}.`);
+      },
     });
-  }
-
-  protected demanderDesactivation(u: Utilisateur): void {
-    this.aDesactiver.set(u);
-    this.confirmation().nativeElement.showModal();
-  }
-
-  protected fermerConfirmation(): void {
-    this.confirmation().nativeElement.close();
   }
 
   protected async changerActivation(u: Utilisateur, actif: boolean): Promise<void> {
-    await this.agir(u, async () => {
-      await (u.membreId ? this.personnel.changerActivation(u.membreId, actif) : this.api.changerActivation(u.id, actif));
-      this.notifications.afficher(actif ? `${this.nom(u)} peut de nouveau se connecter.` : `${this.nom(u)} ne peut plus se connecter.`);
-      this.utilisateurs.reload();
+    const acces = actif ? 'Cette personne pourra de nouveau se connecter' : 'Cette personne ne pourra plus se connecter';
+    const fiche = u.membreId ? `, et sa fiche du personnel sera ${actif ? 'réactivée' : 'désactivée'}` : '';
+    await this.confirmation.demander({
+      operation: `${actif ? 'réactiver' : 'désactiver'} le compte de ${this.nom(u)}`,
+      consequence: `${acces}${fiche}.`,
+      bouton: actif ? 'Réactiver' : 'Désactiver',
+      danger: !actif,
+      faire: async () => {
+        await (u.membreId ? this.personnel.changerActivation(u.membreId, actif) : this.api.changerActivation(u.id, actif));
+        this.notifications.afficher(actif ? `${this.nom(u)} peut de nouveau se connecter.` : `${this.nom(u)} ne peut plus se connecter.`);
+        this.utilisateurs.reload();
+      },
     });
-    if (!actif) {
-      this.fermerConfirmation();
-    }
   }
 
   private async agir(u: Utilisateur, action: () => Promise<void>): Promise<void> {

@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Forfait } from '../../core/modeles';
+import { monterConfirmation } from '../../shared/ui/confirmation-essais';
 import { imiterLesDialogues } from '../../shared/ui/dialogue-essais';
 import { ForfaitsPlateforme } from './forfaits';
 
@@ -111,7 +112,10 @@ describe('Onglet Forfaits et tarifs de la plateforme', () => {
   it('publie un forfait masqué et change l’ordre', async () => {
     const { attendre, cartes, choisir } = await ouvrir();
 
+    const popup = monterConfirmation();
     await choisir(1, 'Publier');
+    serveur.expectNone(`${URL}/f2`);
+    await popup.valider();
     const publication = serveur.expectOne(`${URL}/f2`);
     expect(publication.request.body).toMatchObject({ nom: 'Réseau', publie: true });
     publication.flush([ESSENTIEL, { ...RESEAU, publie: true }]);
@@ -127,11 +131,12 @@ describe('Onglet Forfaits et tarifs de la plateforme', () => {
   });
 
   it('ne supprime qu’après confirmation', async () => {
-    const { element, attendre, cartes, choisir } = await ouvrir();
+    const { attendre, cartes, choisir } = await ouvrir();
 
+    const popup = monterConfirmation();
     await choisir(1, 'Supprimer');
     serveur.expectNone(`${URL}/f2`);
-    element.querySelector<HTMLButtonElement>('.confirmation__valider')!.click();
+    await popup.valider();
     const requete = serveur.expectOne(`${URL}/f2`);
     expect(requete.request.method).toBe('DELETE');
     requete.flush([ESSENTIEL]);

@@ -480,7 +480,7 @@
   box-shadow: -8px 0 8px -8px rgb(28 18 54 / 0.18);
 }
 
-// La confirmation d'archivage, au centre de l'écran sur un voile.
+// Les confirmations et les petites boîtes, au centre de l'écran sur un voile.
 .confirmation {
   width: min(28rem, calc(100vw - 2 * var(--e4)));
   padding: var(--e5);

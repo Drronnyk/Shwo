@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { monterConfirmation } from '../../shared/ui/confirmation-essais';
 import { ListeDocuments } from './liste-documents';
 
 registerLocaleData(localeFr);
@@ -139,8 +140,11 @@ describe('Onglet Documents', () => {
     expect(element.querySelector('.par-site')).toBeNull();
 
     await saisir('#entree-quantite', '8');
+    const popup = monterConfirmation();
     bouton('Mettre en stock').click();
-    await attendre();
+    await popup.attendre();
+    expect(popup.texte()).toContain('ajouter 8 exemplaires de « Menschen A1 » au stock de Akwa ?');
+    await popup.valider();
     const requete = serveur.expectOne('/api/documents/d1/stock');
     expect(requete.request.body).toEqual({ siteId: 's1', quantite: 8 });
     requete.flush({ ...MENSCHEN, stocks: [{ siteId: 's1', quantite: 20 }] });
@@ -200,6 +204,28 @@ describe('Onglet Documents', () => {
     await attendre();
 
     expect(element.querySelector<HTMLInputElement>('#document-titre')!.value).toBe('Menschen A1');
+  });
+
+  it('ne retire un document du catalogue qu’après confirmation', async () => {
+    const { bouton, onglet, attendre } = await ouvrir('Directeur');
+    bouton('Menschen A1').click();
+    await attendre();
+    serveur.expectOne('/api/documents/d1/sorties').flush([]);
+    serveur.expectOne('/api/documents/d1/mouvements').flush([]);
+    await attendre();
+    await onglet('Informations');
+
+    const popup = monterConfirmation();
+    bouton('Retirer du catalogue').click();
+    await popup.attendre();
+    serveur.expectNone('/api/documents/d1/retrait');
+    await popup.valider();
+    serveur.expectOne('/api/documents/d1/retrait').flush({ ...MENSCHEN, actif: false });
+    await attendre();
+    serveur.expectOne('/api/documents/d1/sorties').flush([]);
+    serveur.expectOne('/api/documents/d1/mouvements').flush([]);
+    await attendre();
+    expect(bouton('Remettre en vente')).toBeDefined();
   });
 
   it('laisse le directeur ajouter un manuel au catalogue, avec un niveau de la langue choisie', async () => {

@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, inject, input, resource, signal, viewChild,
+  ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, resource, signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
@@ -17,10 +17,12 @@ import { Notifications } from '../../core/notifications';
 import { Referentiel } from '../../core/referentiel';
 import { SiteCourant } from '../../core/site-courant';
 import { aujourdhuiIso } from '../../shared/format/dates';
+import { formaterFcfa } from '../../shared/format/fcfa';
 import { libelleStatut, tonStatut } from '../../shared/format/libelles';
 import { TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
 import { Chargement } from '../../shared/ui/chargement';
+import { Confirmation } from '../../shared/ui/confirmation';
 import { Icone } from '../../shared/ui/icone';
 import { MenuLigne } from '../../shared/ui/menu-ligne';
 import { Montant } from '../../shared/ui/montant';
@@ -88,6 +90,7 @@ export class RegistreInscriptions implements OnInit {
   private readonly fiche = inject(FicheOuverte);
   private readonly site = inject(SiteCourant);
   private readonly notifications = inject(Notifications);
+  private readonly confirmation = inject(Confirmation);
   protected readonly referentiel = inject(Referentiel);
 
   protected readonly icones = {
@@ -162,16 +165,11 @@ export class RegistreInscriptions implements OnInit {
     return l ? plageAffichee(l.page, l.taille, l.totalFiltre, 'Aucune inscription') : '';
   });
 
-  // ─── Les volets et la confirmation ──────────────────────────────────────────────────────
+  // ─── Les volets ──────────────────────────────────────────────────────
   protected readonly nouvelleOuverte = signal(false);
   protected readonly aEncaisser = signal<LigneInscription | null>(null);
   protected readonly suivant = signal<{ ligne: LigneInscription; passage: PassageAuNiveauSuivant } | null>(null);
 
-  private readonly confirmation = viewChild.required<ElementRef<HTMLDialogElement>>('confirmation');
-  protected readonly aTerminer = signal<LigneInscription | null>(null);
-  protected readonly dateFin = signal(aujourdhuiIso());
-  protected readonly enCours = signal<string | null>(null);
-  protected readonly erreurAction = signal<string | null>(null);
 
   constructor() {
     void this.referentiel.charger().catch(() => undefined);
@@ -274,57 +272,45 @@ export class RegistreInscriptions implements OnInit {
   }
 
   protected async suspendre(l: LigneInscription): Promise<void> {
-    await this.agir(l, () => this.api.suspendre(l.inscriptionId), `Cours de ${l.prenom} ${l.nom} suspendu. Le solde dû reste inchangé.`);
+    await this.confirmation.demander({
+      operation: `suspendre le cours de ${l.prenom} ${l.nom}`,
+      consequence: l.resteAPayer > 0 ? `Les ${formaterFcfa(l.resteAPayer)} FCFA encore dus restent à payer.` : undefined,
+      bouton: 'Suspendre',
+      danger: true,
+      faire: () => this.appliquer(this.api.suspendre(l.inscriptionId), `Cours de ${l.prenom} ${l.nom} suspendu. Le solde dû reste inchangé.`),
+    });
   }
 
   protected async reprendre(l: LigneInscription): Promise<void> {
-    await this.agir(l, () => this.api.reprendre(l.inscriptionId), `${l.prenom} ${l.nom} reprend son cours.`);
-  }
-
-  protected demanderFin(l: LigneInscription): void {
-    this.erreurAction.set(null);
-    this.dateFin.set(aujourdhuiIso());
-    this.aTerminer.set(l);
-    this.confirmation().nativeElement.showModal();
-  }
-
-  protected choisirDateFin(evenement: Event): void {
-    this.dateFin.set((evenement.target as HTMLInputElement).value);
+    await this.confirmation.demander({
+      operation: `reprendre le cours de ${l.prenom} ${l.nom}`,
+      bouton: 'Reprendre',
+      faire: () => this.appliquer(this.api.reprendre(l.inscriptionId), `${l.prenom} ${l.nom} reprend son cours.`),
+    });
   }
 
   protected async terminer(l: LigneInscription): Promise<void> {
-    const fait = await this.agir(
-      l, () => this.api.terminer(l.inscriptionId, this.dateFin() || null),
-      `Cours de ${l.prenom} ${l.nom} terminé.${l.resteAPayer > 0 ? ' Le solde restant est toujours dû.' : ''}`,
-    );
-    if (fait) {
-      this.confirmation().nativeElement.close();
-    }
+    const reste = l.resteAPayer > 0 ? ` Les ${formaterFcfa(l.resteAPayer)} FCFA encore dus restent à payer.` : '';
+    await this.confirmation.demander({
+      operation: `terminer le cours de ${l.prenom} ${l.nom}`,
+      consequence:
+        `${this.referentiel.nomFormation(l)} s’arrête définitivement : il ne pourra plus reprendre.${reste} `
+        + 'Pour une pause, choisissez plutôt « Suspendre ».',
+      bouton: 'Terminer',
+      danger: true,
+      saisie: { libelle: 'Date de fin', type: 'date', valeur: aujourdhuiIso(), min: l.dateDebut },
+      faire: (dateFin) =>
+        this.appliquer(
+          this.api.terminer(l.inscriptionId, dateFin || null),
+          `Cours de ${l.prenom} ${l.nom} terminé.${l.resteAPayer > 0 ? ' Le solde restant est toujours dû.' : ''}`,
+        ),
+    });
   }
 
-  protected confirmationFermee(): void {
-    this.aTerminer.set(null);
-  }
-
-  private async agir(l: LigneInscription, action: () => Promise<unknown>, message: string): Promise<boolean> {
-    this.enCours.set(l.inscriptionId);
-    this.erreurAction.set(null);
-    try {
-      await action();
-      this.notifications.afficher(message);
-      this.liste.reload();
-      return true;
-    } catch (e) {
-      const probleme = lireProbleme(e);
-      const texte = probleme.detail ?? probleme.title;
-      this.erreurAction.set(texte);
-      if (!this.aTerminer()) {
-        this.notifications.afficher(texte);
-      }
-      return false;
-    } finally {
-      this.enCours.set(null);
-    }
+  private async appliquer(action: Promise<unknown>, succes: string): Promise<void> {
+    await action;
+    this.notifications.afficher(succes);
+    this.liste.reload();
   }
 
   /** Toute modification d'un filtre revient à la première page. */

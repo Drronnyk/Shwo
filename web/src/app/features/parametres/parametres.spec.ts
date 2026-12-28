@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { ParametresCentre } from '../../core/modeles';
+import { monterConfirmation } from '../../shared/ui/confirmation-essais';
 import { Parametres } from './parametres';
 import { SectionCentre } from './section-centre';
 import { COTE_MIN_LOGO, SectionLogo, TAILLE_MAX_LOGO, refusDimensionsLogo, refusLogo } from './section-logo';
@@ -64,7 +65,7 @@ describe('Sections des paramètres', () => {
 describe('Onglet Paramètres', () => {
   let serveur: HttpTestingController;
 
-  async function ouvrir(adresse: string) {
+  async function ouvrir(adresse: string, centre = CENTRE) {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -95,7 +96,7 @@ describe('Onglet Paramètres', () => {
       harnais.detectChanges();
     };
     await harnais.navigateByUrl(adresse);
-    serveur.expectOne('/api/centre').flush(CENTRE);
+    serveur.expectOne('/api/centre').flush(centre);
     await attendre();
     return { element: harnais.routeNativeElement as HTMLElement, attendre, harnais };
   }
@@ -136,6 +137,7 @@ describe('Onglet Paramètres', () => {
 
   it('rédige le message de relance avec un aperçu, et revient au texte de Shwo', async () => {
     const { element, attendre } = await ouvrir('/parametres/relances');
+    const popup = monterConfirmation();
     expect(element.querySelector('.apercu')!.textContent).toBe('Bonjour Aïcha, il reste 35 000 FCFA.');
 
     saisir(element, '#messageRelance', 'Merci, ');
@@ -151,6 +153,10 @@ describe('Onglet Paramètres', () => {
     expect(element.querySelector('.apercu')!.textContent).toBe('Merci, BingDeutsch');
 
     Array.from(element.querySelectorAll('button')).find((b) => b.textContent!.includes('Texte de Shwo'))!.click();
+    await popup.attendre();
+    expect(popup.texte()).toContain('Votre message sera perdu.');
+    serveur.expectNone('/api/centre/relances/message');
+    await popup.valider();
     const retour = serveur.expectOne('/api/centre/relances/message');
     expect(retour.request.body).toEqual({ message: null });
     retour.flush(CENTRE);
@@ -163,7 +169,17 @@ describe('Onglet Paramètres', () => {
     const interrupteurs = () => Array.from(element.querySelectorAll<HTMLInputElement>('input[role="switch"]'));
     expect(interrupteurs().map((i) => i.checked)).toEqual([true, true, true, true]);
 
+    const popup = monterConfirmation();
     interrupteurs()[1].click();
+    await popup.attendre();
+    expect(popup.texte()).toContain('désactiver le paiement par Orange Money ?');
+    await popup.annuler();
+    expect(interrupteurs()[1].checked).toBe(true);
+    serveur.expectNone('/api/centre/modes-paiement');
+
+    interrupteurs()[1].click();
+    await popup.attendre();
+    await popup.valider();
     const requete = serveur.expectOne('/api/centre/modes-paiement');
     expect(requete.request.body).toEqual({ modes: ['Especes', 'MtnMobileMoney', 'VirementBancaire'] });
     requete.flush({ ...CENTRE, modesPaiement: ['VirementBancaire'] });
@@ -179,6 +195,17 @@ describe('Onglet Paramètres', () => {
     await attendre();
     expect(interrupteurs()[0].checked).toBe(false);
     expect(element.querySelector('[role="alert"]')).not.toBeNull();
+  });
+
+  it('ne retire le logo qu’après confirmation', async () => {
+    const { element } = await ouvrir('/parametres/logo', { ...CENTRE, aLogo: true });
+    serveur.match('/api/centre/logo').forEach((r) => r.flush(new Blob(['x'])));
+    const popup = monterConfirmation();
+    Array.from(element.querySelectorAll('button')).find((b) => b.textContent!.includes('Retirer'))!.click();
+    await popup.attendre();
+    expect(popup.texte()).toContain('retirer le logo du centre ?');
+    await popup.annuler();
+    serveur.expectNone('/api/centre/logo');
   });
 
   it('enregistre l’identité nettoyée sans toucher aux mentions des reçus', async () => {

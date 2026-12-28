@@ -78,13 +78,13 @@
               </button>
             }
             @if (u.membreId && (u.statut === 'InvitationEnvoyee' || u.statut === 'InvitationExpiree')) {
-              <button type="button" role="menuitem" class="menu-ligne__choix" [disabled]="envoi() === u.id" (click)="renvoyerInvitation(u)">
+              <button type="button" role="menuitem" class="menu-ligne__choix" (click)="renvoyerInvitation(u)">
                 <shwo-icone [icone]="icones.inviter" taille="1.1em" />
                 Renvoyer l’invitation
               </button>
             }
             @if (u.statut === 'Actif') {
-              <button type="button" role="menuitem" class="menu-ligne__choix" [disabled]="envoi() === u.id" (click)="envoyerLienMotDePasse(u)">
+              <button type="button" role="menuitem" class="menu-ligne__choix" (click)="envoyerLienMotDePasse(u)">
                 <shwo-icone [icone]="icones.motDePasse" taille="1.1em" />
                 Envoyer un lien de mot de passe
               </button>
@@ -92,12 +92,12 @@
             @if (!estMoi(u)) {
               <div class="menu-ligne__separateur" role="separator"></div>
               @if (u.actif) {
-                <button type="button" role="menuitem" class="menu-ligne__choix menu-ligne__choix--danger" (click)="demanderDesactivation(u)">
+                <button type="button" role="menuitem" class="menu-ligne__choix menu-ligne__choix--danger" (click)="changerActivation(u, false)">
                   <shwo-icone [icone]="icones.desactiver" taille="1.1em" />
                   Désactiver
                 </button>
               } @else {
-                <button type="button" role="menuitem" class="menu-ligne__choix" [disabled]="envoi() === u.id" (click)="changerActivation(u, true)">
+                <button type="button" role="menuitem" class="menu-ligne__choix" (click)="changerActivation(u, true)">
                   <shwo-icone [icone]="icones.reactiver" taille="1.1em" />
                   Réactiver
                 </button>
@@ -116,26 +116,4 @@
   </ul>
 </shwo-panneau-section>
 
-<shwo-boite-poste (change)="roleChange()" (compteChange)="roleChange()" />
-
-<dialog
-  #confirmation
-  class="confirmation"
-  aria-labelledby="desactivation-titre"
-  aria-describedby="desactivation-texte"
-  (close)="aDesactiver.set(null)"
->
-  @if (aDesactiver(); as u) {
-    <h2 id="desactivation-titre" class="confirmation__titre">Désactiver {{ nom(u) }} ?</h2>
-    <p id="desactivation-texte" class="confirmation__texte">
-      {{ u.membreId ? 'Cette personne ne pourra plus se connecter, et sa fiche du personnel sera désactivée.' : 'Cette personne ne pourra plus se connecter.' }}
-      Vous pourrez la réactiver.
-    </p>
-    <div class="confirmation__actions">
-      <button shwoBouton variante="discret" type="button" autofocus (click)="fermerConfirmation()">Annuler</button>
-      <button shwoBouton variante="danger" type="button" class="confirmation__valider" [chargement]="envoi() === u.id" (click)="changerActivation(u, false)">
-        Désactiver
-      </button>
-    </div>
-  }
-</dialog>
+<shwo-boite-poste (posteChange)="roleChange()" (compteChange)="roleChange()" />

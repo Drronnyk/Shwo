@@ -7,6 +7,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { Inscription } from '../../core/modeles';
 import { Session } from '../../core/session';
+import { monterConfirmation } from '../../shared/ui/confirmation-essais';
 import { DossierInscription } from './dossier';
 import { imiterLesDialogues } from '../../shared/ui/dialogue-essais';
 
@@ -332,26 +333,46 @@ describe('Dossier d’inscription', () => {
     const { fixture, element, attendre } = await ouvrir();
     fixture.componentInstance['ongletActif'].set(3);
     await attendre();
+    const popup = monterConfirmation();
     bouton(element, 'Annuler').click();
-    await attendre();
+    await popup.attendre();
 
-    element.querySelector<HTMLFormElement>('form.annulation')!.dispatchEvent(new Event('submit'));
-    await attendre();
-    expect(element.textContent).toContain('Indiquez le motif');
+    await popup.valider();
+    expect(popup.texte()).toContain('Indiquez le motif');
     serveur.expectNone('/api/inscriptions/i1/ventes/v1/annulation');
 
-    const motif = element.querySelector<HTMLInputElement>('form.annulation input')!;
-    motif.value = 'Manuel rendu';
-    motif.dispatchEvent(new Event('input', { bubbles: true }));
-    element.querySelector<HTMLFormElement>('form.annulation')!.dispatchEvent(new Event('submit'));
-    await attendre();
+    await popup.saisir('Manuel rendu');
+    await popup.valider();
     const requete = serveur.expectOne('/api/inscriptions/i1/ventes/v1/annulation');
     expect(requete.request.body).toEqual({ motif: 'Manuel rendu' });
     requete.flush({ ...INSCRIPTION, ventes: [{ ...INSCRIPTION.ventes[0], estAnnulee: true, motifAnnulation: 'Manuel rendu' }] });
     await attendre();
 
     expect(element.textContent).toContain('annulée : Manuel rendu');
-    expect(element.querySelector('form.annulation')).toBeNull();
+    expect(popup.ouvert()).toBe(false);
+  });
+
+  it('n’annule la remise d’un livre qu’après confirmation', async () => {
+    const { fixture, element, attendre } = await ouvrir();
+    const livre = { id: 'x1', documentId: 'd1', titre: 'Headway B1', remisLe: '2027-03-22' };
+    fixture.componentInstance['inscription'].set({ ...INSCRIPTION, ventes: [], livresCompris: [livre] });
+    fixture.componentInstance['ongletActif'].set(3);
+    await attendre();
+
+    const popup = monterConfirmation();
+    bouton(element, 'Annuler la remise').click();
+    await popup.attendre();
+    expect(popup.texte()).toContain('annuler la remise de « Headway B1 » ?');
+    serveur.expectNone('/api/inscriptions/i1/livres/x1/remise');
+
+    await popup.valider();
+    const requete = serveur.expectOne('/api/inscriptions/i1/livres/x1/remise');
+    expect(requete.request.method).toBe('DELETE');
+    requete.flush({ ...INSCRIPTION, ventes: [], livresCompris: [{ ...livre, remisLe: null }] });
+    await attendre();
+    serveur.expectOne('/api/documents').flush([]);
+    await attendre();
+    expect(element.querySelector('shwo-livres-compris')!.textContent).toContain('À remettre');
   });
 
   it('garde un livre épuisé à remettre, sans bouton pour le donner', async () => {

@@ -197,7 +197,7 @@ const ONGLETS: OngletFiche[] = [
         <shwo-chargement libelle="Chargement de la fiche…" />
       }
     </shwo-panneau-fiche>
-    <shwo-boite-poste (change)="posteChange($event)" />
+    <shwo-boite-poste (posteChange)="posteChange($event)" />
   `,
 })
 export class FicheMembre {

@@ -42,26 +42,15 @@
           </dl>
         </section>
 
-        <!-- Fermer un site : une décision, donc confirmée ; rouvrir est immédiat. -->
         <section class="rubrique" aria-labelledby="titre-etat">
           <div class="rubrique__entete">
             <h3 id="titre-etat" class="rubrique__titre">{{ site().actif === false ? 'Site fermé' : 'Site ouvert' }}</h3>
-            <div class="etat-site__actions">
-              @if (confirmerFermeture()) {
-                <button shwoBouton variante="discret" type="button" (click)="confirmerFermeture.set(false)">Annuler</button>
-              }
-              <button shwoBouton [variante]="site().actif === false ? 'principal' : 'danger'" type="button"
-                      [chargement]="envoi() === 'etat'" (click)="changerEtat()">
-                <shwo-icone [icone]="icones.etat" taille="1.1em" />
-                {{ site().actif === false ? 'Rouvrir le site' : confirmerFermeture() ? 'Confirmer la fermeture' : 'Fermer le site' }}
-              </button>
-            </div>
+            <button shwoBouton [variante]="site().actif === false ? 'principal' : 'danger'" type="button" (click)="changerEtat()">
+              <shwo-icone [icone]="icones.etat" taille="1.1em" />
+              {{ site().actif === false ? 'Rouvrir le site' : 'Fermer le site' }}
+            </button>
           </div>
-          @if (confirmerFermeture()) {
-            <p class="etat etat--attention" role="alert">
-              Fermer {{ site().nom }} ? Plus de nouvelles inscriptions ; les cours en cours se poursuivent.
-            </p>
-          } @else if (site().actif === false) {
+          @if (site().actif === false) {
             <p class="rubrique__aide">Aucune nouvelle inscription. Dossiers et paiements restent consultables.</p>
           }
         </section>

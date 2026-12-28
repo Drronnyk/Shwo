@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, inject, input, resource, signal, viewChild,
+  ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, resource, signal, viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import {
@@ -18,6 +18,7 @@ import { libelleRole } from '../../shared/format/libelles';
 import { TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
 import { Chargement } from '../../shared/ui/chargement';
+import { Confirmation } from '../../shared/ui/confirmation';
 import { Icone } from '../../shared/ui/icone';
 import { MenuLigne } from '../../shared/ui/menu-ligne';
 import { Pastille } from '../../shared/ui/pastille';
@@ -77,6 +78,7 @@ export class ListePersonnel implements OnInit {
   private readonly fiche = inject(FicheOuverte);
   private readonly site = inject(SiteCourant);
   private readonly notifications = inject(Notifications);
+  private readonly confirmation = inject(Confirmation);
   protected readonly referentiel = inject(Referentiel);
 
   protected readonly icones = {
@@ -109,12 +111,6 @@ export class ListePersonnel implements OnInit {
   protected readonly filtresActifs = computed(() => !!this.q() || !!this.roleDemande() || !!this.statutDemande());
 
   private readonly boitePoste = viewChild.required(BoitePoste);
-
-  // La désactivation : le membre en attente de confirmation, l'envoi en cours, un refus du serveur.
-  private readonly confirmation = viewChild.required<ElementRef<HTMLDialogElement>>('confirmation');
-  protected readonly aDesactiver = signal<MembrePersonnel | null>(null);
-  protected readonly desactivation = signal(false);
-  protected readonly erreurDesactivation = signal<string | null>(null);
 
   protected readonly saisie = signal('');
   private minuterie: ReturnType<typeof setTimeout> | undefined;
@@ -231,47 +227,30 @@ export class ListePersonnel implements OnInit {
     this.liste.reload();
   }
 
-  protected demanderDesactivation(membre: MembrePersonnel): void {
-    this.erreurDesactivation.set(null);
-    this.aDesactiver.set(membre);
-    this.confirmation().nativeElement.showModal();
-  }
-
   protected async desactiver(membre: MembrePersonnel): Promise<void> {
-    this.desactivation.set(true);
-    this.erreurDesactivation.set(null);
-    try {
-      await this.api.changerActivation(membre.id, false);
-      this.notifications.afficher(`${membre.prenom} ${membre.nom} est désactivé. Sa fiche reste consultable.`);
-      this.fermerConfirmation();
-      this.liste.reload();
-    } catch (e) {
-      const probleme = lireProbleme(e);
-      this.erreurDesactivation.set(probleme.detail ?? probleme.title);
-    } finally {
-      this.desactivation.set(false);
-    }
+    await this.confirmation.demander({
+      operation: `désactiver ${membre.prenom} ${membre.nom}`,
+      consequence: 'Cette personne ne pourra plus se connecter. Sa fiche reste consultable.',
+      bouton: 'Désactiver',
+      danger: true,
+      faire: () => this.changerActivation(membre, false, `${membre.prenom} ${membre.nom} est désactivé. Sa fiche reste consultable.`),
+    });
   }
 
-  /** Réactiver ne fait rien perdre : pas de confirmation. */
+  /** Réactiver rend un accès : c'est confirmé aussi. */
   protected async reactiver(membre: MembrePersonnel): Promise<void> {
-    try {
-      await this.api.changerActivation(membre.id, true);
-      this.notifications.afficher(`${membre.prenom} ${membre.nom} est de nouveau actif.`);
-      this.liste.reload();
-    } catch (e) {
-      const probleme = lireProbleme(e);
-      this.notifications.afficher(probleme.detail ?? probleme.title, 'erreur');
-    }
+    await this.confirmation.demander({
+      operation: `réactiver ${membre.prenom} ${membre.nom}`,
+      consequence: 'Si cette personne a un compte, elle pourra de nouveau se connecter.',
+      bouton: 'Réactiver',
+      faire: () => this.changerActivation(membre, true, `${membre.prenom} ${membre.nom} est de nouveau actif.`),
+    });
   }
 
-  protected fermerConfirmation(): void {
-    this.confirmation().nativeElement.close();
-  }
-
-  protected confirmationFermee(): void {
-    this.aDesactiver.set(null);
-    this.erreurDesactivation.set(null);
+  private async changerActivation(membre: MembrePersonnel, actif: boolean, succes: string): Promise<void> {
+    await this.api.changerActivation(membre.id, actif);
+    this.notifications.afficher(succes);
+    this.liste.reload();
   }
 
   private naviguer(parametres: Record<string, string | number | null>, remplacer = false): void {

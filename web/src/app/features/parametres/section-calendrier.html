@@ -75,7 +75,7 @@
                 Modifier
               </button>
               <div class="menu-ligne__separateur" role="separator"></div>
-              <button type="button" role="menuitem" class="menu-ligne__choix menu-ligne__choix--danger" [disabled]="envoi() === j.id" (click)="supprimer(j)">
+              <button type="button" role="menuitem" class="menu-ligne__choix menu-ligne__choix--danger" (click)="supprimer(j)">
                 <shwo-icone [icone]="icones.supprimer" taille="1.1em" />
                 Supprimer
               </button>

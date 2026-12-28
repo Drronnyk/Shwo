@@ -3,7 +3,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSign
 import { FormsModule } from '@angular/forms';
 import { BookOpen, CircleAlert, History, Package, PackagePlus, Pencil, Power } from 'lucide';
 import { DocumentsApi } from '../../core/api/documents-api';
-import { lireProbleme } from '../../core/api/problemes';
 import { DocumentVendu, SortiesSite } from '../../core/modeles';
 import { Notifications } from '../../core/notifications';
 import { Referentiel } from '../../core/referentiel';
@@ -13,6 +12,7 @@ import { FcfaPipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
 import { Chargement } from '../../shared/ui/chargement';
+import { Confirmation } from '../../shared/ui/confirmation';
 import { Icone } from '../../shared/ui/icone';
 import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { Pastille } from '../../shared/ui/pastille';
@@ -47,6 +47,7 @@ export class FicheDocument {
 
   private readonly api = inject(DocumentsApi);
   private readonly notifications = inject(Notifications);
+  private readonly confirmation = inject(Confirmation);
   private readonly session = inject(Session);
   protected readonly referentiel = inject(Referentiel);
   protected readonly siteCourant = inject(SiteCourant);
@@ -59,7 +60,6 @@ export class FicheDocument {
   protected readonly estDirecteur = computed(() => this.session.utilisateur()?.role === 'Directeur');
   protected readonly onglet = linkedSignal<string>(() => (this.edition() ? 'informations' : 'stock'));
   protected readonly enEdition = linkedSignal(() => this.edition());
-  protected readonly envoi = signal<string | null>(null);
   protected readonly erreur = signal<string | null>(null);
 
   protected readonly onglets = computed<OngletFiche[]>(() => [
@@ -113,20 +113,19 @@ export class FicheDocument {
       this.erreur.set(`Saisissez un nombre entier d’exemplaires, de 1 à ${QUANTITE_MAX.toLocaleString('fr-FR')}.`);
       return;
     }
-    this.envoi.set('stock');
-    try {
-      const document = await this.api.mettreEnStock(this.document().id, site.id, quantite);
-      this.quantiteSaisie = null;
-      this.notifications.afficher(
-        `${exemplaires(quantite)} de « ${document.titre} » ${quantite > 1 ? 'ajoutés' : 'ajouté'} au stock de ${site.nom}.`,
-      );
-      this.modifie.emit(document);
-    } catch (e) {
-      const probleme = lireProbleme(e);
-      this.erreur.set(probleme.detail ?? probleme.title);
-    } finally {
-      this.envoi.set(null);
-    }
+    await this.confirmation.demander({
+      operation: `ajouter ${exemplaires(quantite)} de « ${this.document().titre} » au stock de ${site.nom}`,
+      consequence: 'Une entrée en stock ne se corrige pas ensuite.',
+      bouton: 'Mettre en stock',
+      faire: async () => {
+        const document = await this.api.mettreEnStock(this.document().id, site.id, quantite);
+        this.quantiteSaisie = null;
+        this.notifications.afficher(
+          `${exemplaires(quantite)} de « ${document.titre} » ${quantite > 1 ? 'ajoutés' : 'ajouté'} au stock de ${site.nom}.`,
+        );
+        this.modifie.emit(document);
+      },
+    });
   }
 
   protected modifier(): void {
@@ -141,20 +140,17 @@ export class FicheDocument {
   }
 
   protected async changerCatalogue(): Promise<void> {
-    const actuel = this.document();
-    this.envoi.set('catalogue');
-    this.erreur.set(null);
-    try {
-      const document = actuel.actif ? await this.api.retirer(actuel.id) : await this.api.remettreEnVente(actuel.id);
-      this.notifications.afficher(
-        document.actif ? `« ${document.titre} » est de nouveau en vente.` : `« ${document.titre} » est retiré du catalogue.`,
-      );
-      this.modifie.emit(document);
-    } catch (e) {
-      const probleme = lireProbleme(e);
-      this.erreur.set(probleme.detail ?? probleme.title);
-    } finally {
-      this.envoi.set(null);
-    }
+    const { id, titre, actif } = this.document();
+    await this.confirmation.demander({
+      operation: actif ? `retirer « ${titre} » du catalogue` : `remettre « ${titre} » en vente`,
+      consequence: actif ? 'Il ne se vendra plus, sur aucun site. Son stock et ses ventes restent.' : undefined,
+      bouton: actif ? 'Retirer' : 'Remettre en vente',
+      danger: actif,
+      faire: async () => {
+        const document = await (actif ? this.api.retirer(id) : this.api.remettreEnVente(id));
+        this.notifications.afficher(actif ? `« ${titre} » est retiré du catalogue.` : `« ${titre} » est de nouveau en vente.`);
+        this.modifie.emit(document);
+      },
+    });
   }
 }

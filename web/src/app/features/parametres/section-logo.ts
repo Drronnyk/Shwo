@@ -5,6 +5,7 @@ import { COTE_MIN_IMAGE, TAILLE_MAX_IMAGE, TYPES_IMAGE, lireDimensions } from '.
 import { LogoCentre } from '../../core/logo-centre';
 import { Notifications } from '../../core/notifications';
 import { Bouton } from '../../shared/ui/bouton';
+import { Confirmation } from '../../shared/ui/confirmation';
 import { Icone } from '../../shared/ui/icone';
 import { Logo } from '../../shared/ui/logo';
 import { EtatParametres } from './etat-parametres';
@@ -49,6 +50,7 @@ export function refusDimensionsLogo(largeur: number, hauteur: number): string | 
 export class SectionLogo {
   protected readonly etat = inject(EtatParametres);
   private readonly notifications = inject(Notifications);
+  private readonly confirmation = inject(Confirmation);
   protected readonly logo = inject(LogoCentre);
   protected readonly icones = { section: Image, alerte: CircleAlert, importer: ImageUp, retirer: Trash2 };
 
@@ -89,14 +91,15 @@ export class SectionLogo {
 
   protected async retirer(): Promise<void> {
     this.erreur.set(null);
-    this.envoi.set(true);
-    try {
-      await this.etat.retirerLogo();
-      this.notifications.afficher('Logo retiré : les reçus portent de nouveau celui de Shwo.');
-    } catch (e) {
-      this.erreur.set(lireProbleme(e).title);
-    } finally {
-      this.envoi.set(false);
-    }
+    await this.confirmation.demander({
+      operation: 'retirer le logo du centre',
+      consequence: 'Les reçus porteront de nouveau celui de Shwo.',
+      bouton: 'Retirer',
+      danger: true,
+      faire: async () => {
+        await this.etat.retirerLogo();
+        this.notifications.afficher('Logo retiré : les reçus portent de nouveau celui de Shwo.');
+      },
+    });
   }
 }

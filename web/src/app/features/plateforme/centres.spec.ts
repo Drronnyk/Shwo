@@ -8,6 +8,7 @@ import { provideRouter } from '@angular/router';
 import { CentrePlateforme, Forfait } from '../../core/modeles';
 import { CentresPlateforme } from './centres';
 import { invitationExpiree } from './formulaire-invitation';
+import { monterConfirmation } from '../../shared/ui/confirmation-essais';
 import { imiterLesDialogues } from '../../shared/ui/dialogue-essais';
 
 registerLocaleData(localeFr);
@@ -79,10 +80,15 @@ describe('Onglet Centres de la plateforme', () => {
     expect(lignes()[1].querySelector('.centres__action button')!.textContent).toContain('Bloquer');
   });
 
-  it('bloque un centre puis montre son nouvel état', async () => {
+  it('bloque puis débloque un centre, après confirmation', async () => {
     const { attendre, lignes } = await ouvrir();
 
+    const popup = monterConfirmation();
     lignes()[1].querySelector<HTMLElement>('.centres__action button')!.click();
+    await popup.attendre();
+    expect(popup.texte()).toContain('Êtes-vous sûr de vouloir bloquer « Lingua Yaoundé » ?');
+    serveur.expectNone('/api/plateforme/centres/c-lingua/suspension');
+    await popup.valider();
     const requete = serveur.expectOne('/api/plateforme/centres/c-lingua/suspension');
     expect(requete.request.method).toBe('POST');
     requete.flush({ ...CENTRES[1], actif: false });
@@ -90,6 +96,14 @@ describe('Onglet Centres de la plateforme', () => {
 
     expect(lignes()[1].textContent).toContain('Bloqué');
     expect(lignes()[1].querySelector('.centres__action button')!.textContent).toContain('Débloquer');
+
+    lignes()[1].querySelector<HTMLElement>('.centres__action button')!.click();
+    await popup.attendre();
+    serveur.expectNone('/api/plateforme/centres/c-lingua/reactivation');
+    await popup.valider();
+    serveur.expectOne('/api/plateforme/centres/c-lingua/reactivation').flush(CENTRES[1]);
+    await attendre();
+    expect(lignes()[1].textContent).toContain('Actif');
   });
 
   it('ouvre un centre avec son forfait et ses dates, puis recharge la liste', async () => {
