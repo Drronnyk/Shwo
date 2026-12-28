@@ -56,16 +56,15 @@
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  overflow: hidden auto;
+  overflow: hidden;
   border-right: 1px solid var(--nuit-trait);
   background: var(--nuit);
   color: var(--nuit-texte);
-  scrollbar-width: thin;
-  scrollbar-color: var(--nuit-releve) transparent;
 }
 
 .menu__marque {
   display: flex;
+  flex: none;
   align-items: center;
   min-height: 3.75rem;
   padding: 0 var(--e5);
@@ -75,7 +74,12 @@
 }
 
 .menu__navigation {
+  // Seules les sections défilent : le logo et le pied (Paramètres) restent à l'écran.
   flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--nuit-releve) transparent;
   display: flex;
   flex-direction: column;
   gap: var(--e5);
@@ -179,6 +183,7 @@
 }
 
 .menu__pied {
+  flex: none;
   padding: var(--e3);
   border-top: 1px solid var(--nuit-trait);
 }

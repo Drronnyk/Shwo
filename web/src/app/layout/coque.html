@@ -39,18 +39,22 @@
       }
     </nav>
 
-    <div class="menu__pied">
-      <a
-        class="menu__lien"
-        routerLink="/atelier"
-        routerLinkActive="menu__lien--actif"
-        ariaCurrentWhenActive="page"
-        [attr.title]="enRail() ? 'Atelier des composants' : null"
-      >
-        <shwo-icone [icone]="icones.atelier" />
-        <span class="menu__libelle">Atelier des composants</span>
-      </a>
-    </div>
+    @if (pied().length > 0) {
+      <nav class="menu__pied" aria-label="Réglages">
+        @for (entree of pied(); track entree.libelle) {
+          <a
+            class="menu__lien"
+            [routerLink]="entree.lien"
+            routerLinkActive="menu__lien--actif"
+            ariaCurrentWhenActive="page"
+            [attr.title]="enRail() ? entree.libelle : null"
+          >
+            <shwo-icone [icone]="entree.icone" />
+            <span class="menu__libelle">{{ entree.libelle }}</span>
+          </a>
+        }
+      </nav>
+    }
   </aside>
 
   @if (ecranEtroit() && tiroirOuvert()) {

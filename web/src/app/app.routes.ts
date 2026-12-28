@@ -258,6 +258,7 @@ export const routes: Routes = [
       {
         path: 'atelier',
         title: 'Atelier des composants · Shwo',
+        canActivate: [exigeAdministrateurPlateforme],
         loadComponent: () => import('./features/atelier/atelier').then((m) => m.Atelier),
       },
     ],
