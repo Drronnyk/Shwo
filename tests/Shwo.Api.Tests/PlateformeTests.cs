@@ -134,22 +134,50 @@ public sealed class PlateformeTests(ApiShwo api) : IClassFixture<ApiShwo>
     }
 
     [Fact]
-    public async Task Un_centre_suspendu_refuse_la_connexion_et_l_ancien_jeton_puis_la_reactivation_rend_l_acces()
+    public async Task Un_centre_bloque_est_prevenu_aussitot_et_tout_lui_est_refuse_jusqu_au_deblocage()
     {
         HttpClient administrateur = await api.DirecteurAsync();
         (Guid centreId, string email) = await OuvrirUnCentreAsync(administrateur);
         HttpClient directrice = await api.ClientConnecteAsync(email, MotDePasse);
         await directrice.LireAsync("/api/sites");
+        await directrice.LireAsync("/api/acces", HttpStatusCode.NoContent);
+        Task<string> prevenue = await AttendreAsync();
 
         JsonElement suspendu = await administrateur.PosterAsync(
             $"/api/plateforme/centres/{centreId}/suspension", new { }, HttpStatusCode.OK);
         Assert.False(suspendu.GetProperty("actif").GetBoolean());
 
-        await directrice.LireAsync("/api/sites", HttpStatusCode.Unauthorized);
-        Assert.Equal(HttpStatusCode.Unauthorized, await ConnexionAsync(email, MotDePasse));
+        // Son écran ouvert l'apprend sans rien demander, et une saisie en cours ne passe plus.
+        await prevenue.WaitAsync(TimeSpan.FromSeconds(5));
+        JsonElement refus = await directrice.LireAsync("/api/acces", HttpStatusCode.PaymentRequired);
+        Assert.Equal("centre-suspendu", refus.GetProperty("title").GetString());
+        await directrice.PosterAsync("/api/sites", new { nom = "Akwa", ville = "Douala" }, HttpStatusCode.PaymentRequired);
+        await directrice.PosterAsync(
+            "/api/auth/mot-de-passe", new { ancienMotDePasse = MotDePasse, nouveauMotDePasse = "Nouvelle2026!" }, HttpStatusCode.PaymentRequired);
 
+        // La connexion ne passe qu'avec le bon mot de passe, et n'ouvre rien d'autre que l'explication.
+        Assert.Equal(HttpStatusCode.Unauthorized, await ConnexionAsync(email, "Mauvais2026!"));
+        HttpClient reconnectee = await api.ClientConnecteAsync(email, MotDePasse);
+        await reconnectee.LireAsync("/api/auth/moi");
+        await reconnectee.LireAsync("/api/sites", HttpStatusCode.PaymentRequired);
+
+        // Le déblocage prévient aussi, et rend l'accès sans se reconnecter.
+        prevenue = await AttendreAsync();
         await administrateur.PosterAsync($"/api/plateforme/centres/{centreId}/reactivation", new { }, HttpStatusCode.OK);
-        Assert.Equal(HttpStatusCode.OK, await ConnexionAsync(email, MotDePasse));
+        await prevenue.WaitAsync(TimeSpan.FromSeconds(5));
+        await directrice.LireAsync("/api/sites");
+
+        // Sans jeton, on n'attend rien.
+        await api.CreateClient().LireAsync("/api/acces/changements", HttpStatusCode.Unauthorized);
+
+        async Task<Task<string>> AttendreAsync()
+        {
+            string connue = await VersionAsync(null);
+            return VersionAsync(connue);
+        }
+
+        async Task<string> VersionAsync(string? connue) =>
+            (await directrice.LireAsync($"/api/acces/changements?connue={connue}")).GetProperty("version").GetString()!;
     }
 
     [Fact]

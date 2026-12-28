@@ -55,10 +55,17 @@ public interface IPlateformeDepot
 }
 
 /// <summary>Le centre de la personne connectée, pour l'onglet Paramètres et les reçus.</summary>
+/// <param name="Actif">Faux : l'administrateur de la plateforme a bloqué le centre.</param>
+/// <param name="Abonnement">Null : le centre n'en a pas, il garde son accès.</param>
+public sealed record AccesCentre(bool Actif, Abonnement? Abonnement);
+
 public interface ICentreDepot
 {
     Task<Centre?> TrouverAsync(Guid id, CancellationToken ct);
 
-    /// <summary>L'abonnement seul, sans charger le centre ni son logo : lu à chaque requête.</summary>
+    /// <summary>Ce qui ouvre ou ferme l'accès, sans charger le centre ni son logo : lu à chaque requête.</summary>
+    Task<AccesCentre?> TrouverAccesAsync(Guid id, CancellationToken ct);
+
+    /// <summary>L'abonnement seul, sans charger le centre ni son logo.</summary>
     Task<Abonnement?> TrouverAbonnementAsync(Guid id, CancellationToken ct);
 }

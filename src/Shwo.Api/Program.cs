@@ -54,6 +54,11 @@ builder.Services
         {
             OnTokenValidated = async contexte =>
             {
+                if (contexte.HttpContext.GetEndpoint()?.Metadata.GetMetadata<SansLectureDuCompteAttribute>() is not null)
+                {
+                    return;
+                }
+
                 // Un jeton d'avant les centres n'a pas de « centre_id » : il est refusé, il faut se reconnecter.
                 bool valide = Guid.TryParse(contexte.Principal?.FindFirst("sub")?.Value, out Guid id)
                     && Guid.TryParse(contexte.Principal!.FindFirst(GenerateurJeton.RevendicationCentre)?.Value, out _)
@@ -122,10 +127,10 @@ app.UseSerilogRequestLogging(options =>
 {
     options.MessageTemplate =
         "HTTP {RequestMethod} {RequestPath} → {StatusCode} en {Elapsed:0} ms ({Utilisateur}, {Role}, site {Site})";
-    // Les appels de santé de l'hébergeur, toutes les quelques secondes, noieraient les vraies requêtes.
+    // Les appels de santé de l'hébergeur et l'attente des écrans ouverts, toutes les quelques secondes, noieraient les vraies requêtes.
     options.GetLevel = (http, _, erreur) =>
         erreur is not null || http.Response.StatusCode >= 500 ? LogEventLevel.Error
-        : http.Request.Path == "/api/sante" ? LogEventLevel.Debug
+        : http.Request.Path == "/api/sante" || http.Request.Path == "/api/acces/changements" ? LogEventLevel.Debug
         : LogEventLevel.Information;
     options.EnrichDiagnosticContext = (contexte, http) =>
     {
@@ -152,7 +157,7 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// Un centre dont l'abonnement est terminé n'a plus accès à rien, sauf à la connexion (voir Common/AbonnementRequis.cs).
+// Un centre bloqué, ou dont l'abonnement est terminé, n'a plus accès à rien, sauf à la connexion (voir Common/AbonnementRequis.cs).
 app.UseMiddleware<AbonnementRequis>();
 
 // Seulement là où un contrôleur le demande (voir Common/LimitesDebit.cs).

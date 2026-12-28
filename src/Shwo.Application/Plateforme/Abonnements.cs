@@ -16,7 +16,8 @@ public sealed record SaisieAbonnement(Guid ForfaitId, DateOnly Debut, DateOnly F
 /// Une facture à payer qui n'y correspond plus est annulée, et remplacée si l'échéance est proche.
 /// </summary>
 public sealed class DefinirAbonnement(
-    IPlateformeDepot plateforme, IForfaitDepot forfaits, IFactureDepot factures, IUniteDeTravail uniteDeTravail, TimeProvider horloge)
+    IPlateformeDepot plateforme, IForfaitDepot forfaits, IFactureDepot factures, IUniteDeTravail uniteDeTravail,
+    SignalAcces signal, TimeProvider horloge)
 {
     public async Task<Resultat<CentrePlateformeDto>> ExecuterAsync(Guid centreId, SaisieAbonnement saisie, CancellationToken ct = default)
     {
@@ -37,6 +38,7 @@ public sealed class DefinirAbonnement(
         await EmissionFacture.AnnulerPerimeesAsync(factures, centre, catalogue, ct);
         await EmissionFacture.EmettreSiDueAsync(factures, centre, catalogue, aujourdHui, ct);
         await uniteDeTravail.SauvegarderAsync(ct);
+        signal.Signaler(centreId);
 
         CentrePlateformeDto apres = (await plateforme.ListerCentresAsync(aujourdHui, ct)).Single(c => c.Id == centreId);
         return Resultat<CentrePlateformeDto>.Succes(apres);
@@ -56,14 +58,21 @@ public sealed class ObtenirAbonnement(ICentreDepot centres, IForfaitDepot forfai
 }
 
 /// <summary>
-/// Dit si le centre de la personne connectée a encore accès à Shwo. À l'échéance, tout se ferme jusqu'au
+/// Dit si le centre de la personne connectée a encore accès à Shwo. Bloqué par l'administrateur, tout se ferme sur-le-champ.
+/// À l'échéance, tout se ferme jusqu'au
 /// renouvellement. Les données ne bougent pas. Un centre sans abonnement, ou dont l'abonnement n'a pas commencé, garde son accès.
 /// </summary>
 public sealed class VerifierAbonnement(ICentreDepot centres, ICentreCourant courant, TimeProvider horloge)
 {
     public async Task<Erreur?> ExecuterAsync(CancellationToken ct = default)
     {
-        Abonnement? abonnement = courant.CentreId is Guid id ? await centres.TrouverAbonnementAsync(id, ct) : null;
+        AccesCentre? acces = courant.CentreId is Guid id ? await centres.TrouverAccesAsync(id, ct) : null;
+        if (acces is { Actif: false })
+        {
+            return Erreur.CentreSuspendu("L'accès de votre centre à Shwo est suspendu.");
+        }
+
+        Abonnement? abonnement = acces?.Abonnement;
         return abonnement?.EtatLe(horloge.AujourdHui()) == EtatAbonnement.Termine
             ? Erreur.AbonnementTermine($"L'abonnement de votre centre à Shwo a pris fin le {abonnement.Fin.EnFrancais()}.")
             : null;

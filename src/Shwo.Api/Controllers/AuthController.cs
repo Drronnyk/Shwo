@@ -26,7 +26,6 @@ public sealed record VerifierReinitialisationRequete(string? Jeton);
 
 [ApiController]
 [Route("api/auth")]
-[SansAbonnement]
 [Produces("application/json")]
 public sealed class AuthController : ControllerBase
 {
@@ -101,6 +100,7 @@ public sealed class AuthController : ControllerBase
 
     /// <summary>Qui suis-je ? Utile au front pour afficher le nom, le rôle, le site, et l'onglet Centres pour l'administrateur.</summary>
     [HttpGet("moi")]
+    [SansAbonnement]
     [ProducesResponseType<UtilisateurConnecte>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public ActionResult<UtilisateurConnecte> Moi()

@@ -101,14 +101,15 @@ public interface IServiceIdentite
         Guid id, string ancienMotDePasse, string nouveauMotDePasse, CancellationToken ct);
 
     /// <summary>
-    /// Vrai si le compte existe, est actif, que le tampon du jeton est encore le bon et que son centre n'est pas suspendu.
+    /// Vrai si le compte existe, est actif et que le tampon du jeton est encore le bon. Un centre bloqué se voit ailleurs
+    /// (VerifierAbonnement) : la personne doit apprendre pourquoi, pas être déconnectée sans explication.
     /// </summary>
     Task<bool> JetonEncoreValideAsync(Guid id, string tampon, CancellationToken ct);
 
     /// <summary>
     /// Le compte qui correspond à un compte Google : d'abord celui qui y est déjà lié, sinon celui qui porte
-    /// cet e-mail et n'est lié à aucun compte Google. Null si aucun, ou si le compte est désactivé, bloqué
-    /// ou que son centre est suspendu. Ne crée jamais de compte.
+    /// cet e-mail et n'est lié à aucun compte Google. Null si aucun, ou si le compte est désactivé ou
+    /// bloqué. Ne crée jamais de compte.
     /// </summary>
     Task<IdentiteVerifiee?> TrouverPourGoogleAsync(string sujetGoogle, string email, CancellationToken ct);
 

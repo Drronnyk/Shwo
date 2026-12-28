@@ -39,7 +39,7 @@ public class AbonnementsTests
     private void Abonner(DateOnly fin, DateOnly? debut = null) =>
         _goethe.Abonner(Abonnement.Creer(_croissance.Id, debut ?? new DateOnly(2027, 1, 1), fin));
 
-    private DefinirAbonnement Definir() => new(_plateforme, _forfaits, new FauxFactureDepot(_plateforme), _uniteDeTravail, _horloge);
+    private DefinirAbonnement Definir() => new(_plateforme, _forfaits, new FauxFactureDepot(_plateforme), _uniteDeTravail, new SignalAcces(_horloge), _horloge);
 
     private RappelerAbonnements Rappeler() => new(_plateforme, _forfaits, new FauxFactureDepot(_plateforme), _emails, _uniteDeTravail, _horloge);
 
@@ -159,6 +159,17 @@ public class AbonnementsTests
         Assert.Contains("24 janvier 2027", erreur.Message);
 
         Abonner(Aujourdhui.AddMonths(1));
+        Assert.Null(await VerifierAsync());
+    }
+
+    [Fact]
+    public async Task Un_centre_bloque_est_ferme_meme_avec_un_abonnement_en_cours()
+    {
+        Abonner(Aujourdhui.AddMonths(1));
+        _goethe.Suspendre();
+        Assert.Equal("centre-suspendu", (await VerifierAsync())!.Code);
+
+        _goethe.Reactiver();
         Assert.Null(await VerifierAsync());
     }
 

@@ -187,7 +187,7 @@ Vérifiées le 24 décembre 2026 :
 
 | | Limite |
 | --- | --- |
-| [Render](https://render.com/docs/free) | L'API dort après 15 minutes ; 750 heures par mois ; bande passante et minutes de construction limitées ; ports e-mail (SMTP) fermés, sans effet ici car Brevo passe par le web |
+| [Render](https://render.com/docs/free) | L'API dort après 15 minutes sans écran Shwo affiché (un onglet caché ne la tient pas éveillée) ; 750 heures par mois ; bande passante et minutes de construction limitées ; ports e-mail (SMTP) fermés, sans effet ici car Brevo passe par le web |
 | [Neon](https://neon.com/docs/introduction/plans) | 1 Go ; 100 heures-unités de calcul et 5 Go de trafic par mois ; veille après 5 minutes ; retour en arrière de 6 heures |
 
 ## 11. Et la production, plus tard ?

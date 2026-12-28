@@ -6,12 +6,19 @@ using Shwo.Infrastructure.Identite;
 
 namespace Shwo.Api.Common;
 
-/// <summary>À poser sur ce qui reste ouvert quand l'abonnement du centre est terminé : se connecter et savoir qui l'on est.</summary>
+/// <summary>À poser sur ce qui reste ouvert quand le centre n'a plus accès à Shwo : savoir qui l'on est, lire sa facture.</summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
 public sealed class SansAbonnementAttribute : Attribute;
 
 /// <summary>
-/// Refuse toute requête d'un centre dont l'abonnement est terminé, avec le code 402 (Payment Required) : l'écran affiche
+/// À poser sur une route qui ne révèle rien et qu'un écran appelle sans arrêt : la signature du jeton suffit,
+/// le compte n'est pas relu en base.
+/// </summary>
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class SansLectureDuCompteAttribute : Attribute;
+
+/// <summary>
+/// Refuse toute requête d'un centre bloqué ou dont l'abonnement est terminé, avec le code 402 (Payment Required) : l'écran affiche
 /// alors son cadenas. Le contrôle est ici, avant tous les contrôleurs, et non dans chacun : une nouvelle route est
 /// fermée d'office.
 /// </summary>
