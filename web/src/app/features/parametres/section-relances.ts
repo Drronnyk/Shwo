@@ -6,6 +6,7 @@ import { lireProbleme } from '../../core/api/problemes';
 import { Notifications } from '../../core/notifications';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
+import { Confirmation } from '../../shared/ui/confirmation';
 import { Icone } from '../../shared/ui/icone';
 import { EtatParametres } from './etat-parametres';
 import { PanneauSection } from './panneau-section';
@@ -90,6 +91,7 @@ const MOTS: { mot: string; libelle: string; exemple: string }[] = [
 export class SectionRelances implements OnInit {
   private readonly etat = inject(EtatParametres);
   private readonly notifications = inject(Notifications);
+  private readonly confirmation = inject(Confirmation);
   private readonly zone = viewChild.required<ElementRef<HTMLTextAreaElement>>('zone');
   protected readonly icones = { section: BellRing, alerte: CircleAlert };
   protected readonly max = LONGUEUR_MAX_RELANCE;
@@ -128,22 +130,33 @@ export class SectionRelances implements OnInit {
   }
 
   protected async retablir(): Promise<void> {
-    await this.envoyer(null, 'Le texte de Shwo est rétabli.');
+    this.erreur.set(null);
+    await this.confirmation.demander({
+      operation: 'revenir au texte de Shwo',
+      consequence: 'Votre message sera perdu.',
+      bouton: 'Remplacer mon message',
+      danger: true,
+      faire: () => this.appliquer(null, 'Le texte de Shwo est rétabli.'),
+    });
   }
 
-  private async envoyer(message: string | null, succes: string): Promise<void> {
+  private async envoyer(message: string, succes: string): Promise<void> {
     this.erreur.set(null);
     this.envoi.set(true);
     try {
-      await this.etat.modifierMessageRelance(message);
-      this.remplir();
-      this.notifications.afficher(succes);
+      await this.appliquer(message, succes);
     } catch (e) {
       const probleme = lireProbleme(e);
       this.erreur.set(probleme.detail ?? probleme.title);
     } finally {
       this.envoi.set(false);
     }
+  }
+
+  private async appliquer(message: string | null, succes: string): Promise<void> {
+    await this.etat.modifierMessageRelance(message);
+    this.remplir();
+    this.notifications.afficher(succes);
   }
 
   private remplir(): void {

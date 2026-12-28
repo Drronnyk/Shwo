@@ -258,32 +258,12 @@
                     <td class="nombre"><shwo-montant [valeur]="v.montant" /></td>
                     @if (peutEncaisser()) {
                       <td class="vente__action">
-                        @if (!v.estAnnulee && venteAAnnuler()?.id !== v.id) {
-                          <button shwoBouton variante="discret" type="button" (click)="demanderAnnulation(v)">Annuler</button>
+                        @if (!v.estAnnulee) {
+                          <button shwoBouton variante="discret" type="button" (click)="annulerVente(v)">Annuler</button>
                         }
                       </td>
                     }
                   </tr>
-                  @if (venteAAnnuler()?.id === v.id) {
-                    <tr class="vente__annulation">
-                      <td [attr.colspan]="peutEncaisser() ? 5 : 4">
-                        <form class="annulation" (submit)="$event.preventDefault(); annulerVente()">
-                          <label for="motif-{{ v.id }}">
-                            Motif de l’annulation de {{ v.numeroRecu }} (les exemplaires reviennent en stock)
-                          </label>
-                          <div class="annulation__ligne">
-                            <input id="motif-{{ v.id }}" [value]="motifAnnulation()" (input)="saisirMotif($event)" maxlength="250"
-                                   placeholder="Par exemple : manuel rendu, erreur de saisie" autocomplete="off" />
-                            <button shwoBouton type="submit" variante="danger" [chargement]="annulationEnCours()">Annuler la vente</button>
-                            <button shwoBouton type="button" variante="discret" (click)="venteAAnnuler.set(null)">Garder</button>
-                          </div>
-                          @if (erreurAnnulation(); as message) {
-                            <p class="annulation__erreur" role="alert">{{ message }}</p>
-                          }
-                        </form>
-                      </td>
-                    </tr>
-                  }
                 }
               </tbody>
             </table>

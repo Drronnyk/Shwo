@@ -190,6 +190,9 @@ Dès qu'une réponse se fait attendre, le logo tourne : c'est l'indicateur de ch
 - Les actions d'une ligne (Modifier, Retirer…) se rangent dans le menu ⋮ (`shwo-menu-ligne`), jamais en boutons exposés.
 - Un formulaire ne prend jamais une page : il s'ouvre dans `shwo-panneau-fiche`. Il déclare `shwoSaisie`, pour que
   quitter le panneau avec des modifications non enregistrées demande d'abord d'abandonner ou de continuer.
+- Une action délicate passe par `Confirmation` (`shared/ui/confirmation.ts`), jamais par une boîte à elle : « Êtes-vous sûr de vouloir… ? », la conséquence
+  si la question ne la dit pas, « Annuler » puis le verbe de l'action. Est délicat ce qui ouvre ou retire un accès, ferme, retire, efface, envoie un e-mail
+  d'un seul clic ou ne se corrige pas ensuite. Un formulaire qui a son bouton « Enregistrer » ne demande rien de plus : trop de questions, et on clique sans lire.
 - Une collection se présente en liste (`styles/_listes.scss`) : indicateurs cliquables, filtres, tableau, menu ⋮.
   Sites et Langues, courtes et visuelles, s'ouvrent en cartes et proposent le tableau par une bascule (`.bascule-vue`).
 - Dans une fiche, les onglets sont à la verticale, à gauche (`styles/_panneaux.scss`). Ils ne passent en bande horizontale

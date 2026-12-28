@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { Site } from '../../core/modeles';
+import { monterConfirmation } from '../../shared/ui/confirmation-essais';
 import { LocalisationSite } from './localisation-site';
 
 const AKWA: Site = { id: 's1', nom: 'Akwa', ville: 'Douala', pays: 'CM', position: null };
@@ -161,12 +162,13 @@ describe('Onglet Localisation d’un site', () => {
   it('retire le site de la carte seulement après confirmation', async () => {
     const { attendre, bouton } = await ouvrir(PLACE);
 
+    const popup = monterConfirmation();
     bouton('Retirer de la carte')!.click();
-    await attendre();
+    await popup.attendre();
+    expect(popup.texte()).toContain('retirer le site Akwa de la carte ?');
     serveur.expectNone('/api/sites/s1/localisation');
 
-    bouton('Confirmer le retrait')!.click();
-    await attendre();
+    await popup.valider();
     const retrait = serveur.expectOne('/api/sites/s1/localisation');
     expect(retrait.request.body).toEqual({ pays: 'CM', ville: 'Douala', position: null });
     retrait.flush(AKWA);

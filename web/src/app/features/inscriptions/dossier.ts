@@ -16,6 +16,7 @@ import { libelleEcheance, libelleMode, libelleStatut, nomComplet, tonStatut } fr
 import { FcfaPipe, TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
 import { Chargement } from '../../shared/ui/chargement';
+import { Confirmation } from '../../shared/ui/confirmation';
 import { Icone } from '../../shared/ui/icone';
 import { Montant } from '../../shared/ui/montant';
 import { Onglet, Onglets } from '../../shared/ui/onglets';
@@ -49,6 +50,7 @@ export class DossierInscription {
   private readonly apprenantsApi = inject(ApprenantsApi);
   private readonly sessionsApi = inject(SessionsApi);
   private readonly session = inject(Session);
+  private readonly confirmation = inject(Confirmation);
   protected readonly referentiel = inject(Referentiel);
   private readonly locale = inject(LOCALE_ID);
 
@@ -154,11 +156,6 @@ export class DossierInscription {
   // ─── Vente de documents ──────────────────────────────────────────────────────────────────
   protected readonly venteOuverte = signal(false);
   protected readonly derniereVente = signal<VenteEnregistree | null>(null);
-  /** La vente dont on saisit le motif d'annulation. */
-  protected readonly venteAAnnuler = signal<VenteDocument | null>(null);
-  protected readonly motifAnnulation = signal('');
-  protected readonly annulationEnCours = signal(false);
-  protected readonly erreurAnnulation = signal<string | null>(null);
 
   constructor() {
     void this.referentiel.charger().catch(() => undefined);
@@ -187,38 +184,23 @@ export class DossierInscription {
     this.inscription.reload();
   }
 
-  protected demanderAnnulation(vente: VenteDocument): void {
-    this.venteAAnnuler.set(vente);
-    this.motifAnnulation.set('');
-    this.erreurAnnulation.set(null);
-  }
-
-  protected saisirMotif(evenement: Event): void {
-    this.motifAnnulation.set((evenement.target as HTMLInputElement).value);
-  }
-
-  protected async annulerVente(): Promise<void> {
-    const vente = this.venteAAnnuler();
-    const motif = this.motifAnnulation().trim();
-    if (!vente) return;
-    if (!motif) {
-      this.erreurAnnulation.set('Indiquez le motif : il reste dans l’historique de la vente.');
-      return;
-    }
-
-    this.annulationEnCours.set(true);
-    this.erreurAnnulation.set(null);
-    try {
-      const inscription = await this.inscriptionsApi.annulerVente(this.id(), vente.id, motif);
-      this.inscription.set(inscription);
-      this.venteAAnnuler.set(null);
-      this.derniereVente.set(null);
-    } catch (e) {
-      const probleme = lireProbleme(e);
-      this.erreurAnnulation.set(probleme.detail ?? probleme.title);
-    } finally {
-      this.annulationEnCours.set(false);
-    }
+  protected async annulerVente(vente: VenteDocument): Promise<void> {
+    await this.confirmation.demander({
+      operation: `annuler la vente ${vente.numeroRecu}`,
+      consequence: `${vente.titre}, ${formaterFcfa(vente.montant)} FCFA. ${vente.quantite > 1 ? 'Les exemplaires reviennent' : 'L’exemplaire revient'} en stock.`,
+      bouton: 'Annuler la vente',
+      danger: true,
+      saisie: {
+        libelle: 'Motif',
+        type: 'text',
+        exemple: 'Ex. manuel rendu, erreur de saisie',
+        obligatoire: 'Indiquez le motif : il reste dans l’historique de la vente.',
+      },
+      faire: async (motif) => {
+        this.inscription.set(await this.inscriptionsApi.annulerVente(this.id(), vente.id, motif));
+        this.derniereVente.set(null);
+      },
+    });
   }
 
   protected creneauChange(inscription: Inscription): void {

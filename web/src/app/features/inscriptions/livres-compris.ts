@@ -8,6 +8,7 @@ import { estSansReponse } from '../../core/connexion';
 import { Inscription, LivreCompris } from '../../core/modeles';
 import { exemplaires, quantiteDans } from '../documents/stock';
 import { Bouton } from '../../shared/ui/bouton';
+import { Confirmation } from '../../shared/ui/confirmation';
 import { Icone } from '../../shared/ui/icone';
 import { Pastille } from '../../shared/ui/pastille';
 
@@ -47,7 +48,7 @@ import { Pastille } from '../../shared/ui/pastille';
           }
           @if (peutRemettre()) {
             @if (l.remisLe) {
-              <button shwoBouton variante="discret" type="button" [chargement]="enCours() === l.id" (click)="changer(l)">Annuler la remise</button>
+              <button shwoBouton variante="discret" type="button" [chargement]="enCours() === l.id" (click)="annulerRemise(l)">Annuler la remise</button>
             } @else if (quantite !== 0) {
               <button shwoBouton type="button" [chargement]="enCours() === l.id" (click)="changer(l)">Remettre</button>
             }
@@ -72,6 +73,7 @@ export class LivresCompris {
 
   private readonly inscriptionsApi = inject(InscriptionsApi);
   private readonly documentsApi = inject(DocumentsApi);
+  private readonly confirmation = inject(Confirmation);
   protected readonly icones = { alerte: CircleAlert };
   protected readonly exemplaires = exemplaires;
   protected readonly enCours = signal<string | null>(null);
@@ -87,6 +89,16 @@ export class LivresCompris {
   protected stock(livre: LivreCompris): number | null {
     const document = this.catalogue.hasValue() ? this.catalogue.value().find((d) => d.id === livre.documentId) : undefined;
     return document ? quantiteDans(document, this.siteId()) : null;
+  }
+
+  protected async annulerRemise(livre: LivreCompris): Promise<void> {
+    await this.confirmation.demander({
+      operation: `annuler la remise de « ${livre.titre} »`,
+      consequence: 'L’exemplaire revient en stock.',
+      bouton: 'Annuler la remise',
+      danger: true,
+      faire: () => this.changer(livre),
+    });
   }
 
   protected async changer(livre: LivreCompris): Promise<void> {

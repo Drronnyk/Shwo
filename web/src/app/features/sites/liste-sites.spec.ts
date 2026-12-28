@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
+import { monterConfirmation } from '../../shared/ui/confirmation-essais';
 import { ListeSites } from './liste-sites';
 
 const AKWA = {
@@ -190,13 +191,13 @@ describe('Onglet Sites', () => {
     await attendre();
     expect(texte()).toContain('Rue Joss');
 
+    const popup = monterConfirmation();
     bouton('Fermer le site').click();
-    await attendre();
-    expect(texte()).toContain('Fermer Akwa ?');
+    await popup.attendre();
+    expect(popup.texte()).toContain('Êtes-vous sûr de vouloir fermer le site Akwa ?');
     serveur.expectNone('/api/sites/s1/fermeture');
 
-    bouton('Confirmer la fermeture').click();
-    await attendre();
+    await popup.valider();
     serveur.expectOne('/api/sites/s1/fermeture').flush({ ...AKWA, actif: false });
     await attendre();
     serveur.expectOne('/api/sites').flush([{ ...AKWA, actif: false }, BASTOS]);
@@ -238,8 +239,17 @@ describe('Onglet Sites', () => {
 
     const interrupteur = element.querySelector<HTMLInputElement>('.interrupteur input')!;
     expect(interrupteur.checked).toBe(true);
+    const popup = monterConfirmation();
     interrupteur.click();
-    await attendre();
+    await popup.attendre();
+    // Annuler remet l'interrupteur à sa place.
+    await popup.annuler();
+    expect(interrupteur.checked).toBe(true);
+    serveur.expectNone('/api/langues/l1/sites/s1');
+
+    interrupteur.click();
+    await popup.attendre();
+    await popup.valider();
 
     const fermeture = serveur.expectOne('/api/langues/l1/sites/s1');
     expect(fermeture.request.method).toBe('DELETE');

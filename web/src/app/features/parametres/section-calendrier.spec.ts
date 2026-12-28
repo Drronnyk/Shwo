@@ -4,6 +4,7 @@ import localeFr from '@angular/common/locales/fr';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { monterConfirmation } from '../../shared/ui/confirmation-essais';
 import { SectionCalendrier } from './section-calendrier';
 
 registerLocaleData(localeFr);
@@ -66,6 +67,18 @@ describe('Paramètres › Calendrier', () => {
     creation.flush({ id: 'j2', nom: 'Congés', debut: `${annee}-08-10`, fin: `${annee}-08-10` });
     await attendre();
     expect(noms()).toEqual(['Congés', 'Noël']);
+
+    const popup = monterConfirmation();
+    element.querySelector<HTMLButtonElement>('button[aria-label="Actions pour Congés"]')!.click();
+    await attendre();
+    bouton('Supprimer').click();
+    await popup.attendre();
+    expect(popup.texte()).toContain('supprimer « Congés » du calendrier ?');
+    serveur.expectNone('/api/jours-fermes/j2');
+    await popup.valider();
+    serveur.expectOne({ url: '/api/jours-fermes/j2', method: 'DELETE' }).flush(null);
+    await attendre();
+    expect(noms()).toEqual(['Noël']);
 
     element.querySelector<HTMLButtonElement>('button[aria-label="Année suivante"]')!.click();
     await attendre();

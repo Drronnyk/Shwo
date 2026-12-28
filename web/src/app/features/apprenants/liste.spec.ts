@@ -6,6 +6,7 @@ import { provideRouter, Router } from '@angular/router';
 import { PageApprenants, Role } from '../../core/modeles';
 import { FicheOuverte } from '../../core/fiche-ouverte';
 import { Notifications } from '../../core/notifications';
+import { monterConfirmation } from '../../shared/ui/confirmation-essais';
 import { ListeApprenants } from './liste';
 
 const PAGE: PageApprenants = {
@@ -162,16 +163,15 @@ describe('Liste des apprenants', () => {
     });
 
     it('laisse le directeur archiver après confirmation, puis recharge la liste', async () => {
-      const { element, choix, attendre } = await ouvrirLeMenu('Directeur');
+      const { choix, attendre } = await ouvrirLeMenu('Directeur');
+      const popup = monterConfirmation();
       expect(choix().map((c) => c.textContent!.trim())).toEqual(['Voir la fiche', 'Modifier', 'Archiver']);
 
       choix()[2].click();
-      await attendre();
-      const dialogue = element.querySelector('dialog')!;
-      expect(dialogue.hasAttribute('open')).toBe(true);
-      expect(dialogue.textContent).toContain('Archiver Aïcha Mbarga ?');
+      await popup.attendre();
+      expect(popup.texte()).toContain('Êtes-vous sûr de vouloir archiver Aïcha Mbarga ?');
 
-      dialogue.querySelector<HTMLButtonElement>('.confirmation__valider')!.click();
+      await popup.valider();
       const requete = serveur.expectOne('/api/apprenants/a1/archivage');
       expect(requete.request.method).toBe('POST');
       requete.flush({ id: 'a1' });
@@ -179,25 +179,24 @@ describe('Liste des apprenants', () => {
 
       serveur.expectOne((r) => r.url === '/api/apprenants/liste').flush({ ...PAGE, apprenants: [PAGE.apprenants[1]] });
       await attendre();
-      expect(dialogue.hasAttribute('open')).toBe(false);
+      expect(popup.ouvert()).toBe(false);
       expect(TestBed.inject(Notifications).liste()[0].message).toBe('Fiche de Aïcha Mbarga archivée.');
     });
 
     it('affiche dans la confirmation la raison d’un refus, sans fermer', async () => {
-      const { element, choix, attendre } = await ouvrirLeMenu('Directeur');
+      const { choix } = await ouvrirLeMenu('Directeur');
+      const popup = monterConfirmation();
       choix()[2].click();
-      await attendre();
-      const dialogue = element.querySelector('dialog')!;
-
-      dialogue.querySelector<HTMLButtonElement>('.confirmation__valider')!.click();
+      await popup.attendre();
+      await popup.valider();
       serveur.expectOne('/api/apprenants/a1/archivage').flush(
         { title: 'conflit', detail: 'Aïcha Mbarga a encore une formation en cours : terminez-la avant de l’archiver.' },
         { status: 409, statusText: 'Conflict' },
       );
-      await attendre();
+      await popup.attendre();
 
-      expect(dialogue.hasAttribute('open')).toBe(true);
-      expect(dialogue.querySelector('[role="alert"]')!.textContent).toContain('formation en cours');
+      expect(popup.ouvert()).toBe(true);
+      expect(popup.texte()).toContain('formation en cours');
     });
   });
 

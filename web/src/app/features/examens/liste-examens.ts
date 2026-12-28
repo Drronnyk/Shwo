@@ -16,6 +16,7 @@ import { SiteCourant } from '../../core/site-courant';
 import { Recherche } from '../../shared/format/recherche';
 import { Bouton } from '../../shared/ui/bouton';
 import { Chargement } from '../../shared/ui/chargement';
+import { Confirmation } from '../../shared/ui/confirmation';
 import { Icone } from '../../shared/ui/icone';
 import { PhotoFiche } from '../../shared/ui/photo-fiche';
 import { MenuLigne } from '../../shared/ui/menu-ligne';
@@ -57,6 +58,7 @@ export class ListeExamens {
   private readonly api = inject(ExamensApi);
   private readonly sessionsApi = inject(SessionsApi);
   private readonly notifications = inject(Notifications);
+  private readonly confirmation = inject(Confirmation);
   private readonly connexion = inject(Session);
   protected readonly referentiel = inject(Referentiel);
   protected readonly siteCourant = inject(SiteCourant);
@@ -77,10 +79,9 @@ export class ListeExamens {
     params: () => this.siteCourant.id() ?? undefined,
     loader: ({ params }) => this.sessionsApi.lister(params),
   });
-  private readonly echec = signal<string | null>(null);
   protected readonly erreur = computed(() => {
     const chargement = this.examens.error() ?? this.sessions.error();
-    return this.echec() ?? (chargement ? lireProbleme(chargement).title : null);
+    return chargement ? lireProbleme(chargement).title : null;
   });
   private readonly tous = computed(() => (this.examens.hasValue() ? this.examens.value() : []));
 
@@ -121,7 +122,6 @@ export class ListeExamens {
   });
 
   protected readonly volet = signal<Volet | null>(null);
-  protected readonly envoi = signal(false);
   protected readonly examenOuvert = computed(() => {
     const v = this.volet();
     return v && 'examenId' in v ? this.tous().find((e) => e.id === v.examenId) ?? null : null;
@@ -163,7 +163,6 @@ export class ListeExamens {
   }
 
   protected ouvrir(examen: Examen): void {
-    this.echec.set(null);
     this.volet.set({ nom: 'examen', examenId: examen.id });
   }
 
@@ -179,19 +178,17 @@ export class ListeExamens {
     this.notifications.afficher(`Préparation à « ${session.examen} » ouverte.`);
   }
 
-  protected async changerCatalogue(examen: Examen): Promise<void> {
-    this.envoi.set(true);
-    this.echec.set(null);
-    try {
-      const apres = await (examen.actif ? this.api.retirer(examen.id) : this.api.remettre(examen.id));
-      this.remplacer(apres);
-      this.notifications.afficher(apres.actif ? `« ${apres.nom} » est de nouveau au catalogue.` : `« ${apres.nom} » est retiré du catalogue.`);
-    } catch (e) {
-      const probleme = lireProbleme(e);
-      this.echec.set(probleme.detail ?? probleme.title);
-    } finally {
-      this.envoi.set(false);
-    }
+  protected async changerCatalogue({ id, nom, actif }: Examen): Promise<void> {
+    await this.confirmation.demander({
+      operation: actif ? `retirer « ${nom} » du catalogue` : `remettre « ${nom} » au catalogue`,
+      consequence: actif ? 'Plus de nouvelle préparation ; celles en cours continuent.' : undefined,
+      bouton: actif ? 'Retirer' : 'Remettre',
+      danger: actif,
+      faire: async () => {
+        this.remplacer(await (actif ? this.api.retirer(id) : this.api.remettre(id)));
+        this.notifications.afficher(actif ? `« ${nom} » est retiré du catalogue.` : `« ${nom} » est de nouveau au catalogue.`);
+      },
+    });
   }
 
   /** La réponse de l'API remplace l'ancienne version, sans tout recharger. */

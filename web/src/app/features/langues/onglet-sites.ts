@@ -5,6 +5,7 @@ import { lireProbleme } from '../../core/api/problemes';
 import { cequiManque, preparation } from '../../core/langues';
 import { Langue, Site, Tarif } from '../../core/modeles';
 import { Notifications } from '../../core/notifications';
+import { Confirmation } from '../../shared/ui/confirmation';
 import { Icone } from '../../shared/ui/icone';
 
 /**
@@ -59,6 +60,7 @@ export class OngletSites {
 
   private readonly api = inject(LanguesApi);
   private readonly notifications = inject(Notifications);
+  private readonly confirmation = inject(Confirmation);
   protected readonly icones = { alerte: CircleAlert };
 
   protected readonly envoi = signal<string | null>(null);
@@ -72,20 +74,37 @@ export class OngletSites {
   );
 
   protected async basculer(site: Site, ouverte: boolean, evenement: Event): Promise<void> {
-    const langue = this.langue();
+    const interrupteur = evenement.target as HTMLInputElement;
     this.erreur.set(null);
+    if (!ouverte) {
+      const fait = await this.confirmation.demander({
+        operation: `fermer ${this.langue().nom} sur le site ${site.nom}`,
+        consequence: 'Plus de nouvelles inscriptions ; les cours en cours se poursuivent.',
+        bouton: 'Fermer',
+        danger: true,
+        faire: () => this.changerOuverture(site, false),
+      });
+      interrupteur.checked = !fait;
+      return;
+    }
+
     this.envoi.set(site.id);
     try {
-      await this.api.changerOuverture(langue.id, site.id, ouverte);
-      this.notifications.afficher(`${langue.nom} est ${ouverte ? 'autorisée' : 'fermée'} sur le site ${site.nom}.`);
-      this.change.emit();
+      await this.changerOuverture(site, true);
     } catch (e) {
       // L'interrupteur revient à sa place : rien n'a changé.
-      (evenement.target as HTMLInputElement).checked = !ouverte;
+      interrupteur.checked = false;
       const probleme = lireProbleme(e);
       this.erreur.set(probleme.detail ?? probleme.title);
     } finally {
       this.envoi.set(null);
     }
+  }
+
+  private async changerOuverture(site: Site, ouverte: boolean): Promise<void> {
+    const langue = this.langue();
+    await this.api.changerOuverture(langue.id, site.id, ouverte);
+    this.notifications.afficher(`${langue.nom} est ${ouverte ? 'autorisée' : 'fermée'} sur le site ${site.nom}.`);
+    this.change.emit();
   }
 }

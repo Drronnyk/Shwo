@@ -42,7 +42,7 @@
                   Placer après
                 </button>
               }
-              <button type="button" role="menuitem" class="menu-ligne__choix menu-ligne__choix--danger" (click)="demanderSuppression(c.forfait)">
+              <button type="button" role="menuitem" class="menu-ligne__choix menu-ligne__choix--danger" (click)="supprimer(c.forfait)">
                 <shwo-icone [icone]="icones.supprimer" taille="1.1em" />
                 Supprimer
               </button>
@@ -80,22 +80,3 @@
     </shwo-panneau-fiche>
   }
 </div>
-
-<dialog
-  #confirmation
-  class="confirmation"
-  aria-labelledby="suppression-titre"
-  aria-describedby="suppression-texte"
-  (close)="aSupprimer.set(null)"
->
-  @if (aSupprimer(); as f) {
-    <h2 id="suppression-titre" class="confirmation__titre">Supprimer « {{ f.nom }} » ?</h2>
-    <p id="suppression-texte" class="confirmation__texte">
-      Ses prix et ses limites seront perdus. Pour le retirer seulement de la page d’accueil, choisissez plutôt « Masquer ».
-    </p>
-    <div class="confirmation__actions">
-      <button shwoBouton variante="discret" type="button" autofocus (click)="fermerConfirmation()">Annuler</button>
-      <button shwoBouton variante="danger" type="button" class="confirmation__valider" [chargement]="envoi()" (click)="supprimer(f)">Supprimer</button>
-    </div>
-  }
-</dialog>

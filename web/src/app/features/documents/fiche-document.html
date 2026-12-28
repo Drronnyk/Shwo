@@ -43,7 +43,7 @@
               <input id="entree-quantite" name="quantite" type="number" inputmode="numeric" min="1" [max]="quantiteMax" step="1"
                      [(ngModel)]="quantiteSaisie" placeholder="Ex. 20" />
             </shwo-champ>
-            <button shwoBouton type="submit" [chargement]="envoi() === 'stock'">
+            <button shwoBouton type="submit">
               <shwo-icone [icone]="icones.entree" taille="1.1em" />
               Mettre en stock
             </button>
@@ -115,7 +115,7 @@
             <div class="rubrique__entete">
               <h3 id="titre-catalogue" class="rubrique__titre">{{ document().actif ? 'En vente' : 'Retiré du catalogue' }}</h3>
               <button shwoBouton [variante]="document().actif ? 'secondaire' : 'principal'" type="button"
-                      [chargement]="envoi() === 'catalogue'" (click)="changerCatalogue()">
+                      (click)="changerCatalogue()">
                 <shwo-icone [icone]="icones.etat" taille="1.1em" />
                 {{ document().actif ? 'Retirer du catalogue' : 'Remettre en vente' }}
               </button>

@@ -166,7 +166,7 @@
                             Changer le rôle ou le site
                           </button>
                           <div class="menu-ligne__separateur" role="separator"></div>
-                          <button type="button" role="menuitem" class="menu-ligne__choix menu-ligne__choix--danger" (click)="demanderDesactivation(m)">
+                          <button type="button" role="menuitem" class="menu-ligne__choix menu-ligne__choix--danger" (click)="desactiver(m)">
                             <shwo-icone [icone]="icones.desactiver" taille="1.1em" />
                             Désactiver
                           </button>
@@ -230,35 +230,6 @@
     </div>
   </section>
 
-  <shwo-boite-poste (change)="posteChange($event)" />
+  <shwo-boite-poste (posteChange)="posteChange($event)" />
 
-  <!-- La confirmation de désactivation : une vraie boîte modale (focus piégé, Échap pour annuler). -->
-  <dialog
-    #confirmation
-    class="confirmation"
-    aria-labelledby="confirmation-titre"
-    aria-describedby="confirmation-texte"
-    (close)="confirmationFermee()"
-  >
-    @if (aDesactiver(); as m) {
-      <h2 id="confirmation-titre" class="confirmation__titre">Désactiver {{ m.prenom }} {{ m.nom }} ?</h2>
-      <p id="confirmation-texte" class="confirmation__texte">
-        Aucune donnée n'est effacée : la fiche reste consultable et peut
-        être réactivée à tout moment.
-      </p>
-      @if (erreurDesactivation(); as message) {
-        <p class="etat etat--erreur" role="alert">
-          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
-          <span>{{ message }}</span>
-        </p>
-      }
-      <div class="confirmation__actions">
-        <button shwoBouton variante="discret" type="button" autofocus (click)="fermerConfirmation()">Annuler</button>
-        <button shwoBouton variante="danger" type="button" class="confirmation__valider" [chargement]="desactivation()" (click)="desactiver(m)">
-          <shwo-icone [icone]="icones.desactiver" taille="1.1em" />
-          Désactiver
-        </button>
-      </div>
-    }
-  </dialog>
 </div>

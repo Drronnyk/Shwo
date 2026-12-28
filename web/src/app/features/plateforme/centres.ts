@@ -12,6 +12,7 @@ import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
 import { Chargement } from '../../shared/ui/chargement';
+import { Confirmation } from '../../shared/ui/confirmation';
 import { Icone } from '../../shared/ui/icone';
 import { Pastille } from '../../shared/ui/pastille';
 import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
@@ -38,6 +39,7 @@ export class CentresPlateforme implements OnInit {
   private readonly api = inject(PlateformeApi);
   private readonly forfaitsApi = inject(ForfaitsApi);
   private readonly notifications = inject(Notifications);
+  private readonly confirmation = inject(Confirmation);
   private readonly session = inject(Session);
   protected readonly icones = { alerte: CircleAlert, ajouter: Plus, bloquer: LockKeyhole, debloquer: LockKeyholeOpen };
 
@@ -55,10 +57,6 @@ export class CentresPlateforme implements OnInit {
 
   /** Le centre de l'administrateur : il ne peut pas le suspendre, il s'en couperait lui-même. */
   protected readonly monCentre = computed(() => this.session.utilisateur()?.centreId ?? null);
-
-  /** Le centre dont l'état est en train de changer, pour n'occuper que son bouton. */
-  protected readonly enCours = signal<string | null>(null);
-  protected readonly erreurEtat = signal<string | null>(null);
 
   protected readonly formulaireOuvert = signal(false);
   protected readonly tentee = signal(false);
@@ -153,23 +151,23 @@ export class CentresPlateforme implements OnInit {
     this.centres.update((liste) => liste.map((c) => (c.id === apres.id ? apres : c)));
   }
 
-  protected async changerEtat(centre: CentrePlateforme): Promise<void> {
-    this.erreurEtat.set(null);
-    this.enCours.set(centre.id);
-    try {
-      const apres = centre.actif ? await this.api.suspendre(centre.id) : await this.api.reactiver(centre.id);
-      this.remplacer(apres);
-      this.notifications.afficher(
-        apres.actif
-          ? `« ${apres.nom} » est débloqué : ses comptes retrouvent l’accès.`
-          : `« ${apres.nom} » est bloqué : ses comptes ne peuvent plus se connecter. Ses données restent.`,
-      );
-    } catch (e) {
-      const probleme = lireProbleme(e);
-      this.erreurEtat.set(probleme.detail ?? probleme.title);
-    } finally {
-      this.enCours.set(null);
-    }
+  protected async changerEtat({ id, nom, actif }: CentrePlateforme): Promise<void> {
+    await this.confirmation.demander({
+      operation: `${actif ? 'bloquer' : 'débloquer'} « ${nom} »`,
+      consequence: actif
+        ? 'Tous ses comptes sont déconnectés et ne pourront plus se connecter. Ses données restent.'
+        : 'Ses comptes retrouvent l’accès.',
+      bouton: actif ? 'Bloquer' : 'Débloquer',
+      danger: actif,
+      faire: async () => {
+        this.remplacer(await (actif ? this.api.suspendre(id) : this.api.reactiver(id)));
+        this.notifications.afficher(
+          actif
+            ? `« ${nom} » est bloqué : ses comptes ne peuvent plus se connecter. Ses données restent.`
+            : `« ${nom} » est débloqué : ses comptes retrouvent l’accès.`,
+        );
+      },
+    });
   }
 
   private async charger(): Promise<void> {

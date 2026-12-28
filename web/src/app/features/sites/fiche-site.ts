@@ -12,6 +12,7 @@ import { Referentiel } from '../../core/referentiel';
 import { TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
 import { Chargement } from '../../shared/ui/chargement';
+import { Confirmation } from '../../shared/ui/confirmation';
 import { Icone } from '../../shared/ui/icone';
 import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { Pastille } from '../../shared/ui/pastille';
@@ -45,6 +46,7 @@ export class FicheSite {
   private readonly languesApi = inject(LanguesApi);
   private readonly personnelApi = inject(PersonnelApi);
   private readonly notifications = inject(Notifications);
+  private readonly confirmation = inject(Confirmation);
   private readonly fiche = inject(FicheOuverte);
   protected readonly referentiel = inject(Referentiel);
   protected readonly nomDuLieu = nomDuLieu;
@@ -54,7 +56,6 @@ export class FicheSite {
 
   protected readonly onglet = signal('informations');
   protected readonly enEdition = linkedSignal(() => this.edition());
-  protected readonly confirmerFermeture = signal(false);
   protected readonly envoi = signal<string | null>(null);
   protected readonly erreur = signal<string | null>(null);
 
@@ -102,24 +103,48 @@ export class FicheSite {
 
   protected async changerEtat(): Promise<void> {
     const site = this.site();
-    if (site.actif !== false && !this.confirmerFermeture()) {
-      this.confirmerFermeture.set(true);
+    const rouvrir = site.actif === false;
+    await this.confirmation.demander({
+      operation: `${rouvrir ? 'rouvrir' : 'fermer'} le site ${site.nom}`,
+      consequence: rouvrir
+        ? 'Il acceptera de nouveau inscriptions et comptes.'
+        : 'Plus de nouvelles inscriptions ; les cours en cours se poursuivent.',
+      bouton: rouvrir ? 'Rouvrir le site' : 'Fermer le site',
+      danger: !rouvrir,
+      faire: async () => {
+        await (rouvrir ? this.sitesApi.rouvrir(site.id) : this.sitesApi.fermer(site.id));
+        this.notifications.afficher(
+          rouvrir
+            ? `Le site ${site.nom} est rouvert : il accepte de nouveau inscriptions et comptes.`
+            : `Le site ${site.nom} est fermé. Ses dossiers restent consultables.`,
+        );
+        await this.referentiel.recharger();
+        this.change.emit();
+      },
+    });
+  }
+
+  protected async basculerLangue(langue: Langue, ouverte: boolean, evenement: Event): Promise<void> {
+    const interrupteur = evenement.target as HTMLInputElement;
+    if (!ouverte) {
+      const fait = await this.confirmation.demander({
+        operation: `fermer ${langue.nom} sur le site ${this.site().nom}`,
+        consequence: 'Plus de nouvelles inscriptions ; les cours en cours se poursuivent.',
+        bouton: 'Fermer',
+        danger: true,
+        faire: () => this.changerOuverture(langue, false),
+      });
+      interrupteur.checked = !fait;
       return;
     }
-    this.envoi.set('etat');
+
+    this.envoi.set(langue.id);
     this.erreur.set(null);
     try {
-      if (site.actif === false) {
-        await this.sitesApi.rouvrir(site.id);
-        this.notifications.afficher(`Le site ${site.nom} est rouvert : il accepte de nouveau inscriptions et comptes.`);
-      } else {
-        await this.sitesApi.fermer(site.id);
-        this.notifications.afficher(`Le site ${site.nom} est fermé. Ses dossiers restent consultables.`);
-      }
-      this.confirmerFermeture.set(false);
-      await this.referentiel.recharger();
-      this.change.emit();
+      await this.changerOuverture(langue, true);
     } catch (e) {
+      // L'interrupteur revient à sa place : rien n'a changé.
+      interrupteur.checked = false;
       const probleme = lireProbleme(e);
       this.erreur.set(probleme.detail ?? probleme.title);
     } finally {
@@ -127,22 +152,11 @@ export class FicheSite {
     }
   }
 
-  protected async basculerLangue(langue: Langue, ouverte: boolean, evenement: Event): Promise<void> {
-    this.envoi.set(langue.id);
-    this.erreur.set(null);
-    try {
-      await this.languesApi.changerOuverture(langue.id, this.site().id, ouverte);
-      await this.referentiel.recharger();
-      this.notifications.afficher(`${langue.nom} est ${ouverte ? 'proposée' : 'fermée'} sur le site ${this.site().nom}.`);
-      this.change.emit();
-    } catch (e) {
-      // L'interrupteur revient à sa place : rien n'a changé.
-      (evenement.target as HTMLInputElement).checked = !ouverte;
-      const probleme = lireProbleme(e);
-      this.erreur.set(probleme.detail ?? probleme.title);
-    } finally {
-      this.envoi.set(null);
-    }
+  private async changerOuverture(langue: Langue, ouverte: boolean): Promise<void> {
+    await this.languesApi.changerOuverture(langue.id, this.site().id, ouverte);
+    await this.referentiel.recharger();
+    this.notifications.afficher(`${langue.nom} est ${ouverte ? 'proposée' : 'fermée'} sur le site ${this.site().nom}.`);
+    this.change.emit();
   }
 
   /** Ouvre la fiche du membre : la fiche du site se ferme d'abord, une seule fiche à la fois. */

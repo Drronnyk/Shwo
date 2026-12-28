@@ -5,6 +5,7 @@ import { ModePaiement } from '../../core/modeles';
 import { TOUS_LES_MODES, demandeReference } from '../../core/moyens-paiement';
 import { Notifications } from '../../core/notifications';
 import { libelleMode } from '../../shared/format/libelles';
+import { Confirmation } from '../../shared/ui/confirmation';
 import { Icone } from '../../shared/ui/icone';
 import { EtatParametres } from './etat-parametres';
 import { PanneauSection } from './panneau-section';
@@ -48,6 +49,7 @@ import { PanneauSection } from './panneau-section';
 export class SectionPaiements {
   private readonly etat = inject(EtatParametres);
   private readonly notifications = inject(Notifications);
+  private readonly confirmation = inject(Confirmation);
   protected readonly icones = { section: Wallet, alerte: CircleAlert };
 
   protected readonly envoi = signal(false);
@@ -70,14 +72,30 @@ export class SectionPaiements {
       .filter((m) => (m.mode === mode ? actif : m.actif))
       .map((m) => m.mode);
 
-    this.erreur.set(null);
-    this.envoi.set(true);
-    try {
+    const enregistrer = async () => {
       await this.etat.choisirModesPaiement(modes);
       this.notifications.afficher(`${libelleMode(mode)} : ${actif ? 'activé' : 'désactivé'} au guichet.`);
+    };
+
+    this.erreur.set(null);
+    if (!actif) {
+      const fait = await this.confirmation.demander({
+        operation: `désactiver le paiement par ${libelleMode(mode)}`,
+        consequence: 'Il ne se proposera plus au guichet, sur aucun site.',
+        bouton: 'Désactiver',
+        danger: true,
+        faire: enregistrer,
+      });
+      interrupteur.checked = !fait;
+      return;
+    }
+
+    this.envoi.set(true);
+    try {
+      await enregistrer();
     } catch (e) {
       // L'interrupteur revient à sa place : rien n'a changé.
-      interrupteur.checked = !actif;
+      interrupteur.checked = false;
       const probleme = lireProbleme(e);
       this.erreur.set(probleme.detail ?? probleme.title);
     } finally {

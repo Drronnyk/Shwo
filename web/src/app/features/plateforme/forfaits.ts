@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ArrowLeft, ArrowRight, Check, CircleAlert, Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide';
 import { ForfaitsApi } from '../../core/api/forfaits-api';
 import { lireProbleme } from '../../core/api/problemes';
@@ -7,6 +7,7 @@ import { Notifications } from '../../core/notifications';
 import { lignesForfait, prixForfait } from '../../shared/format/forfait';
 import { Bouton } from '../../shared/ui/bouton';
 import { Chargement } from '../../shared/ui/chargement';
+import { Confirmation } from '../../shared/ui/confirmation';
 import { Icone } from '../../shared/ui/icone';
 import { MenuLigne } from '../../shared/ui/menu-ligne';
 import { PanneauFiche } from '../../shared/ui/panneau-fiche';
@@ -27,7 +28,7 @@ import { FormulaireForfait } from './formulaire-forfait';
 export class ForfaitsPlateforme implements OnInit {
   private readonly api = inject(ForfaitsApi);
   private readonly notifications = inject(Notifications);
-  private readonly confirmation = viewChild.required<ElementRef<HTMLDialogElement>>('confirmation');
+  private readonly confirmation = inject(Confirmation);
   protected readonly icones = {
     ajouter: Plus, alerte: CircleAlert, avancer: ArrowLeft, coche: Check, masquer: EyeOff, modifier: Pencil,
     publier: Eye, reculer: ArrowRight, supprimer: Trash2,
@@ -47,7 +48,6 @@ export class ForfaitsPlateforme implements OnInit {
     const edition = this.edition();
     return edition === 'nouveau' ? null : edition;
   });
-  protected readonly aSupprimer = signal<Forfait | null>(null);
 
   async ngOnInit(): Promise<void> {
     await this.agir(() => this.api.lister());
@@ -61,10 +61,17 @@ export class ForfaitsPlateforme implements OnInit {
 
   protected async publier(forfait: Forfait, publie: boolean): Promise<void> {
     const { id, ...saisie } = forfait;
-    await this.agir(
-      () => this.api.modifier(id, { ...saisie, publie }),
-      publie ? `« ${forfait.nom} » est visible sur la page d’accueil.` : `« ${forfait.nom} » n’est plus sur la page d’accueil.`,
-    );
+    await this.confirmation.demander({
+      operation: `${publie ? 'publier' : 'masquer'} « ${forfait.nom} »`,
+      consequence: publie ? 'Les visiteurs le verront aussitôt sur la page d’accueil.' : 'Les visiteurs ne le verront plus sur la page d’accueil.',
+      bouton: publie ? 'Publier' : 'Masquer',
+      faire: async () => {
+        this.forfaits.set(await this.api.modifier(id, { ...saisie, publie }));
+        this.notifications.afficher(
+          publie ? `« ${forfait.nom} » est visible sur la page d’accueil.` : `« ${forfait.nom} » n’est plus sur la page d’accueil.`,
+        );
+      },
+    });
   }
 
   /** Échange le forfait avec son voisin : -1 vers le début, 1 vers la fin. */
@@ -74,28 +81,24 @@ export class ForfaitsPlateforme implements OnInit {
     await this.agir(() => this.api.ordonner(ids));
   }
 
-  protected demanderSuppression(forfait: Forfait): void {
-    this.aSupprimer.set(forfait);
-    this.confirmation().nativeElement.showModal();
-  }
-
-  protected fermerConfirmation(): void {
-    this.confirmation().nativeElement.close();
-  }
-
   protected async supprimer(forfait: Forfait): Promise<void> {
-    await this.agir(() => this.api.supprimer(forfait.id), `« ${forfait.nom} » est supprimé.`);
-    this.fermerConfirmation();
+    await this.confirmation.demander({
+      operation: `supprimer « ${forfait.nom} »`,
+      consequence: 'Ses prix et ses limites seront perdus. Pour le retirer seulement de la page d’accueil, choisissez plutôt « Masquer ».',
+      bouton: 'Supprimer',
+      danger: true,
+      faire: async () => {
+        this.forfaits.set(await this.api.supprimer(forfait.id));
+        this.notifications.afficher(`« ${forfait.nom} » est supprimé.`);
+      },
+    });
   }
 
-  private async agir(action: () => Promise<Forfait[]>, succes?: string): Promise<void> {
+  private async agir(action: () => Promise<Forfait[]>): Promise<void> {
     this.erreur.set(null);
     this.envoi.set(true);
     try {
       this.forfaits.set(await action());
-      if (succes) {
-        this.notifications.afficher(succes);
-      }
     } catch (e) {
       const probleme = lireProbleme(e);
       this.erreur.set(probleme.detail ?? probleme.title);

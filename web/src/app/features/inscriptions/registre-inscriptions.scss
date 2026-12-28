@@ -8,17 +8,3 @@
   color: var(--encre);
   white-space: nowrap;
 }
-
-.fin__date {
-  display: flex;
-  flex-direction: column;
-  gap: var(--e1);
-  margin-bottom: var(--e4);
-  font-size: var(--taille-s);
-  font-weight: 600;
-  color: var(--texte);
-
-  input {
-    max-width: 14rem;
-  }
-}

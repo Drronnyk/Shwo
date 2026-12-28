@@ -59,12 +59,12 @@
               </button>
               <div class="menu-ligne__separateur" role="separator"></div>
               @if (c.actif) {
-                <button type="button" role="menuitem" class="menu-ligne__choix menu-ligne__choix--danger" [disabled]="envoi() === c.id" (click)="changerEtat(c)">
+                <button type="button" role="menuitem" class="menu-ligne__choix menu-ligne__choix--danger" (click)="changerEtat(c)">
                   <shwo-icone [icone]="icones.retirer" taille="1.1em" />
                   Retirer
                 </button>
               } @else {
-                <button type="button" role="menuitem" class="menu-ligne__choix" [disabled]="envoi() === c.id" (click)="changerEtat(c)">
+                <button type="button" role="menuitem" class="menu-ligne__choix" (click)="changerEtat(c)">
                   <shwo-icone [icone]="icones.remettre" taille="1.1em" />
                   Remettre
                 </button>

@@ -49,15 +49,8 @@
 @if (site().position && !modifiee()) {
   <section class="rubrique" aria-label="Retirer de la carte">
     <div class="rubrique__entete">
-      <p class="rubrique__aide">{{ confirmerRetrait() ? 'Retirer ' + site().nom + ' de la carte ?' : 'Le site a déménagé ou le point est faux ?' }}</p>
-      <div class="liens">
-        @if (confirmerRetrait()) {
-          <button shwoBouton variante="discret" type="button" (click)="confirmerRetrait.set(false)">Annuler</button>
-        }
-        <button shwoBouton variante="danger" type="button" [chargement]="envoi()" (click)="retirer()">
-          {{ confirmerRetrait() ? 'Confirmer le retrait' : 'Retirer de la carte' }}
-        </button>
-      </div>
+      <p class="rubrique__aide">Le site a déménagé ou le point est faux ?</p>
+      <button shwoBouton variante="danger" type="button" (click)="retirer()">Retirer de la carte</button>
     </div>
   </section>
 }

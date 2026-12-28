@@ -75,7 +75,7 @@
         <section class="rubrique" aria-labelledby="titre-ouverture">
           <div class="rubrique__entete">
             <h3 id="titre-ouverture" class="rubrique__titre">{{ s.inscriptionsFermees ? 'Inscriptions fermées' : s.refus ? 'Inscriptions bloquées' : 'Inscriptions ouvertes' }}</h3>
-            <button shwoBouton [variante]="s.inscriptionsFermees ? 'principal' : 'secondaire'" type="button" [chargement]="envoi()"
+            <button shwoBouton [variante]="s.inscriptionsFermees ? 'principal' : 'secondaire'" type="button"
                     (click)="changerInscriptions(s)">
               <shwo-icone [icone]="s.inscriptionsFermees ? icones.rouvrir : icones.fermer" taille="1.1em" />
               {{ s.inscriptionsFermees ? 'Rouvrir les inscriptions' : 'Fermer les inscriptions' }}

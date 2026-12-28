@@ -10,6 +10,7 @@ import { ListeExamens } from '../examens/liste-examens';
 import { ChangementCreneau } from '../inscriptions/changement-creneau';
 import { FormulaireInscription } from '../inscriptions/formulaire-inscription';
 import { SectionCreneaux } from '../parametres/section-creneaux';
+import { monterConfirmation } from '../../shared/ui/confirmation-essais';
 import { uneSession } from './essais';
 import { ListeSessions } from './liste-sessions';
 
@@ -211,7 +212,12 @@ describe('Onglet Sessions', () => {
     expect(element.querySelector('a[href="/inscriptions/i1"]')).not.toBeNull();
 
     await cliquer(bouton('Réglages'));
+    const popup = monterConfirmation();
     await cliquer(bouton('Fermer les inscriptions'));
+    serveur.expectNone('/api/sessions/x1/fermeture');
+    await popup.attendre();
+    expect(popup.texte()).toContain('Les inscrits continuent leur cours.');
+    await popup.valider();
     const fermee = uneSession({ inscriptionsFermees: true, refus: 'Les inscriptions à cette session sont fermées.' });
     await repondre('/api/sessions/x1/fermeture', fermee);
     await repondre('/api/sessions/x1', { session: fermee, inscrits: [inscrit] });
@@ -308,6 +314,21 @@ describe('Onglet Certifications et examens', () => {
     expect(element.querySelector<HTMLSelectElement>('#session-examen')!.value).toBe('g1');
   });
 
+  it('ne retire un examen du catalogue qu’après confirmation', async () => {
+    const { bouton, cliquer, repondre } = await ouvrir(ListeExamens, 'Directeur');
+    await repondre('/api/examens', [GOETHE]);
+    await repondre('/api/sessions', []);
+    await cliquer(bouton('Goethe-Zertifikat B1'));
+
+    const popup = monterConfirmation();
+    await cliquer(bouton('Retirer du catalogue'));
+    await popup.attendre();
+    serveur.expectNone('/api/examens/g1/retrait');
+    await popup.valider();
+    await repondre('/api/examens/g1/retrait', { ...GOETHE, actif: false });
+    expect(bouton('Remettre au catalogue')).toBeDefined();
+  });
+
   it('laisse le directeur ajouter un examen à un niveau que la langue propose', async () => {
     const { element, bouton, cliquer, saisir, envoyer, repondre, texte } = await ouvrir(ListeExamens, 'Directeur');
     await repondre('/api/examens', []);
@@ -354,7 +375,12 @@ describe('Paramètres : les créneaux', () => {
     await cliquer(bouton('Annuler'));
 
     await cliquer(element.querySelector<HTMLElement>('button[aria-label="Actions pour Matin"]')!);
+    const popup = monterConfirmation();
     await cliquer(choix()[1]);
+    serveur.expectNone('/api/creneaux/c1/retrait');
+    await popup.attendre();
+    expect(popup.texte()).toContain('retirer le créneau « Matin » ?');
+    await popup.valider();
     await repondre('/api/creneaux/c1/retrait', { ...MATIN, actif: false });
     expect(element.querySelector('.creneau--retire')!.textContent).toContain('Matin');
 

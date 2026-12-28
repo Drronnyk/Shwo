@@ -11,6 +11,7 @@ import { Villes } from '../../core/villes';
 import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
+import { Confirmation } from '../../shared/ui/confirmation';
 import { Icone } from '../../shared/ui/icone';
 import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 import { CartePosition } from './carte-position';
@@ -36,6 +37,7 @@ export class LocalisationSite {
   private readonly api = inject(SitesApi);
   private readonly referentiel = inject(Referentiel);
   private readonly notifications = inject(Notifications);
+  private readonly confirmation = inject(Confirmation);
   private readonly villes = inject(Villes);
   private readonly champ = viewChild.required<ElementRef<HTMLInputElement>>('champ');
   protected readonly icones = { alerte: CircleAlert, ici: LocateFixed };
@@ -70,7 +72,6 @@ export class LocalisationSite {
 
   protected readonly envoi = signal(false);
   protected readonly recherche = signal(false);
-  protected readonly confirmerRetrait = signal(false);
   /** La marge d'erreur annoncée par l'appareil, en mètres. */
   protected readonly precision = signal<number | null>(null);
   protected readonly erreur = signal<string | null>(null);
@@ -92,7 +93,6 @@ export class LocalisationSite {
     this.precision.set(precision);
     this.erreur.set(null);
     this.erreurSaisie.set(null);
-    this.confirmerRetrait.set(false);
     // Le texte du champ peut différer de la position alors qu'elle n'a pas changé (saisie abandonnée) : on le réaligne.
     this.champ().nativeElement.value = this.coordonnees();
   }
@@ -153,28 +153,32 @@ export class LocalisationSite {
   }
 
   protected async retirer(): Promise<void> {
-    if (!this.confirmerRetrait()) {
-      this.confirmerRetrait.set(true);
-      return;
-    }
     const { pays, ville } = this.lieu();
-    await this.envoyer({ pays, ville, position: null }, `Le site ${this.site().nom} n’est plus sur la carte.`);
+    await this.confirmation.demander({
+      operation: `retirer le site ${this.site().nom} de la carte`,
+      bouton: 'Retirer',
+      danger: true,
+      faire: () => this.localiser({ pays, ville, position: null }, `Le site ${this.site().nom} n’est plus sur la carte.`),
+    });
   }
 
   private async envoyer(localisation: LocalisationSaisie, succes: string): Promise<void> {
     this.envoi.set(true);
     this.erreur.set(null);
     try {
-      await this.api.localiser(this.site().id, localisation);
-      await this.referentiel.recharger();
-      this.precision.set(null);
-      this.confirmerRetrait.set(false);
-      this.notifications.afficher(succes);
+      await this.localiser(localisation, succes);
     } catch (e) {
       const probleme = lireProbleme(e);
       this.erreur.set(probleme.detail ?? probleme.title);
     } finally {
       this.envoi.set(false);
     }
+  }
+
+  private async localiser(localisation: LocalisationSaisie, succes: string): Promise<void> {
+    await this.api.localiser(this.site().id, localisation);
+    await this.referentiel.recharger();
+    this.precision.set(null);
+    this.notifications.afficher(succes);
   }
 }

@@ -10,6 +10,7 @@ import { Referentiel } from '../../core/referentiel';
 import { libelleRole } from '../../shared/format/libelles';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
+import { Confirmation } from '../../shared/ui/confirmation';
 import { Icone } from '../../shared/ui/icone';
 import { AlerteSaisie, SaisieEnCours, SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 import { ChoixLangues } from './choix-langues';
@@ -110,14 +111,15 @@ function posteComplet(groupe: AbstractControl): ValidationErrors | null {
   `,
 })
 export class BoitePoste {
-  /** Le membre mis à jour par le serveur, après l'enregistrement. */
-  readonly change = output<MembrePersonnel>();
+  /** Le membre mis à jour par le serveur. Pas « change » : ce nom capterait aussi l’événement natif des listes déroulantes. */
+  readonly posteChange = output<MembrePersonnel>();
   /** Après le changement de rôle d'un compte sans fiche. */
   readonly compteChange = output<void>();
 
   private readonly utilisateurs = inject(UtilisateursApi);
   private readonly api = inject(PersonnelApi);
   private readonly saisie = inject(SaisieEnCours);
+  private readonly confirmation = inject(Confirmation);
   protected readonly referentiel = inject(Referentiel);
   protected readonly roles = ROLES;
   protected readonly libelleRole = libelleRole;
@@ -141,7 +143,7 @@ export class BoitePoste {
         role: membre.role,
         siteId: membre.siteId,
         enregistrer: async ({ role, siteId, langues }) =>
-          this.change.emit(await this.api.changerDePoste(membre.id, { role, siteId, languesEnseignees: langues })),
+          this.posteChange.emit(await this.api.changerDePoste(membre.id, { role, siteId, languesEnseignees: langues })),
       },
       siteParDefaut,
       membre.languesEnseignees,
@@ -212,14 +214,30 @@ export class BoitePoste {
       return;
     }
     const v = this.formulaire.getRawValue();
-    this.envoi.set(true);
+    const poste = {
+      role: v.role,
+      siteId: v.role === 'Directeur' ? null : v.siteId,
+      langues: v.role === 'Enseignant' ? v.langues : [],
+    };
     this.erreur.set(null);
-    try {
-      await cible.enregistrer({
-        role: v.role,
-        siteId: v.role === 'Directeur' ? null : v.siteId,
-        langues: v.role === 'Enseignant' ? v.langues : [],
+
+    // Le rôle et le site décident de ce que la personne voit et peut faire ; les langues seules, non.
+    if (poste.role !== cible.role || poste.siteId !== cible.siteId) {
+      const fait = await this.confirmation.demander({
+        operation: `changer le poste de ${cible.nom}`,
+        consequence: `Nouveau poste : ${libelleRole(poste.role).toLowerCase()}, ${poste.siteId ? 'site ' + this.referentiel.nomSite(poste.siteId) : 'tous les sites'}. Ses droits changent aussitôt.`,
+        bouton: 'Changer le poste',
+        faire: () => cible.enregistrer(poste),
       });
+      if (fait) {
+        this.fermer();
+      }
+      return;
+    }
+
+    this.envoi.set(true);
+    try {
+      await cible.enregistrer(poste);
       this.fermer();
     } catch (e) {
       const probleme = lireProbleme(e);

@@ -178,17 +178,17 @@
                         @if (i.statut !== 'Terminee') {
                           <div class="menu-ligne__separateur" role="separator"></div>
                           @if (i.statut === 'Active') {
-                            <button type="button" role="menuitem" class="menu-ligne__choix" [disabled]="enCours() === i.inscriptionId" (click)="suspendre(i)">
+                            <button type="button" role="menuitem" class="menu-ligne__choix" (click)="suspendre(i)">
                               <shwo-icone [icone]="icones.suspendre" taille="1.1em" />
                               Suspendre
                             </button>
                           } @else {
-                            <button type="button" role="menuitem" class="menu-ligne__choix" [disabled]="enCours() === i.inscriptionId" (click)="reprendre(i)">
+                            <button type="button" role="menuitem" class="menu-ligne__choix" (click)="reprendre(i)">
                               <shwo-icone [icone]="icones.reprendre" taille="1.1em" />
                               Reprendre
                             </button>
                           }
-                          <button type="button" role="menuitem" class="menu-ligne__choix menu-ligne__choix--danger" (click)="demanderFin(i)">
+                          <button type="button" role="menuitem" class="menu-ligne__choix menu-ligne__choix--danger" (click)="terminer(i)">
                             <shwo-icone [icone]="icones.terminer" taille="1.1em" />
                             Terminer
                           </button>
@@ -238,37 +238,6 @@
       }
     </div>
   </section>
-
-  <!-- Terminer : définitif, donc confirmé, avec la date de fin. -->
-  <dialog #confirmation class="confirmation" aria-labelledby="fin-titre" aria-describedby="fin-texte" (close)="confirmationFermee()">
-    @if (aTerminer(); as t) {
-      <h2 id="fin-titre" class="confirmation__titre">Terminer le cours de {{ t.prenom }} {{ t.nom }} ?</h2>
-      <p id="fin-texte" class="confirmation__texte">
-        {{ referentiel.nomFormation(t) }} s’arrête définitivement : il ne pourra plus reprendre.
-        @if (t.resteAPayer > 0) {
-          Les <strong><shwo-montant [valeur]="t.resteAPayer" /></strong> encore dus restent à payer.
-        }
-        Pour une pause, choisissez plutôt « Suspendre ».
-      </p>
-      <label class="fin__date">
-        Date de fin
-        <input class="saisie-compacte" type="date" [value]="dateFin()" [min]="t.dateDebut" (change)="choisirDateFin($event)" />
-      </label>
-      @if (erreurAction(); as message) {
-        <p class="etat etat--erreur" role="alert">
-          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
-          <span>{{ message }}</span>
-        </p>
-      }
-      <div class="confirmation__actions">
-        <button shwoBouton variante="discret" type="button" autofocus (click)="confirmation.close()">Annuler</button>
-        <button shwoBouton variante="danger" type="button" [chargement]="enCours() === t.inscriptionId" (click)="terminer(t)">
-          <shwo-icone [icone]="icones.terminer" taille="1.1em" />
-          Terminer
-        </button>
-      </div>
-    }
-  </dialog>
 
   @if (nouvelleOuverte() && siteId(); as site) {
     <shwo-assistant-inscription [siteId]="site" [nomSite]="nomDuSite()" (fermer)="nouvelleOuverte.set(false)" (modifie)="actualiser()" />

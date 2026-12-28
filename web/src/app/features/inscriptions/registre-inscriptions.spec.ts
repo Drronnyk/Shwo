@@ -6,6 +6,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { LigneInscription, PageInscriptions } from '../../core/modeles';
+import { monterConfirmation } from '../../shared/ui/confirmation-essais';
 import { uneSession } from '../sessions/essais';
 import { RegistreInscriptions } from './registre-inscriptions';
 
@@ -120,28 +121,42 @@ describe('Registre des inscriptions', () => {
   it('suspend un cours depuis le menu de la ligne', async () => {
     const { attendre, bouton, menu } = await ouvrir();
 
+    const popup = monterConfirmation();
     await menu(0);
     bouton('Suspendre').click();
-    await attendre();
+    await popup.attendre();
+    expect(popup.texte()).toContain('suspendre le cours de Aïcha Mbarga ?');
+    serveur.expectNone('/api/inscriptions/i1/suspension');
+    await popup.valider();
     serveur.expectOne('/api/inscriptions/i1/suspension').flush({});
     await attendre();
     serveur.expectOne((r) => r.url === '/api/inscriptions').flush(PAGE);
   });
 
+  it('reprend un cours suspendu après confirmation', async () => {
+    const { attendre, bouton, menu } = await ouvrir({ ...PAGE, lignes: [ligne({ statut: 'Suspendue' })] });
+
+    const popup = monterConfirmation();
+    await menu(0);
+    bouton('Reprendre').click();
+    await popup.attendre();
+    serveur.expectNone('/api/inscriptions/i1/reprise');
+    await popup.valider();
+    serveur.expectOne('/api/inscriptions/i1/reprise').flush({});
+    await attendre();
+    serveur.expectOne((r) => r.url === '/api/inscriptions').flush(PAGE);
+  });
+
   it('termine un cours après confirmation, à la date choisie', async () => {
-    const { element, attendre, bouton, texte, menu } = await ouvrir();
+    const { attendre, bouton, menu } = await ouvrir();
+    const popup = monterConfirmation();
 
     await menu(1);
     bouton('Terminer').click();
-    await attendre();
-    expect(element.querySelector('dialog[open]')).not.toBeNull();
-    expect(texte()).toContain('encore dus restent à payer');
-    const date = element.querySelector<HTMLInputElement>('dialog input[type="date"]')!;
-    date.value = '2027-06-30';
-    date.dispatchEvent(new Event('change'));
-    await attendre();
-    Array.from(element.querySelectorAll<HTMLButtonElement>('dialog button')).find((b) => b.textContent!.includes('Terminer'))!.click();
-    await attendre();
+    await popup.attendre();
+    expect(popup.texte()).toContain('Les 25 000 FCFA encore dus restent à payer.');
+    await popup.saisir('2027-06-30');
+    await popup.valider();
 
     const fin = serveur.expectOne('/api/inscriptions/i2/fin');
     expect(fin.request.body).toEqual({ dateFin: '2027-06-30' });
@@ -149,7 +164,7 @@ describe('Registre des inscriptions', () => {
     await attendre();
     serveur.expectOne((r) => r.url === '/api/inscriptions').flush(PAGE);
     await attendre();
-    expect(element.querySelector('dialog[open]')).toBeNull();
+    expect(popup.ouvert()).toBe(false);
     expect(bouton('Nouvelle inscription')).toBeDefined();
   });
 
