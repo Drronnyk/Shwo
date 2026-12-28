@@ -25,7 +25,7 @@
       </div>
 
       @if (termine()) {
-        <h1 class="titre-scene carte__titre">{{ nomDemande() ? 'Compte activé' : 'Mot de passe enregistré' }}</h1>
+        <h1 class="titre-scene carte__titre">{{ premierDirecteur() ? 'Compte activé' : 'Mot de passe enregistré' }}</h1>
         <p class="carte__intro">{{ textes().termine }}</p>
         <a shwoBouton class="carte__envoyer" routerLink="/connexion">
           <shwo-icone [icone]="icones.entrer" taille="1.15em" />
@@ -59,15 +59,30 @@
             </p>
           }
 
-          @if (nomDemande()) {
-            <shwo-champ libelle="Votre nom" pour="nom" [erreur]="erreurNom()">
+          @if (mode() === 'invitation') {
+            <shwo-champ libelle="Prénom" pour="prenom" [erreur]="erreurPrenom()">
+              <div class="saisie-icone">
+                <shwo-icone class="saisie-icone__icone" [icone]="icones.personne" taille="1.15rem" />
+                <input
+                  id="prenom"
+                  name="prenom"
+                  type="text"
+                  autocomplete="given-name"
+                  [attr.maxlength]="longueurMaxNom"
+                  [ngModel]="prenom()"
+                  (ngModelChange)="prenom.set($event)"
+                  aria-describedby="prenom-message"
+                />
+              </div>
+            </shwo-champ>
+            <shwo-champ libelle="Nom" pour="nom" [erreur]="erreurNom()">
               <div class="saisie-icone">
                 <shwo-icone class="saisie-icone__icone" [icone]="icones.personne" taille="1.15rem" />
                 <input
                   id="nom"
                   name="nom"
                   type="text"
-                  autocomplete="name"
+                  autocomplete="family-name"
                   [attr.maxlength]="longueurMaxNom"
                   [ngModel]="nom()"
                   (ngModelChange)="nom.set($event)"
@@ -140,7 +155,7 @@
 
           <button shwoBouton type="submit" class="carte__envoyer" [chargement]="envoi()">
             <shwo-icone [icone]="icones.succes" taille="1.15em" />
-            {{ nomDemande() ? 'Activer mon compte' : 'Enregistrer mon mot de passe' }}
+            {{ premierDirecteur() ? 'Activer mon compte' : 'Enregistrer mon mot de passe' }}
           </button>
         </form>
       } @else {

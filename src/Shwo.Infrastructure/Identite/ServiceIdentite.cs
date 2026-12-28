@@ -6,6 +6,7 @@ using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
 using Shwo.Application.Securite;
 using Shwo.Domain.Centres;
+using Shwo.Domain.Personnel;
 using Shwo.Infrastructure.Persistance;
 
 namespace Shwo.Infrastructure.Identite;
@@ -345,9 +346,9 @@ internal sealed class ServiceIdentite(
     }
 
     public async Task<InvitationEnAttente?> TrouverInvitationAsync(string jeton, CancellationToken ct) =>
-        await CompteInviteAsync(jeton, ct) is Utilisateur u ? new InvitationEnAttente(u.Email!, u.MembrePersonnelId is null) : null;
+        await CompteInviteAsync(jeton, ct) is Utilisateur u ? new InvitationEnAttente(u.Email!, u.MembrePersonnelId) : null;
 
-    public async Task<Resultat<bool>> AccepterInvitationAsync(string jeton, string motDePasse, string? nom, CancellationToken ct)
+    public async Task<Resultat<bool>> AccepterInvitationAsync(string jeton, string motDePasse, NomPersonne? nom, CancellationToken ct)
     {
         Utilisateur? utilisateur = await CompteInviteAsync(jeton, ct);
         if (utilisateur is null)
@@ -366,7 +367,8 @@ internal sealed class ServiceIdentite(
         utilisateur.InvitationEmpreinte = null;
         utilisateur.InvitationExpireLe = null;
         utilisateur.EmailConfirmed = true;
-        utilisateur.Nom = nom;
+        utilisateur.Prenom = nom?.Prenom;
+        utilisateur.Nom = nom?.Nom;
         await utilisateurs.UpdateAsync(utilisateur);
         return Resultat<bool>.Succes(true);
     }
@@ -469,11 +471,36 @@ internal sealed class ServiceIdentite(
     {
         string role = (await utilisateurs.GetRolesAsync(utilisateur)).Single();
         string tampon = await utilisateurs.GetSecurityStampAsync(utilisateur);
+        (string? prenom, string? nom) = await NomAsync(utilisateur);
         return new IdentiteVerifiee(
             new UtilisateurConnecte(
                 utilisateur.Id, utilisateur.Email!, role, utilisateur.SiteId, utilisateur.ApprenantId, utilisateur.CentreId,
-                utilisateur.EstAdministrateurPlateforme, utilisateur.Nom),
+                utilisateur.EstAdministrateurPlateforme, prenom is null ? nom : $"{prenom} {nom}", prenom),
             tampon);
+    }
+
+    /// <summary>
+    /// Le prénom et le nom de la fiche du personnel, sinon ceux du compte. La fiche d'abord : le directeur la corrige,
+    /// et un compte activé avant que la page demande le nom retrouve le sien à la connexion suivante.
+    /// </summary>
+    /// <remarks>La fiche est retrouvée comme dans <see cref="TrouverCompteDuMembreAsync"/> : par le lien, sinon par l'adresse.</remarks>
+    private async Task<(string? Prenom, string? Nom)> NomAsync(Utilisateur utilisateur)
+    {
+        if (utilisateur.ApprenantId is not null)
+        {
+            return (null, null);
+        }
+
+        // Sans le filtre de centre, mais dans celui du compte : à la connexion, aucun centre n'est encore connu.
+        IQueryable<MembrePersonnel> fiches = db.MembresPersonnel.IgnoreQueryFilters()
+            .Where(m => EF.Property<Guid>(m, ShwoDbContext.ColonneCentre) == utilisateur.CentreId);
+        string email = utilisateur.Email!.ToLowerInvariant();
+        fiches = utilisateur.MembrePersonnelId is Guid membreId
+            ? fiches.Where(m => m.Id == membreId)
+            : fiches.Where(m => m.Email == email && !utilisateurs.Users.Any(u => u.MembrePersonnelId == m.Id));
+
+        var fiche = await fiches.OrderBy(m => m.ArriveLe).Select(m => new { m.Prenom, m.Nom }).FirstOrDefaultAsync();
+        return fiche is null ? (utilisateur.Prenom, utilisateur.Nom) : (fiche.Prenom, fiche.Nom);
     }
 
     private async Task<CompteDto> VersDtoAsync(Utilisateur utilisateur)

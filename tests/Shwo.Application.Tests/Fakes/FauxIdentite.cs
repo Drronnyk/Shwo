@@ -39,6 +39,8 @@ public sealed class FauxServiceIdentite : IServiceIdentite
 
         public string? Nom { get; set; }
 
+        public string? Prenom { get; set; }
+
         public string Role { get; set; } = Role;
 
         public Guid? SiteId { get; set; } = SiteId;
@@ -51,7 +53,7 @@ public sealed class FauxServiceIdentite : IServiceIdentite
         public CompteDto VersDto() => new(
             Id, Email, Role, SiteId, Actif, ApprenantId, MembrePersonnelId, MotDePasse.Length > 0, InvitationExpireLe);
 
-        public IdentiteVerifiee VersIdentite() => new(new UtilisateurConnecte(Id, Email, Role, SiteId, ApprenantId, CentreId, EstAdministrateurPlateforme, Nom), Tampon);
+        public IdentiteVerifiee VersIdentite() => new(new UtilisateurConnecte(Id, Email, Role, SiteId, ApprenantId, CentreId, EstAdministrateurPlateforme, Nom, Prenom), Tampon);
     }
 
     public List<Compte> Comptes { get; } = [];
@@ -229,9 +231,9 @@ public sealed class FauxServiceIdentite : IServiceIdentite
         Comptes.SingleOrDefault(c => c.JetonInvitation == jeton && c.InvitationExpireLe > Maintenant && c.Actif);
 
     public Task<InvitationEnAttente?> TrouverInvitationAsync(string jeton, CancellationToken ct) =>
-        Task.FromResult(CompteInvite(jeton) is Compte c ? new InvitationEnAttente(c.Email, c.MembrePersonnelId is null) : null);
+        Task.FromResult(CompteInvite(jeton) is Compte c ? new InvitationEnAttente(c.Email, c.MembrePersonnelId) : null);
 
-    public Task<Resultat<bool>> AccepterInvitationAsync(string jeton, string motDePasse, string? nom, CancellationToken ct)
+    public Task<Resultat<bool>> AccepterInvitationAsync(string jeton, string motDePasse, NomPersonne? nom, CancellationToken ct)
     {
         Compte? compte = CompteInvite(jeton);
         if (compte is null)
@@ -245,7 +247,8 @@ public sealed class FauxServiceIdentite : IServiceIdentite
         }
 
         compte.MotDePasse = motDePasse;
-        compte.Nom = nom;
+        compte.Nom = nom is null ? null : $"{nom.Prenom} {nom.Nom}";
+        compte.Prenom = nom?.Prenom;
         compte.JetonInvitation = null;
         compte.InvitationExpireLe = null;
         compte.Renouveler();

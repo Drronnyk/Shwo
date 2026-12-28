@@ -1,4 +1,4 @@
-import { initiales, initialesDuNom, nomASaluer, prenomDepuisEmail } from './identite';
+import { initiales, initialesDuNom, prenomASaluer, prenomDepuisEmail } from './identite';
 
 describe('Identité affichée', () => {
   it('tire le prénom de la première partie de l’adresse', () => {
@@ -13,11 +13,12 @@ describe('Identité affichée', () => {
     expect(prenomDepuisEmail('awa2026@shwo.cm')).toBeNull();
   });
 
-  it('salue avec le nom saisi, sinon avec le prénom de l’adresse', () => {
-    expect(nomASaluer({ nom: 'Awa Ndongo', email: 'direction@goethe.cm' })).toBe('Awa Ndongo');
-    expect(nomASaluer({ nom: null, email: 'awa@shwo.cm' })).toBe('Awa');
-    expect(nomASaluer({ email: 'directeur@shwo.cm' })).toBeNull();
-    expect(nomASaluer(null)).toBeNull();
+  it('salue avec le prénom, sinon le premier mot du nom complet, sinon le prénom de l’adresse', () => {
+    expect(prenomASaluer({ prenom: 'Marie Gina', nom: 'Marie Gina Vega', email: 'ronny.tech.app+gina@gmail.com' })).toBe('Marie Gina');
+    expect(prenomASaluer({ nom: 'Giada Esperanza', email: 'direction@goethe.cm' })).toBe('Giada');
+    expect(prenomASaluer({ nom: null, email: 'awa@shwo.cm' })).toBe('Awa');
+    expect(prenomASaluer({ email: 'directeur@shwo.cm' })).toBeNull();
+    expect(prenomASaluer(null)).toBeNull();
   });
 
   it('forme deux initiales à partir de l’adresse', () => {

@@ -20,9 +20,14 @@ export function prenomDepuisEmail(email: string): string | null {
     .join('-');
 }
 
-/** Le nom que la personne a saisi en activant son compte ; à défaut, le prénom tiré de son adresse. */
-export function nomASaluer(utilisateur: { nom?: string | null; email: string } | null | undefined): string | null {
-  return utilisateur?.nom || prenomDepuisEmail(utilisateur?.email ?? '');
+/**
+ * Le prénom seul, pour saluer. Un directeur activé avant que le prénom soit demandé à part n'a qu'un nom complet
+ * (« Giada Esperanza ») : on en prend le premier mot. À défaut, le prénom tiré de l'adresse.
+ */
+export function prenomASaluer(
+  utilisateur: { prenom?: string | null; nom?: string | null; email: string } | null | undefined,
+): string | null {
+  return utilisateur?.prenom || utilisateur?.nom?.trim().split(/\s+/)[0] || prenomDepuisEmail(utilisateur?.email ?? '');
 }
 
 /** « jean.essomba@… » → « JE », « awa@… » → « AW ». */

@@ -9,12 +9,11 @@ namespace Shwo.Application.Abstractions;
 /// Vrai pour qui administre la plateforme (créer, suspendre des centres). Ce n'est pas un rôle : le compte garde
 /// le sien (Directeur de son centre), et ce drapeau s'y ajoute.
 /// </param>
-/// <param name="Nom">
-/// Le nom que la personne a saisi en acceptant son invitation : c'est lui qu'on salue. Null pour les comptes qui n'en ont pas saisi.
-/// </param>
+/// <param name="Nom">Prénom et nom, pour le menu du compte et les initiales. Null quand Shwo ne les connaît pas.</param>
+/// <param name="Prenom">Le prénom seul : c'est lui qu'on salue. Null aussi pour un directeur activé avant qu'il soit demandé.</param>
 public sealed record UtilisateurConnecte(
     Guid Id, string Email, string Role, Guid? SiteId, Guid? ApprenantId = null, Guid? CentreId = null,
-    bool EstAdministrateurPlateforme = false, string? Nom = null);
+    bool EstAdministrateurPlateforme = false, string? Nom = null, string? Prenom = null);
 
 /// <summary>
 /// Un compte dont le mot de passe vient d'être vérifié, avec son tampon de sécurité.
@@ -36,10 +35,11 @@ public sealed record CompteMembre(
     Guid Id, string Email, bool MotDePasseDefini, bool Actif, DateTimeOffset? InvitationEnvoyeeLe, DateTimeOffset? InvitationExpireLe);
 
 /// <summary>L'invitation que porte un lien encore valable.</summary>
-/// <param name="NomDemande">
-/// Vrai pour le premier directeur d'un centre : personne ne connaît encore son nom. Un membre du personnel l'a sur sa fiche.
-/// </param>
-public sealed record InvitationEnAttente(string Email, bool NomDemande);
+/// <param name="MembrePersonnelId">La fiche de la personne invitée. Null pour le premier directeur d'un centre, qui n'en a pas.</param>
+public sealed record InvitationEnAttente(string Email, Guid? MembrePersonnelId);
+
+/// <summary>Le prénom et le nom saisis par la personne invitée, déjà vérifiés.</summary>
+public sealed record NomPersonne(string Prenom, string Nom);
 
 /// <summary>Le premier directeur d'un centre, tant qu'il n'a pas accepté son invitation.</summary>
 public sealed record DirecteurInvite(Guid Id, string Email);
@@ -143,8 +143,8 @@ public interface IServiceIdentite
     /// Pose le mot de passe du compte invité et éteint le jeton. Échoue avec « saisie-invalide » si le jeton
     /// n'est plus valable ou que le mot de passe ne respecte pas les règles.
     /// </summary>
-    /// <param name="nom">Le nom saisi par la personne ; null quand il n'est pas demandé.</param>
-    Task<Resultat<bool>> AccepterInvitationAsync(string jeton, string motDePasse, string? nom, CancellationToken ct);
+    /// <param name="nom">Gardé sur le compte. Null quand la personne a une fiche : c'est elle qui porte son nom.</param>
+    Task<Resultat<bool>> AccepterInvitationAsync(string jeton, string motDePasse, NomPersonne? nom, CancellationToken ct);
 
     /// <summary>
     /// Fabrique un jeton « mot de passe oublié » pour le compte de cette adresse ; seule son empreinte est gardée.

@@ -47,22 +47,28 @@ public sealed class InvitationTests(ApiShwo api) : IClassFixture<ApiShwo>
         // Avant de choisir son mot de passe, elle ne peut pas se connecter.
         await anonyme.PosterAsync("/api/auth/connexion", new { email, motDePasse = "" }, HttpStatusCode.Unauthorized);
 
-        Assert.Equal(email, (await anonyme.PosterAsync("/api/auth/invitation/verification", new { jeton }, HttpStatusCode.OK))
-            .GetProperty("email").GetString());
+        JsonElement page = await anonyme.PosterAsync("/api/auth/invitation/verification", new { jeton }, HttpStatusCode.OK);
+        Assert.Equal(email, page.GetProperty("email").GetString());
+        Assert.Equal("Awa", page.GetProperty("prenom").GetString());
+        Assert.Equal("Ndongo", page.GetProperty("nom").GetString());
 
         // Un mot de passe sans caractère spécial est refusé, et le lien reste valable.
         JsonElement refus = await anonyme.PosterAsync(
             "/api/auth/invitation/acceptation",
-            new { jeton, motDePasse = "Bienvenue2027", confirmation = "Bienvenue2027" },
+            new { jeton, motDePasse = "Bienvenue2027", confirmation = "Bienvenue2027", prenom = "Awa Marie", nom = "Ndongo" },
             HttpStatusCode.BadRequest);
         Assert.Contains("caractère spécial", refus.GetProperty("detail").GetString());
 
         await anonyme.PosterAsync(
             "/api/auth/invitation/acceptation",
-            new { jeton, motDePasse = "Bienvenue2027!", confirmation = "Bienvenue2027!" },
+            new { jeton, motDePasse = "Bienvenue2027!", confirmation = "Bienvenue2027!", prenom = "Awa Marie", nom = "Ndongo" },
             HttpStatusCode.NoContent);
 
-        await api.ClientConnecteAsync(email, "Bienvenue2027!");
+        // Le prénom saisi l'accueille, et corrige sa fiche.
+        JsonElement moi = await (await api.ClientConnecteAsync(email, "Bienvenue2027!")).LireAsync("/api/auth/moi");
+        Assert.Equal("Awa Marie", moi.GetProperty("prenom").GetString());
+        Assert.Equal("Awa Marie Ndongo", moi.GetProperty("nom").GetString());
+        Assert.Equal("Awa Marie", (await directeur.LireAsync($"/api/personnel/{id}")).GetProperty("prenom").GetString());
         Assert.Equal("Actif", (await directeur.LireAsync($"/api/personnel/{id}/compte")).GetProperty("statut").GetString());
 
         // Le lien ne sert qu'une fois, et un compte actif ne se réinvite pas.
@@ -87,7 +93,7 @@ public sealed class InvitationTests(ApiShwo api) : IClassFixture<ApiShwo>
         string jeton = Jeton(Assert.Single(api.BoiteDEnvoi.Pour(email)).Texte);
         await api.CreateClient().PosterAsync(
             "/api/auth/invitation/acceptation",
-            new { jeton, motDePasse = "Bienvenue2027!", confirmation = "Bienvenue2027!" },
+            new { jeton, motDePasse = "Bienvenue2027!", confirmation = "Bienvenue2027!", prenom = "Awa Marie", nom = "Ndongo" },
             HttpStatusCode.NoContent);
         HttpClient enseignant = await api.ClientConnecteAsync(email, "Bienvenue2027!");
         Assert.Equal("Enseignant", (await enseignant.LireAsync("/api/auth/moi")).GetProperty("role").GetString());

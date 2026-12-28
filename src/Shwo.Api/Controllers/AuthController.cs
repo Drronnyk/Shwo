@@ -118,7 +118,8 @@ public sealed class AuthController : ControllerBase
             apprenant is null ? null : Guid.Parse(apprenant),
             centre is null ? null : Guid.Parse(centre),
             User.HasClaim(GenerateurJeton.RevendicationAdministrateurPlateforme, "true"),
-            User.FindFirst(GenerateurJeton.RevendicationNom)?.Value);
+            User.FindFirst(GenerateurJeton.RevendicationNom)?.Value,
+            User.FindFirst(GenerateurJeton.RevendicationPrenom)?.Value);
     }
 
     /// <summary>
@@ -142,10 +143,10 @@ public sealed class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// La personne invitée choisit son mot de passe, et donne son nom si l'invitation le demande. Elle se connecte ensuite normalement.
+    /// La personne invitée donne son prénom et son nom, et choisit son mot de passe. Elle se connecte ensuite normalement.
     /// </summary>
     /// <response code="204">Mot de passe enregistré.</response>
-    /// <response code="400">Lien plus valable, nom manquant, mots de passe différents, ou règles non respectées.</response>
+    /// <response code="400">Lien plus valable, prénom ou nom manquant, mots de passe différents, ou règles non respectées.</response>
     [HttpPost("invitation/acceptation")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

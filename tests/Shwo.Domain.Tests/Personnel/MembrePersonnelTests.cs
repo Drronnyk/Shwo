@@ -119,6 +119,18 @@ public class MembrePersonnelTests
     }
 
     [Fact]
+    public void Changer_le_nom_verifie_les_deux_avant_de_changer()
+    {
+        MembrePersonnel membre = Secretaire();
+        membre.ChangerNom(" Gina ", "Vega");
+
+        Assert.Throws<ArgumentException>(() => membre.ChangerNom("Paul", " "));
+        Assert.Throws<ArgumentException>(() => membre.ChangerNom("", "Fouda"));
+
+        Assert.Equal(("Gina", "Vega"), (membre.Prenom, membre.Nom));
+    }
+
+    [Fact]
     public void Changer_de_role_change_le_site_et_les_langues_selon_le_nouveau_role()
     {
         MembrePersonnel membre = Secretaire();

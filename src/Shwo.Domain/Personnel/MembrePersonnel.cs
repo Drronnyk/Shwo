@@ -188,6 +188,15 @@ public sealed class MembrePersonnel : Entite, IAvecPhoto
         }
     }
 
+    /// <summary>En créant son mot de passe, la personne confirme ou corrige son prénom et son nom.</summary>
+    public void ChangerNom(string prenom, string nom)
+    {
+        ExigerActif("changer le nom d'");
+        string prenomValide = Garde.TexteObligatoire(prenom, "Le prénom", LongueurMaxNom, nameof(prenom));
+        Nom = Garde.TexteObligatoire(nom, "Le nom", LongueurMaxNom, nameof(nom));
+        Prenom = prenomValide;
+    }
+
     /// <summary>
     /// L'adresse où envoyer l'invitation à créer son compte : obligatoire et valide, elle remplace celle de la fiche
     /// pour que le membre n'ait qu'une adresse dans Shwo.

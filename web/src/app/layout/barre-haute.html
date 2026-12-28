@@ -139,7 +139,7 @@
           <div class="compte__identite">
             <shwo-avatar [email]="utilisateur.email" [nomComplet]="utilisateur.nom" taille="3rem" />
             <div>
-              <p class="compte__email">{{ utilisateur.email }}</p>
+              <p class="compte__nom">{{ utilisateur.nom || utilisateur.email }}</p>
               <p class="compte__role">{{ nomDuRole() }}, {{ site.peutChanger() ? 'tous les sites' : nomDuSite() }}</p>
             </div>
           </div>

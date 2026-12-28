@@ -20,7 +20,7 @@ public sealed class PlateformeTests(ApiShwo api) : IClassFixture<ApiShwo>
     private async Task<(Guid CentreId, string Email)> OuvrirUnCentreAsync(HttpClient administrateur)
     {
         (Guid centreId, string email) = await OuvrirSansActiverAsync(administrateur);
-        await ActiverAsync(email, "Awa Ndongo", HttpStatusCode.NoContent);
+        await ActiverAsync(email, "Ndongo", HttpStatusCode.NoContent);
         return (centreId, email);
     }
 
@@ -28,7 +28,7 @@ public sealed class PlateformeTests(ApiShwo api) : IClassFixture<ApiShwo>
     private Task<JsonElement> ActiverAsync(string email, string? nom, HttpStatusCode attendu) =>
         api.CreateClient().PosterAsync(
             "/api/auth/invitation/acceptation",
-            new { jeton = DernierJeton(email), motDePasse = MotDePasse, confirmation = MotDePasse, nom },
+            new { jeton = DernierJeton(email), motDePasse = MotDePasse, confirmation = MotDePasse, prenom = "Awa", nom },
             attendu);
 
     private string DernierJeton(string email) =>
@@ -122,7 +122,7 @@ public sealed class PlateformeTests(ApiShwo api) : IClassFixture<ApiShwo>
         await api.CreateClient().PosterAsync("/api/auth/invitation/verification", new { jeton = premierLien }, HttpStatusCode.BadRequest);
 
         await ActiverAsync(email, null, HttpStatusCode.BadRequest);
-        await ActiverAsync(email, "Awa Ndongo", HttpStatusCode.NoContent);
+        await ActiverAsync(email, "Ndongo", HttpStatusCode.NoContent);
 
         HttpClient directrice = await api.ClientConnecteAsync(email, MotDePasse);
         Assert.Equal("Awa Ndongo", (await directrice.LireAsync("/api/auth/moi")).GetProperty("nom").GetString());

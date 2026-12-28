@@ -42,10 +42,13 @@ public sealed class Utilisateur : IdentityUser<Guid>
     public Guid? MembrePersonnelId { get; set; }
 
     /// <summary>
-    /// Le nom saisi par le directeur en acceptant son invitation, pour le saluer. Null pour les autres comptes :
-    /// le personnel et les apprenants ont le leur sur leur fiche.
+    /// Le nom saisi par le premier directeur en acceptant son invitation. Null pour les autres comptes : le personnel
+    /// et les apprenants ont le leur sur leur fiche. Activé avant que le prénom soit demandé à part, il contient les deux.
     /// </summary>
     public string? Nom { get; set; }
+
+    /// <summary>Le prénom saisi avec le nom. Null comme lui, et pour un directeur activé avant que ce champ existe.</summary>
+    public string? Prenom { get; set; }
 
     /// <summary>
     /// L'empreinte SHA-256 du jeton de l'invitation en cours. Le jeton lui-même n'est que dans l'e-mail :

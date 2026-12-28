@@ -14,7 +14,7 @@ import { Session } from '../core/session';
 import { SiteCourant } from '../core/site-courant';
 import { Theme } from '../core/theme';
 import { libelleUsage, valeurUsage } from '../shared/format/forfait';
-import { nomASaluer } from '../shared/format/identite';
+import { prenomASaluer } from '../shared/format/identite';
 import { Avatar } from '../shared/ui/avatar';
 import { Chargement } from '../shared/ui/chargement';
 import { Deroulant } from '../shared/ui/deroulant';
@@ -65,7 +65,7 @@ export class BarreHaute {
   /** Le nom de la personne, sinon le prénom tiré de l'adresse (« Awa »), sinon l'adresse : jamais deux fois le rôle. */
   protected readonly nomAffiche = computed(() => {
     const utilisateur = this.session.utilisateur();
-    return nomASaluer(utilisateur) ?? utilisateur?.email ?? '';
+    return utilisateur?.nom || (prenomASaluer(utilisateur) ?? utilisateur?.email ?? '');
   });
   protected readonly nomDuSite = computed(() => {
     const id = this.site.id();
