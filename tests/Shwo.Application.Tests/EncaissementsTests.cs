@@ -27,7 +27,7 @@ public class EncaissementsTests
     // Le 20 mai 2027 à 10 h, heure de Douala.
     private readonly FakeTimeProvider _horloge = new(new DateTimeOffset(2027, 5, 20, 9, 0, 0, TimeSpan.Zero));
 
-    private ListerEncaissements Lister(Guid? siteImpose = null) => new(_apprenants, _inscriptions, new FauxVenteComptoirDepot(), new FauxClientDepot(), new FauxPerimetre(siteImpose));
+    private ListerEncaissements Lister(Guid? siteImpose = null) => new(_apprenants, _inscriptions, new FauxVenteComptoirDepot(), new FauxPerimetre(siteImpose));
 
     private ListerAEncaisser AEncaisser(Guid? siteImpose = null) =>
         new(_apprenants, _inscriptions, _horloge, new FauxPerimetre(siteImpose));

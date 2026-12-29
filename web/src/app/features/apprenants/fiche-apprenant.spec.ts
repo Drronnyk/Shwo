@@ -13,7 +13,7 @@ registerLocaleData(localeFr);
 const VIDE: ProfilApprenant = { piece: null, etatCivil: null, niveauEtudes: null, profession: null, objectif: null, responsable: null };
 
 describe('Fiche d’un apprenant : les informations', () => {
-  async function ouvrir(profil: ProfilApprenant, role: Role = 'Secretaire') {
+  async function monter(profil: ProfilApprenant, role: Role = 'Secretaire', estClient = false) {
     sessionStorage.setItem(
       'shwo.session',
       JSON.stringify({
@@ -34,12 +34,17 @@ describe('Fiche d’un apprenant : les informations', () => {
     await attendre();
     serveur.match((r) => ['/api/sites', '/api/langues', '/api/tarifs', '/api/apprenants/a1/inscriptions'].includes(r.url)).forEach((r) => r.flush([]));
     serveur.expectOne('/api/apprenants/a1').flush({
-      id: 'a1', nom: 'Mbarga', prenom: 'Aïcha', telephone: '+237677123456', email: null, langueInterface: 'Francais', siteId: 's1', profil,
+      id: 'a1', nom: 'Mbarga', prenom: 'Aïcha', telephone: '+237677123456', email: null, langueInterface: 'Francais', siteId: 's1', profil, estClient,
     });
     await attendre();
+    return { serveur, attendre, element: fixture.nativeElement as HTMLElement };
+  }
+
+  async function ouvrir(profil: ProfilApprenant, role: Role = 'Secretaire', estClient = false) {
+    const { element } = await monter(profil, role, estClient);
     const lignes = new Map<string, string>();
-    for (const dt of fixture.nativeElement.querySelectorAll('dl.fiche dt')) {
-      lignes.set(dt.textContent.trim(), dt.nextElementSibling.textContent.replace(/\s+/g, ' ').trim());
+    for (const dt of element.querySelectorAll('dl.fiche dt')) {
+      lignes.set(dt.textContent!.trim(), dt.nextElementSibling!.textContent!.replace(/\s+/g, ' ').trim());
     }
     return lignes;
   }
@@ -76,5 +81,24 @@ describe('Fiche d’un apprenant : les informations', () => {
 
   it('ne parle pas de la pièce à l’enseignant, qui ne la reçoit pas', async () => {
     expect((await ouvrir(VIDE, 'Enseignant')).has('Pièce d’identité')).toBe(false);
+  });
+
+  it('ne réclame ni pièce ni naissance à un client, mais les demande avant de l’inscrire', async () => {
+    const { serveur, attendre, element } = await monter(VIDE, 'Secretaire', true);
+    const bouton = (texte: string) => Array.from(element.querySelectorAll('button')).find((b) => b.textContent!.includes(texte))!;
+    expect(element.textContent).toContain('Client du site');
+    expect(element.textContent).not.toContain('À compléter');
+
+    bouton('Inscriptions').click();
+    await attendre();
+    bouton('Inscrire à un cours').click();
+    await attendre();
+    serveur.match('/api/apprenants/a1').forEach((r) => r.flush({
+      id: 'a1', nom: 'Eto', prenom: 'Rose', telephone: '+237699887766', email: null, langueInterface: 'Francais', siteId: 's1', profil: VIDE, estClient: true,
+    }));
+    await attendre();
+    expect(element.textContent).toContain('Compléter la fiche avant l’inscription');
+    expect(element.querySelector('#piece-type')).not.toBeNull();
+    expect(element.querySelector('shwo-formulaire-inscription')).toBeNull();
   });
 });

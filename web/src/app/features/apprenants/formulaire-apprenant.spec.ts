@@ -302,4 +302,21 @@ describe('Formulaire d’un apprenant', () => {
     expect(element.querySelector('[role="alert"]')!.textContent).toContain('introuvable');
     expect(element.querySelector('form')).toBeNull();
   });
+
+  it('corrige les coordonnées d’un client sans lui demander sa pièce', async () => {
+    const { element, attendre, champ, saisir, enregistres } = await ouvrir('a1');
+    serveur.expectOne('/api/apprenants/a1').flush({ ...AICHA, estClient: true, profil: FICHE_ANCIENNE });
+    await attendre();
+    expect(champ('piece-type')).toBeNull();
+    expect(champ('date-naissance')).toBeNull();
+
+    saisir('nom', 'Eto');
+    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await attendre();
+    const requete = serveur.expectOne('/api/apprenants/a1');
+    expect(requete.request.body).toMatchObject({ nom: 'Eto', profil: null });
+    requete.flush({});
+    await attendre();
+    expect(enregistres).toEqual(['a1']);
+  });
 });

@@ -99,6 +99,12 @@ export class FicheApprenant {
   protected readonly formulaireOuvert = signal(false);
   protected readonly suivant = signal<PassageAuNiveauSuivant | null>(null);
 
+  /** Un client s'inscrit une fois sa fiche complétée, comme un nouvel apprenant. */
+  protected readonly aCompleter = computed(() => {
+    const a = this.apprenant.value();
+    return !!a?.estClient && !(a.profil.piece && a.profil.etatCivil);
+  });
+
   constructor() {
     void this.referentiel.charger().catch(() => undefined);
   }

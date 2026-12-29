@@ -31,6 +31,7 @@ const SITUATIONS: Record<SituationApprenant, { libelle: string; ton: TonPastille
   Inscrit: { libelle: 'Inscrit', ton: 'actif' },
   EnRetard: { libelle: 'En retard', ton: 'alerte' },
   SansInscription: { libelle: 'Sans inscription', ton: 'neutre' },
+  Client: { libelle: 'Client', ton: 'neutre' },
 };
 
 const CHAMPS: { valeur: ChampRecherche; libelle: string }[] = [
@@ -51,7 +52,7 @@ interface Indicateur {
 }
 
 const INDICATEURS: Indicateur[] = [
-  { cle: 'total', libelle: 'Apprenants', detail: 'Enregistrés sur ce site', icone: UsersRound, situation: null, ton: 'neutre' },
+  { cle: 'total', libelle: 'Apprenants', detail: 'Clients non comptés', icone: UsersRound, situation: null, ton: 'neutre' },
   { cle: 'inscrits', libelle: 'Inscrits', detail: 'Au moins une formation en cours', icone: GraduationCap, situation: 'Inscrit', ton: 'vert' },
   { cle: 'enRetard', libelle: 'En retard', detail: 'Frais ou solde du niveau en retard', icone: CircleAlert, situation: 'EnRetard', ton: 'rouge' },
   { cle: 'sansInscription', libelle: 'Sans inscription', detail: 'Aucune formation en cours', icone: UserRoundX, situation: 'SansInscription', ton: 'neutre' },
@@ -60,7 +61,7 @@ const INDICATEURS: Indicateur[] = [
 const DELAI_DE_FRAPPE = 300;
 
 /**
- * Les apprenants du site affiché, page par page : indicateurs en haut, recherche et filtres, tableau, pagination.
+ * Les apprenants et les clients du site affiché, page par page : indicateurs en haut, recherche et filtres, tableau, pagination.
  * Tout l'état (recherche, filtres, page, taille) vit dans l'adresse : le bouton Retour du navigateur,
  * un favori ou un lien partagé retrouvent exactement la même liste.
  */

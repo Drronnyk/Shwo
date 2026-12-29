@@ -415,10 +415,13 @@ export interface Apprenant {
   /** La date de la photo, qui en est aussi la version. Absente : pas de photo. */
   photoModifieeLe?: string | null;
   profil: ProfilApprenant;
+  /** Vrai tant que la personne n'a fait qu'acheter ; sa première inscription en fait un apprenant. */
+  estClient?: boolean;
 }
 
 export type ChampRecherche = 'Tout' | 'Nom' | 'Telephone' | 'Email';
-export type SituationApprenant = 'Inscrit' | 'EnRetard' | 'SansInscription';
+/** « Client » : la personne a seulement acheté au comptoir, elle ne suit pas de cours. */
+export type SituationApprenant = 'Inscrit' | 'EnRetard' | 'SansInscription' | 'Client';
 
 /** Ce que l'on demande à GET /api/apprenants/liste. */
 export interface FiltresApprenants {
@@ -478,7 +481,8 @@ export interface ModificationApprenant {
   telephone: string;
   email: string | null;
   langueInterface: LangueInterface;
-  profil: ProfilApprenant;
+  /** Null pour un client dont on corrige seulement les coordonnées. */
+  profil: ProfilApprenant | null;
 }
 
 export interface NouvelApprenant {
@@ -590,12 +594,11 @@ export interface NouveauClient {
   siteId: string;
 }
 
-/** Une vente sans inscription : l'acheteur est un apprenant ou un client. */
+/** Une vente sans inscription : l'acheteur, apprenant ou client, se désigne par sa fiche. */
 export interface NouvelleVenteComptoir {
   siteId: string;
   documentId: string;
-  apprenantId: string | null;
-  clientId: string | null;
+  apprenantId: string;
   quantite: number;
   mode: ModePaiement;
   reference: string | null;
@@ -908,8 +911,8 @@ export interface LigneEncaissement {
   paiementId: string;
   /** Null pour une vente au comptoir, faite sans inscription ; la langue et le niveau aussi. */
   inscriptionId: string | null;
-  /** Null quand l'acheteur est un client, pas un apprenant. */
-  apprenantId: string | null;
+  /** La fiche du payeur, apprenant ou client. */
+  apprenantId: string;
   nom: string;
   prenom: string;
   telephone: string;

@@ -16,42 +16,28 @@ public sealed class VenteComptoir : Entite
 {
     public Guid SiteId { get; private set; }
 
-    /// <summary>L'acheteur, s'il est apprenant du centre. Null pour un client.</summary>
-    public Guid? ApprenantId { get; private set; }
-
-    /// <summary>L'acheteur, s'il n'est pas apprenant. Toujours l'un ou l'autre, jamais les deux.</summary>
-    public Guid? ClientId { get; private set; }
+    /// <summary>L'acheteur, apprenant ou client : la même fiche, donc ses achats le suivent s'il s'inscrit.</summary>
+    public Guid ApprenantId { get; private set; }
 
     public VenteDocument Vente { get; private set; }
 
     /// <summary>Constructeur réservé à EF Core.</summary>
     private VenteComptoir() => Vente = null!;
 
-    private VenteComptoir(Guid siteId, Guid? apprenantId, Guid? clientId, VenteDocument vente)
+    private VenteComptoir(Guid siteId, Guid apprenantId, VenteDocument vente)
     {
         SiteId = siteId;
         ApprenantId = apprenantId;
-        ClientId = clientId;
         Vente = vente;
     }
 
-    public static VenteComptoir AUnApprenant(
-        Apprenant apprenant, Guid siteId, Guid documentId, string titre, Montant prixUnitaire, int quantite,
+    public static VenteComptoir Creer(
+        Apprenant acheteur, Guid siteId, Guid documentId, string titre, Montant prixUnitaire, int quantite,
         ModePaiement mode, string? reference, DateOnly dateVente)
     {
-        ArgumentNullException.ThrowIfNull(apprenant);
+        ArgumentNullException.ThrowIfNull(acheteur);
         return new VenteComptoir(
-            Garde.IdObligatoire(siteId, "Le site de la vente", nameof(siteId)), apprenant.Id, null,
-            VenteDocument.Creer(documentId, titre, prixUnitaire, quantite, mode, reference, dateVente));
-    }
-
-    public static VenteComptoir AUnClient(
-        Client client, Guid siteId, Guid documentId, string titre, Montant prixUnitaire, int quantite,
-        ModePaiement mode, string? reference, DateOnly dateVente)
-    {
-        ArgumentNullException.ThrowIfNull(client);
-        return new VenteComptoir(
-            Garde.IdObligatoire(siteId, "Le site de la vente", nameof(siteId)), null, client.Id,
+            Garde.IdObligatoire(siteId, "Le site de la vente", nameof(siteId)), acheteur.Id,
             VenteDocument.Creer(documentId, titre, prixUnitaire, quantite, mode, reference, dateVente));
     }
 

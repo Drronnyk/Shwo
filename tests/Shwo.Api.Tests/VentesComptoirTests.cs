@@ -26,12 +26,15 @@ public sealed class VentesComptoirTests(ApiShwo api) : IClassFixture<ApiShwo>
         Guid clientId = client.Champ("id");
         JsonElement trouve = Assert.Single((await secretaire.LireAsync("/api/ventes/acheteurs?q=rose")).EnumerateArray());
         Assert.Equal((clientId, "Client"), (trouve.Champ("id"), trouve.GetProperty("type").GetString()));
-        // Un client n'est pas un apprenant.
-        Assert.Empty((await secretaire.LireAsync("/api/apprenants?q=rose")).EnumerateArray());
+        // Il rejoint la liste des apprenants, marqué « Client », sans compter parmi eux.
+        JsonElement liste = await secretaire.LireAsync("/api/apprenants/liste?situation=Client");
+        Assert.Equal((clientId, "Client"), (liste.GetProperty("apprenants")[0].Champ("id"), liste.GetProperty("apprenants")[0].GetProperty("situation").GetString()));
+        Assert.Equal(0, liste.GetProperty("indicateurs").GetProperty("total").GetInt32());
+        Assert.True((await secretaire.LireAsync($"/api/apprenants/{clientId}")).GetProperty("estClient").GetBoolean());
 
-        object vente = new { siteId, documentId, clientId, quantite = 2, mode = "Especes" };
+        object vente = new { siteId, documentId, apprenantId = clientId, quantite = 2, mode = "Especes" };
         await secretaire.PosterAsync("/api/ventes", new { siteId, documentId, quantite = 2, mode = "Especes" }, HttpStatusCode.BadRequest);
-        await secretaire.PosterAsync("/api/ventes", new { siteId, documentId, clientId, quantite = 0, mode = "Especes" }, HttpStatusCode.BadRequest);
+        await secretaire.PosterAsync("/api/ventes", new { siteId, documentId, apprenantId = clientId, quantite = 0, mode = "Especes" }, HttpStatusCode.BadRequest);
         JsonElement vendu = await secretaire.PosterAsync("/api/ventes", vente, HttpStatusCode.Created);
         Assert.Equal(("REC-000001", 1), (vendu.GetProperty("numeroRecu").GetString(), vendu.GetProperty("stockRestant").GetInt32()));
         await secretaire.PosterAsync("/api/ventes", vente, HttpStatusCode.Conflict);

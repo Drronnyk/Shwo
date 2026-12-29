@@ -40,7 +40,7 @@ const responsableDemande = (dateNaissance: string | undefined, r: Partial<Saisie
 
 /** Les champs du parent ou tuteur à corriger, rangés dans l'erreur « responsable » du formulaire. */
 function responsableComplet(formulaire: AbstractControl): ValidationErrors | null {
-  const { etatCivil, responsable: r } = formulaire.value as { etatCivil: { dateNaissance: string }; responsable: SaisieResponsable };
+  const { etatCivil, responsable: r } = (formulaire as FormGroup).getRawValue() as { etatCivil: { dateNaissance: string }; responsable: SaisieResponsable };
   if (!responsableDemande(etatCivil.dateNaissance, r)) {
     return null;
   }
@@ -56,6 +56,7 @@ function responsableComplet(formulaire: AbstractControl): ValidationErrors | nul
  * La fiche d'un apprenant, en saisie :
  * - sans identifiant : un nouvel apprenant, enregistré dans le site affiché en haut de la page ;
  * - avec : on corrige sa fiche sur place. Le site ne change pas ici.
+ * Un client dont la fiche n'est pas complète se corrige en formulaire réduit : ses coordonnées seulement.
  * Toujours dans un panneau, qui reçoit ses boutons en bas à droite et prévient si l'on part sans enregistrer.
  */
 @Component({
@@ -67,6 +68,8 @@ function responsableComplet(formulaire: AbstractControl): ValidationErrors | nul
 export class FormulaireApprenant implements OnInit {
   /** L'apprenant à corriger. Absent : c'est un nouvel apprenant. */
   readonly id = input<string>();
+  /** Avant d'inscrire un client : toute la fiche est demandée, comme pour un nouvel apprenant. */
+  readonly completer = input(false);
   /** L'identifiant de la fiche enregistrée. */
   readonly enregistre = output<string>();
   readonly annuler = output<void>();
@@ -131,6 +134,7 @@ export class FormulaireApprenant implements OnInit {
 
   /** En modification : la fiche se charge avant de s'afficher, et peut être introuvable. */
   protected readonly chargement = signal(false);
+  protected readonly reduit = signal(false);
   protected readonly introuvable = signal(false);
 
   /** La photo de la fiche corrigée. Elle s'enregistre après la fiche, par le champ lui-même. */
@@ -178,6 +182,11 @@ export class FormulaireApprenant implements OnInit {
         langueInterface: apprenant.langueInterface,
       });
       this.siteFiche.set(apprenant.siteId);
+      if (apprenant.estClient && !this.completer() && !(piece && etatCivil)) {
+        const { etatCivil: naissance, piece: pieceIdentite, responsable: tuteur } = this.formulaire.controls;
+        [naissance, pieceIdentite, tuteur].forEach((groupe) => groupe.disable());
+        this.reduit.set(true);
+      }
     } catch {
       this.introuvable.set(true);
     } finally {
@@ -251,7 +260,7 @@ export class FormulaireApprenant implements OnInit {
 
       const id = this.id();
       if (id) {
-        await this.api.modifier(id, fiche);
+        await this.api.modifier(id, this.reduit() ? { ...fiche, profil: null } : fiche);
         await this.photo()?.enregistrer(id);
         this.notifications.afficher(`Fiche de ${fiche.prenom} ${fiche.nom} mise à jour.`);
         this.enregistre.emit(id);

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, resource, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { BookOpen, CircleCheck, CreditCard, GraduationCap, Printer, Search, UserRoundPlus, UsersRound } from 'lucide';
+import { BookOpen, CircleAlert, CircleCheck, CreditCard, GraduationCap, Printer, Search, UserRoundPlus, UsersRound } from 'lucide';
 import { ApprenantsApi } from '../../core/api/apprenants-api';
 import { FicheOuverte } from '../../core/fiche-ouverte';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
@@ -12,7 +12,9 @@ import { Bouton } from '../../shared/ui/bouton';
 import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { OngletFiche, PanneauFiche } from '../../shared/ui/panneau-fiche';
+import { Pastille } from '../../shared/ui/pastille';
 import { Visage } from '../../shared/ui/visage';
+import { FormulaireApprenant } from '../apprenants/formulaire-apprenant';
 import { FormulaireEncaissement } from './formulaire-encaissement';
 import { FormulaireInscription } from './formulaire-inscription';
 import { FormulaireVente } from './formulaire-vente';
@@ -23,7 +25,7 @@ const DELAI_DE_FRAPPE = 250;
 /**
  * « Nouvelle inscription », dans le volet de droite, en quatre onglets :
  * 1. Apprenant : on le cherche par nom ou téléphone dans le site (ou on va l'enregistrer s'il est nouveau).
- * 2. Cours : le formulaire d'inscription habituel, avec ce que coûtera le cours.
+ * 2. Cours : pour un client, sa fiche à compléter d'abord ; puis le formulaire d'inscription habituel, avec ce que coûtera le cours.
  * 3. Paiement : facultatif, le premier encaissement, puis le reçu.
  * 4. Manuels : facultatif, la vente comptant du manuel du cours (proposé en premier), sur la même facture s'il est réglé avec le cours.
  *    Un livre compris dans les frais s'y remet d'un clic.
@@ -31,7 +33,7 @@ const DELAI_DE_FRAPPE = 250;
 @Component({
   selector: 'shwo-assistant-inscription',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Chargement, RouterLink, FcfaPipe, TelephonePipe, ActionsPanneau, Bouton, Icone, PanneauFiche, FormulaireInscription, FormulaireEncaissement,
+  imports: [Chargement, RouterLink, FcfaPipe, TelephonePipe, ActionsPanneau, Bouton, Icone, PanneauFiche, Pastille, FormulaireApprenant, FormulaireInscription, FormulaireEncaissement,
     FormulaireVente, LivresCompris, Visage],
   templateUrl: './assistant-inscription.html',
   styleUrl: './assistant-inscription.scss',
@@ -50,7 +52,7 @@ export class AssistantInscription {
   private readonly apprenantsApi = inject(ApprenantsApi);
   private readonly inscriptionsApi = inject(InscriptionsApi);
   protected readonly referentiel = inject(Referentiel);
-  protected readonly icones = { recherche: Search, nouveau: UserRoundPlus, ok: CircleCheck, imprimer: Printer, manuels: BookOpen };
+  protected readonly icones = { alerte: CircleAlert, recherche: Search, nouveau: UserRoundPlus, ok: CircleCheck, imprimer: Printer, manuels: BookOpen };
 
   protected readonly onglet = signal('apprenant');
   protected readonly saisie = signal('');
@@ -72,6 +74,16 @@ export class AssistantInscription {
   protected readonly apprenants = resource({
     params: () => ({ siteId: this.siteId(), q: this.texte().trim() || undefined, page: 1, taille: 15 }),
     loader: ({ params }) => this.apprenantsApi.lister(params),
+  });
+
+  /** La fiche d'un client choisi : incomplète, elle se remplit avant de passer au cours. */
+  protected readonly client = resource({
+    params: () => (this.choisi()?.situation === 'Client' ? this.choisi()!.id : undefined),
+    loader: ({ params }) => this.apprenantsApi.obtenir(params),
+  });
+  protected readonly ficheACompleter = computed(() => {
+    const profil = this.client.hasValue() ? this.client.value().profil : null;
+    return !!profil && !(profil.piece && profil.etatCivil);
   });
 
   /** L'inscription créée : ce qui reste à payer préremplit le premier paiement. */
@@ -154,6 +166,8 @@ export class AssistantInscription {
   /** Recommencer pour un autre apprenant, sans fermer le volet. */
   protected recommencer(): void {
     this.choisi.set(null);
+    // Un client vient peut-être de devenir apprenant.
+    this.apprenants.reload();
     this.inscriptionId.set(null);
     this.paiement.set(null);
     this.vente.set(null);

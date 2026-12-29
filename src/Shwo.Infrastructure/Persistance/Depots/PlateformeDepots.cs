@@ -24,6 +24,7 @@ internal sealed class PlateformeDepot(ShwoDbContext db) : IPlateformeDepot
             .ToDictionaryAsync(g => g.CentreId, g => g.Nombre, ct);
 
         Dictionary<Guid, int> apprenants = await db.Apprenants.IgnoreQueryFilters()
+            .Where(a => !a.EstClient)
             .GroupBy(a => EF.Property<Guid>(a, ShwoDbContext.ColonneCentre))
             .Select(g => new { CentreId = g.Key, Nombre = g.Count() })
             .ToDictionaryAsync(g => g.CentreId, g => g.Nombre, ct);
@@ -132,7 +133,7 @@ internal sealed class CompteurUsage(ShwoDbContext db) : ICompteurUsage
     {
         Centre centre = await db.Centres.AsNoTracking().SingleAsync(c => c.Id == centreId, ct);
         return new UsageCentre(
-            await db.Apprenants.CountAsync(a => EF.Property<Guid>(a, ShwoDbContext.ColonneCentre) == centreId && a.ArchiveLe == null, ct),
+            await db.Apprenants.CountAsync(a => EF.Property<Guid>(a, ShwoDbContext.ColonneCentre) == centreId && a.ArchiveLe == null && !a.EstClient, ct),
             await db.Users.CountAsync(u => u.CentreId == centreId && u.Actif && u.ApprenantId == null, ct),
             await db.Sites.CountAsync(s => EF.Property<Guid>(s, ShwoDbContext.ColonneCentre) == centreId && s.Actif, ct),
             centre.EmailsEnvoyesEn(aujourdHui));

@@ -93,7 +93,7 @@ describe('Vendre un document sans inscription', () => {
     await attendre();
     const requete = serveur.expectOne('/api/ventes');
     expect(requete.request.body).toEqual({
-      siteId: 's1', documentId: 'd1', apprenantId: 'a1', clientId: null, quantite: 2, mode: 'OrangeMoney', reference: 'OM-7',
+      siteId: 's1', documentId: 'd1', apprenantId: 'a1', quantite: 2, mode: 'OrangeMoney', reference: 'OM-7',
     });
     requete.flush({ venteId: 'v1', numeroRecu: 'REC-000009', montant: 30000, stockRestant: 1 });
     await attendre();
