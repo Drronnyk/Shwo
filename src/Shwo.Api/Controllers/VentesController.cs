@@ -11,7 +11,8 @@ namespace Shwo.Api.Controllers;
 
 /// <summary>Une vente au comptoir. L'acheteur, apprenant ou client, se désigne par sa fiche.</summary>
 public sealed record VenteComptoirRequete(
-    Guid SiteId, Guid DocumentId, Guid? ApprenantId, int Quantite, ModePaiement Mode, string? Reference);
+    Guid SiteId, Guid DocumentId, Guid? ApprenantId, int Quantite, ModePaiement Mode, string? Reference,
+    bool ReferencePartagee = false);
 
 /// <summary>Une personne qui achète sans être apprenante.</summary>
 public sealed record ClientRequete(string Nom, string Prenom, string Telephone, Guid SiteId);
@@ -70,7 +71,8 @@ public sealed class VentesController : ControllerBase
     {
         Resultat<VenteEnregistree> resultat = await vendre.ExecuterAsync(
             new VendreAuComptoirCommande(
-                requete.SiteId, requete.DocumentId, requete.ApprenantId, requete.Quantite, requete.Mode, requete.Reference),
+                requete.SiteId, requete.DocumentId, requete.ApprenantId, requete.Quantite, requete.Mode, requete.Reference,
+                requete.ReferencePartagee),
             ct);
         return resultat.EstSucces
             ? CreatedAtAction(nameof(Recu), new { id = resultat.Valeur!.VenteId }, resultat.Valeur)

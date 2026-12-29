@@ -643,6 +643,14 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<Guid>("ApprenantId")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal>("AvanceRecue")
+                        .HasPrecision(12)
+                        .HasColumnType("numeric(12,0)");
+
+                    b.Property<decimal>("AvanceReportee")
+                        .HasPrecision(12)
+                        .HasColumnType("numeric(12,0)");
+
                     b.Property<Guid>("CentreId")
                         .HasColumnType("uuid");
 
@@ -675,6 +683,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<Guid?>("PrecedenteId")
+                        .HasColumnType("uuid");
+
                     b.Property<decimal>("Prix")
                         .HasPrecision(12)
                         .HasColumnType("numeric(12,0)");
@@ -700,6 +711,8 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.HasIndex("CentreId");
 
                     b.HasIndex("LangueId");
+
+                    b.HasIndex("PrecedenteId");
 
                     b.HasIndex("SessionId");
 
@@ -752,6 +765,10 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
                     b.Property<DateOnly>("DatePaiement")
                         .HasColumnType("date");
+
+                    b.Property<string>("EncaissePar")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
 
                     b.Property<bool>("EstAnnule")
                         .HasColumnType("boolean");
@@ -806,6 +823,10 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
                     b.Property<Guid>("DocumentId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("EncaissePar")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
 
                     b.Property<bool>("EstAnnulee")
                         .HasColumnType("boolean");
@@ -1867,6 +1888,11 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasForeignKey("LangueId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Shwo.Domain.Inscriptions.Inscription", null)
+                        .WithMany()
+                        .HasForeignKey("PrecedenteId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Shwo.Domain.Sessions.Session", null)
                         .WithMany()

@@ -55,6 +55,12 @@
           }
         </dd>
       </div>
+      @if (r.avance > 0) {
+        <div>
+          <dt>Avance reportée</dt>
+          <dd><shwo-montant [valeur]="r.avance" ton="solde" /></dd>
+        </div>
+      }
       <div>
         <dt>À solder avant le</dt>
         <dd>{{ r.session.dateFin | date: 'd MMMM y' }}</dd>

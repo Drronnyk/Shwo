@@ -7,6 +7,10 @@
       <button shwoBouton class="bouton--icone" variante="secondaire" type="button" title="Actualiser" aria-label="Actualiser" (click)="actualiser()" [chargement]="liste.isLoading()">
         <shwo-icone [icone]="icones.actualiser" taille="1.15em" />
       </button>
+      <a shwoBouton variante="secondaire" routerLink="/encaissements/point-de-caisse">
+        <shwo-icone [icone]="icones.caisse" taille="1.1em" />
+        Point de caisse
+      </a>
       <button shwoBouton type="button" [desactive]="!siteId()" (click)="assistantOuvert.set(true)">
         <shwo-icone [icone]="icones.encaisser" taille="1.1em" />
         Nouvel encaissement

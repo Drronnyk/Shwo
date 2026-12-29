@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Time.Testing;
 using Shwo.Application.Common;
 using Shwo.Application.Sites;
 using Shwo.Application.Tests.Fakes;
@@ -220,6 +221,8 @@ public class GestionSitesTests
         Guid aicha = Guid.NewGuid();
         _inscriptions.Ajouter(Inscription.Creer(aicha, _akwa.Id, tarif, Montant.Zero, new DateOnly(2026, 12, 1), 12));
         _inscriptions.Ajouter(Inscription.Creer(aicha, _akwa.Id, tarif, Montant.Zero, new DateOnly(2026, 12, 1), 12));
+        // Fini depuis novembre sans avoir été terminé : ce n'est plus un cours suivi.
+        _inscriptions.Ajouter(Inscription.Creer(Guid.NewGuid(), _akwa.Id, tarif, Montant.Zero, new DateOnly(2026, 9, 1), 12));
         Inscription suspendue = Inscription.Creer(Guid.NewGuid(), _akwa.Id, tarif, Montant.Zero, new DateOnly(2026, 12, 1), 12);
         suspendue.Suspendre();
         _inscriptions.Ajouter(suspendue);
@@ -229,7 +232,8 @@ public class GestionSitesTests
         Membre(RolePersonnel.Directeur, null);
         _akwa.DefinirResponsable(esther.Id);
 
-        IReadOnlyList<ApercuSiteDto> apercu = await new ApercuSites(_sites, _inscriptions, _membres).ExecuterAsync();
+        IReadOnlyList<ApercuSiteDto> apercu = await new ApercuSites(
+            _sites, _inscriptions, _membres, new FakeTimeProvider(new DateTimeOffset(2027, 1, 10, 9, 0, 0, TimeSpan.Zero))).ExecuterAsync();
 
         ApercuSiteDto akwa = apercu.Single(a => a.SiteId == _akwa.Id);
         Assert.Equal((1, 2, 1, 1), (akwa.ApprenantsActifs, akwa.InscriptionsEnCours, akwa.Secretaires, akwa.Enseignants));

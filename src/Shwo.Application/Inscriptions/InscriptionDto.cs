@@ -47,6 +47,10 @@ public sealed record LivreComprisDto(Guid Id, Guid DocumentId, string Titre, Dat
 /// </summary>
 /// <param name="SessionId">Null pour une inscription d'avant les sessions.</param>
 /// <param name="Examen">Pour une préparation : le nom de l'examen. Null pour un cours.</param>
+/// <param name="TotalPaye">Ce qui règle ce cours, avance reçue comprise et avance reportée déduite.</param>
+/// <param name="AvanceRecue">L'avance venue du niveau d'avant : déjà dans TotalPaye, mais jamais dans la caisse une seconde fois.</param>
+/// <param name="AvanceReportee">L'avance partie vers le niveau suivant.</param>
+/// <param name="NiveauFini">La date de fin est passée, et le dossier n'est ni terminé ni passé au niveau suivant.</param>
 /// <param name="MotifAnnulation">Null tant que l'inscription n'est pas annulée.</param>
 public sealed record InscriptionDto(
     Guid Id,
@@ -72,10 +76,14 @@ public sealed record InscriptionDto(
     bool PretePourNiveauSuivant = false,
     Guid? SessionId = null,
     string? Examen = null,
-    string? MotifAnnulation = null)
+    string? MotifAnnulation = null,
+    bool NiveauFini = false,
+    decimal AvanceRecue = 0m,
+    decimal AvanceReportee = 0m)
 {
     /// <param name="aujourdHui">Sert à repérer les échéances en retard (au-delà du délai de grâce).</param>
-    public static InscriptionDto Depuis(Inscription inscription, DateOnly aujourdHui)
+    /// <param name="deLApprenant">Ses autres inscriptions : s'il a déjà continué, le niveau suivant n'est plus proposé.</param>
+    public static InscriptionDto Depuis(Inscription inscription, DateOnly aujourdHui, IEnumerable<Inscription>? deLApprenant = null)
     {
         HashSet<Guid> enRetard = inscription.Impayes(aujourdHui).Select(s => s.Echeance.Id).ToHashSet();
 
@@ -92,7 +100,7 @@ public sealed record InscriptionDto(
             inscription.FraisInscription.Valeur,
             inscription.DateFinNiveau,
             inscription.TotalDu.Valeur,
-            inscription.TotalPaye.Valeur,
+            inscription.TotalRegle.Valeur,
             inscription.ResteAPayer.Valeur,
             inscription.Avance.Valeur,
             inscription.Situation()
@@ -123,9 +131,12 @@ public sealed record InscriptionDto(
                 .Select(l => new LivreComprisDto(l.Id, l.DocumentId, l.Titre, l.RemisLe))
                 .ToList(),
             inscription.Examen is null ? inscription.Niveau.Suivant() : null,
-            inscription.EstPretePourLeNiveauSuivant(aujourdHui),
+            inscription.EstPretePourLeNiveauSuivant(aujourdHui) && !PasserAuNiveauSuivant.DejaSuivi(inscription, deLApprenant ?? []),
             inscription.SessionId,
             inscription.Examen,
-            inscription.MotifAnnulation);
+            inscription.MotifAnnulation,
+            inscription.NiveauFini(aujourdHui),
+            inscription.AvanceRecue.Valeur,
+            inscription.AvanceReportee.Valeur);
     }
 }

@@ -66,6 +66,7 @@ public static class DependencyInjection
         services.AddScoped<Centres.EtapesDeDemarrage>();
         services.AddScoped<ListerEncaissements>();
         services.AddScoped<ListerAEncaisser>();
+        services.AddScoped<ObtenirPointDeCaisse>();
         services.AddScoped<PasserAuNiveauSuivant>();
         services.AddScoped<ListerInscriptions>();
         services.AddScoped<InscrireApprenant>();

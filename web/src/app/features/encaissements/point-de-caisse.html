@@ -1,0 +1,118 @@
+<div class="page page--large caisse">
+  <header class="page__entete">
+    <div>
+      <a class="caisse__retour" routerLink="/encaissements"><shwo-icone [icone]="icones.retour" taille="1em" /> Encaissements</a>
+      <h1>Point de caisse</h1>
+      <p>Site {{ nomDuSite() }}, {{ jour() | date: 'EEEE d MMMM y' }}</p>
+    </div>
+    <div class="actions">
+      <div class="jour">
+        <button type="button" class="jour__fleche" aria-label="Jour précédent" (click)="decaler(-1)">
+          <shwo-icone [icone]="icones.avant" taille="1.1em" />
+        </button>
+        <input type="date" aria-label="Jour" [value]="jour()" [max]="aujourdhui" (change)="choisir($event)" />
+        <button type="button" class="jour__fleche" aria-label="Jour suivant" [disabled]="jour() >= aujourdhui" (click)="decaler(1)">
+          <shwo-icone [icone]="icones.apres" taille="1.1em" />
+        </button>
+      </div>
+      <button shwoBouton type="button" [desactive]="!donnees()?.lignes?.length" (click)="imprimer()">
+        <shwo-icone [icone]="icones.imprimer" taille="1.1em" />
+        Imprimer
+      </button>
+    </div>
+  </header>
+
+  @if (erreur(); as message) {
+    <p class="etat etat--erreur" role="alert">
+      <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+      <span>{{ message }}</span>
+    </p>
+  } @else if (donnees(); as p) {
+    <div class="caisse__contenu" [class.caisse__contenu--recharge]="point.isLoading()" aria-live="polite">
+      <section class="feuille totaux" aria-label="Totaux du jour">
+        <div class="totaux__total">
+          <span class="totaux__libelle">Total encaissé</span>
+          <shwo-montant [valeur]="p.totaux.total" taille="grand" />
+        </div>
+        @for (m of modes; track m.cle) {
+          <div>
+            <span class="totaux__libelle">{{ m.libelle }}</span>
+            <shwo-montant [valeur]="p.totaux[m.cle]" />
+          </div>
+        }
+      </section>
+
+      @if (p.lignes.length === 0) {
+        <p class="feuille caisse__vide">Aucun encaissement ce jour.</p>
+      } @else {
+        @if (p.parPersonne.length > 0) {
+          <section class="feuille">
+            <h2>Par personne</h2>
+            <div class="caisse__defilement">
+              <table class="tableau personnes">
+                <thead>
+                  <tr>
+                    <th scope="col">Encaissé par</th>
+                    @for (m of modes; track m.cle) {
+                      <th scope="col" class="nombre">{{ m.libelle }}</th>
+                    }
+                    <th scope="col" class="nombre">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (q of p.parPersonne; track q.nom) {
+                    <tr>
+                      <th scope="row">{{ q.nom ?? 'Non précisé' }}</th>
+                      @for (m of modes; track m.cle) {
+                        <td class="nombre" [attr.data-libelle]="m.libelle"><shwo-montant [valeur]="q.totaux[m.cle]" /></td>
+                      }
+                      <td class="nombre fort" data-libelle="Total"><shwo-montant [valeur]="q.totaux.total" /></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        <section class="feuille">
+          <h2>Reçus du jour</h2>
+          <div class="caisse__defilement">
+            <table class="tableau recus">
+              <thead>
+                <tr>
+                  <th scope="col">Reçu</th>
+                  <th scope="col">De</th>
+                  <th scope="col">Pour</th>
+                  <th scope="col">Mode</th>
+                  <th scope="col">Encaissé par</th>
+                  <th scope="col" class="nombre">Montant</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of p.lignes; track l.numeroRecu) {
+                  <tr [class.annulee]="l.estAnnulee">
+                    <td>{{ l.numeroRecu }}</td>
+                    <td>{{ l.payeur }}</td>
+                    <td>{{ objet(l) }}</td>
+                    <td>{{ libelleMode(l.mode) }}@if (l.reference) {<span class="reference">{{ l.reference }}</span>}</td>
+                    <td>{{ l.encaissePar ?? 'Non précisé' }}</td>
+                    <td class="nombre">
+                      <span class="recus__montant"><shwo-montant [valeur]="l.montant" /></span>
+                      @if (l.estAnnulee) {
+                        <span class="annulee__mention">Annulé</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <p class="signature">Signature</p>
+      }
+    </div>
+  } @else {
+    <shwo-chargement libelle="Chargement du point de caisse…" />
+  }
+</div>

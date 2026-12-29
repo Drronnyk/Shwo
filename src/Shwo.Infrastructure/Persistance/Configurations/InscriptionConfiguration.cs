@@ -16,6 +16,9 @@ internal sealed class InscriptionConfiguration : IEntityTypeConfiguration<Inscri
         builder.Property(i => i.Id).ValueGeneratedNever();
         builder.Property(i => i.Prix).IsRequired();
         builder.Property(i => i.FraisInscription).IsRequired();
+        builder.Property(i => i.AvanceRecue).IsRequired();
+        builder.Property(i => i.AvanceReportee).IsRequired();
+        builder.HasOne<Inscription>().WithMany().HasForeignKey(i => i.PrecedenteId).OnDelete(DeleteBehavior.Restrict);
         builder.Property(i => i.MotifAnnulation).HasMaxLength(Paiement.LongueurMaxMotif);
 
         builder.HasOne<Apprenant>().WithMany().HasForeignKey(i => i.ApprenantId).OnDelete(DeleteBehavior.Restrict);
@@ -29,6 +32,7 @@ internal sealed class InscriptionConfiguration : IEntityTypeConfiguration<Inscri
         // Valeurs calculées par le domaine : jamais stockées.
         builder.Ignore(i => i.TotalDu);
         builder.Ignore(i => i.TotalPaye);
+        builder.Ignore(i => i.TotalRegle);
         builder.Ignore(i => i.ResteAPayer);
         builder.Ignore(i => i.Avance);
 
@@ -89,6 +93,7 @@ internal sealed class PaiementConfiguration : IEntityTypeConfiguration<Paiement>
         builder.Property(p => p.Montant).IsRequired();
         builder.Property(p => p.Reference).HasMaxLength(Paiement.LongueurMaxReference);
         builder.Property(p => p.MotifAnnulation).HasMaxLength(Paiement.LongueurMaxMotif);
+        builder.Property(p => p.EncaissePar).HasMaxLength(Paiement.LongueurMaxEncaissePar);
         builder.HasIndex(p => p.Reference);
 
         // Le numéro est attribué par ShwoDbContext à l'enregistrement, centre par centre (1, 2, 3…),
@@ -112,6 +117,7 @@ internal sealed class VenteDocumentConfiguration : IEntityTypeConfiguration<Vent
         builder.Property(v => v.Montant).IsRequired();
         builder.Property(v => v.Reference).HasMaxLength(Paiement.LongueurMaxReference);
         builder.Property(v => v.MotifAnnulation).HasMaxLength(Paiement.LongueurMaxMotif);
+        builder.Property(v => v.EncaissePar).HasMaxLength(Paiement.LongueurMaxEncaissePar);
         builder.HasIndex(v => v.Reference);
 
         // Un document déjà vendu ne se supprime pas : ses reçus doivent rester lisibles.

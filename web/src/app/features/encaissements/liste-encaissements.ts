@@ -4,7 +4,7 @@ import {
 import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import {
-  ChevronLeft, ChevronRight, CircleAlert, Eye, FolderOpen, HandCoins, Phone, Printer, RefreshCw, RotateCcw, Search,
+  Calculator, ChevronLeft, ChevronRight, CircleAlert, Eye, FolderOpen, HandCoins, Phone, Printer, RefreshCw, RotateCcw, Search,
 } from 'lucide';
 import { EncaissementsApi } from '../../core/api/encaissements-api';
 import { lireProbleme } from '../../core/api/problemes';
@@ -61,7 +61,7 @@ export class ListeEncaissements implements OnInit {
   protected readonly referentiel = inject(Referentiel);
 
   protected readonly icones = {
-    recherche: Search, encaisser: HandCoins, actualiser: RefreshCw, reinitialiser: RotateCcw, telephone: Phone,
+    caisse: Calculator, recherche: Search, encaisser: HandCoins, actualiser: RefreshCw, reinitialiser: RotateCcw, telephone: Phone,
     precedent: ChevronLeft, suivant: ChevronRight, alerte: CircleAlert, voir: Eye, dossier: FolderOpen, recu: Printer,
   };
   protected readonly tailles = TAILLES;

@@ -7,6 +7,7 @@ import { EnvoiPerdu, EnvoiVerifie } from '../../core/envoi-verifie';
 import { Inscription, ModePaiement, NouveauPaiement, PaiementEnregistre } from '../../core/modeles';
 import { MoyensPaiement, demandeReference, erreurDeReference, exempleReference } from '../../core/moyens-paiement';
 import { Notifications } from '../../core/notifications';
+import { surveillerReferencePartagee } from '../../core/reference-partagee';
 import { libelleMode } from '../../shared/format/libelles';
 import { formaterFcfa } from '../../shared/format/fcfa';
 import { ActionsPanneau } from '../../shared/ui/actions-panneau';
@@ -29,7 +30,7 @@ import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
   template: `
     <ng-template shwoActionsPanneau>
       <button shwoBouton variante="secondaire" type="button" (click)="annuler.emit()">{{ libelleAnnuler() }}</button>
-      <button shwoBouton type="submit" form="formulaire-encaissement" [chargement]="envoi()">Encaisser</button>
+      <button shwoBouton type="submit" form="formulaire-encaissement" [chargement]="envoi()">{{ partagee.avertissement() ? 'Encaisser quand même' : 'Encaisser' }}</button>
     </ng-template>
 
     <form id="formulaire-encaissement" class="formulaire" [formGroup]="formulaire" [shwoSaisie]="formulaire" (ngSubmit)="encaisser()" novalidate>
@@ -38,6 +39,13 @@ import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
       }
       @if (erreur(); as message) {
         <p class="etat etat--erreur" role="alert">
+          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+          <span>{{ message }}</span>
+        </p>
+      }
+
+      @if (partagee.avertissement(); as message) {
+        <p class="etat etat--attention" role="alert">
           <shwo-icone [icone]="icones.alerte" taille="1.15em" />
           <span>{{ message }}</span>
         </p>
@@ -106,6 +114,7 @@ export class FormulaireEncaissement implements OnInit {
     mode: ['Especes' as ModePaiement],
     reference: [''],
   });
+  protected readonly partagee = surveillerReferencePartagee(this.formulaire.controls);
   private readonly mode = signal<ModePaiement>('Especes');
   private readonly montant = signal<number | null>(null);
   protected readonly aideMontant = computed(() => {
@@ -160,7 +169,12 @@ export class FormulaireEncaissement implements OnInit {
 
     this.envoi.set(true);
     try {
-      const resultat = await this.enregistrer({ montant, mode, reference: demandeReference(mode) ? reference.trim() : null });
+      const resultat = await this.enregistrer({
+        montant,
+        mode,
+        reference: demandeReference(mode) ? reference.trim() : null,
+        ...(this.partagee.avertissement() && { referencePartagee: true }),
+      });
       if (this.quitte) {
         this.notifications.afficher(`Paiement enregistré. Reçu ${resultat.numeroRecu}.`);
       } else {
@@ -174,7 +188,7 @@ export class FormulaireEncaissement implements OnInit {
         return;
       }
       const probleme = lireProbleme(e);
-      this.erreur.set(probleme.detail ?? probleme.title);
+      if (!this.partagee.aConfirmer(probleme)) this.erreur.set(probleme.detail ?? probleme.title);
     } finally {
       this.envoi.set(false);
     }

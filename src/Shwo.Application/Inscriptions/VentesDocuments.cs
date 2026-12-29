@@ -14,7 +14,8 @@ namespace Shwo.Application.Inscriptions;
 
 /// <param name="PaiementId">Le paiement de cours fait juste avant : réglés ensemble, ils partagent une facture.</param>
 public sealed record VendreDocumentCommande(
-    Guid InscriptionId, Guid DocumentId, int Quantite, ModePaiement Mode, string? Reference, Guid? PaiementId = null);
+    Guid InscriptionId, Guid DocumentId, int Quantite, ModePaiement Mode, string? Reference, Guid? PaiementId = null,
+    bool ReferencePartagee = false);
 
 /// <param name="NumeroRecu">Attribué par la base à l'enregistrement, avec le compteur des paiements : « REC-000043 ».</param>
 /// <param name="StockRestant">Les exemplaires qui restent dans le site après la vente.</param>
@@ -79,7 +80,7 @@ public sealed class VendreDocument(
             return stockRefuse;
         }
 
-        if (await ReferenceDejaEnregistree.RefusAsync(references, commande.Mode, commande.Reference, inscription.ApprenantId, estPaiement: false, ct) is Erreur doublon)
+        if (await ReferenceDejaEnregistree.RefusAsync(references, commande.Mode, commande.Reference, inscription.ApprenantId, estPaiement: false, commande.ReferencePartagee, ct) is Erreur doublon)
         {
             return doublon;
         }

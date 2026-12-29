@@ -84,12 +84,13 @@ public class ListerInscriptionsTests
         PageInscriptionsDto page = await Page(new ListerInscriptionsRequete(Akwa, Texte: "personne"));
 
         IndicateursInscriptionsDto i = page.Indicateurs;
-        Assert.Equal((4, 1, 1, 1, 1), (i.EnCours, i.Suspendues, i.FinissentBientot, i.PretesPourNiveauSuivant, i.EnRetard));
+        Assert.Equal((2, 1, 1, 1, 1), (i.EnCours, i.Suspendues, i.FinissentBientot, i.PretesPourNiveauSuivant, i.EnRetard));
         Assert.Empty(page.Lignes);
     }
 
     [Theory]
-    [InlineData(VueInscriptions.EnCours, new[] { "Prete", "Retard", "Bientot", "EnCours" })]
+    [InlineData(VueInscriptions.EnCours, new[] { "Bientot", "EnCours" })]
+    [InlineData(VueInscriptions.NiveauFini, new[] { "Prete", "Retard" })]
     [InlineData(VueInscriptions.Suspendues, new[] { "Suspendue" })]
     [InlineData(VueInscriptions.FinissentBientot, new[] { "Bientot" })]
     [InlineData(VueInscriptions.PretesPourNiveauSuivant, new[] { "Prete" })]

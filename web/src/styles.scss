@@ -652,6 +652,16 @@ a {
     margin: 12mm;
   }
 
+  // Posée sur toute la page : plus bas, le navigateur sortirait d'abord une feuille A5 vide.
+  body:has(shwo-point-de-caisse) {
+    page: caisse;
+  }
+
+  @page caisse {
+    size: A4;
+    margin: 14mm;
+  }
+
   // La feuille dessinée par le serveur porte déjà ses marges : elle occupe tout le papier.
   @page feuille {
     size: A5;

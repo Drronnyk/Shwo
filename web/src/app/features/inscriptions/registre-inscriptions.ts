@@ -57,6 +57,7 @@ const INDICATEURS: Indicateur[] = [
 const VUES: { cle: VueInscriptions; libelle: string }[] = [
   { cle: 'EnCours', libelle: 'En cours' },
   { cle: 'FinissentBientot', libelle: 'Finissent bientôt' },
+  { cle: 'NiveauFini', libelle: 'Niveau fini' },
   { cle: 'PretesPourNiveauSuivant', libelle: 'Prêts pour la suite' },
   { cle: 'EnRetard', libelle: 'En retard' },
   { cle: 'Suspendues', libelle: 'Suspendues' },
@@ -264,7 +265,8 @@ export class RegistreInscriptions implements OnInit {
 
   protected debuterNiveauSuivant(l: LigneInscription): void {
     if (l.niveauSuivant) {
-      this.suivant.set({ ligne: l, passage: { inscriptionId: l.inscriptionId, langueId: l.langueId, niveau: l.niveauSuivant } });
+      const avance = Math.max(0, l.totalPaye - l.totalDu);
+      this.suivant.set({ ligne: l, passage: { inscriptionId: l.inscriptionId, langueId: l.langueId, niveau: l.niveauSuivant, avance } });
     }
   }
 
@@ -319,7 +321,7 @@ export class RegistreInscriptions implements OnInit {
 
   /** Pour une inscription faite par erreur. L'argent déjà reçu s'annule d'abord, paiement par paiement. */
   protected async annuler(l: LigneInscription): Promise<void> {
-    if (l.totalPaye > 0) {
+    if (l.totalPaye > (l.avanceRecue ?? 0)) {
       this.notifications.afficher(`Annulez d’abord les paiements de ${l.prenom} ${l.nom}, dans son dossier.`, 'erreur');
       return;
     }

@@ -70,6 +70,18 @@ public sealed class Inscription : Entite
     /// <summary>Les frais d'inscription, copiés depuis la langue au moment de l'inscription.</summary>
     public Montant FraisInscription { get; private set; }
 
+    /// <summary>Le dossier du niveau d'avant, quand on y est arrivé par « Débuter le niveau suivant ».</summary>
+    public Guid? PrecedenteId { get; private set; }
+
+    /// <summary>
+    /// L'avance venue du niveau d'avant. Elle règle ce cours, mais ce n'est pas un encaissement :
+    /// la caisse l'a déjà comptée le jour où l'argent a été reçu.
+    /// </summary>
+    public Montant AvanceRecue { get; private set; }
+
+    /// <summary>L'avance partie vers le niveau suivant : elle n'est plus disponible ici.</summary>
+    public Montant AvanceReportee { get; private set; }
+
     public IReadOnlyList<Echeance> Echeances => _echeances.AsReadOnly();
 
     public IReadOnlyList<Paiement> Paiements => _paiements.AsReadOnly();
@@ -88,6 +100,8 @@ public sealed class Inscription : Entite
     {
         Prix = null!;
         FraisInscription = null!;
+        AvanceRecue = null!;
+        AvanceReportee = null!;
     }
 
     private Inscription(
@@ -101,6 +115,8 @@ public sealed class Inscription : Entite
         FraisInscription = fraisInscription;
         DateDebut = dateDebut;
         DateFinNiveau = dateFinNiveau;
+        AvanceRecue = Montant.Zero;
+        AvanceReportee = Montant.Zero;
         Statut = StatutInscription.Active;
     }
 
@@ -323,6 +339,11 @@ public sealed class Inscription : Entite
             throw new InvalidOperationException("Annulez d'abord les paiements de cette inscription.");
         }
 
+        if (AvanceReportee != Montant.Zero)
+        {
+            throw new InvalidOperationException(AvanceDejaReportee);
+        }
+
         if (_livresCompris.FirstOrDefault(l => l.RemisLe is not null) is LivreCompris remis)
         {
             throw new InvalidOperationException($"« {remis.Titre} » a déjà été remis : annulez d'abord sa remise.");
@@ -360,7 +381,52 @@ public sealed class Inscription : Entite
         Paiement paiement = _paiements.SingleOrDefault(p => p.Id == paiementId)
             ?? throw new InvalidOperationException("Ce paiement n'appartient pas à cette inscription.");
 
+        // L'argent sert déjà au niveau suivant : on ne peut pas l'annuler ici tant qu'il y est.
+        if (!paiement.EstAnnule && TotalPaye - paiement.Montant + AvanceRecue < AvanceReportee)
+        {
+            throw new InvalidOperationException(AvanceDejaReportee);
+        }
+
         paiement.Annuler(motif);
+    }
+
+    private const string AvanceDejaReportee =
+        "L'avance de cette inscription a été reportée sur le niveau suivant : annulez d'abord l'inscription à ce niveau.";
+
+    /// <summary>
+    /// Continue ce dossier dans celui du niveau suivant : l'ancien se termine à la fin de son niveau s'il ne l'était pas,
+    /// et son avance éventuelle passe en entier sur le nouveau.
+    /// </summary>
+    public void ContinuerDans(Inscription suivante)
+    {
+        ArgumentNullException.ThrowIfNull(suivante);
+        if ((suivante.ApprenantId, suivante.LangueId) != (ApprenantId, LangueId) || suivante.Niveau != Niveau.Suivant())
+        {
+            throw new ArgumentException("Ce n'est pas le niveau suivant de cette inscription.", nameof(suivante));
+        }
+
+        if (EstOuverte)
+        {
+            Terminer(DateFinNiveau);
+        }
+
+        Montant avance = Avance;
+        suivante.PrecedenteId = Id;
+        suivante.AvanceRecue = avance;
+        AvanceReportee += avance;
+    }
+
+    /// <summary>L'inscription suivante est annulée : son avance revient sur ce dossier.</summary>
+    public void ReprendreAvance(Inscription suivante)
+    {
+        ArgumentNullException.ThrowIfNull(suivante);
+        if (suivante.PrecedenteId != Id || suivante.Statut != StatutInscription.Annulee)
+        {
+            throw new InvalidOperationException("L'avance ne revient que d'un niveau suivant annulé.");
+        }
+
+        AvanceReportee -= suivante.AvanceRecue;
+        suivante.AvanceRecue = Montant.Zero;
     }
 
     /// <summary>
@@ -452,13 +518,17 @@ public sealed class Inscription : Entite
 
     public Montant TotalDu => EcheancesDues.Aggregate(Montant.Zero, (total, e) => total + e.MontantDu);
 
+    /// <summary>L'argent encaissé sur ce dossier : ce que la caisse a reçu.</summary>
     public Montant TotalPaye => _paiements
         .Where(p => !p.EstAnnule)
         .Aggregate(Montant.Zero, (total, p) => total + p.Montant);
 
-    public Montant ResteAPayer => TotalPaye >= TotalDu ? Montant.Zero : TotalDu - TotalPaye;
+    /// <summary>Ce qui règle ce cours : l'argent encaissé, plus l'avance reçue, moins l'avance partie au niveau suivant.</summary>
+    public Montant TotalRegle => TotalPaye + AvanceRecue - AvanceReportee;
 
-    public Montant Avance => TotalPaye > TotalDu ? TotalPaye - TotalDu : Montant.Zero;
+    public Montant ResteAPayer => TotalRegle >= TotalDu ? Montant.Zero : TotalDu - TotalRegle;
+
+    public Montant Avance => TotalRegle > TotalDu ? TotalRegle - TotalDu : Montant.Zero;
 
     /// <summary>Retient qu'une relance est partie. On ne relance que pour une somme en retard.</summary>
     public void NoterRelance(DateTimeOffset le, DateOnly aujourdHui)
@@ -477,7 +547,7 @@ public sealed class Inscription : Entite
     /// </summary>
     public IReadOnlyList<SituationEcheance> Situation()
     {
-        Montant disponible = TotalPaye;
+        Montant disponible = TotalRegle;
         List<SituationEcheance> situation = [];
 
         foreach (Echeance echeance in EcheancesDues.OrderBy(e => e.DateEcheance).ThenBy(e => e.Numero))
@@ -491,11 +561,21 @@ public sealed class Inscription : Entite
     }
 
     /// <summary>
-    /// Le niveau est fini (sa date de fin est arrivée) et entièrement payé : on peut proposer le niveau suivant.
-    /// Jamais pour une inscription suspendue, terminée ou annulée, ni après le C2, ni pour une préparation d'examen.
+    /// Les cours sont finis mais le dossier attend encore « Terminer » ou le niveau suivant : il n'est plus « en cours ».
+    /// Le dernier jour compte encore comme un jour de cours.
+    /// </summary>
+    public bool NiveauFini(DateOnly aujourdHui) => Statut == StatutInscription.Active && aujourdHui > DateFinNiveau;
+
+    /// <summary>Des cours suivis en ce moment (ou en pause, ou à venir) : ce que comptent les effectifs.</summary>
+    public bool EstEnCours(DateOnly aujourdHui) => EstOuverte && !NiveauFini(aujourdHui);
+
+    /// <summary>
+    /// Le niveau est fini (sa date de fin est arrivée) et entièrement payé : on peut proposer le niveau suivant, même si
+    /// le dossier est déjà terminé, à condition d'avoir suivi le niveau jusqu'au bout.
+    /// Jamais pour une inscription suspendue ou annulée, ni après le C2, ni pour une préparation d'examen.
     /// </summary>
     public bool EstPretePourLeNiveauSuivant(DateOnly aujourdHui) =>
-        Statut == StatutInscription.Active
+        (Statut == StatutInscription.Active || (Statut == StatutInscription.Terminee && DateFin >= DateFinNiveau))
         && Examen is null
         && Niveau.Suivant() is not null
         && ResteAPayer == Montant.Zero
