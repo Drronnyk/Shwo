@@ -29,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<Centres.ChoisirStyleRecu>();
         services.AddScoped<Recus.ImprimerRecu>();
         services.AddScoped<Recus.ImprimerRecuVente>();
+        services.AddScoped<Recus.ImprimerRecuVenteComptoir>();
         services.AddScoped<Recus.ApercuRecu>();
         services.AddScoped<Centres.ChoisirModesPaiement>();
         services.AddScoped<Centres.DefinirLogoCentre>();
@@ -131,6 +132,13 @@ public static class DependencyInjection
         services.AddScoped<Documents.ListerDocuments>();
         services.AddScoped<Documents.MettreDocumentEnStock>();
         services.AddScoped<Documents.ListerMouvementsStock>();
+
+        // La vente au comptoir : à un apprenant ou à un client, sans inscription.
+        services.AddScoped<Ventes.RechercherAcheteurs>();
+        services.AddScoped<Ventes.EnregistrerClient>();
+        services.AddScoped<Ventes.VendreAuComptoir>();
+        services.AddScoped<Ventes.AnnulerVenteComptoir>();
+        services.AddScoped<Ventes.ObtenirRecuVenteComptoir>();
 
         // Les sessions, leurs créneaux et le catalogue des examens.
         services.AddScoped<Sessions.DescriptionSessions>();

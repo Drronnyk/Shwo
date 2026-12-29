@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Shwo.Application.Abstractions;
 using Shwo.Application.Centres;
 using Shwo.Application.Common;
+using Shwo.Application.Documents;
 using Shwo.Application.Sites;
 using Shwo.Domain.Apprenants;
 using Shwo.Domain.Documents;
@@ -66,23 +67,14 @@ public sealed class VendreDocument(
             return Erreur.Conflit("Cette inscription est terminée : on n'y vend plus de documents.");
         }
 
-        if (!document.Actif)
-        {
-            return Erreur.Conflit($"« {document.Titre} » est retiré du catalogue : il ne se vend plus.");
-        }
-
         if (await MoyenDePaiement.RefusAsync(centres, centreCourant, commande.Mode, ct) is Erreur refus)
         {
             return refus;
         }
 
-        // Le message nomme le site : la secrétaire sait tout de suite où il en reste (ou pas).
-        int disponible = document.QuantiteEnStock(site.Id);
-        if (disponible < commande.Quantite)
+        if (StockVendable.Refus(document, site, commande.Quantite) is Erreur stockRefuse)
         {
-            return Erreur.Conflit(disponible == 0
-                ? $"Il n'y a plus aucun exemplaire de « {document.Titre} » à {site.Nom}."
-                : $"Il ne reste que {disponible} exemplaire{(disponible > 1 ? "s" : string.Empty)} de « {document.Titre} » à {site.Nom}.");
+            return stockRefuse;
         }
 
         VenteDocument vente = inscription.VendreDocument(
@@ -151,7 +143,8 @@ public sealed class AnnulerVenteDocument(
     }
 }
 
-/// <summary>Le reçu remis à l'apprenant après l'achat d'un document.</summary>
+/// <summary>Le reçu remis après l'achat d'un document.</summary>
+/// <param name="Apprenant">L'acheteur : un apprenant, ou un client pour une vente au comptoir.</param>
 /// <param name="PaiementId">Le paiement dont la facture porte aussi cette vente. Null : la vente a son propre reçu.</param>
 public sealed record RecuVenteDto(
     string Numero,
@@ -168,7 +161,26 @@ public sealed record RecuVenteDto(
     bool EstAnnulee,
     string? MotifAnnulation,
     CentreDto? Centre = null,
-    Guid? PaiementId = null);
+    Guid? PaiementId = null)
+{
+    internal static RecuVenteDto Depuis(
+        VenteDocument vente, string acheteur, string telephone, Site site, Domain.Centres.Centre? centre, Guid? paiementId = null) => new(
+        ObtenirRecu.FormaterNumero(vente.NumeroRecu),
+        vente.DateVente,
+        acheteur,
+        telephone,
+        site.Nom,
+        vente.Titre,
+        vente.Quantite,
+        vente.PrixUnitaire.Valeur,
+        vente.Montant.Valeur,
+        vente.Mode,
+        vente.Reference,
+        vente.EstAnnulee,
+        vente.MotifAnnulation,
+        centre is null ? null : CentreDto.Depuis(centre),
+        paiementId);
+}
 
 public sealed class ObtenirRecuVente(
     IInscriptionDepot inscriptions,
@@ -197,21 +209,12 @@ public sealed class ObtenirRecuVente(
         Site site = (await sites.TrouverAsync(inscription.SiteId, ct))!;
         Domain.Centres.Centre? centre = await CentreDeLaPersonne.TrouverAsync(centres, centreCourant, ct);
 
-        return Resultat<RecuVenteDto>.Succes(new RecuVenteDto(
-            ObtenirRecu.FormaterNumero(vente.NumeroRecu),
-            vente.DateVente,
+        return Resultat<RecuVenteDto>.Succes(RecuVenteDto.Depuis(
+            vente,
             $"{apprenant.Prenom} {apprenant.Nom}",
             apprenant.Telephone.Valeur,
-            site.Nom,
-            vente.Titre,
-            vente.Quantite,
-            vente.PrixUnitaire.Valeur,
-            vente.Montant.Valeur,
-            vente.Mode,
-            vente.Reference,
-            vente.EstAnnulee,
-            vente.MotifAnnulation,
-            centre is null ? null : CentreDto.Depuis(centre),
+            site,
+            centre,
             inscription.Paiements.SingleOrDefault(p => inscription.VentesRegleesAvec(p).Contains(vente))?.Id));
     }
 }

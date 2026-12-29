@@ -5,7 +5,8 @@ namespace Shwo.Domain.Inscriptions;
 
 /// <summary>
 /// Un document (manuel, cahier…) vendu à l'apprenant d'une inscription et payé comptant : il a son propre reçu,
-/// et ne s'ajoute pas à ce que l'apprenant doit pour ses cours. Il appartient à l'agrégat Inscription.
+/// et ne s'ajoute pas à ce que l'apprenant doit pour ses cours. Il appartient à l'agrégat Inscription, ou à une
+/// <see cref="Ventes.VenteComptoir"/> quand la vente se fait sans inscription.
 /// </summary>
 /// <remarks>
 /// Le titre et le prix sont copiés au moment de la vente : le reçu reste juste si le catalogue change ensuite.

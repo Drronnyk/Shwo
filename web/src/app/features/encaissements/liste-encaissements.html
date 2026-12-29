@@ -136,9 +136,13 @@
                     </td>
                     <td>
                       <div class="personne">
-                        <shwo-visage [id]="e.apprenantId" [personne]="e" taille="2rem" />
+                        <shwo-visage [id]="e.apprenantId ?? e.paiementId" [personne]="e" taille="2rem" />
                         <div class="personne__textes">
-                          <button type="button" class="personne__nom" (click)="voirApprenant(e.apprenantId)">{{ e.prenom }} {{ e.nom }}</button>
+                          @if (e.apprenantId; as id) {
+                            <button type="button" class="personne__nom" (click)="voirApprenant(id)">{{ e.prenom }} {{ e.nom }}</button>
+                          } @else {
+                            <span class="encaissement__client">{{ e.prenom }} {{ e.nom }}</span>
+                          }
                           <span class="personne__email">{{ e.telephone | telephone }}</span>
                         </div>
                       </div>
@@ -146,7 +150,7 @@
                     <td>
                       @if (estVente(e)) {
                         <span class="encaissement__document">{{ libelleVente(e) }}</span>
-                        <span class="encaissement__reference">Document, {{ referentiel.nomFormation(e) }}</span>
+                        <span class="encaissement__reference">Document{{ e.inscriptionId ? ', ' + referentiel.nomFormation(e) : '' }}</span>
                       } @else {
                         <span class="formation">{{ referentiel.nomFormation(e) }}</span>
                       }
@@ -173,14 +177,18 @@
                           <shwo-icone [icone]="icones.recu" taille="1.1em" />
                           Imprimer le reçu
                         </a>
-                        <a role="menuitem" class="menu-ligne__choix" [routerLink]="['/inscriptions', e.inscriptionId]">
-                          <shwo-icone [icone]="icones.dossier" taille="1.1em" />
-                          Voir le dossier
-                        </a>
-                        <button type="button" role="menuitem" class="menu-ligne__choix" (click)="voirApprenant(e.apprenantId)">
-                          <shwo-icone [icone]="icones.voir" taille="1.1em" />
-                          Voir la fiche de l’apprenant
-                        </button>
+                        @if (e.inscriptionId) {
+                          <a role="menuitem" class="menu-ligne__choix" [routerLink]="['/inscriptions', e.inscriptionId]">
+                            <shwo-icone [icone]="icones.dossier" taille="1.1em" />
+                            Voir le dossier
+                          </a>
+                        }
+                        @if (e.apprenantId; as id) {
+                          <button type="button" role="menuitem" class="menu-ligne__choix" (click)="voirApprenant(id)">
+                            <shwo-icone [icone]="icones.voir" taille="1.1em" />
+                            Voir la fiche de l’apprenant
+                          </button>
+                        }
                       </shwo-menu-ligne>
                     </td>
                   </tr>

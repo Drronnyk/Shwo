@@ -800,7 +800,7 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<bool>("EstAnnulee")
                         .HasColumnType("boolean");
 
-                    b.Property<Guid>("InscriptionId")
+                    b.Property<Guid?>("InscriptionId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Mode")
@@ -838,6 +838,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
+                    b.Property<Guid?>("VenteComptoirId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CentreId");
@@ -850,10 +853,16 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
                     b.HasIndex("Reference");
 
+                    b.HasIndex("VenteComptoirId")
+                        .IsUnique();
+
                     b.HasIndex("CentreId", "NumeroRecu")
                         .IsUnique();
 
-                    b.ToTable("ventes_documents", (string)null);
+                    b.ToTable("ventes_documents", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ventes_documents_origine", "(\"InscriptionId\" IS NULL) <> (\"VenteComptoirId\" IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Shwo.Domain.Journal.EntreeJournal", b =>
@@ -1428,6 +1437,74 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.ToTable("sessions", (string)null);
                 });
 
+            modelBuilder.Entity("Shwo.Domain.Ventes.Client", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CentreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Nom")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Prenom")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("SiteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Telephone")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CentreId");
+
+                    b.HasIndex("SiteId");
+
+                    b.ToTable("clients", (string)null);
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Ventes.VenteComptoir", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ApprenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CentreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ClientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SiteId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApprenantId");
+
+                    b.HasIndex("CentreId");
+
+                    b.HasIndex("ClientId");
+
+                    b.HasIndex("SiteId");
+
+                    b.ToTable("ventes_comptoir", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ventes_comptoir_acheteur", "(\"ApprenantId\" IS NULL) <> (\"ClientId\" IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Shwo.Infrastructure.Identite.Utilisateur", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1889,13 +1966,17 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.HasOne("Shwo.Domain.Inscriptions.Inscription", null)
                         .WithMany("Ventes")
                         .HasForeignKey("InscriptionId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.HasOne("Shwo.Domain.Inscriptions.Paiement", null)
                         .WithMany()
                         .HasForeignKey("PaiementId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Shwo.Domain.Ventes.VenteComptoir", null)
+                        .WithOne("Vente")
+                        .HasForeignKey("Shwo.Domain.Inscriptions.VenteDocument", "VenteComptoirId")
+                        .OnDelete(DeleteBehavior.Cascade);
                 });
 
             modelBuilder.Entity("Shwo.Domain.Journal.EntreeJournal", b =>
@@ -2205,6 +2286,46 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Shwo.Domain.Ventes.Client", b =>
+                {
+                    b.HasOne("Shwo.Domain.Centres.Centre", null)
+                        .WithMany()
+                        .HasForeignKey("CentreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Shwo.Domain.Referentiel.Site", null)
+                        .WithMany()
+                        .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Ventes.VenteComptoir", b =>
+                {
+                    b.HasOne("Shwo.Domain.Apprenants.Apprenant", null)
+                        .WithMany()
+                        .HasForeignKey("ApprenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Shwo.Domain.Centres.Centre", null)
+                        .WithMany()
+                        .HasForeignKey("CentreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Shwo.Domain.Ventes.Client", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Shwo.Domain.Referentiel.Site", null)
+                        .WithMany()
+                        .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Shwo.Infrastructure.Identite.Utilisateur", b =>
                 {
                     b.HasOne("Shwo.Domain.Apprenants.Apprenant", null)
@@ -2245,6 +2366,12 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Navigation("Paiements");
 
                     b.Navigation("Ventes");
+                });
+
+            modelBuilder.Entity("Shwo.Domain.Ventes.VenteComptoir", b =>
+                {
+                    b.Navigation("Vente")
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

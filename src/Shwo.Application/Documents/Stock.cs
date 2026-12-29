@@ -84,3 +84,23 @@ public sealed class CompterSortiesDocument(IDocumentDepot documents, IPerimetreU
             : Resultat<IReadOnlyList<SortiesSiteDto>>.Succes(
                 await documents.CompterSortiesAsync(documentId, perimetre.SiteImpose, ct));
 }
+
+/// <summary>Peut-on vendre ces exemplaires dans ce site ? La même réponse dans un dossier et au comptoir.</summary>
+internal static class StockVendable
+{
+    public static Erreur? Refus(Document document, Site site, int quantite)
+    {
+        if (!document.Actif)
+        {
+            return Erreur.Conflit($"« {document.Titre} » est retiré du catalogue : il ne se vend plus.");
+        }
+
+        // Le message nomme le site : la secrétaire sait tout de suite où il en reste (ou pas).
+        int disponible = document.QuantiteEnStock(site.Id);
+        return disponible >= quantite
+            ? null
+            : Erreur.Conflit(disponible == 0
+                ? $"Il n'y a plus aucun exemplaire de « {document.Titre} » à {site.Nom}."
+                : $"Il ne reste que {disponible} exemplaire{(disponible > 1 ? "s" : string.Empty)} de « {document.Titre} » à {site.Nom}.");
+    }
+}

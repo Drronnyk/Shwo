@@ -88,7 +88,8 @@ export class Referentiel {
   }
 
   /** « Allemand B1 », ou le nom de l'examen pour une préparation : « Goethe-Zertifikat B1 ». */
-  nomFormation(formation: { langueId: string; niveau: string; examen?: string | null }): string {
+  nomFormation(formation: { langueId: string | null; niveau: string | null; examen?: string | null }): string {
+    if (!formation.langueId) return '';
     return formation.examen ?? `${this.nomLangue(formation.langueId)} ${formation.niveau}`;
   }
 

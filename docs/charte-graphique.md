@@ -188,6 +188,7 @@ Dès qu'une réponse se fait attendre, le logo tourne : c'est l'indicateur de ch
 - Un formulaire se confirme en bas à droite, « Annuler » puis l'action principale : dans un panneau, `shwoActionsPanneau` place
   les boutons dans un pied qui reste visible ; dans les Paramètres, c'est l'emplacement `confirmation`.
 - Les actions d'une ligne (Modifier, Retirer…) se rangent dans le menu ⋮ (`shwo-menu-ligne`), jamais en boutons exposés.
+- Une page qui a deux actions principales les réunit dans un seul bouton « Actions » : `<shwo-menu-ligne libelle="Actions" texte="Actions">`.
 - Un formulaire ne prend jamais une page : il s'ouvre dans `shwo-panneau-fiche`. Il déclare `shwoSaisie`, pour que
   quitter le panneau avec des modifications non enregistrées demande d'abord d'abandonner ou de continuer.
 - Une action délicate passe par `Confirmation` (`shared/ui/confirmation.ts`), jamais par une boîte à elle : « Êtes-vous sûr de vouloir… ? », la conséquence

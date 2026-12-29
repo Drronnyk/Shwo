@@ -17,4 +17,8 @@ describe('Une ligne de caisse', () => {
     expect(libelleVente(vente)).toBe('Menschen A1 × 2');
     expect(libelleVente({ ...vente, quantite: 1 })).toBe('Menschen A1');
   });
+
+  it('mène au reçu de l’onglet Documents pour une vente sans inscription', () => {
+    expect(lienRecu(ligne({ inscriptionId: null, document: 'Menschen A1' }))).toEqual(['/documents/ventes', 'p1', 'recu']);
+  });
 });

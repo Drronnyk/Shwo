@@ -15,7 +15,9 @@ using Shwo.Domain.Journal;
 using Shwo.Domain.Referentiel;
 using Shwo.Domain.Sessions;
 using Shwo.Domain.ValueObjects;
+using Shwo.Domain.Ventes;
 using Shwo.Infrastructure.Identite;
+using Shwo.Infrastructure.Persistance.Configurations;
 
 namespace Shwo.Infrastructure.Persistance;
 
@@ -269,6 +271,13 @@ internal sealed class RedacteurJournal(ShwoDbContext db, IAuteurCourant? auteur,
 
     private async Task<string> NomPayeurAsync(EntityEntry e, CancellationToken ct)
     {
+        if (e.Entity is VenteDocument && e.Property(VenteComptoirConfiguration.CleVente).CurrentValue is Guid venteId)
+        {
+            VenteComptoir? vente = await db.VentesComptoir.FindAsync([venteId], ct);
+            return vente?.ApprenantId is Guid apprenantId ? await NomApprenantAsync(apprenantId, ct)
+                : await db.Clients.FindAsync([vente?.ClientId], ct) is Client c ? $"{c.Prenom} {c.Nom}" : "un client";
+        }
+
         Inscription? inscription = await db.Inscriptions.FindAsync([e.Property("InscriptionId").CurrentValue!], ct);
         return inscription is null ? "un apprenant" : await NomApprenantAsync(inscription.ApprenantId, ct);
     }

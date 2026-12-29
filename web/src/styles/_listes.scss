@@ -152,9 +152,10 @@
   padding: var(--e3) var(--e5);
 }
 
-// Les mêmes champs compacts dans la recherche des assistants (inscription, encaissement).
+// Les mêmes champs compacts dans la recherche des assistants (inscription, encaissement, vente).
 .filtres,
-.assistant__recherche {
+.assistant__recherche,
+.vente__recherche {
   select,
   input {
     min-height: 2.25rem;

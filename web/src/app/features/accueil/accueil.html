@@ -62,8 +62,8 @@
           <ul class="lignes">
             @for (e of lignes; track e.paiementId) {
               <li>
-                <a [routerLink]="['/inscriptions', e.inscriptionId]">
-                  <shwo-visage [id]="e.apprenantId" [personne]="e" taille="2rem" />
+                <a [routerLink]="e.inscriptionId ? ['/inscriptions', e.inscriptionId] : lienRecu(e)">
+                  <shwo-visage [id]="e.apprenantId ?? e.paiementId" [personne]="e" taille="2rem" />
                   <span class="lignes__textes">
                     <span class="lignes__nom">{{ e.prenom }} {{ e.nom }}</span>
                     <span class="lignes__detail">{{ e.datePaiement | date: 'd MMMM' }}, {{ libelleMode(e.mode) }}</span>

@@ -10,7 +10,7 @@ import { Niveau, NouvelleVente, Paiement, VenteEnregistree } from '../../core/mo
 import { MoyensPaiement, demandeReference, erreurDeReference, exempleReference } from '../../core/moyens-paiement';
 import { Notifications } from '../../core/notifications';
 import { Referentiel } from '../../core/referentiel';
-import { aVendre, etatStock, exemplaires, rattachement } from '../documents/stock';
+import { QUANTITE_MAX_VENTE, aVendre, erreurDeQuantite, etatStock, exemplaires, rattachement } from '../documents/stock';
 import { libelleMode } from '../../shared/format/libelles';
 import { FcfaPipe } from '../../shared/format/pipes';
 import { ActionsPanneau } from '../../shared/ui/actions-panneau';
@@ -20,9 +20,6 @@ import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { Pastille } from '../../shared/ui/pastille';
 import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
-
-/** Au-delà, ce n'est plus une vente au guichet (la même limite que le serveur). */
-export const QUANTITE_MAX_VENTE = 20;
 
 /**
  * La vente comptant d'un document à l'apprenant d'une inscription : le manuel de son cours est proposé en premier,
@@ -283,15 +280,7 @@ export class FormulaireVente {
   }
 
   protected erreurQuantite(): string | null {
-    if (!this.tentee()) return null;
-    const quantite = this.formulaire.controls.quantite.value;
-    if (quantite === null || !Number.isInteger(quantite) || quantite < 1) return 'Saisissez un nombre entier d’exemplaires, au moins 1.';
-    if (quantite > this.quantiteMax()) {
-      return quantite > QUANTITE_MAX_VENTE
-        ? `Au guichet, ${QUANTITE_MAX_VENTE} exemplaires au plus par vente.`
-        : `Il n’en reste que ${this.quantiteMax()} dans le site.`;
-    }
-    return null;
+    return this.tentee() ? erreurDeQuantite(this.formulaire.controls.quantite.value, this.choisi()?.quantite ?? QUANTITE_MAX_VENTE) : null;
   }
 
   protected erreurReference(): string | null {

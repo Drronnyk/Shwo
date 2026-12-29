@@ -4,6 +4,16 @@ import type { TonPastille } from '../../shared/ui/pastille';
 /** En dessous, la secrétaire est prévenue qu'il faut recommander. */
 export const SEUIL_STOCK_BAS = 5;
 
+/** Au-delà, ce n'est plus une vente au guichet (la même limite que le serveur). */
+export const QUANTITE_MAX_VENTE = 20;
+
+/** Ce qui empêche de vendre cette quantité, ou null si elle convient. */
+export const erreurDeQuantite = (quantite: number | null, enStock: number): string | null => {
+  if (quantite === null || !Number.isInteger(quantite) || quantite < 1) return 'Saisissez un nombre entier d’exemplaires, au moins 1.';
+  if (quantite > QUANTITE_MAX_VENTE) return `Au guichet, ${QUANTITE_MAX_VENTE} exemplaires au plus par vente.`;
+  return quantite > enStock ? `Il n’en reste que ${enStock} dans le site.` : null;
+};
+
 /** Les exemplaires d'un document dans un site (zéro s'il n'en a jamais reçu). */
 export const quantiteDans = (document: DocumentVendu, siteId: string | null): number =>
   siteId ? (document.stocks.find((s) => s.siteId === siteId)?.quantite ?? 0) : 0;

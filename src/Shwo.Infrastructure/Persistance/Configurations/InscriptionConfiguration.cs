@@ -40,7 +40,8 @@ internal sealed class InscriptionConfiguration : IEntityTypeConfiguration<Inscri
         builder.Navigation(i => i.Paiements).UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
 
         // Les documents vendus aussi : ils s'enregistrent et se relisent avec l'inscription.
-        builder.HasMany(i => i.Ventes).WithOne().HasForeignKey("InscriptionId").IsRequired().OnDelete(DeleteBehavior.Cascade);
+        // Facultatif côté vente : une vente au comptoir n'a pas d'inscription (voir VenteComptoirConfiguration).
+        builder.HasMany(i => i.Ventes).WithOne().HasForeignKey("InscriptionId").IsRequired(false).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(i => i.Ventes).UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
 
         builder.HasMany(i => i.LivresCompris).WithOne().HasForeignKey("InscriptionId").IsRequired().OnDelete(DeleteBehavior.Cascade);
@@ -100,7 +101,9 @@ internal sealed class VenteDocumentConfiguration : IEntityTypeConfiguration<Vent
 {
     public void Configure(EntityTypeBuilder<VenteDocument> builder)
     {
-        builder.ToTable("ventes_documents");
+        // Vendu dans un dossier ou au comptoir : toujours l'un des deux.
+        builder.ToTable("ventes_documents", table => table.HasCheckConstraint(
+            "CK_ventes_documents_origine", $"(\"InscriptionId\" IS NULL) <> (\"{VenteComptoirConfiguration.CleVente}\" IS NULL)"));
         builder.HasKey(v => v.Id);
         builder.Property(v => v.Id).ValueGeneratedNever();
         builder.Property(v => v.Titre).IsRequired().HasMaxLength(VenteDocument.LongueurMaxTitre);

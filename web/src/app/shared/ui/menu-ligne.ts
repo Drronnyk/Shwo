@@ -2,7 +2,8 @@ import {
   ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, ElementRef, Injector, ViewEncapsulation, afterNextRender, inject,
   input, signal,
 } from '@angular/core';
-import { EllipsisVertical } from 'lucide';
+import { ChevronDown, EllipsisVertical } from 'lucide';
+import { Bouton } from './bouton';
 import { Icone } from './icone';
 
 /** Première estimation, avant de mesurer le menu : sous cette hauteur libre, il s'ouvre vers le haut. */
@@ -25,6 +26,8 @@ interface Position {
  *     <button role="menuitem" class="menu-ligne__choix menu-ligne__choix--danger" (click)="…">…</button>
  *   </shwo-menu-ligne>
  *
+ * En tête d'une page, texte="Actions" remplace « ⋮ » par un bouton principal avec un chevron.
+ *
  * Le menu est en position fixe, calculée à l'ouverture : un tableau qui défile (overflow) ne le coupe pas,
  * et il s'ouvre du côté où sa vraie hauteur tient (mesurée une fois affiché) ; si aucun côté ne suffit, il défile. Il se ferme après un choix, au clic ailleurs,
  * sur Échap (le focus revient au bouton), sur Tab et au défilement (il ne suivrait plus sa ligne).
@@ -35,23 +38,31 @@ interface Position {
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Les choix sont fournis par la page : sans encapsulation, les classes menu-ligne__* les atteignent.
   encapsulation: ViewEncapsulation.None,
-  imports: [Icone],
+  imports: [Bouton, Icone],
   host: {
     class: 'menu-ligne',
     '(document:click)': 'clicAilleurs($event)',
     '(window:resize)': 'fermer()',
   },
   template: `
-    <button
-      type="button"
-      class="menu-ligne__bouton"
-      aria-haspopup="menu"
-      [attr.aria-expanded]="ouvert()"
-      [attr.aria-label]="libelle()"
-      (click)="basculer()"
-    >
-      <shwo-icone [icone]="iconeMenu" taille="1.2em" />
-    </button>
+    @if (texte(); as t) {
+      <button shwoBouton type="button" class="menu-ligne__principal" aria-haspopup="menu"
+              [attr.aria-expanded]="ouvert()" (click)="basculer()">
+        {{ t }}
+        <shwo-icone class="menu-ligne__chevron" [icone]="iconeChevron" taille="1.1em" />
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="menu-ligne__bouton"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="ouvert()"
+        [attr.aria-label]="libelle()"
+        (click)="basculer()"
+      >
+        <shwo-icone [icone]="iconeMenu" taille="1.2em" />
+      </button>
+    }
     @if (ouvert()) {
       @let p = position();
       <div
@@ -83,6 +94,8 @@ interface Position {
       cursor: pointer;
     }
     .menu-ligne__bouton:hover, .menu-ligne__bouton[aria-expanded='true'] { background: var(--lavande); color: var(--amethyste); }
+    .menu-ligne__chevron { transition: transform var(--duree); }
+    .menu-ligne__principal[aria-expanded='true'] .menu-ligne__chevron { transform: rotate(180deg); }
     .menu-ligne__panneau {
       position: fixed;
       z-index: 40;
@@ -114,6 +127,7 @@ interface Position {
       cursor: pointer;
     }
     .menu-ligne__choix:hover, .menu-ligne__choix:focus-visible { background: var(--lavande); outline: none; }
+    .menu-ligne__choix[disabled] { opacity: 0.6; cursor: not-allowed; }
     .menu-ligne__choix shwo-icone { color: var(--texte-doux); }
     .menu-ligne__choix--danger, .menu-ligne__choix--danger shwo-icone { color: var(--rouge); }
     .menu-ligne__choix--danger:hover, .menu-ligne__choix--danger:focus-visible { background: var(--rouge-fond); }
@@ -126,6 +140,10 @@ export class MenuLigne {
   /** Annoncé par les lecteurs d'écran : « Actions pour Aïcha Mbarga ». */
   readonly libelle = input.required<string>();
 
+  /** Le libellé visible du bouton, en tête d'une page. Vide : le « ⋮ » d'une ligne. */
+  readonly texte = input('');
+
+  protected readonly iconeChevron = ChevronDown;
   protected readonly iconeMenu = EllipsisVertical;
   protected readonly ouvert = signal(false);
   protected readonly position = signal<Position>({ haut: 0, bas: null, droite: 0, maxHauteur: null });
@@ -250,10 +268,10 @@ export class MenuLigne {
   }
 
   private bouton(): HTMLButtonElement {
-    return this.hote.nativeElement.querySelector<HTMLButtonElement>('.menu-ligne__bouton')!;
+    return this.hote.nativeElement.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!;
   }
 
   private choix(): HTMLElement[] {
-    return Array.from(this.hote.nativeElement.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+    return Array.from(this.hote.nativeElement.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])'));
   }
 }

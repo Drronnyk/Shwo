@@ -79,4 +79,25 @@ describe('Menu d’une ligne (⋮)', () => {
     fixture.detectChanges();
     expect(menu()).toBeNull();
   });
+
+  it('montre un libellé quand il coiffe une page, et saute un choix indisponible', () => {
+    TestBed.overrideComponent(Hote, {
+      set: {
+        template: `
+          <shwo-menu-ligne libelle="Actions" texte="Actions">
+            <button type="button" role="menuitem" disabled>Vendre</button>
+            <button type="button" role="menuitem">Créer</button>
+          </shwo-menu-ligne>`,
+      },
+    });
+    const fixture = TestBed.createComponent(Hote);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    const bouton = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!;
+    expect(bouton.textContent!.trim()).toBe('Actions');
+
+    bouton.click();
+    fixture.detectChanges();
+    expect(document.activeElement?.textContent).toBe('Créer');
+  });
 });

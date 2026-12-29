@@ -9,9 +9,20 @@
         <shwo-icone [icone]="icones.actualiser" taille="1.15em" />
       </button>
       @if (estDirecteur()) {
-        <button shwoBouton type="button" (click)="creation.set(true)">
-          <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
-          Nouveau document
+        <shwo-menu-ligne libelle="Actions" texte="Actions">
+          <button type="button" role="menuitem" class="menu-ligne__choix" [disabled]="!venteOuvrable()" (click)="vente.set(true)">
+            <shwo-icone [icone]="icones.vendre" taille="1.1em" />
+            Vendre un document
+          </button>
+          <button type="button" role="menuitem" class="menu-ligne__choix" (click)="creation.set(true)">
+            <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
+            Nouveau document
+          </button>
+        </shwo-menu-ligne>
+      } @else {
+        <button shwoBouton type="button" [desactive]="!venteOuvrable()" (click)="vente.set(true)">
+          <shwo-icone [icone]="icones.vendre" taille="1.1em" />
+          Vendre un document
         </button>
       }
     </div>
@@ -164,6 +175,10 @@
 
   @if (documentOuvert(); as d) {
     <shwo-fiche-document [document]="d" [edition]="edition()" (fermer)="ouvert.set(null)" (modifie)="retenir($event)" />
+  }
+
+  @if (vente() && site(); as s) {
+    <shwo-panneau-vente [site]="s" [documents]="documents()" (fermer)="vente.set(false)" (stockPerime)="actualiser()" />
   }
 
   @if (creation()) {
