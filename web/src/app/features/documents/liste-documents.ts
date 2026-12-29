@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, resource, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { BookOpen, CircleAlert, Eye, PackageMinus, PackageX, Pencil, Plus, Power, RefreshCw, RotateCcw, Search } from 'lucide';
+import { BookOpen, CircleAlert, Eye, PackageMinus, PackageX, Pencil, Plus, Power, RefreshCw, RotateCcw, Search, ShoppingBag } from 'lucide';
 import type { IconNode } from 'lucide';
 import { DocumentsApi } from '../../core/api/documents-api';
 import { lireProbleme } from '../../core/api/problemes';
@@ -19,6 +19,7 @@ import { PanneauFiche } from '../../shared/ui/panneau-fiche';
 import { Pastille } from '../../shared/ui/pastille';
 import { FicheDocument } from './fiche-document';
 import { FormulaireDocument } from './formulaire-document';
+import { PanneauVente } from './panneau-vente';
 import { correspond, etatStock, exemplaires, quantiteDans, rattachement } from './stock';
 
 /** Ce que l'on regarde : une vue par indicateur. */
@@ -34,12 +35,12 @@ const INDICATEURS: { vue: Vue; libelle: string; icone: IconNode; ton: 'neutre' |
 /**
  * L'onglet Documents (directeur et secrétaire) : les manuels et documents vendus par le centre, sur le modèle des
  * autres listes, avec leur stock sur le site où l'on travaille. Un clic sur le titre ouvre la fiche ;
- * « Nouveau document » (directeur) ouvre le formulaire.
+ * « Nouveau document » (directeur) ouvre le formulaire, « Vendre un document » la vente à qui n'a pas de dossier.
  */
 @Component({
   selector: 'shwo-liste-documents',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Chargement, FormsModule, Bouton, Icone, MenuLigne, Montant, PanneauFiche, Pastille, FicheDocument, FormulaireDocument, PhotoFiche],
+  imports: [Chargement, FormsModule, Bouton, Icone, MenuLigne, Montant, PanneauFiche, Pastille, FicheDocument, FormulaireDocument, PanneauVente, PhotoFiche],
   templateUrl: './liste-documents.html',
 })
 export class ListeDocuments {
@@ -49,7 +50,7 @@ export class ListeDocuments {
   protected readonly referentiel = inject(Referentiel);
   protected readonly siteCourant = inject(SiteCourant);
   protected readonly icones = {
-    nouveau: Plus, actualiser: RefreshCw, alerte: CircleAlert, recherche: Search, reinitialiser: RotateCcw, voir: Eye, modifier: Pencil,
+    nouveau: Plus, vendre: ShoppingBag, actualiser: RefreshCw, alerte: CircleAlert, recherche: Search, reinitialiser: RotateCcw, voir: Eye, modifier: Pencil,
   };
   protected readonly indicateurs = INDICATEURS;
   protected readonly vues = INDICATEURS;
@@ -72,7 +73,7 @@ export class ListeDocuments {
 
   protected readonly site = computed(() => this.referentiel.sites().find((s) => s.id === this.siteCourant.id()) ?? null);
 
-  private readonly documents = computed(() => {
+  protected readonly documents = computed(() => {
     const charges = this.catalogue.hasValue() ? this.catalogue.value() : [];
     const retouches = this.retouches();
     const connus = new Set(charges.map((d) => d.id));
@@ -103,6 +104,7 @@ export class ListeDocuments {
   protected readonly documentOuvert = computed(() => this.documents().find((d) => d.id === this.ouvert()) ?? null);
   protected readonly edition = signal(false);
   protected readonly creation = signal(false);
+  protected readonly vente = signal(false);
 
   constructor() {
     void this.referentiel.charger().catch(() => undefined);

@@ -1,3 +1,4 @@
+import type { AbstractControl, ValidationErrors } from '@angular/forms';
 /**
  * Les indicatifs téléphoniques des pays (UIT-T E.164), par code ISO 3166-1 alpha-2.
  * Les noms de pays ne sont pas stockés ici : le navigateur les donne en français (Intl.DisplayNames).
@@ -97,3 +98,22 @@ export function numeroValide(indicatif: string, national: string): boolean {
   const longueur = indicatif.length + chiffres.length;
   return longueur >= 8 && longueur <= 15;
 }
+
+export const telephoneInternational = (indicatif: string, national: string): string => `+${indicatif}${national.replace(/\D/g, '')}`;
+
+/** Le numéro tapé, vérifié selon l'indicatif choisi : même règle que le serveur, qui fait la vérification finale. */
+export function telephoneValide(groupe: AbstractControl): ValidationErrors | null {
+  const { indicatif, telephone } = groupe.value as { indicatif: string; telephone: string };
+  return !telephone || numeroValide(indicatif, telephone) ? null : { telephone: true };
+}
+
+export const exempleTelephone = (indicatif: string): string =>
+  indicatif === INDICATIF_PAR_DEFAUT ? '6 77 12 34 56' : 'Numéro sans l’indicatif';
+
+/** Le message d'un numéro manquant ou refusé. */
+export const erreurDeTelephone = (indicatif: string, telephone: string): string =>
+  !telephone
+    ? 'Saisissez un numéro de téléphone.'
+    : indicatif === INDICATIF_PAR_DEFAUT
+      ? 'Saisissez un numéro camerounais de 9 chiffres commençant par 6 ou 2, par exemple 6 77 12 34 56.'
+      : 'Ce numéro est trop court ou trop long pour un numéro international : vérifiez-le.';

@@ -11,6 +11,7 @@ import { Referentiel } from '../../core/referentiel';
 import { Session } from '../../core/session';
 import { SiteCourant } from '../../core/site-courant';
 import { prenomASaluer } from '../../shared/format/identite';
+import { lienRecu } from '../encaissements/lien-recu';
 import { libelleMode } from '../../shared/format/libelles';
 import { Bouton } from '../../shared/ui/bouton';
 import { Chargement } from '../../shared/ui/chargement';
@@ -66,6 +67,7 @@ export class Accueil {
 
   protected readonly icones = { nouveau: UserRoundPlus };
   protected readonly libelleMode = libelleMode;
+  protected readonly lienRecu = lienRecu;
   protected readonly libelleRetard = libelleRetard;
   protected readonly raccourcis = RACCOURCIS_ENSEIGNANT;
   protected readonly aujourdhui = new Date();

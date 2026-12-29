@@ -79,7 +79,8 @@ public class PhotosDesListesTests
     {
         InscrireAichaEtZoe();
 
-        PageEncaissementsDto page = (await new ListerEncaissements(_apprenants, _inscriptions, FauxPerimetre.Tous)
+        PageEncaissementsDto page = (await new ListerEncaissements(
+                _apprenants, _inscriptions, new FauxVenteComptoirDepot(), new FauxClientDepot(), FauxPerimetre.Tous)
             .ExecuterAsync(new ListerEncaissementsRequete(Akwa))).Valeur!;
 
         VerifierLesPhotos(page.Lignes.Select(l => (l.Prenom, l.PhotoModifieeLe)));

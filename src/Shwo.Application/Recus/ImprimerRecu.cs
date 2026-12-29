@@ -2,6 +2,7 @@ using Shwo.Application.Abstractions;
 using Shwo.Application.Centres;
 using Shwo.Application.Common;
 using Shwo.Application.Inscriptions;
+using Shwo.Application.Ventes;
 using Shwo.Domain.Centres;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Referentiel;
@@ -53,6 +54,23 @@ public sealed class ImprimerRecuVente(
         if (recu.Valeur!.PaiementId is Guid paiementId)
         {
             return await imprimerPaiement.ExecuterAsync(inscriptionId, paiementId, format, ct);
+        }
+
+        Centre? centre = await CentreDeLaPersonne.TrouverAsync(centres, courant, ct);
+        return MiseEnPage.Generer(generateur, RecuImprimable.Depuis(recu.Valeur!, centre?.Logo?.Contenu), centre, format);
+    }
+}
+
+/// <summary>Le reçu d'une vente au comptoir, sur la même feuille.</summary>
+public sealed class ImprimerRecuVenteComptoir(
+    ObtenirRecuVenteComptoir obtenir, ICentreDepot centres, ICentreCourant courant, IGenerateurRecu generateur)
+{
+    public async Task<Resultat<FichierRecu>> ExecuterAsync(Guid venteId, FormatRecu format, CancellationToken ct = default)
+    {
+        Resultat<RecuVenteDto> recu = await obtenir.ExecuterAsync(venteId, ct);
+        if (!recu.EstSucces)
+        {
+            return recu.Erreur!;
         }
 
         Centre? centre = await CentreDeLaPersonne.TrouverAsync(centres, courant, ct);

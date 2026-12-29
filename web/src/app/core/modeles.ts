@@ -573,6 +573,34 @@ export interface VenteEnregistree {
   stockRestant: number;
 }
 
+/** À qui l'on vend au comptoir : un apprenant, ou un client qui ne suit pas de cours. */
+export interface Acheteur {
+  id: string;
+  type: 'Apprenant' | 'Client';
+  nom: string;
+  prenom: string;
+  telephone: string;
+  photoModifieeLe: string | null;
+}
+
+export interface NouveauClient {
+  nom: string;
+  prenom: string;
+  telephone: string;
+  siteId: string;
+}
+
+/** Une vente sans inscription : l'acheteur est un apprenant ou un client. */
+export interface NouvelleVenteComptoir {
+  siteId: string;
+  documentId: string;
+  apprenantId: string | null;
+  clientId: string | null;
+  quantite: number;
+  mode: ModePaiement;
+  reference: string | null;
+}
+
 export interface RecuVente {
   numero: string;
   dateVente: string;
@@ -878,14 +906,16 @@ export interface TableauDeBord {
 export interface LigneEncaissement {
   /** Le paiement, ou la vente quand document est renseigné : c'est l'identifiant de son reçu. */
   paiementId: string;
-  inscriptionId: string;
-  apprenantId: string;
+  /** Null pour une vente au comptoir, faite sans inscription ; la langue et le niveau aussi. */
+  inscriptionId: string | null;
+  /** Null quand l'acheteur est un client, pas un apprenant. */
+  apprenantId: string | null;
   nom: string;
   prenom: string;
   telephone: string;
   siteId: string;
-  langueId: string;
-  niveau: Niveau;
+  langueId: string | null;
+  niveau: Niveau | null;
   datePaiement: string;
   montant: number;
   mode: ModePaiement;

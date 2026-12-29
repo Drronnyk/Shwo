@@ -9,7 +9,9 @@ import { Referentiel } from '../../core/referentiel';
 import { SiteCourant } from '../../core/site-courant';
 import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
-import { INDICATIF_PAR_DEFAUT, decouperTelephone, numeroValide } from '../../shared/format/indicatifs';
+import {
+  INDICATIF_PAR_DEFAUT, decouperTelephone, erreurDeTelephone, exempleTelephone, numeroValide, telephoneInternational, telephoneValide,
+} from '../../shared/format/indicatifs';
 import { Notifications } from '../../core/notifications';
 import { NIVEAUX_ETUDES, estMineur } from '../../shared/format/etat-civil';
 import { FILIATIONS, OBJECTIFS } from '../../shared/format/libelles';
@@ -23,20 +25,12 @@ import { Icone } from '../../shared/ui/icone';
 import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
 import { SelecteurIndicatif } from '../../shared/ui/selecteur-indicatif';
 
-/** Le numéro tapé, vérifié selon l'indicatif choisi : même règle que le serveur, qui fait la vérification finale. */
-function telephoneValide(groupe: AbstractControl): ValidationErrors | null {
-  const { indicatif, telephone } = groupe.value as { indicatif: string; telephone: string };
-  return !telephone || numeroValide(indicatif, telephone) ? null : { telephone: true };
-}
-
 interface SaisieResponsable {
   nom: string;
   filiation: Filiation | '';
   indicatif: string;
   telephone: string;
 }
-
-const telephoneInternational = (indicatif: string, national: string): string => `+${indicatif}${national.replace(/\D/g, '')}`;
 
 /** Un parent ou tuteur commencé doit être fini ; vide, il ne passe que pour un majeur. */
 const responsableCommence = (r: Partial<SaisieResponsable>): boolean => !!(r.nom?.trim() || r.filiation || r.telephone?.trim());
@@ -133,9 +127,7 @@ export class FormulaireApprenant implements OnInit {
   private readonly indicatif = toSignal(this.formulaire.controls.indicatif.valueChanges, {
     initialValue: INDICATIF_PAR_DEFAUT,
   });
-  protected readonly exempleTelephone = computed(() =>
-    this.indicatif() === INDICATIF_PAR_DEFAUT ? '6 77 12 34 56' : 'Numéro sans l’indicatif',
-  );
+  protected readonly exempleTelephone = computed(() => exempleTelephone(this.indicatif()));
 
   /** En modification : la fiche se charge avant de s'afficher, et peut être introuvable. */
   protected readonly chargement = signal(false);
@@ -203,11 +195,7 @@ export class FormulaireApprenant implements OnInit {
     return {
       prenom: 'Saisissez le prénom.',
       nom: 'Saisissez le nom de famille.',
-      telephone: champ.hasError('required')
-        ? 'Saisissez un numéro de téléphone.'
-        : this.formulaire.controls.indicatif.value === INDICATIF_PAR_DEFAUT
-          ? 'Saisissez un numéro camerounais de 9 chiffres commençant par 6 ou 2, par exemple 6 77 12 34 56.'
-          : 'Ce numéro est trop court ou trop long pour un numéro international : vérifiez-le.',
+      telephone: erreurDeTelephone(this.formulaire.controls.indicatif.value, this.formulaire.controls.telephone.value),
       email: 'Cette adresse e-mail n’est pas valide. Laissez le champ vide si l’apprenant n’en a pas.',
     }[nom];
   }

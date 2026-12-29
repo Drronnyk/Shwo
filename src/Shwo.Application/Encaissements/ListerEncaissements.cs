@@ -1,9 +1,11 @@
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
 using Shwo.Application.Inscriptions;
+using Shwo.Application.Ventes;
 using Shwo.Domain.Apprenants;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Referentiel;
+using Shwo.Domain.Ventes;
 
 namespace Shwo.Application.Encaissements;
 
@@ -32,17 +34,19 @@ public sealed record ListerEncaissementsRequete(
 /// Ce qui restait à payer sur l'inscription juste après ce paiement (jamais négatif). Null pour une vente de document :
 /// payée comptant, elle ne touche pas à ce que l'apprenant doit pour ses cours.
 /// </param>
+/// <param name="InscriptionId">Null pour une vente au comptoir, faite sans inscription ; la langue et le niveau aussi.</param>
+/// <param name="ApprenantId">Null quand l'acheteur est un client, pas un apprenant.</param>
 /// <param name="Document">Pour une vente : le titre du document vendu. Null pour un paiement de cours.</param>
 public sealed record LigneEncaissementDto(
     Guid PaiementId,
-    Guid InscriptionId,
-    Guid ApprenantId,
+    Guid? InscriptionId,
+    Guid? ApprenantId,
     string Nom,
     string Prenom,
     string Telephone,
     Guid SiteId,
-    Guid LangueId,
-    Niveau Niveau,
+    Guid? LangueId,
+    Niveau? Niveau,
     DateOnly DatePaiement,
     decimal Montant,
     ModePaiement Mode,
@@ -76,6 +80,8 @@ public sealed record PageEncaissementsDto(
 public sealed class ListerEncaissements(
     IApprenantDepot apprenants,
     IInscriptionDepot inscriptions,
+    IVenteComptoirDepot ventesComptoir,
+    IClientDepot clients,
     IPerimetreUtilisateur perimetre)
 {
     public async Task<Resultat<PageEncaissementsDto>> ExecuterAsync(ListerEncaissementsRequete requete, CancellationToken ct = default)
@@ -92,13 +98,28 @@ public sealed class ListerEncaissements(
             .Where(i => requete.Niveau is null || i.Niveau == requete.Niveau)
             .ToList();
 
+        // Une vente au comptoir ne dépend d'aucun cours : un filtre par langue ou par niveau l'écarte.
+        List<VenteComptoir> auComptoir = requete.LangueId is not null || requete.Niveau is not null
+            ? []
+            : (await ventesComptoir.ListerParSiteAsync(siteId, ct))
+                .Where(v => !v.Vente.EstAnnulee)
+                .Where(v => requete.ApprenantId is null || v.ApprenantId == requete.ApprenantId)
+                .ToList();
+
         Dictionary<Guid, Apprenant> parId = (await apprenants.ListerParIdsAsync(
-                retenues.Select(i => i.ApprenantId).Distinct().ToList(), ct))
+                retenues.Select(i => i.ApprenantId).Concat(auComptoir.Select(v => v.ApprenantId).OfType<Guid>()).Distinct().ToList(), ct))
             .ToDictionary(a => a.Id);
+
+        Dictionary<Guid, Client> clientsParId = (await clients.ListerParIdsAsync(
+                auComptoir.Select(v => v.ClientId).OfType<Guid>().Distinct().ToList(), ct))
+            .ToDictionary(c => c.Id);
 
         List<LigneEncaissementDto> lignes = retenues
             .Where(i => parId.ContainsKey(i.ApprenantId))
             .SelectMany(i => Releve(i, parId[i.ApprenantId]).Concat(Ventes(i, parId[i.ApprenantId])))
+            .Concat(auComptoir.Select(v => AuComptoir(v, v.ApprenantId is Guid id
+                ? AcheteurDto.Depuis(parId[id])
+                : AcheteurDto.Depuis(clientsParId[v.ClientId!.Value]))))
             .Where(l => requete.Du is null || l.DatePaiement >= requete.Du)
             .Where(l => requete.Au is null || l.DatePaiement <= requete.Au)
             .Where(l => Recherche.Correspond(l.Nom, l.Prenom, l.Telephone, requete.Texte))
@@ -174,4 +195,25 @@ public sealed class ListerEncaissements(
                 v.Titre,
                 v.Quantite,
                 inscription.Examen));
+
+    /// <summary>Une vente faite sans inscription : son identifiant est celui de la vente au comptoir, qui mène à son reçu.</summary>
+    private static LigneEncaissementDto AuComptoir(VenteComptoir vente, AcheteurDto acheteur) => new(
+        vente.Id,
+        null,
+        vente.ApprenantId,
+        acheteur.Nom,
+        acheteur.Prenom,
+        acheteur.Telephone,
+        vente.SiteId,
+        null,
+        null,
+        vente.Vente.DateVente,
+        vente.Vente.Montant.Valeur,
+        vente.Vente.Mode,
+        vente.Vente.Reference,
+        ObtenirRecu.FormaterNumero(vente.Vente.NumeroRecu),
+        null,
+        acheteur.PhotoModifieeLe,
+        vente.Vente.Titre,
+        vente.Vente.Quantite);
 }

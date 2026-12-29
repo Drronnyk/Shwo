@@ -101,6 +101,7 @@ describe('Onglet Documents', () => {
     const chiffres = Array.from(element.querySelectorAll('.indicateur__textes')).map((i) => texte(i).trim());
     expect(chiffres).toEqual(['En vente2', 'Stock bas0', 'Épuisés1', 'Retirés1']);
     expect(bouton('Nouveau document')).toBeUndefined();
+    expect(bouton('Vendre un document').disabled).toBe(false);
   });
 
   it('cherche par titre ou par langue, et filtre d’un clic sur un indicateur', async () => {

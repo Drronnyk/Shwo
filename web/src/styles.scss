@@ -323,6 +323,7 @@ a {
 
   // Sur téléphone, elles passent sous le titre et l'action principale prend la largeur.
   @media (max-width: 640px) {
+    flex-wrap: wrap;
     width: 100%;
 
     > :last-child:not(.bouton--icone) {

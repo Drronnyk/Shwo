@@ -1,0 +1,142 @@
+<shwo-panneau-fiche titre="Vendre un document" [sousTitre]="'Site ' + site().nom" initiales="VD"
+                    [onglets]="etapes()" [(onglet)]="etape" (fermer)="fermer.emit()">
+  <div class="vente" [shwoSaisie]="formulaire">
+    @switch (etape()) {
+      @case ('document') {
+        @if (enVente().length > 5) {
+          <div class="filtres__recherche vente__recherche">
+            <label for="vente-filtre" class="visuellement-cache">Rechercher un document</label>
+            <shwo-icone [icone]="icones.recherche" taille="1.1em" />
+            <input id="vente-filtre" type="search" placeholder="Titre ou langue" autocomplete="off" [value]="filtre()" (input)="filtrer($event)" />
+          </div>
+        }
+        <ul class="vente__choix" role="radiogroup" aria-label="Document">
+          @for (p of affiches(); track p.document.id) {
+            <li>
+              <button type="button" role="radio" class="carte" [disabled]="p.quantite === 0" [attr.aria-checked]="document()?.id === p.document.id"
+                      (click)="choisirDocument(p.document.id)" (dblclick)="etape.set('client')">
+                <span class="carte__textes">
+                  <span class="carte__nom">{{ p.document.titre }}</span>
+                  <span class="carte__detail">{{ rattachement(p.document, referentiel.langues()) }} · {{ exemplaires(p.quantite) }}</span>
+                </span>
+                @if (p.quantite === 0) {
+                  <shwo-pastille ton="alerte">Épuisé</shwo-pastille>
+                } @else {
+                  <shwo-montant [valeur]="p.document.prix" />
+                }
+              </button>
+            </li>
+          } @empty {
+            <li class="carte__detail">{{ enVente().length ? 'Aucun résultat.' : 'Aucun document au catalogue.' }}</li>
+          }
+        </ul>
+        <ng-template shwoActionsPanneau>
+          <button shwoBouton type="button" [desactive]="!document()" (click)="etape.set('client')">Continuer</button>
+        </ng-template>
+      }
+
+      @case ('client') {
+        @if (creation()) {
+          <shwo-formulaire-client [siteId]="site().id" (cree)="clientCree($event)" (annuler)="creation.set(false)" />
+        } @else {
+          <div class="vente__entete">
+            <div class="filtres__recherche vente__recherche">
+              <label for="vente-client" class="visuellement-cache">Rechercher un client</label>
+              <shwo-icone [icone]="icones.recherche" taille="1.1em" />
+              <input id="vente-client" type="search" placeholder="Nom ou téléphone" autocomplete="off" spellcheck="false"
+                     [value]="saisie()" (input)="chercher($event)" />
+            </div>
+            <button shwoBouton variante="secondaire" type="button" (click)="creation.set(true)">
+              <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
+              Nouveau client
+            </button>
+          </div>
+          @if (erreurAcheteurs(); as message) {
+            <p class="etat etat--erreur" role="alert">
+              <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+              <span>{{ message }}</span>
+            </p>
+          } @else if (acheteurs.hasValue()) {
+            <ul class="vente__choix" role="radiogroup" aria-label="Client" aria-live="polite">
+              @for (a of acheteurs.value(); track a.id) {
+                <li>
+                  <button type="button" role="radio" class="carte" [attr.aria-checked]="acheteur()?.id === a.id"
+                          (click)="acheteur.set(a)" (dblclick)="etape.set('facturation')">
+                    <shwo-visage [id]="a.id" [personne]="a" taille="2.25rem" />
+                    <span class="carte__textes">
+                      <span class="carte__nom">{{ a.prenom }} {{ a.nom }}</span>
+                      <span class="carte__detail">{{ a.telephone | telephone }}</span>
+                    </span>
+                    @if (a.type === 'Client') {
+                      <shwo-pastille ton="neutre">Client externe</shwo-pastille>
+                    }
+                  </button>
+                </li>
+              } @empty {
+                <li class="carte__detail">Aucun résultat.</li>
+              }
+            </ul>
+          } @else {
+            <shwo-chargement forme="ligne" libelle="Recherche des clients…" />
+          }
+          <ng-template shwoActionsPanneau>
+            <button shwoBouton variante="secondaire" type="button" (click)="etape.set('document')">Retour</button>
+            <button shwoBouton type="button" [desactive]="!acheteur()" (click)="etape.set('facturation')">Continuer</button>
+          </ng-template>
+        }
+      }
+
+      @case ('facturation') {
+        <form id="vente-facturation" class="formulaire" [formGroup]="formulaire" (ngSubmit)="!erreurQuantite() && etape.set('encaissement')" novalidate>
+          <dl class="facture">
+            <div><dt>Client</dt><dd>{{ acheteur()!.prenom }} {{ acheteur()!.nom }}</dd></div>
+            <div><dt>Document</dt><dd>{{ document()!.titre }}</dd></div>
+            <div><dt>Prix unitaire</dt><dd>{{ document()!.prix | fcfa }}</dd></div>
+          </dl>
+          <shwo-champ libelle="Quantité" pour="vente-quantite" [aide]="'Stock : ' + choisi()!.quantite" [erreur]="erreurQuantite()">
+            <input id="vente-quantite" type="number" inputmode="numeric" min="1" step="1" [attr.max]="quantiteMax()"
+                   formControlName="quantite" aria-describedby="vente-quantite-message" />
+          </shwo-champ>
+          <p class="vente__total"><span>Total</span> <shwo-montant taille="grand" [valeur]="total()" /></p>
+        </form>
+        <ng-template shwoActionsPanneau>
+          <button shwoBouton variante="secondaire" type="button" (click)="etape.set('client')">Retour</button>
+          <button shwoBouton type="submit" form="vente-facturation" [desactive]="!!erreurQuantite()">Passer à l’encaissement</button>
+        </ng-template>
+      }
+
+      @case ('encaissement') {
+        <form id="vente-encaissement" class="formulaire" [formGroup]="formulaire" (ngSubmit)="encaisser()" novalidate>
+          @if (erreur(); as message) {
+            <p class="etat etat--erreur" role="alert">
+              <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+              <span>{{ message }}</span>
+            </p>
+          }
+          <p class="vente__total"><span>À encaisser</span> <shwo-montant taille="grand" [valeur]="total()" /></p>
+          <fieldset class="formulaire__choix">
+            <legend>Mode de paiement</legend>
+            <div class="formulaire__options">
+              @for (m of modes(); track m) {
+                <label class="option">
+                  <input type="radio" formControlName="mode" [value]="m" />
+                  {{ libelleMode(m) }}
+                </label>
+              }
+            </div>
+          </fieldset>
+          @if (avecReference()) {
+            <shwo-champ libelle="Référence" pour="vente-reference" [erreur]="erreurReference()">
+              <input id="vente-reference" [placeholder]="exempleReference()" formControlName="reference" autocomplete="off" spellcheck="false"
+                     aria-describedby="vente-reference-message" />
+            </shwo-champ>
+          }
+        </form>
+        <ng-template shwoActionsPanneau>
+          <button shwoBouton variante="secondaire" type="button" [desactive]="envoi()" (click)="etape.set('facturation')">Retour</button>
+          <button shwoBouton type="submit" form="vente-encaissement" [chargement]="envoi()">Encaisser</button>
+        </ng-template>
+      }
+    }
+  </div>
+</shwo-panneau-fiche>

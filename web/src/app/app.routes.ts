@@ -244,6 +244,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/documents/liste-documents').then((m) => m.ListeDocuments),
       },
       {
+        path: 'documents/ventes/:venteId/recu',
+        title: 'Reçu de vente · Shwo',
+        canActivate: [exigeRole('Directeur', 'Secretaire')],
+        loadComponent: () => import('./features/inscriptions/recu-vente').then((m) => m.RecuVente),
+      },
+      {
         path: 'sites',
         title: 'Sites · Shwo',
         canActivate: [exigeRole('Directeur')],

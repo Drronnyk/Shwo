@@ -9,11 +9,15 @@
         <shwo-icone [icone]="icones.actualiser" taille="1.15em" />
       </button>
       @if (estDirecteur()) {
-        <button shwoBouton type="button" (click)="creation.set(true)">
+        <button shwoBouton variante="secondaire" type="button" (click)="creation.set(true)">
           <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
           Nouveau document
         </button>
       }
+      <button shwoBouton type="button" [desactive]="!site() || !catalogue.hasValue()" (click)="vente.set(true)">
+        <shwo-icone [icone]="icones.vendre" taille="1.1em" />
+        Vendre un document
+      </button>
     </div>
   </header>
 
@@ -164,6 +168,10 @@
 
   @if (documentOuvert(); as d) {
     <shwo-fiche-document [document]="d" [edition]="edition()" (fermer)="ouvert.set(null)" (modifie)="retenir($event)" />
+  }
+
+  @if (vente() && site(); as s) {
+    <shwo-panneau-vente [site]="s" [documents]="documents()" (fermer)="vente.set(false)" (stockPerime)="actualiser()" />
   }
 
   @if (creation()) {

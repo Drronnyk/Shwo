@@ -25,6 +25,7 @@ import { Visage } from '../../shared/ui/visage';
 import { resumeEmploiDuTemps } from '../sessions/affichage';
 import { ChangementCreneau } from './changement-creneau';
 import { FormulaireEncaissement } from './formulaire-encaissement';
+import { demandeAnnulationVente } from './annulation-vente';
 import { FormulaireVente } from './formulaire-vente';
 import { LivresCompris } from './livres-compris';
 import { PanneauFiche } from '../../shared/ui/panneau-fiche';
@@ -185,22 +186,12 @@ export class DossierInscription {
   }
 
   protected async annulerVente(vente: VenteDocument): Promise<void> {
-    await this.confirmation.demander({
-      operation: `annuler la vente ${vente.numeroRecu}`,
-      consequence: `${vente.titre}, ${formaterFcfa(vente.montant)} FCFA. ${vente.quantite > 1 ? 'Les exemplaires reviennent' : 'L’exemplaire revient'} en stock.`,
-      bouton: 'Annuler la vente',
-      danger: true,
-      saisie: {
-        libelle: 'Motif',
-        type: 'text',
-        exemple: 'Ex. manuel rendu, erreur de saisie',
-        obligatoire: 'Indiquez le motif : il reste dans l’historique de la vente.',
-      },
-      faire: async (motif) => {
+    await this.confirmation.demander(
+      demandeAnnulationVente(vente, async (motif) => {
         this.inscription.set(await this.inscriptionsApi.annulerVente(this.id(), vente.id, motif));
         this.derniereVente.set(null);
-      },
-    });
+      }),
+    );
   }
 
   protected creneauChange(inscription: Inscription): void {
