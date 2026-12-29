@@ -4,7 +4,7 @@ import { TableauDeBord } from '../../core/modeles';
 import { Icone } from '../../shared/ui/icone';
 
 /**
- * Où en sont les inscriptions : en cours et suspendues aujourd'hui, arrêtées sur la période,
+ * Où en sont les inscriptions : en cours, finies et suspendues aujourd'hui, arrêtées sur la période,
  * et un rappel des niveaux qui finissent bientôt (le moment de proposer la suite).
  */
 @Component({
@@ -34,12 +34,13 @@ import { Icone } from '../../shared/ui/icone';
   `,
   styles: `
     :host { display: flex; flex-direction: column; gap: var(--e4); }
-    .statuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e3); margin: 0; padding: 0; list-style: none; }
+    .statuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: var(--e3); margin: 0; padding: 0; list-style: none; }
     .statut {
       display: flex; flex-direction: column; gap: 2px; padding: var(--e4);
       border-top: 3px solid var(--texte-doux); border-radius: var(--rayon-controle); background: var(--lavande);
     }
     .statut--actives { border-top-color: var(--vert); }
+    .statut--finies { border-top-color: var(--amethyste); }
     .statut--suspendues { border-top-color: var(--ocre); }
     .valeur { font-size: var(--taille-xl); font-weight: 600; line-height: 1.1; color: var(--encre); }
     .nom { font-weight: 600; color: var(--texte); }
@@ -64,7 +65,8 @@ export class StatutsInscriptions {
   protected readonly statuts = computed(() => {
     const e = this.effectifs();
     return [
-      { cle: 'actives', libelle: 'En cours', detail: 'inscriptions actives aujourd’hui', valeur: e.actives },
+      { cle: 'actives', libelle: 'En cours', detail: 'cours suivis aujourd’hui', valeur: e.actives },
+      { cle: 'finies', libelle: 'Niveau fini', detail: 'à terminer ou à poursuivre', valeur: e.niveauFini },
       { cle: 'suspendues', libelle: 'Suspendues', detail: 'en pause aujourd’hui', valeur: e.suspendues },
       { cle: 'terminees', libelle: 'Terminées', detail: 'arrêtées sur la période', valeur: e.termineesSurLaPeriode },
     ];

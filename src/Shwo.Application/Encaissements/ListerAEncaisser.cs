@@ -69,7 +69,7 @@ public sealed class ListerAEncaisser(
                     a.Telephone.Valeur,
                     i.Statut,
                     i.TotalDu.Valeur,
-                    i.TotalPaye.Valeur,
+                    i.TotalRegle.Valeur,
                     i.ResteAPayer.Valeur,
                     i.DateFinNiveau,
                     i.Impayes(aujourdHui).Count > 0,

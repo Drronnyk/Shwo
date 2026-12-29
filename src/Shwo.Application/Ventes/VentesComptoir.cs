@@ -15,7 +15,8 @@ namespace Shwo.Application.Ventes;
 
 /// <param name="ApprenantId">L'acheteur, apprenant ou client.</param>
 public sealed record VendreAuComptoirCommande(
-    Guid SiteId, Guid DocumentId, Guid? ApprenantId, int Quantite, ModePaiement Mode, string? Reference);
+    Guid SiteId, Guid DocumentId, Guid? ApprenantId, int Quantite, ModePaiement Mode, string? Reference,
+    bool ReferencePartagee = false);
 
 /// <summary>
 /// Vend un document payé comptant, sans passer par une inscription. Les exemplaires sortent du stock du site
@@ -75,7 +76,7 @@ public sealed class VendreAuComptoir(
             return stockRefuse;
         }
 
-        if (await ReferenceDejaEnregistree.RefusAsync(references, commande.Mode, commande.Reference, acheteur.Id, estPaiement: false, ct) is Erreur doublon)
+        if (await ReferenceDejaEnregistree.RefusAsync(references, commande.Mode, commande.Reference, acheteur.Id, estPaiement: false, commande.ReferencePartagee, ct) is Erreur doublon)
         {
             return doublon;
         }

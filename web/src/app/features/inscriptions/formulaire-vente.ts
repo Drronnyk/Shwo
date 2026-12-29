@@ -9,6 +9,7 @@ import { EnvoiPerdu, EnvoiVerifie } from '../../core/envoi-verifie';
 import { Niveau, NouvelleVente, Paiement, VenteEnregistree } from '../../core/modeles';
 import { MoyensPaiement, demandeReference, erreurDeReference, exempleReference } from '../../core/moyens-paiement';
 import { Notifications } from '../../core/notifications';
+import { surveillerReferencePartagee } from '../../core/reference-partagee';
 import { Referentiel } from '../../core/referentiel';
 import { QUANTITE_MAX_VENTE, aVendre, erreurDeQuantite, etatStock, exemplaires, rattachement } from '../documents/stock';
 import { libelleMode } from '../../shared/format/libelles';
@@ -35,13 +36,22 @@ import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
     <ng-template shwoActionsPanneau>
       <button shwoBouton variante="secondaire" type="button" (click)="annuler.emit()">{{ libelleAnnuler() }}</button>
       @if (proposes().length > 0) {
-        <button shwoBouton type="submit" form="formulaire-vente" [chargement]="envoi()" [desactive]="!choisi()">Vendre</button>
+        <button shwoBouton type="submit" form="formulaire-vente" [chargement]="envoi()" [desactive]="!choisi()">
+          {{ partagee.avertissement() ? 'Vendre quand même' : 'Vendre' }}
+        </button>
       }
     </ng-template>
 
     <form id="formulaire-vente" class="formulaire vente" [formGroup]="formulaire" [shwoSaisie]="formulaire" (ngSubmit)="vendre()" novalidate>
       @if (erreur(); as message) {
         <p class="etat etat--erreur" role="alert">
+          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+          <span>{{ message }}</span>
+        </p>
+      }
+
+      @if (partagee.avertissement(); as message) {
+        <p class="etat etat--attention" role="alert">
           <shwo-icone [icone]="icones.alerte" taille="1.15em" />
           <span>{{ message }}</span>
         </p>
@@ -233,6 +243,7 @@ export class FormulaireVente {
     mode: [this.modes()[0]],
     reference: [''],
   });
+  protected readonly partagee = surveillerReferencePartagee(this.formulaire.controls);
   private readonly valeurs = toSignal(this.formulaire.valueChanges, { initialValue: this.formulaire.getRawValue() });
   private readonly mode = computed(() => this.valeurs().mode ?? this.modes()[0]);
   protected readonly avecReference = computed(() => demandeReference(this.mode()));
@@ -303,6 +314,7 @@ export class FormulaireVente {
         mode,
         reference: demandeReference(mode) ? reference.trim() : null,
         ...(paiement && { paiementId: paiement.id }),
+        ...(this.partagee.avertissement() && { referencePartagee: true }),
       });
       if (this.quitte) {
         this.notifications.afficher(`Vente enregistrée. Reçu ${resultat.numeroRecu}.`);
@@ -317,6 +329,7 @@ export class FormulaireVente {
         return;
       }
       const probleme = lireProbleme(e);
+      if (this.partagee.aConfirmer(probleme)) return;
       this.erreur.set(probleme.detail ?? probleme.title);
       // Le stock a pu changer entre-temps (un autre guichet) : on le relit.
       this.catalogue.reload();

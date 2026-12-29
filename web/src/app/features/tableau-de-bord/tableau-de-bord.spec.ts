@@ -18,7 +18,7 @@ const DONNEES: Donnees = {
   impayes: { montant: 60_000, dossiers: 3, frais: 20_000, cours: 40_000 },
   effectifs: {
     nouvellesInscriptions: 6, nouvellesPeriodePrecedente: 0, actives: 42, suspendues: 2,
-    termineesSurLaPeriode: 5, finissentBientot: 4, apprenantsActifs: 38,
+    termineesSurLaPeriode: 5, niveauFini: 3, finissentBientot: 4, apprenantsActifs: 38,
   },
   evolution: Array.from({ length: 12 }, (_, i) => mois(2026, i + 1, 30_000 * (i + 1), i)),
   parLangue: [{ langueId: 'l1', actives: 30 }, { langueId: 'l2', actives: 12 }],

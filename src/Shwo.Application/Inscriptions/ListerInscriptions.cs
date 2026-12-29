@@ -10,6 +10,9 @@ namespace Shwo.Application.Inscriptions;
 public enum VueInscriptions
 {
     EnCours,
+
+    /// <summary>La date de fin est passée : à terminer, à solder ou à passer au niveau suivant.</summary>
+    NiveauFini,
     Suspendues,
     FinissentBientot,
     PretesPourNiveauSuivant,
@@ -35,6 +38,7 @@ public sealed record ListerInscriptionsRequete(
 /// <param name="EnRetard">Des frais impayés 7 jours après le début, ou un solde dû après la fin du niveau.</param>
 /// <param name="NiveauSuivant">Le niveau d'après dans le CECRL ; null après le C2.</param>
 /// <param name="PretePourNiveauSuivant">Niveau fini et soldé : « Débuter le niveau suivant » est proposé.</param>
+/// <param name="AvanceRecue">La part de TotalPaye venue du niveau d'avant, donc encaissée ailleurs.</param>
 /// <param name="Examen">Pour une préparation : le nom de l'examen. Null pour un cours.</param>
 public sealed record LigneInscriptionDto(
     Guid InscriptionId,
@@ -55,7 +59,9 @@ public sealed record LigneInscriptionDto(
     Niveau? NiveauSuivant,
     bool PretePourNiveauSuivant,
     DateTimeOffset? PhotoModifieeLe,
-    string? Examen = null);
+    string? Examen = null,
+    bool NiveauFini = false,
+    decimal AvanceRecue = 0m);
 
 /// <summary>Les chiffres du site entier, quels que soient la recherche et les filtres.</summary>
 public sealed record IndicateursInscriptionsDto(
@@ -93,9 +99,10 @@ public sealed class ListerInscriptions(
                 duSite.Select(i => i.ApprenantId).Distinct().ToList(), ct))
             .ToDictionary(a => a.Id);
 
+        ILookup<Guid, Inscription> parApprenant = duSite.ToLookup(i => i.ApprenantId);
         List<LigneInscriptionDto> lignes = duSite
             .Where(i => parId.ContainsKey(i.ApprenantId))
-            .Select(i => VersLigne(i, parId[i.ApprenantId], aujourdHui))
+            .Select(i => VersLigne(i, parId[i.ApprenantId], parApprenant[i.ApprenantId], aujourdHui))
             .OrderBy(l => OrdreDuStatut(l.Statut))
             .ThenBy(l => l.Statut == StatutInscription.Terminee ? DateOnly.MaxValue.DayNumber - (l.DateFin ?? l.DateFinNiveau).DayNumber : l.DateFinNiveau.DayNumber)
             .ThenBy(l => l.Nom, Recherche.OrdreAlphabetique)
@@ -131,13 +138,15 @@ public sealed class ListerInscriptions(
 
     private static bool Dans(LigneInscriptionDto ligne, VueInscriptions vue, DateOnly aujourdHui) => vue switch
     {
-        VueInscriptions.EnCours => ligne.Statut == StatutInscription.Active,
+        VueInscriptions.EnCours => ligne.Statut == StatutInscription.Active && !ligne.NiveauFini,
+        VueInscriptions.NiveauFini => ligne.NiveauFini,
         VueInscriptions.Suspendues => ligne.Statut == StatutInscription.Suspendue,
         VueInscriptions.FinissentBientot => ligne.Statut == StatutInscription.Active
             && ligne.DateFinNiveau >= aujourdHui
             && ligne.DateFinNiveau <= aujourdHui.AddDays(JoursAvantFinDeNiveau)
             && !ligne.PretePourNiveauSuivant,
-        VueInscriptions.PretesPourNiveauSuivant => ligne.PretePourNiveauSuivant,
+        // Un dossier terminé peut encore continuer, mais il ne réclame plus rien : il ne gonfle pas cette liste.
+        VueInscriptions.PretesPourNiveauSuivant => ligne.PretePourNiveauSuivant && ligne.Statut == StatutInscription.Active,
         VueInscriptions.EnRetard => ligne.EnRetard,
         VueInscriptions.Terminees => ligne.Statut == StatutInscription.Terminee,
         VueInscriptions.Annulees => ligne.Statut == StatutInscription.Annulee,
@@ -152,7 +161,7 @@ public sealed class ListerInscriptions(
         _ => 3,
     };
 
-    private static LigneInscriptionDto VersLigne(Inscription i, Apprenant a, DateOnly aujourdHui) => new(
+    private static LigneInscriptionDto VersLigne(Inscription i, Apprenant a, IEnumerable<Inscription> deLApprenant, DateOnly aujourdHui) => new(
         i.Id,
         a.Id,
         a.Nom,
@@ -165,11 +174,13 @@ public sealed class ListerInscriptions(
         i.DateFinNiveau,
         i.DateFin,
         i.TotalDu.Valeur,
-        i.TotalPaye.Valeur,
+        i.TotalRegle.Valeur,
         i.ResteAPayer.Valeur,
         i.Impayes(aujourdHui).Count > 0,
         i.Examen is null ? i.Niveau.Suivant() : null,
-        i.EstPretePourLeNiveauSuivant(aujourdHui),
+        i.EstPretePourLeNiveauSuivant(aujourdHui) && !PasserAuNiveauSuivant.DejaSuivi(i, deLApprenant),
         a.PhotoModifieeLe,
-        i.Examen);
+        i.Examen,
+        i.NiveauFini(aujourdHui),
+        i.AvanceRecue.Valeur);
 }

@@ -35,7 +35,8 @@ public sealed record FinancesDto(
 public sealed record ImpayesTableauDto(decimal Montant, int Dossiers, decimal Frais, decimal Cours);
 
 /// <param name="NouvellesInscriptions">Les inscriptions dont le cours commence dans la période.</param>
-/// <param name="Actives">Les inscriptions actives aujourd'hui.</param>
+/// <param name="Actives">Les cours suivis aujourd'hui : actifs, et pas encore finis.</param>
+/// <param name="NiveauFini">Celles dont le niveau est fini, mais ni terminées ni passées au niveau suivant.</param>
 /// <param name="Suspendues">Les inscriptions suspendues aujourd'hui.</param>
 /// <param name="TermineesSurLaPeriode">Les inscriptions arrêtées pendant la période.</param>
 /// <param name="FinissentBientot">Les inscriptions actives dont le niveau finit dans les 14 jours : à réinscrire au niveau suivant.</param>
@@ -47,7 +48,8 @@ public sealed record EffectifsDto(
     int Suspendues,
     int TermineesSurLaPeriode,
     int FinissentBientot,
-    int ApprenantsActifs);
+    int ApprenantsActifs,
+    int NiveauFini);
 
 /// <summary>Un point des courbes : un mois.</summary>
 public sealed record MoisDto(int Annee, int Mois, decimal Recettes, int NouvellesInscriptions);
@@ -131,7 +133,7 @@ public sealed class ObtenirTableauDeBord(
             Total(dePeriode.Where(p => p.Mode == ModePaiement.MtnMobileMoney)),
             Total(dePeriode.Where(p => p.Mode == ModePaiement.VirementBancaire)));
 
-        List<Inscription> actives = duSite.Where(i => i.Statut == StatutInscription.Active).ToList();
+        List<Inscription> actives = duSite.Where(i => EnCours(i, aujourdHui)).ToList();
         EffectifsDto effectifs = new(
             duSite.Count(i => Dans(i.DateDebut, debut, fin)),
             duSite.Count(i => Dans(i.DateDebut, debutPrecedent, finPrecedente)),
@@ -139,7 +141,8 @@ public sealed class ObtenirTableauDeBord(
             duSite.Count(i => i.Statut == StatutInscription.Suspendue),
             duSite.Count(i => i.DateFin is { } f && Dans(f, debut, fin)),
             actives.Count(i => Dans(i.DateFinNiveau, aujourdHui, aujourdHui.AddDays(JoursAvantFinDeNiveau))),
-            actives.Select(i => i.ApprenantId).Distinct().Count());
+            actives.Select(i => i.ApprenantId).Distinct().Count(),
+            duSite.Count(i => i.NiveauFini(aujourdHui)));
 
         List<LangueEffectifDto> parLangue = actives
             .GroupBy(i => i.LangueId)
@@ -241,7 +244,7 @@ public sealed class ObtenirTableauDeBord(
             .Select(site =>
             {
                 List<Inscription> duSite = parSite[site.Id].ToList();
-                List<Inscription> actives = duSite.Where(i => i.Statut == StatutInscription.Active).ToList();
+                List<Inscription> actives = duSite.Where(i => EnCours(i, aujourdHui)).ToList();
                 return new SiteBilanDto(
                     site.Id,
                     site.Nom,
@@ -252,6 +255,9 @@ public sealed class ObtenirTableauDeBord(
             })
             .ToList();
     }
+
+    private static bool EnCours(Inscription inscription, DateOnly aujourdHui) =>
+        inscription.Statut == StatutInscription.Active && !inscription.NiveauFini(aujourdHui);
 
     private static bool Dans(DateOnly jour, DateOnly debut, DateOnly fin) => jour >= debut && jour <= fin;
 

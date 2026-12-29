@@ -117,6 +117,59 @@ describe('Dossier d’inscription', () => {
     serveur.expectNone('/api/inscriptions/i1/paiements');
   });
 
+  it('demande de confirmer une référence déjà utilisée pour une autre personne, puis l’envoie', async () => {
+    const { element, attendre } = await ouvrir();
+    bouton(element, 'Encaisser').click();
+    await attendre();
+    repondreMoyens(['OrangeMoney']);
+    await attendre();
+    const formulaire = element.querySelector<HTMLFormElement>('#formulaire-encaissement')!;
+    const saisir = (texte: string) => {
+      const reference = element.querySelector<HTMLInputElement>('#reference')!;
+      reference.value = texte;
+      reference.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    saisir('OM-9');
+    formulaire.dispatchEvent(new Event('submit'));
+    await attendre();
+    await relireDossier(attendre);
+    serveur.expectOne('/api/inscriptions/i1/paiements').flush(
+      { title: 'reference-partagee', status: 409, detail: 'Déjà sur le reçu REC-000040, pour une autre personne.' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await attendre();
+    expect(element.querySelector('.etat--attention')?.textContent).toContain('REC-000040');
+    expect(bouton(element, 'Encaisser quand même')).toBeDefined();
+
+    // Une autre référence ne garde pas la confirmation.
+    saisir('OM-10');
+    await attendre();
+    expect(bouton(element, 'Encaisser quand même')).toBeUndefined();
+    saisir('OM-9');
+    formulaire.dispatchEvent(new Event('submit'));
+    await attendre();
+    await relireDossier(attendre);
+    const sansConfirmation = serveur.expectOne('/api/inscriptions/i1/paiements');
+    expect(sansConfirmation.request.body.referencePartagee).toBeUndefined();
+    sansConfirmation.flush({ title: 'reference-partagee', status: 409, detail: 'REC-000040' }, { status: 409, statusText: 'Conflict' });
+    await attendre();
+    formulaire.dispatchEvent(new Event('submit'));
+    await attendre();
+    await relireDossier(attendre);
+    const confirme = serveur.expectOne('/api/inscriptions/i1/paiements');
+    expect(confirme.request.body.referencePartagee).toBe(true);
+    confirme.flush({ paiementId: 'p2', numeroRecu: 'REC-000042', resteAPayer: 0, avance: 0 });
+    await attendre();
+    serveur.expectOne('/api/inscriptions/i1').flush(INSCRIPTION);
+  });
+
+  it('montre l’avance venue du niveau précédent et celle partie au suivant', async () => {
+    const { element } = await ouvrir({ ...INSCRIPTION, niveauFini: true, avanceRecue: 5000, avanceReportee: 7000 });
+    expect(element.textContent).toContain('Niveau fini');
+    expect(element.textContent).toContain('Dont avance reportée du niveau précédent');
+    expect(element.textContent).toContain('Avance reportée sur le B2');
+  });
+
   it('ne propose que les moyens activés par le centre, et envoie la référence du virement', async () => {
     const { element, attendre } = await ouvrir();
     bouton(element, 'Encaisser').click();

@@ -24,7 +24,9 @@ public sealed record InscriptionResumeDto(
     decimal TotalDu,
     Niveau? NiveauSuivant,
     bool PretePourNiveauSuivant,
-    string? Examen = null);
+    string? Examen = null,
+    bool NiveauFini = false,
+    decimal Avance = 0m);
 
 /// <summary>
 /// Les inscriptions d'un apprenant, de la plus récente à la plus ancienne.
@@ -49,7 +51,7 @@ public sealed class ListerInscriptionsApprenant(
         IReadOnlyList<InscriptionResumeDto> resumes = trouvees
             .Select(inscription =>
             {
-                InscriptionDto fiche = InscriptionDto.Depuis(inscription, aujourdHui);
+                InscriptionDto fiche = InscriptionDto.Depuis(inscription, aujourdHui, trouvees);
                 return new InscriptionResumeDto(
                     fiche.Id,
                     fiche.LangueId,
@@ -63,7 +65,9 @@ public sealed class ListerInscriptionsApprenant(
                     fiche.TotalDu,
                     fiche.NiveauSuivant,
                     fiche.PretePourNiveauSuivant,
-                    fiche.Examen);
+                    fiche.Examen,
+                    fiche.NiveauFini,
+                    fiche.Avance);
             })
             .OrderByDescending(r => r.DateDebut)
             .ToList();
