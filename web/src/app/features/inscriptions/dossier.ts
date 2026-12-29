@@ -8,7 +8,7 @@ import { ApprenantsApi } from '../../core/api/apprenants-api';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { SessionsApi } from '../../core/api/sessions-api';
-import { Echeance, Inscription, PaiementEnregistre, VenteDocument, VenteEnregistree } from '../../core/modeles';
+import { Echeance, Inscription, Paiement, PaiementEnregistre, VenteDocument, VenteEnregistree } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
 import { Session } from '../../core/session';
 import { formaterFcfa } from '../../shared/format/fcfa';
@@ -25,6 +25,7 @@ import { Visage } from '../../shared/ui/visage';
 import { resumeEmploiDuTemps } from '../sessions/affichage';
 import { ChangementCreneau } from './changement-creneau';
 import { FormulaireEncaissement } from './formulaire-encaissement';
+import { demandeAnnulationPaiement } from './annulation-paiement';
 import { demandeAnnulationVente } from './annulation-vente';
 import { FormulaireVente } from './formulaire-vente';
 import { LivresCompris } from './livres-compris';
@@ -94,8 +95,14 @@ export class DossierInscription {
     return erreur ? lireProbleme(erreur) : null;
   });
 
+  /** La caisse du dossier : encaisser, vendre, annuler. L'enseignant consulte seulement. */
+  protected readonly peutGerer = computed(() => this.session.aLeRole('Directeur', 'Secretaire'));
+  /** Ni terminée ni annulée. */
+  protected readonly ouverte = computed(() => ['Active', 'Suspendue'].includes(this.inscription.value()?.statut ?? ''));
+  protected readonly peutVendre = computed(() => this.peutGerer() && this.ouverte());
+  /** Les cours finis, ce qui reste dû se paie encore. */
   protected readonly peutEncaisser = computed(
-    () => this.session.aLeRole('Directeur', 'Secretaire') && this.inscription.value()?.statut !== 'Terminee',
+    () => this.peutGerer() && (this.ouverte() || (this.inscription.value()?.resteAPayer ?? 0) > 0),
   );
 
   // ─── Lignes de détail des onglets ────────────────────────────────────────────────────────
@@ -104,9 +111,12 @@ export class DossierInscription {
 
   protected readonly ventesValides = computed(() => this.inscription.value()?.ventes.filter((v) => !v.estAnnulee) ?? []);
 
-  protected readonly livresCompris = computed(() => this.inscription.value()?.livresCompris ?? []);
+  /** Une inscription annulée ne donne plus droit à ses livres. */
+  protected readonly livresCompris = computed(() => {
+    const i = this.inscription.value();
+    return i && i.statut !== 'Annulee' ? (i.livresCompris ?? []) : [];
+  });
   protected readonly idsCompris = computed(() => this.livresCompris().map((l) => l.documentId));
-  protected readonly peutRemettre = computed(() => this.session.aLeRole('Directeur', 'Secretaire'));
 
   protected readonly detailDocuments = computed(() => {
     const valides = this.ventesValides();
@@ -122,6 +132,7 @@ export class DossierInscription {
   protected readonly detailSituation = computed(() => {
     const i = this.inscription.value();
     if (!i) return '';
+    if (i.statut === 'Annulee') return 'Annulée';
     if (i.resteAPayer === 0) {
       return i.avance > 0 ? `À jour, avance de ${formaterFcfa(i.avance)} FCFA` : 'À jour';
     }
@@ -130,6 +141,7 @@ export class DossierInscription {
 
   protected readonly detailEcheances = computed(() => {
     const retards = this.retards();
+    if (this.inscription.value()?.statut === 'Annulee') return 'Rien à payer';
     if (retards.length === 0) return 'Aucun retard';
     const plusAncien = retards[0];
     return retards.length === 1
@@ -190,6 +202,15 @@ export class DossierInscription {
       demandeAnnulationVente(vente, async (motif) => {
         this.inscription.set(await this.inscriptionsApi.annulerVente(this.id(), vente.id, motif));
         this.derniereVente.set(null);
+      }),
+    );
+  }
+
+  protected async annulerPaiement(paiement: Paiement): Promise<void> {
+    await this.confirmation.demander(
+      demandeAnnulationPaiement(paiement, async (motif) => {
+        this.inscription.set(await this.inscriptionsApi.annulerPaiement(this.id(), paiement.id, motif));
+        this.dernierPaiement.set(null);
       }),
     );
   }

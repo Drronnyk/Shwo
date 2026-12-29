@@ -77,6 +77,13 @@ internal sealed class RedacteurJournal(ShwoDbContext db, IAuteurCourant? auteur,
                 case Inscription i when e.State == EntityState.Modified && Change(e, nameof(Inscription.RelanceLe)):
                     Noter(e, CategorieJournal.Argent, $"Relance envoyée à {await NomApprenantAsync(i.ApprenantId, ct)}");
                     break;
+                case Inscription i when Change(e, nameof(Inscription.AnnuleeLe)):
+                    // Ce qui était dû disparaît : cela se surveille comme un paiement annulé.
+                    string? langue = (await db.Langues.FindAsync([i.LangueId], ct))?.Nom;
+                    Noter(
+                        e, CategorieJournal.Argent,
+                        $"Inscription de {await NomApprenantAsync(i.ApprenantId, ct)} annulée : {i.Examen ?? $"{langue} {i.Niveau}"}. Motif : {i.MotifAnnulation}");
+                    break;
                 case Tarif t when PrixChange(e, nameof(Tarif.Prix)):
                     string cours = $"{(await db.Langues.FindAsync([t.LangueId], ct))?.Nom} {t.Niveau}";
                     Prix(e, nameof(Tarif.Prix), $"Prix du cours {cours}, site {await NomSiteAsync(t.SiteId, ct)}");

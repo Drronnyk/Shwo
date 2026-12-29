@@ -70,7 +70,7 @@ public class InscriptionsTests
     private readonly FauxCentreDepot _centres = new();
 
     private EnregistrerPaiement Payer(Guid? centreId = null) => new(
-        _inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous, _centres, new FauxCentreCourant(centreId), NullLogger<EnregistrerPaiement>.Instance);
+        _inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous, _centres, new FauxCentreCourant(centreId), new FauxReferencePaiementDepot(_inscriptions), NullLogger<EnregistrerPaiement>.Instance);
 
     private async Task<Inscription> InscriptionDAicha()
     {

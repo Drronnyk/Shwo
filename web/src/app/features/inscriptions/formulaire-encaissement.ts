@@ -8,7 +8,7 @@ import { Inscription, ModePaiement, NouveauPaiement, PaiementEnregistre } from '
 import { MoyensPaiement, demandeReference, erreurDeReference, exempleReference } from '../../core/moyens-paiement';
 import { Notifications } from '../../core/notifications';
 import { libelleMode } from '../../shared/format/libelles';
-import { FcfaPipe } from '../../shared/format/pipes';
+import { formaterFcfa } from '../../shared/format/fcfa';
 import { ActionsPanneau } from '../../shared/ui/actions-panneau';
 import { Bouton } from '../../shared/ui/bouton';
 import { Champ } from '../../shared/ui/champ';
@@ -19,12 +19,13 @@ import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
  * Le formulaire d'encaissement d'une inscription : le mode, le montant reçu et, sauf pour les espèces,
  * la référence de la transaction ou du virement. Le même partout où l'on encaisse : le dossier d'une inscription et l'assistant
  * « Faire un encaissement » de l'onglet Encaissements.
- * Le montant est prérempli avec ce qui reste dû ; un montant plus élevé devient une avance.
+ * Le montant est prérempli avec ce qui reste dû ; un montant plus élevé devient une avance, annoncée sous le champ :
+ * un zéro de trop se voit avant d'encaisser.
  */
 @Component({
   selector: 'shwo-formulaire-encaissement',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActionsPanneau, Bouton, Champ, FcfaPipe, Icone, ReactiveFormsModule, SuiviSaisie],
+  imports: [ActionsPanneau, Bouton, Champ, Icone, ReactiveFormsModule, SuiviSaisie],
   template: `
     <ng-template shwoActionsPanneau>
       <button shwoBouton variante="secondaire" type="button" (click)="annuler.emit()">{{ libelleAnnuler() }}</button>
@@ -58,7 +59,7 @@ import { SuiviSaisie } from '../../shared/ui/saisie-en-cours';
         <shwo-champ
           libelle="Montant (FCFA)"
           pour="montant"
-          [aide]="resteAPayer() > 0 ? 'Reste à payer : ' + (resteAPayer() | fcfa) : 'À jour : ce paiement sera une avance.'"
+          [aide]="aideMontant()"
           [erreur]="erreurMontant()"
         >
           <input id="montant" type="number" inputmode="numeric" min="1" step="1" formControlName="montant" aria-describedby="montant-message" />
@@ -106,6 +107,12 @@ export class FormulaireEncaissement implements OnInit {
     reference: [''],
   });
   private readonly mode = signal<ModePaiement>('Especes');
+  private readonly montant = signal<number | null>(null);
+  protected readonly aideMontant = computed(() => {
+    const avance = (this.montant() ?? 0) - this.resteAPayer();
+    if (avance > 0) return `${formaterFcfa(avance)} FCFA seront une avance.`;
+    return this.resteAPayer() > 0 ? `Reste à payer : ${formaterFcfa(this.resteAPayer())} FCFA` : 'À jour : ce paiement sera une avance.';
+  });
   protected readonly avecReference = computed(() => demandeReference(this.mode()));
   protected readonly exempleReference = computed(() => exempleReference(this.mode()));
 
@@ -115,6 +122,7 @@ export class FormulaireEncaissement implements OnInit {
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.quitte = true));
     this.formulaire.controls.mode.valueChanges.subscribe((m) => this.mode.set(m));
+    this.formulaire.controls.montant.valueChanges.subscribe((m) => this.montant.set(m));
     void this.moyens.actualiser();
     // Le mode choisi vient d'être désactivé : on passe au premier qui reste.
     effect(() => {

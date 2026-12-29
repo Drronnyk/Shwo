@@ -116,7 +116,8 @@ public sealed class ObtenirTableauDeBord(
         DateOnly debutPrecedent = debut.AddMonths(-moisDansLaPeriode);
         DateOnly finPrecedente = debut.AddDays(-1);
 
-        IReadOnlyList<Inscription> toutes = await inscriptions.ListerParSiteAsync(null, ct);
+        // Une inscription annulée n'a jamais compté : ni nouvelle, ni terminée, et sans paiement valide.
+        List<Inscription> toutes = (await inscriptions.ListerParSiteAsync(null, ct)).Where(i => i.Statut != StatutInscription.Annulee).ToList();
         List<Inscription> duSite = toutes.Where(i => siteId is null || i.SiteId == siteId).ToList();
         List<Paiement> paiements = duSite.SelectMany(i => i.Paiements).Where(p => !p.EstAnnule).ToList();
 

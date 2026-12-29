@@ -1,17 +1,21 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, resource, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, resource, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ArrowLeft, CircleAlert, Download, Printer } from 'lucide';
 import { InscriptionsApi } from '../../core/api/inscriptions-api';
 import { lireProbleme } from '../../core/api/problemes';
+import { Recu } from '../../core/modeles';
 import { LogoCentre } from '../../core/logo-centre';
+import { Session } from '../../core/session';
 import { deLangue, libelleMentionsLegales, libelleMode } from '../../shared/format/libelles';
 import { FcfaPipe, TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
 import { Chargement } from '../../shared/ui/chargement';
+import { Confirmation } from '../../shared/ui/confirmation';
 import { Icone } from '../../shared/ui/icone';
 import { Logo } from '../../shared/ui/logo';
 import { Montant } from '../../shared/ui/montant';
+import { demandeAnnulationPaiement } from './annulation-paiement';
 import { FeuilleRecu } from './feuille-recu';
 
 /**
@@ -31,6 +35,9 @@ export class RecuPaiement {
   readonly paiementId = input.required<string>();
 
   private readonly api = inject(InscriptionsApi);
+  private readonly confirmation = inject(Confirmation);
+  private readonly session = inject(Session);
+  protected readonly peutAnnuler = computed(() => this.session.aLeRole('Directeur', 'Secretaire'));
   protected readonly icones = { retour: ArrowLeft, imprimer: Printer, telecharger: Download, alerte: CircleAlert };
   protected readonly libelleMode = libelleMode;
   protected readonly deLangue = deLangue;
@@ -52,6 +59,15 @@ export class RecuPaiement {
         void this.logo.suivre(centre);
       }
     });
+  }
+
+  protected async annuler(recu: Recu): Promise<void> {
+    await this.confirmation.demander(
+      demandeAnnulationPaiement({ ...recu, numeroRecu: recu.numero }, async (motif) => {
+        await this.api.annulerPaiement(this.id(), this.paiementId(), motif);
+        this.recu.reload();
+      }),
+    );
   }
 
   protected imprimer(): void {

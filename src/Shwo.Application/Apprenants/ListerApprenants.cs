@@ -134,7 +134,7 @@ public sealed class ListerApprenants(
     {
         List<Inscription> liste = sesInscriptions.ToList();
         List<FormationEnCoursDto> enCours = liste
-            .Where(i => i.Statut != StatutInscription.Terminee)
+            .Where(i => i.EstOuverte)
             .OrderByDescending(i => i.DateDebut)
             .Select(i => new FormationEnCoursDto(i.Id, i.LangueId, i.Niveau, i.Examen))
             .ToList();

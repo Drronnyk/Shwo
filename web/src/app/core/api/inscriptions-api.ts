@@ -59,6 +59,11 @@ export class InscriptionsApi {
     return firstValueFrom(this.http.post<Inscription>(`${this.url}/${id}/fin`, { dateFin }));
   }
 
+  /** Pour une inscription faite par erreur : plus rien n'est dû. Refusé tant qu'un paiement est valide ou un livre remis. */
+  annuler(id: string, motif: string): Promise<Inscription> {
+    return firstValueFrom(this.http.post<Inscription>(`${this.url}/${id}/annulation`, { motif }));
+  }
+
   /** `attendreLeRetour: false` : pendant une coupure, échoue tout de suite au lieu d'attendre la connexion. */
   obtenir(id: string, { attendreLeRetour = true } = {}): Promise<Inscription> {
     const context = new HttpContext().set(ATTENDRE_LE_RETOUR, attendreLeRetour);
@@ -67,6 +72,11 @@ export class InscriptionsApi {
 
   encaisser(id: string, paiement: NouveauPaiement): Promise<PaiementEnregistre> {
     return firstValueFrom(this.http.post<PaiementEnregistre>(`${this.url}/${id}/paiements`, paiement));
+  }
+
+  /** Le paiement reste visible avec son motif ; ce qu'il réglait est de nouveau dû. */
+  annulerPaiement(id: string, paiementId: string, motif: string): Promise<Inscription> {
+    return firstValueFrom(this.http.post<Inscription>(`${this.url}/${id}/paiements/${paiementId}/annulation`, { motif }));
   }
 
   recu(id: string, paiementId: string): Promise<Recu> {

@@ -109,6 +109,7 @@ public static class DependencyInjection
         services.AddScoped<ReinitialiserMotDePasse>();
         services.AddScoped<ChangerMonMotDePasse>();
         services.AddScoped<ChangerStatutInscription>();
+        services.AddScoped<AnnulerInscription>();
         services.AddScoped<ObtenirTableauDeBord>();
         services.AddScoped<EnregistrerMembrePersonnel>();
         services.AddScoped<ObtenirMembrePersonnel>();

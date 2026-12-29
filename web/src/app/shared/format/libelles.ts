@@ -18,6 +18,7 @@ const STATUTS: Record<StatutInscription, { libelle: string; ton: TonPastille }> 
   Active: { libelle: 'Active', ton: 'actif' },
   Suspendue: { libelle: 'Suspendue', ton: 'attente' },
   Terminee: { libelle: 'Terminée', ton: 'neutre' },
+  Annulee: { libelle: 'Annulée', ton: 'neutre' },
 };
 
 /** Pourquoi l'apprenant suit des cours. */

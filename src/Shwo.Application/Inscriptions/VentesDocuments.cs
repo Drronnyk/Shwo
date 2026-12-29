@@ -33,6 +33,7 @@ public sealed class VendreDocument(
     IPerimetreUtilisateur perimetre,
     ICentreDepot centres,
     ICentreCourant centreCourant,
+    IReferencePaiementDepot references,
     ILogger<VendreDocument> journal)
 {
     public async Task<Resultat<VenteEnregistree>> ExecuterAsync(VendreDocumentCommande commande, CancellationToken ct = default)
@@ -62,9 +63,10 @@ public sealed class VendreDocument(
             return ferme;
         }
 
-        if (inscription.Statut == StatutInscription.Terminee)
+        if (!inscription.EstOuverte)
         {
-            return Erreur.Conflit("Cette inscription est terminée : on n'y vend plus de documents.");
+            string etat = inscription.Statut == StatutInscription.Annulee ? "annulée" : "terminée";
+            return Erreur.Conflit($"Cette inscription est {etat} : on n'y vend plus de documents.");
         }
 
         if (await MoyenDePaiement.RefusAsync(centres, centreCourant, commande.Mode, ct) is Erreur refus)
@@ -75,6 +77,11 @@ public sealed class VendreDocument(
         if (StockVendable.Refus(document, site, commande.Quantite) is Erreur stockRefuse)
         {
             return stockRefuse;
+        }
+
+        if (await ReferenceDejaEnregistree.RefusAsync(references, commande.Mode, commande.Reference, inscription.ApprenantId, estPaiement: false, ct) is Erreur doublon)
+        {
+            return doublon;
         }
 
         VenteDocument vente = inscription.VendreDocument(

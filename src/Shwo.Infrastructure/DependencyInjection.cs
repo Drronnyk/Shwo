@@ -44,6 +44,7 @@ public static class DependencyInjection
         services.AddScoped<IMembrePersonnelDepot, MembrePersonnelDepot>();
         services.AddScoped<IDocumentDepot, DocumentDepot>();
         services.AddScoped<IVenteComptoirDepot, VenteComptoirDepot>();
+        services.AddScoped<IReferencePaiementDepot, ReferencePaiementDepot>();
         services.AddScoped<ISessionDepot, SessionDepot>();
         services.AddScoped<ICreneauDepot, CreneauDepot>();
         services.AddScoped<IJourFermeDepot, JourFermeDepot>();

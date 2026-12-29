@@ -151,7 +151,7 @@ public sealed class ModifierSession(
 
             IReadOnlyList<Inscription> inscrits = await inscriptions.ListerParSessionAsync(id, ct);
             DateOnly ancienDebut = session.DateDebut;
-            int placesPrises = inscrits.Count(i => i.Statut != StatutInscription.Terminee);
+            int placesPrises = inscrits.Count(i => i.EstOuverte);
             if (await reglage.AppliquerAsync(session, reglages, placesPrises, ct) is Erreur refus)
             {
                 return refus;
@@ -306,6 +306,7 @@ public sealed class ObtenirSession(
         DateOnly aujourdHui = horloge.AujourdHui();
 
         List<InscritDto> inscrits = dossiers
+            .Where(i => i.Statut != StatutInscription.Annulee)
             .Select(i => (Dossier: i, Apprenant: parId[i.ApprenantId]))
             .OrderBy(x => x.Dossier.Statut == StatutInscription.Terminee)
             .ThenBy(x => x.Apprenant.Nom, Recherche.OrdreAlphabetique)

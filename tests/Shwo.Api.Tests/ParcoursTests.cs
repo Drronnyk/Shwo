@@ -145,6 +145,41 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
     }
 
     [Fact]
+    public async Task Une_inscription_faite_par_erreur_s_annule_et_l_apprenant_se_reinscrit_a_la_meme_session()
+    {
+        (Guid siteId, Guid langueId, _, HttpClient secretaire) = await PreparerCentreAsync();
+        Guid apprenantId = (await secretaire.PosterAsync(
+            "/api/apprenants",
+            new { nom = "Ekwalla", prenom = "Danielle", telephone = "677 12 34 57", langueInterface = "Francais", siteId, profil = Outils.Profil() },
+            HttpStatusCode.Created)).Champ("apprenantId");
+        Guid sessionId = await secretaire.OuvrirSessionAsync(siteId, langueId, "B1", Outils.AujourdHui.AddDays(20));
+        async Task<string> InscrireAsync() =>
+            $"/api/inscriptions/{(await secretaire.PosterAsync("/api/inscriptions", new { apprenantId, sessionId }, HttpStatusCode.Created)).EnGuid()}";
+        string inscription = await InscrireAsync();
+        string reference = $"OM-{Outils.Unique()}-annulation";
+        JsonElement paiement = await secretaire.PosterAsync(
+            $"{inscription}/paiements", new { montant = 5_000, mode = "OrangeMoney", reference }, HttpStatusCode.Created);
+        await secretaire.PosterAsync(
+            $"{inscription}/paiements", new { montant = 5_000, mode = "OrangeMoney", reference }, HttpStatusCode.Conflict);
+
+        await secretaire.PosterAsync($"{inscription}/annulation", new { motif = "Mauvaise session" }, HttpStatusCode.Conflict);
+        await secretaire.PosterAsync(
+            $"{inscription}/paiements/{paiement.Champ("paiementId")}/annulation", new { motif = "Remboursé" }, HttpStatusCode.OK);
+        await secretaire.PosterAsync($"{inscription}/annulation", new { motif = "" }, HttpStatusCode.BadRequest);
+        JsonElement annulee = await secretaire.PosterAsync($"{inscription}/annulation", new { motif = "Mauvaise session" }, HttpStatusCode.OK);
+
+        Assert.Equal("Annulee", annulee.GetProperty("statut").GetString());
+        Assert.Equal(0, annulee.GetProperty("resteAPayer").GetDecimal());
+        JsonElement fiche = await secretaire.LireAsync($"/api/sessions/{sessionId}");
+        Assert.Equal(0, fiche.GetProperty("session").GetProperty("placesPrises").GetInt32());
+        Assert.Empty(fiche.GetProperty("inscrits").EnumerateArray());
+
+        // La place et la référence resservent.
+        await secretaire.PosterAsync(
+            $"{await InscrireAsync()}/paiements", new { montant = 5_000, mode = "OrangeMoney", reference }, HttpStatusCode.Created);
+    }
+
+    [Fact]
     public async Task Une_secretaire_ne_voit_que_son_site_dans_la_liste_des_sites()
     {
         (Guid siteId, _, _, HttpClient secretaire) = await PreparerCentreAsync();

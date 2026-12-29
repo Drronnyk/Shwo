@@ -16,6 +16,7 @@ internal sealed class InscriptionConfiguration : IEntityTypeConfiguration<Inscri
         builder.Property(i => i.Id).ValueGeneratedNever();
         builder.Property(i => i.Prix).IsRequired();
         builder.Property(i => i.FraisInscription).IsRequired();
+        builder.Property(i => i.MotifAnnulation).HasMaxLength(Paiement.LongueurMaxMotif);
 
         builder.HasOne<Apprenant>().WithMany().HasForeignKey(i => i.ApprenantId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Site>().WithMany().HasForeignKey(i => i.SiteId).OnDelete(DeleteBehavior.Restrict);

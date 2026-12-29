@@ -15,6 +15,7 @@ public enum VueInscriptions
     PretesPourNiveauSuivant,
     EnRetard,
     Terminees,
+    Annulees,
 }
 
 /// <param name="SiteId">Le site voulu. Une secrétaire reçoit toujours le sien.</param>
@@ -70,7 +71,7 @@ public sealed record PageInscriptionsDto(
 
 /// <summary>
 /// Le registre des inscriptions d'un site : les cours en cours d'abord (celui qui finit le plus tôt en tête),
-/// puis les suspendus, puis les terminés ; indicateurs, vues, recherche, filtres langue et niveau, pages.
+/// puis les suspendus, les terminés et les annulés ; indicateurs, vues, recherche, filtres langue et niveau, pages.
 /// </summary>
 /// <remarks>Calcul en mémoire, comme la liste des apprenants : un site compte quelques centaines d'inscriptions.</remarks>
 public sealed class ListerInscriptions(
@@ -139,6 +140,7 @@ public sealed class ListerInscriptions(
         VueInscriptions.PretesPourNiveauSuivant => ligne.PretePourNiveauSuivant,
         VueInscriptions.EnRetard => ligne.EnRetard,
         VueInscriptions.Terminees => ligne.Statut == StatutInscription.Terminee,
+        VueInscriptions.Annulees => ligne.Statut == StatutInscription.Annulee,
         _ => true,
     };
 
@@ -146,7 +148,8 @@ public sealed class ListerInscriptions(
     {
         StatutInscription.Active => 0,
         StatutInscription.Suspendue => 1,
-        _ => 2,
+        StatutInscription.Terminee => 2,
+        _ => 3,
     };
 
     private static LigneInscriptionDto VersLigne(Inscription i, Apprenant a, DateOnly aujourdHui) => new(

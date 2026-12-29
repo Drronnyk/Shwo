@@ -6,6 +6,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { Recu } from '../../core/modeles';
+import { Session } from '../../core/session';
+import { monterConfirmation } from '../../shared/ui/confirmation-essais';
+import { imiterLesDialogues } from '../../shared/ui/dialogue-essais';
 import { RecuPaiement } from './recu';
 
 registerLocaleData(localeFr);
@@ -117,5 +120,48 @@ describe('Reçu de paiement', () => {
     await attendre();
     expect(clic).toHaveBeenCalledOnce();
     clic.mockRestore();
+  });
+
+  it('annule le paiement avec son motif, puis recharge le reçu barré', async () => {
+    imiterLesDialogues();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: LOCALE_ID, useValue: 'fr' }],
+    });
+    serveur = TestBed.inject(HttpTestingController);
+    vi.spyOn(TestBed.inject(Session), 'aLeRole').mockReturnValue(true);
+    const fixture = TestBed.createComponent(RecuPaiement);
+    fixture.componentRef.setInput('id', 'i1');
+    fixture.componentRef.setInput('paiementId', 'p1');
+    const attendre = async () => {
+      fixture.detectChanges();
+      await new Promise((r) => setTimeout(r));
+      fixture.detectChanges();
+    };
+    const image = () => serveur.expectOne('/api/inscriptions/i1/paiements/p1/recu/image').flush(null, { status: 500, statusText: 'Erreur' });
+    await attendre();
+    serveur.expectOne('/api/inscriptions/i1/paiements/p1/recu').flush(RECU);
+    await attendre();
+    image();
+    await attendre();
+
+    const element: HTMLElement = fixture.nativeElement;
+    const annuler = () => Array.from(element.querySelectorAll('button')).find((b) => b.textContent!.includes('Annuler le paiement'));
+    const popup = monterConfirmation();
+    annuler()!.click();
+    await popup.attendre();
+    await popup.saisir('Erreur de saisie');
+    await popup.valider();
+    const requete = serveur.expectOne('/api/inscriptions/i1/paiements/p1/annulation');
+    expect(requete.request.body).toEqual({ motif: 'Erreur de saisie' });
+    requete.flush({});
+    await attendre();
+    serveur.expectOne('/api/inscriptions/i1/paiements/p1/recu').flush({ ...RECU, estAnnule: true, motifAnnulation: 'Erreur de saisie' });
+    await attendre();
+    // La feuille se recharge avec la mention.
+    image();
+    await attendre();
+
+    expect(element.textContent).toContain('Paiement annulé : Erreur de saisie');
+    expect(annuler()).toBeUndefined();
   });
 });

@@ -34,7 +34,7 @@ public sealed class ArchiverApprenant(
 
         IReadOnlyList<Inscription> sesInscriptions = await inscriptions.ListerParApprenantAsync(apprenant.Id, ct);
         DateOnly aujourdHui = horloge.AujourdHui();
-        if (sesInscriptions.Any(i => i.Statut != StatutInscription.Terminee))
+        if (sesInscriptions.Any(i => i.EstOuverte))
         {
             return Erreur.Conflit(
                 $"{apprenant.Prenom} {apprenant.Nom} a encore une formation en cours : terminez-la avant de l'archiver.");

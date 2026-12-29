@@ -90,6 +90,19 @@ public class TableauDeBordTests
         Assert.Equal("saisie-invalide", resultat.Erreur!.Code);
     }
 
+    [Fact]
+    public async Task Une_inscription_annulee_ne_compte_ni_dans_les_nouvelles_ni_dans_les_terminees()
+    {
+        Inscription erreur = Inscrire(_akwa, new DateOnly(2027, 5, 3));
+        erreur.Terminer(new DateOnly(2027, 5, 4));
+        erreur.Annuler("Inscrit deux fois", new DateOnly(2027, 5, 4));
+
+        TableauDeBordDto tableau = (await Obtenir(_akwa.Id)).Valeur!;
+
+        Assert.Equal((0, 0, 0), (tableau.Effectifs.NouvellesInscriptions, tableau.Effectifs.Actives, tableau.Effectifs.TermineesSurLaPeriode));
+        Assert.All(tableau.Evolution, m => Assert.Equal(0, m.NouvellesInscriptions));
+    }
+
     // ---------- Recettes ----------
 
     [Fact]

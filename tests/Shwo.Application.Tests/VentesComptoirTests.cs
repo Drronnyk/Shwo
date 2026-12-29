@@ -47,7 +47,8 @@ public class VentesComptoirTests
         Guid? acheteurId = null, int quantite = 2, Guid? siteId = null, Guid? siteImpose = null) =>
         new VendreAuComptoir(
                 _ventes, _documents, _apprenants, _sites, _uniteDeTravail, _horloge, new FauxPerimetre(siteImpose),
-                _centres, new FauxCentreCourant(null), NullLogger<VendreAuComptoir>.Instance)
+                _centres, new FauxCentreCourant(null), new FauxReferencePaiementDepot(new FauxInscriptionDepot(), _ventes),
+                NullLogger<VendreAuComptoir>.Instance)
             .ExecuterAsync(new VendreAuComptoirCommande(
                 siteId ?? _akwa.Id, _menschen.Id, acheteurId, quantite, ModePaiement.Especes, null));
 

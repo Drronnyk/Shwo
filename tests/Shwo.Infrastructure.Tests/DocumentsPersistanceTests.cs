@@ -1,10 +1,12 @@
 using Microsoft.EntityFrameworkCore;
+using Shwo.Application.Abstractions;
 using Shwo.Application.Documents;
 using Shwo.Domain.Apprenants;
 using Shwo.Domain.Documents;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Referentiel;
 using Shwo.Domain.ValueObjects;
+using Shwo.Domain.Ventes;
 using Shwo.Infrastructure.Persistance;
 using Shwo.Infrastructure.Persistance.Depots;
 
@@ -221,6 +223,39 @@ public sealed class DocumentsPersistanceTests(BaseDeTestPostgres postgres) : ICl
         MouvementStock sortie = (await documents.ListerMouvementsAsync(document.Id, akwa.Id, 100, CancellationToken.None))
             .Single(m => m.Type == TypeMouvementStock.Remise);
         Assert.Equal((1, 9, (Guid?)relu.Id, (Guid?)null), (sortie.Quantite, sortie.StockApres, sortie.LivreComprisId, sortie.VenteId));
+    }
+
+    [Fact]
+    public async Task Une_reference_se_retrouve_dans_les_paiements_et_les_ventes_encore_valables()
+    {
+        (Site akwa, _, Langue allemand) = await PreparerAsync();
+        Inscription inscription = await InscriptionAsync(akwa, allemand);
+        Document document = Document.Creer($"Menschen {Guid.NewGuid():N}", null, null, Montant.Creer(15_000m));
+        Apprenant client = Apprenant.CreerClient("Éto", "Rose", Telephone.Creer("699887766"), akwa.Id);
+        string reference = $"Om-{Guid.NewGuid():N}";
+        DateOnly jour = DateOnly.FromDateTime(Lundi.Date);
+        await using (ShwoDbContext db = postgres.NouveauContexte())
+        {
+            db.AddRange(document, client);
+            Inscription relue = (await new InscriptionDepot(db).TrouverAsync(inscription.Id, CancellationToken.None))!;
+            relue.AnnulerPaiement(relue.EnregistrerPaiement(Montant.Creer(1_000m), ModePaiement.OrangeMoney, reference, jour).Id, "Erreur");
+            relue.EnregistrerPaiement(Montant.Creer(1_000m), ModePaiement.OrangeMoney, reference, jour);
+            relue.VendreDocument(document.Id, document.Titre, document.Prix, 1, ModePaiement.OrangeMoney, reference, jour);
+            db.VentesComptoir.Add(VenteComptoir.Creer(
+                client, akwa.Id, document.Id, document.Titre, document.Prix, 1, ModePaiement.OrangeMoney, reference, jour));
+            await db.SaveChangesAsync();
+        }
+
+        await using ShwoDbContext lecture = postgres.NouveauContexte();
+        IReadOnlyList<OperationEnregistree> trouvees =
+            await new ReferencePaiementDepot(lecture).TrouverAsync(reference.ToLowerInvariant(), CancellationToken.None);
+
+        Assert.Equal(
+            [(inscription.ApprenantId, true), (inscription.ApprenantId, false), (client.Id, false)],
+            trouvees.Select(o => (o.ApprenantId, o.EstPaiement)));
+        Assert.All(trouvees, o => Assert.True(o.NumeroRecu > 0));
+        await using ShwoDbContext autreCentre = postgres.NouveauContexte(Guid.NewGuid());
+        Assert.Empty(await new ReferencePaiementDepot(autreCentre).TrouverAsync(reference, CancellationToken.None));
     }
 
     [Fact]
