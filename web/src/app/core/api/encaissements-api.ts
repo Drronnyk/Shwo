@@ -1,7 +1,7 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { ApprenantAEncaisser, FiltresEncaissements, Niveau, PageEncaissements } from '../modeles';
+import { ApprenantAEncaisser, FiltresEncaissements, Niveau, PageEncaissements, PointDeCaisse } from '../modeles';
 import { ATTENDRE_LE_RETOUR } from '../connexion';
 import { URL_API } from './configuration';
 
@@ -26,6 +26,11 @@ export class EncaissementsApi {
       }
     }
     return firstValueFrom(this.http.get<PageEncaissements>(this.url, { params, context: new HttpContext().set(ATTENDRE_LE_RETOUR, attendreLeRetour) }));
+  }
+
+  /** Sans date : aujourd'hui, selon le serveur. */
+  pointDeCaisse(siteId: string, date: string | null): Promise<PointDeCaisse> {
+    return firstValueFrom(this.http.get<PointDeCaisse>(`${this.url}/point-de-caisse`, { params: { siteId, ...(date && { date }) } }));
   }
 
   aEncaisser(siteId: string, langueId: string, niveau: Niveau): Promise<ApprenantAEncaisser[]> {

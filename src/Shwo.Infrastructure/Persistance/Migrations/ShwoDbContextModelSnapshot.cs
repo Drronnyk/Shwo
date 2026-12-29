@@ -766,6 +766,10 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<DateOnly>("DatePaiement")
                         .HasColumnType("date");
 
+                    b.Property<string>("EncaissePar")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
                     b.Property<bool>("EstAnnule")
                         .HasColumnType("boolean");
 
@@ -819,6 +823,10 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
                     b.Property<Guid>("DocumentId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("EncaissePar")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
 
                     b.Property<bool>("EstAnnulee")
                         .HasColumnType("boolean");

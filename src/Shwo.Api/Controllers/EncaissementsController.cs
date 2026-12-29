@@ -82,4 +82,15 @@ public sealed class EncaissementsController : ControllerBase
 
         return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
     }
+
+    /// <summary>Le point de caisse d'un jour : les totaux par mode et par personne, et chaque opération.</summary>
+    /// <param name="siteId">Le site voulu. Une secrétaire voit toujours le sien.</param>
+    /// <param name="date">Le jour (AAAA-MM-JJ). Par défaut, aujourd'hui.</param>
+    /// <param name="obtenir">Le cas d'usage, fourni par l'injection de dépendances.</param>
+    /// <param name="ct">Annulation de la requête.</param>
+    [HttpGet("point-de-caisse")]
+    [Authorize(Policy = Politiques.Secretariat)]
+    public async Task<PointDeCaisseDto> PointDeCaisse(
+        [FromQuery] Guid? siteId, [FromQuery] DateOnly? date, [FromServices] ObtenirPointDeCaisse obtenir, CancellationToken ct) =>
+        await obtenir.ExecuterAsync(new PointDeCaisseRequete(siteId, date), ct);
 }
