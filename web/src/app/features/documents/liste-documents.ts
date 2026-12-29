@@ -35,7 +35,8 @@ const INDICATEURS: { vue: Vue; libelle: string; icone: IconNode; ton: 'neutre' |
 /**
  * L'onglet Documents (directeur et secrétaire) : les manuels et documents vendus par le centre, sur le modèle des
  * autres listes, avec leur stock sur le site où l'on travaille. Un clic sur le titre ouvre la fiche ;
- * « Nouveau document » (directeur) ouvre le formulaire, « Vendre un document » la vente à qui n'a pas de dossier.
+ * « Vendre un document » ouvre la vente à qui n'a pas de dossier. Le directeur la trouve dans « Actions », avec
+ * « Nouveau document » ; la secrétaire, qui n'a que la vente, garde un bouton direct.
  */
 @Component({
   selector: 'shwo-liste-documents',
@@ -105,6 +106,7 @@ export class ListeDocuments {
   protected readonly edition = signal(false);
   protected readonly creation = signal(false);
   protected readonly vente = signal(false);
+  protected readonly venteOuvrable = computed(() => !!this.site() && this.catalogue.hasValue());
 
   constructor() {
     void this.referentiel.charger().catch(() => undefined);

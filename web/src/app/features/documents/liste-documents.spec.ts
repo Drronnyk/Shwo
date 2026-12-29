@@ -101,7 +101,26 @@ describe('Onglet Documents', () => {
     const chiffres = Array.from(element.querySelectorAll('.indicateur__textes')).map((i) => texte(i).trim());
     expect(chiffres).toEqual(['En vente2', 'Stock bas0', 'Épuisés1', 'Retirés1']);
     expect(bouton('Nouveau document')).toBeUndefined();
+    // Une seule action pour elle : un bouton direct, sans menu à dérouler.
+    expect(bouton('Actions')).toBeUndefined();
     expect(bouton('Vendre un document').disabled).toBe(false);
+  });
+
+  it('réunit la vente et la création du directeur dans le bouton « Actions »', async () => {
+    const { element, bouton, attendre } = await ouvrir('Directeur');
+    expect(bouton('Vendre un document')).toBeUndefined();
+    expect(bouton('Nouveau document')).toBeUndefined();
+
+    bouton('Actions').click();
+    await attendre();
+    const choix = Array.from(element.querySelectorAll('[role="menuitem"]')).map((c) => c.textContent!.trim());
+    expect(choix).toEqual(['Vendre un document', 'Nouveau document']);
+
+    bouton('Vendre un document').click();
+    await attendre();
+    serveur.match(() => true);
+    expect(element.querySelector('[role="menu"]')).toBeNull();
+    expect(element.querySelector('shwo-panneau-vente')).not.toBeNull();
   });
 
   it('cherche par titre ou par langue, et filtre d’un clic sur un indicateur', async () => {
@@ -232,6 +251,8 @@ describe('Onglet Documents', () => {
   it('laisse le directeur ajouter un manuel au catalogue, avec un niveau de la langue choisie', async () => {
     const { element, lignes, texte, bouton, saisir, attendre } = await ouvrir('Directeur');
 
+    bouton('Actions').click();
+    await attendre();
     bouton('Nouveau document').click();
     await attendre();
     expect(element.querySelector<HTMLSelectElement>('#document-niveau')!.disabled).toBe(true);

@@ -300,11 +300,12 @@ a {
     color: var(--texte-doux);
   }
 
-  // Une icône seule tient à droite du titre ; un vrai bouton passe dessous.
+  // Une icône seule ou un menu « Actions » tient à droite du titre ; un vrai bouton passe dessous.
   @media (max-width: 640px) {
     flex-wrap: wrap;
 
-    &:has(.actions > .bouton--icone:only-child) {
+    &:has(.actions > .bouton--icone:only-child),
+    &:has(.actions > .menu-ligne) {
       flex-wrap: nowrap;
 
       .actions {
