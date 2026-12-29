@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, resource, signal,
+  ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, input, resource, signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
@@ -85,6 +85,8 @@ export class RegistreInscriptions implements OnInit {
   readonly niveau = input<string>();
   readonly page = input<string>();
   readonly taille = input<string>();
+  /** Présent dans l'adresse (?nouvelle=1) quand l'accueil envoie inscrire : l'assistant s'ouvre tout de suite. */
+  readonly nouvelle = input<string>();
 
   private readonly api = inject(InscriptionsApi);
   private readonly router = inject(Router);
@@ -174,6 +176,13 @@ export class RegistreInscriptions implements OnInit {
 
   constructor() {
     void this.referentiel.charger().catch(() => undefined);
+    effect(() => {
+      if (this.nouvelle()) {
+        this.nouvelleOuverte.set(true);
+        // L'adresse redevient /inscriptions : actualiser la page ne rouvre pas l'assistant.
+        void this.router.navigate([], { queryParams: { nouvelle: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      }
+    });
     inject(DestroyRef).onDestroy(() => clearTimeout(this.minuterie));
   }
 

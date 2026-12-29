@@ -91,4 +91,19 @@ public sealed class ComptesTests(ApiShwo api) : IClassFixture<ApiShwo>
         await enseignant.LireAsync("/api/sites");
         await api.ClientConnecteAsync(email, "Nouveau2026x!");
     }
+
+    [Fact]
+    public async Task Chacun_corrige_son_nom_et_sa_fiche_du_personnel_suit()
+    {
+        (_, HttpClient secretaire) = await PreparerSiteEtSecretaireAsync();
+
+        await secretaire.ModifierAsync("/api/auth/moi", new { prenom = "", nom = "Ngo" }, HttpStatusCode.BadRequest);
+        JsonElement jeton = await secretaire.ModifierAsync("/api/auth/moi", new { prenom = "Awa  Marie", nom = "Ngo" }, HttpStatusCode.OK);
+
+        secretaire.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", jeton.GetProperty("valeur").GetString());
+        JsonElement moi = await secretaire.LireAsync("/api/auth/moi");
+        Assert.Equal("Awa Marie", moi.GetProperty("prenom").GetString());
+        Assert.Equal("Awa Marie Ngo", moi.GetProperty("nom").GetString());
+    }
 }

@@ -65,6 +65,7 @@ describe('Accueil', () => {
     expect(relances.querySelectorAll('li').length).toBe(5);
     expect(relances.textContent).toContain('Anglais B1, 1 jour de retard');
     expect(encaissements.querySelector('a[href="/inscriptions/i9"]')!.textContent).toContain('23 décembre, Orange Money');
+    expect(element.querySelector('.bienvenue__actions a')!.getAttribute('href')).toBe('/inscriptions?nouvelle=1');
     element.querySelector<HTMLButtonElement>('.bienvenue__actions button')!.click();
     expect(TestBed.inject(FicheOuverte).demande()).toEqual({ type: 'apprenant', id: null, edition: false });
   });

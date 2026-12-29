@@ -12,7 +12,7 @@ namespace Shwo.Application.Tests;
 
 /// <summary>
 /// L'onglet Encaissements : chaque paiement valide devient une ligne (apprenant, cours, montant, solde après paiement),
-/// et l'assistant « Faire un encaissement » liste, pour une langue et un niveau, les apprenants qui doivent encore payer.
+/// et l'assistant « Faire un encaissement » liste les apprenants du site qui doivent encore payer.
 /// </summary>
 public class EncaissementsTests
 {
@@ -211,7 +211,7 @@ public class EncaissementsTests
     // ---------- L'assistant « Faire un encaissement » ----------
 
     [Fact]
-    public async Task L_assistant_liste_les_apprenants_de_la_langue_et_du_niveau_qui_doivent_encore_payer()
+    public async Task L_assistant_liste_tous_les_apprenants_du_site_qui_doivent_encore_payer()
     {
         Apprenant aicha = Apprenant("Mbarga", "Aïcha", Akwa);
         Inscription aichaB1 = Inscrire(aicha, new DateOnly(2027, 5, 3));
@@ -220,16 +220,17 @@ public class EncaissementsTests
         Inscrire(boris, new DateOnly(2027, 3, 1));                                   // niveau fini le 29 mars : en retard
         Inscription soldee = Inscrire(Apprenant("Ngo", "Lydie", Akwa), new DateOnly(2027, 5, 3));
         Payer(soldee, 135_000m, new DateOnly(2027, 5, 3));                         // soldée : absente
-        Inscrire(Apprenant("Eto", "Paul", Akwa), new DateOnly(2027, 5, 3), Allemand); // autre langue : absente
-        Inscrire(Apprenant("Fon", "Marc", Akwa), new DateOnly(2027, 5, 3), niveau: Niveau.A2); // autre niveau : absent
+        Inscrire(Apprenant("Eto", "Paul", Akwa), new DateOnly(2027, 5, 3), Allemand);
+        Inscrire(Apprenant("Fon", "Marc", Akwa), new DateOnly(2027, 5, 3), niveau: Niveau.A2);
         Inscrire(Apprenant("Kom", "Rita", Bastos), new DateOnly(2027, 5, 3));         // autre site : absente
 
-        IReadOnlyList<ApprenantAEncaisserDto> liste = (await AEncaisser().ExecuterAsync(
-            new ListerAEncaisserRequete(Akwa, Anglais, Niveau.B1))).Valeur!;
+        IReadOnlyList<ApprenantAEncaisserDto> liste = await AEncaisser().ExecuterAsync(new ListerAEncaisserRequete(Akwa));
 
         // Par ordre alphabétique : on cherche un nom.
-        Assert.Equal(["Abena", "Mbarga"], liste.Select(a => a.Nom));
-        ApprenantAEncaisserDto ligneAicha = liste[1];
+        Assert.Equal(["Abena", "Eto", "Fon", "Mbarga"], liste.Select(a => a.Nom));
+        Assert.Equal((Allemand, Niveau.B1), (liste[1].LangueId, liste[1].Niveau));
+        Assert.Equal((Anglais, Niveau.A2), (liste[2].LangueId, liste[2].Niveau));
+        ApprenantAEncaisserDto ligneAicha = liste[3];
         Assert.Equal((aichaB1.Id, aicha.Id), (ligneAicha.InscriptionId, ligneAicha.ApprenantId));
         Assert.Equal((135_000m, 50_000m, 85_000m), (ligneAicha.TotalDu, ligneAicha.TotalPaye, ligneAicha.ResteAPayer));
         Assert.Equal(new DateOnly(2027, 5, 31), ligneAicha.DateFinNiveau);
@@ -243,8 +244,7 @@ public class EncaissementsTests
         Inscrire(Apprenant("Mbarga", "Aïcha", Akwa), new DateOnly(2027, 5, 3));
         Inscrire(Apprenant("Kom", "Rita", Bastos), new DateOnly(2027, 5, 3));
 
-        IReadOnlyList<ApprenantAEncaisserDto> liste = (await AEncaisser(siteImpose: Bastos).ExecuterAsync(
-            new ListerAEncaisserRequete(Akwa, Anglais, Niveau.B1))).Valeur!;
+        IReadOnlyList<ApprenantAEncaisserDto> liste = await AEncaisser(siteImpose: Bastos).ExecuterAsync(new ListerAEncaisserRequete(Akwa));
 
         Assert.Equal(["Kom"], liste.Select(a => a.Nom));
     }

@@ -7,13 +7,14 @@ using Shwo.Domain.Referentiel;
 namespace Shwo.Application.Referentiel;
 
 /// <summary>
-/// Où en est une langue sur un site. Elle est prête — proposée à l'inscription — quand elle y est ouverte,
-/// qu'elle propose au moins un niveau et que chacun de ses niveaux a un prix sur ce site.
-/// Sinon, la liste affiche « À compléter » : la secrétaire ne doit pas pouvoir inscrire quelqu'un sans prix.
+/// Où en est une langue sur un site. Elle est prête — proposée à l'inscription — quand elle y est ouverte
+/// et qu'au moins un de ses niveaux y a un prix. Un site ne propose que les niveaux auxquels il a donné un prix :
+/// un niveau sans prix n'y est pas proposé, et ce n'est pas un oubli.
 /// </summary>
-public sealed record PreparationSiteDto(Guid SiteId, bool Ouverte, bool SansNiveau, IReadOnlyList<Niveau> NiveauxSansTarif)
+/// <param name="NiveauxProposes">Les niveaux de la langue qui ont un prix sur ce site.</param>
+public sealed record PreparationSiteDto(Guid SiteId, bool Ouverte, bool SansNiveau, IReadOnlyList<Niveau> NiveauxProposes)
 {
-    public bool Prete => Ouverte && !SansNiveau && NiveauxSansTarif.Count == 0;
+    public bool Prete => Ouverte && NiveauxProposes.Count > 0;
 
     public static PreparationSiteDto Evaluer(Langue langue, Guid siteId, IEnumerable<Tarif> tarifs)
     {
@@ -26,7 +27,7 @@ public sealed record PreparationSiteDto(Guid SiteId, bool Ouverte, bool SansNive
             siteId,
             langue.EstActiveSur(siteId),
             langue.Niveaux.Count == 0,
-            langue.Niveaux.Select(n => n.Niveau).Where(n => !tarifes.Contains(n)).ToList());
+            langue.Niveaux.Select(n => n.Niveau).Where(tarifes.Contains).ToList());
     }
 }
 

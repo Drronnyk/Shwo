@@ -175,4 +175,26 @@ public class ComptesTests
         Assert.Equal("saisie-invalide", resultat.Erreur!.Code);
         Assert.Equal("MotDePasse1", _awa.MotDePasse);
     }
+
+    [Fact]
+    public async Task Chacun_corrige_son_nom_et_recoit_un_nouveau_jeton()
+    {
+        Resultat<Jeton> resultat = await new ChangerMonNom(_identite, new FauxGenerateurJeton())
+            .ExecuterAsync(new ChangerMonNomCommande(_awa.Id, "  Awa   Marie ", " Ngo "));
+
+        Assert.True(resultat.EstSucces);
+        Assert.Equal(("Awa Marie", "Awa Marie Ngo"), (_awa.Prenom, _awa.Nom));
+    }
+
+    [Theory]
+    [InlineData("", "Ngo", "Saisissez votre prénom.")]
+    [InlineData("Awa", "  ", "Saisissez votre nom.")]
+    public async Task Un_nom_vide_est_refuse(string prenom, string nom, string message)
+    {
+        Resultat<Jeton> resultat = await new ChangerMonNom(_identite, new FauxGenerateurJeton())
+            .ExecuterAsync(new ChangerMonNomCommande(_awa.Id, prenom, nom));
+
+        Assert.Equal(message, resultat.Erreur!.Message);
+        Assert.Null(_awa.Prenom);
+    }
 }

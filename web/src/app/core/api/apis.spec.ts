@@ -84,10 +84,10 @@ describe('Services de l’API', () => {
     expect((await resultat).taille).toBe(25);
   });
 
-  it('demande les apprenants à encaisser pour une langue et un niveau', async () => {
-    const resultat = TestBed.inject(EncaissementsApi).aEncaisser('s1', 'l1', 'A2');
+  it('demande tous les apprenants à encaisser d’un site', async () => {
+    const resultat = TestBed.inject(EncaissementsApi).aEncaisser('s1');
     const requete = serveur.expectOne((r) => r.url === '/api/encaissements/a-encaisser');
-    expect([requete.request.params.get('siteId'), requete.request.params.get('langueId'), requete.request.params.get('niveau')]).toEqual(['s1', 'l1', 'A2']);
+    expect(requete.request.params.get('siteId')).toBe('s1');
     requete.flush([]);
     expect(await resultat).toEqual([]);
   });

@@ -2,95 +2,81 @@
                     [onglets]="onglets()" [(onglet)]="onglet" (fermer)="fermer.emit()">
 
   @if (onglet() === 'apprenant') {
-    <!-- 1. Le cours, puis l'apprenant. -->
-    <fieldset class="formulaire__choix">
-      <legend>Langue</legend>
-      <div class="formulaire__options">
-        @for (l of langues(); track l.id) {
-          <label class="option">
-            <input type="radio" name="assistant-langue" [value]="l.id" [checked]="langueId() === l.id" (change)="choisirLangue(l.id)" />
-            <img class="drapeau" [src]="'drapeaux/' + l.drapeau + '.svg'" alt="" width="20" height="15" />
-            {{ l.nom }}
-          </label>
-        } @empty {
-          <p class="assistant__aide">Aucune langue n’est ouverte sur ce site.</p>
+    <!-- 1. Le nom d'abord ; la langue et le niveau ne font que réduire la liste. -->
+    <div class="filtres assistant__filtres" role="search">
+      <div class="filtres__recherche">
+        <label for="filtre-assistant" class="visuellement-cache">Rechercher par nom ou téléphone</label>
+        <shwo-icone [icone]="icones.recherche" taille="1.1em" />
+        <input id="filtre-assistant" type="search" placeholder="Nom ou téléphone" autocomplete="off" spellcheck="false"
+               [value]="filtre()" (input)="taper($event)" />
+      </div>
+      <label class="filtres__choix">
+        <span class="visuellement-cache">Langue</span>
+        <select (change)="choisirLangue($event)">
+          <option value="" [selected]="!langueId()">Toutes les langues</option>
+          @for (l of langues(); track l.id) {
+            <option [value]="l.id" [selected]="langueId() === l.id">{{ l.nom }}</option>
+          }
+        </select>
+      </label>
+      <label class="filtres__choix">
+        <span class="visuellement-cache">Niveau</span>
+        <select (change)="choisirNiveau($event)">
+          <option value="" [selected]="!niveau()">Tous les niveaux</option>
+          @for (n of niveaux(); track n) {
+            <option [value]="n" [selected]="niveau() === n">{{ n }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <section class="assistant__liste" aria-labelledby="titre-a-encaisser" aria-live="polite">
+      <div class="assistant__entete">
+        <h3 id="titre-a-encaisser">Soldes à régler</h3>
+        @if (trouves().length > 0) {
+          <span class="assistant__compte">{{ trouves().length }}</span>
         }
       </div>
-    </fieldset>
 
-    @if (langue(); as l) {
-      <fieldset class="formulaire__choix">
-        <legend>Niveau</legend>
-        <div class="formulaire__options">
-          @for (n of l.niveaux; track n.niveau) {
-            <label class="option">
-              <input type="radio" name="assistant-niveau" [value]="n.niveau" [checked]="niveau() === n.niveau" (change)="choisirNiveau(n.niveau)" />
-              {{ n.niveau }}
-            </label>
+      @if (erreur(); as message) {
+        <p class="etat etat--erreur" role="alert">
+          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+          <span>{{ message }}</span>
+        </p>
+      } @else if (aEncaisser.hasValue()) {
+        <ul class="assistant__apprenants" role="radiogroup" aria-labelledby="titre-a-encaisser">
+          @for (a of affiches(); track a.inscriptionId) {
+            <li>
+              <button type="button" role="radio" class="apprenant-du" [attr.aria-checked]="choisi()?.inscriptionId === a.inscriptionId"
+                      (click)="choisi.set(a)" (dblclick)="choisi.set(a); passerALEncaissement()">
+                <shwo-visage [id]="a.apprenantId" [personne]="a" taille="2.25rem" />
+                <span class="apprenant-du__textes">
+                  <span class="apprenant-du__nom">{{ a.prenom }} {{ a.nom }}</span>
+                  <span class="apprenant-du__detail">{{ referentiel.nomFormation(a) }} · {{ a.telephone | telephone }}</span>
+                </span>
+                <span class="apprenant-du__reste">
+                  <shwo-montant [valeur]="a.resteAPayer" [ton]="a.enRetard ? 'retard' : 'du'" />
+                  @if (a.enRetard) {
+                    <shwo-pastille ton="alerte">En retard</shwo-pastille>
+                  } @else {
+                    <span class="apprenant-du__detail">avant le {{ a.dateFinNiveau | date: 'd MMM' }}</span>
+                  }
+                </span>
+              </button>
+            </li>
+          } @empty {
+            <li class="assistant__aide">
+              {{ filtre() || langueId() || niveau() ? 'Aucun résultat.' : 'Aucun solde à régler.' }}
+            </li>
           }
-        </div>
-      </fieldset>
-    }
-
-    @if (niveau()) {
-      <section class="assistant__liste" aria-labelledby="titre-a-encaisser" aria-live="polite">
-        <div class="assistant__entete">
-          <h3 id="titre-a-encaisser">Soldes à régler en {{ cours() }}</h3>
-          @if (aEncaisser.hasValue() && aEncaisser.value().length > 0) {
-            <span class="assistant__compte">{{ aEncaisser.value().length }}</span>
-          }
-        </div>
-
-        @if (aEncaisser.hasValue() && aEncaisser.value().length > 5) {
-          <div class="filtres__recherche assistant__recherche">
-            <label for="filtre-assistant" class="visuellement-cache">Filtrer par nom ou téléphone</label>
-            <shwo-icone [icone]="icones.recherche" taille="1.1em" />
-            <input id="filtre-assistant" type="search" placeholder="Filtrer par nom ou téléphone" autocomplete="off"
-                   [value]="filtre()" (input)="taper($event)" />
-          </div>
+        </ul>
+        @if (trouves().length > affiches().length) {
+          <p class="assistant__aide">{{ affiches().length }} affichés sur {{ trouves().length }} : tapez un nom.</p>
         }
-
-        @if (erreur(); as message) {
-          <p class="etat etat--erreur" role="alert">
-            <shwo-icone [icone]="icones.alerte" taille="1.15em" />
-            <span>{{ message }}</span>
-          </p>
-        } @else if (aEncaisser.hasValue()) {
-          <ul class="assistant__apprenants" role="radiogroup" aria-labelledby="titre-a-encaisser">
-            @for (a of affiches(); track a.inscriptionId) {
-              <li>
-                <button type="button" role="radio" class="apprenant-du" [attr.aria-checked]="choisi()?.inscriptionId === a.inscriptionId"
-                        (click)="choisi.set(a)" (dblclick)="choisi.set(a); passerALEncaissement()">
-                  <shwo-visage [id]="a.apprenantId" [personne]="a" taille="2.25rem" />
-                  <span class="apprenant-du__textes">
-                    <span class="apprenant-du__nom">{{ a.prenom }} {{ a.nom }}</span>
-                    <span class="apprenant-du__detail">{{ a.examen ? a.examen + ' · ' : '' }}{{ a.telephone | telephone }}</span>
-                  </span>
-                  <span class="apprenant-du__reste">
-                    <shwo-montant [valeur]="a.resteAPayer" [ton]="a.enRetard ? 'retard' : 'du'" />
-                    @if (a.enRetard) {
-                      <shwo-pastille ton="alerte">En retard</shwo-pastille>
-                    } @else {
-                      <span class="apprenant-du__detail">avant le {{ a.dateFinNiveau | date: 'd MMM' }}</span>
-                    }
-                  </span>
-                </button>
-              </li>
-            } @empty {
-              <li class="assistant__aide">
-                {{ filtre() ? 'Aucun résultat.' : 'Aucun solde à régler en ' + cours() + '.' }}
-              </li>
-            }
-          </ul>
-        } @else {
-          <shwo-chargement forme="ligne" libelle="Recherche des apprenants…" />
-        }
-      </section>
-    } @else if (langue()) {
-      <p class="assistant__aide">Choisissez le niveau.</p>
-    } @else {
-      <p class="assistant__aide">Choisissez la langue.</p>
-    }
+      } @else {
+        <shwo-chargement forme="ligne" libelle="Recherche des apprenants…" />
+      }
+    </section>
   }
 
   @if (onglet() === 'encaissement' && choisi(); as c) {
@@ -100,7 +86,7 @@
         <shwo-visage [id]="c.apprenantId" [personne]="c" taille="2.75rem" />
         <div>
           <p class="resume__nom">{{ c.prenom }} {{ c.nom }}</p>
-          <p class="resume__detail">{{ cours() }} · {{ c.telephone | telephone }}</p>
+          <p class="resume__detail">{{ referentiel.nomFormation(c) }} · {{ c.telephone | telephone }}</p>
         </div>
       </div>
       <dl class="resume__chiffres">

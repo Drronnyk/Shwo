@@ -131,6 +131,24 @@ public sealed class ApprenantsController : ControllerBase
         return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
     }
 
+    /// <summary>Remet un apprenant archivé dans la liste. Son accès à l'espace apprenant reste fermé.</summary>
+    /// <response code="404">L'apprenant n'existe pas, ou n'est pas archivé.</response>
+    /// <response code="409">La limite d'étudiants du forfait est atteinte.</response>
+    [HttpDelete("{id:guid}/archivage")]
+    [Authorize(Policy = Politiques.Direction)]
+    [ProducesResponseType<ApprenantDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ApprenantDto>> Remettre(
+        Guid id,
+        [FromServices] RemettreApprenant remettreApprenant,
+        CancellationToken ct)
+    {
+        Resultat<ApprenantDto> resultat = await remettreApprenant.ExecuterAsync(id, ct);
+
+        return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
+    }
+
     /// <summary>Les inscriptions de l'apprenant, de la plus récente à la plus ancienne, avec le reste à payer.</summary>
     /// <response code="404">L'apprenant n'existe pas, ou appartient à un autre site.</response>
     [HttpGet("{id:guid}/inscriptions")]
@@ -151,7 +169,7 @@ public sealed class ApprenantsController : ControllerBase
     /// <param name="siteId">Le site voulu. Une secrétaire ou un enseignant reçoit toujours le sien.</param>
     /// <param name="q">Facultatif : nom, prénom, téléphone ou e-mail.</param>
     /// <param name="champ">Où chercher q : Tout (par défaut), Nom, Telephone ou Email.</param>
-    /// <param name="situation">Facultatif : Inscrit, EnRetard, SansInscription ou Client.</param>
+    /// <param name="situation">Facultatif : Inscrit, EnRetard, SansInscription, Client, ou Archive (directeur seul).</param>
     /// <param name="langueId">Facultatif : seulement les apprenants qui suivent cette langue.</param>
     /// <param name="page">À partir de 1.</param>
     /// <param name="taille">15, 25 ou 50 lignes par page.</param>

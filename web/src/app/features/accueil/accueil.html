@@ -7,7 +7,7 @@
     </div>
     @if (tientLeGuichet() && !referentiel.sansSite()) {
       <div class="actions bienvenue__actions">
-        <a shwoBouton variante="secondaire" routerLink="/inscriptions">Nouvelle inscription</a>
+        <a shwoBouton variante="secondaire" routerLink="/inscriptions" [queryParams]="{ nouvelle: 1 }">Nouvelle inscription</a>
         <button shwoBouton type="button" (click)="creer()">
           <shwo-icone [icone]="icones.nouveau" taille="1.1em" />
           Nouvel apprenant

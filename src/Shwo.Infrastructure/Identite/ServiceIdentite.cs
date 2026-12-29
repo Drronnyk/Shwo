@@ -241,6 +241,30 @@ internal sealed class ServiceIdentite(
         return Resultat<IdentiteVerifiee>.Succes(await IdentiteAsync(utilisateur));
     }
 
+    public async Task<Resultat<IdentiteVerifiee>> ChangerNomAsync(Guid id, NomPersonne nom, CancellationToken ct)
+    {
+        Utilisateur? utilisateur = await utilisateurs.FindByIdAsync(id.ToString());
+        if (utilisateur is null || !utilisateur.Actif)
+        {
+            return Erreur.NonAutorise("Compte introuvable ou désactivé.");
+        }
+
+        if (utilisateur.ApprenantId is not null)
+        {
+            return Erreur.Interdit("Votre nom est celui de votre dossier : demandez au secrétariat de le corriger.");
+        }
+
+        if (await FicheDuCompte(utilisateur).FirstOrDefaultAsync(ct) is MembrePersonnel fiche)
+        {
+            fiche.ChangerNom(nom.Prenom, nom.Nom);
+        }
+
+        utilisateur.Prenom = nom.Prenom;
+        utilisateur.Nom = nom.Nom;
+        await utilisateurs.UpdateAsync(utilisateur); // enregistre aussi la fiche : c'est le même contexte
+        return Resultat<IdentiteVerifiee>.Succes(await IdentiteAsync(utilisateur));
+    }
+
     public async Task<bool> JetonEncoreValideAsync(Guid id, string tampon, CancellationToken ct)
     {
         // Lecture légère, sans charger le compte entier : appelée à chaque requête authentifiée.
@@ -482,6 +506,12 @@ internal sealed class ServiceIdentite(
             return (null, null);
         }
 
+        var fiche = await FicheDuCompte(utilisateur).Select(m => new { m.Prenom, m.Nom }).FirstOrDefaultAsync();
+        return fiche is null ? (utilisateur.Prenom, utilisateur.Nom) : (fiche.Prenom, fiche.Nom);
+    }
+
+    private IQueryable<MembrePersonnel> FicheDuCompte(Utilisateur utilisateur)
+    {
         // Sans le filtre de centre, mais dans celui du compte : à la connexion, aucun centre n'est encore connu.
         IQueryable<MembrePersonnel> fiches = db.MembresPersonnel.IgnoreQueryFilters()
             .Where(m => EF.Property<Guid>(m, ShwoDbContext.ColonneCentre) == utilisateur.CentreId);
@@ -489,9 +519,7 @@ internal sealed class ServiceIdentite(
         fiches = utilisateur.MembrePersonnelId is Guid membreId
             ? fiches.Where(m => m.Id == membreId)
             : fiches.Where(m => m.Email == email && !utilisateurs.Users.Any(u => u.MembrePersonnelId == m.Id));
-
-        var fiche = await fiches.OrderBy(m => m.ArriveLe).Select(m => new { m.Prenom, m.Nom }).FirstOrDefaultAsync();
-        return fiche is null ? (utilisateur.Prenom, utilisateur.Nom) : (fiche.Prenom, fiche.Nom);
+        return fiches.OrderBy(m => m.ArriveLe);
     }
 
     private async Task<CompteDto> VersDtoAsync(Utilisateur utilisateur)

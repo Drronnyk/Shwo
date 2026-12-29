@@ -137,7 +137,11 @@ describe('Onglet Sessions', () => {
     await envoyer('#formulaire-session');
     expect(texte()).toContain('Choisissez la langue et le niveau.');
 
+    // Le site ne propose que ce qui y a un prix : ni l'allemand, ni l'anglais B1.
+    const choix = (id: string) => Array.from(element.querySelectorAll<HTMLOptionElement>(`${id} option`)).map((o) => o.value);
+    expect(choix('#session-langue')).toEqual(['', 'l1']);
     await saisir('#session-langue', 'l1');
+    expect(choix('#session-niveau')).toEqual(['', 'A1']);
     await saisir('#session-niveau', 'A1');
     await repondre('/api/langues/l1/enseignants', [
       { membreId: 'm1', nom: 'Fotso', prenom: 'Brice', siteId: 's1', actif: true, niveaux: [] },
@@ -168,7 +172,7 @@ describe('Onglet Sessions', () => {
       },
     });
     await repondre('/api/sessions', [uneSession()]);
-    await repondre('/api/sessions/x1', { session: uneSession(), inscrits: [] });
+    await repondre('/api/sessions/x1', { session: uneSession(), inscrits: [], supprimable: true });
   });
 
   it('ne laisse pas la secrétaire saisir le prix ni le retard admis', async () => {
@@ -206,12 +210,13 @@ describe('Onglet Sessions', () => {
       inscriptionId: 'i1', apprenantId: 'a1', nom: 'Mbarga', prenom: 'Aïcha', telephone: '+237677123456', statut: 'Active',
       dateDebut: '2027-01-08', resteAPayer: 25000, enRetard: false,
     };
-    await repondre('/api/sessions/x1', { session: uneSession(), inscrits: [inscrit] });
+    await repondre('/api/sessions/x1', { session: uneSession(), inscrits: [inscrit], supprimable: false });
     expect(texte()).toContain('Aïcha Mbarga');
     expect(texte()).toContain('depuis le 8 janv.');
     expect(element.querySelector('a[href="/inscriptions/i1"]')).not.toBeNull();
 
     await cliquer(bouton('Réglages'));
+    expect(bouton('Supprimer la session')).toBeUndefined();
     const popup = monterConfirmation();
     await cliquer(bouton('Fermer les inscriptions'));
     serveur.expectNone('/api/sessions/x1/fermeture');
@@ -220,9 +225,29 @@ describe('Onglet Sessions', () => {
     await popup.valider();
     const fermee = uneSession({ inscriptionsFermees: true, refus: 'Les inscriptions à cette session sont fermées.' });
     await repondre('/api/sessions/x1/fermeture', fermee);
-    await repondre('/api/sessions/x1', { session: fermee, inscrits: [inscrit] });
+    await repondre('/api/sessions/x1', { session: fermee, inscrits: [inscrit], supprimable: false });
     await repondre('/api/sessions', [fermee]);
     expect(bouton('Rouvrir les inscriptions')).toBeDefined();
+  });
+
+  it('supprime après confirmation une session qui n’a jamais eu d’inscrit', async () => {
+    const { element, attendre, bouton, cliquer, repondre } = await ouvrir(ListeSessions, 'Secretaire');
+    await repondre('/api/sessions', [uneSession()]);
+    await cliquer(element.querySelector<HTMLElement>('.personne__nom')!);
+    await repondre('/api/sessions/x1', { session: uneSession(), inscrits: [], supprimable: true });
+    await cliquer(bouton('Réglages'));
+    const popup = monterConfirmation();
+    await cliquer(bouton('Supprimer la session'));
+    await popup.attendre();
+    expect(popup.texte()).toContain('supprimer la session Anglais B1');
+    await popup.valider();
+    const requete = serveur.expectOne('/api/sessions/x1');
+    expect(requete.request.method).toBe('DELETE');
+    requete.flush(null);
+    await attendre();
+    await attendre();
+    await repondre('/api/sessions', []);
+    expect(element.querySelector('shwo-fiche-session')).toBeNull();
   });
 });
 

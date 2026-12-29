@@ -29,6 +29,9 @@ public enum SituationApprenant
 
     /// <summary>Une personne qui a seulement acheté au comptoir. Elle ne compte pas parmi les apprenants.</summary>
     Client,
+
+    /// <summary>Retiré de la liste. Seul le directeur le retrouve, en filtrant sur cette situation.</summary>
+    Archive,
 }
 
 /// <param name="SiteId">Le site voulu. Une secrétaire ou un enseignant reçoit toujours le sien.</param>
@@ -99,17 +102,21 @@ public sealed class ListerApprenants(
         ILookup<Guid, Inscription> inscriptionsParApprenant = (await inscriptions.ListerParSiteAsync(siteId, ct))
             .ToLookup(i => i.ApprenantId);
 
-        List<LigneApprenantDto> lignes = duSite
-            .Select(a => VersLigne(a, inscriptionsParApprenant[a.Id], aujourdHui))
-            .OrderBy(l => l.Nom, Recherche.OrdreAlphabetique)
-            .ThenBy(l => l.Prenom, Recherche.OrdreAlphabetique)
-            .ToList();
+        List<LigneApprenantDto> lignes = Lignes(duSite, inscriptionsParApprenant, aujourdHui);
 
         IndicateursApprenantsDto indicateurs = new(
             lignes.Count(l => l.Situation != SituationApprenant.Client),
             lignes.Count(l => l.Formations.Count > 0),
             lignes.Count(l => l.Situation == SituationApprenant.EnRetard),
             lignes.Count(l => l.Situation == SituationApprenant.SansInscription));
+
+        // Les archivés ne se mêlent jamais aux autres : on ne les lit que sur demande, et pour le directeur seul.
+        if (requete.Situation == SituationApprenant.Archive)
+        {
+            lignes = perimetre.SiteImpose is null
+                ? Lignes(await apprenants.ListerArchivesAsync(siteId, ct), inscriptionsParApprenant, aujourdHui)
+                : [];
+        }
 
         List<LigneApprenantDto> filtrees = lignes
             .Where(l => Correspond(l, requete.Texte, requete.Champ))
@@ -130,6 +137,14 @@ public sealed class ListerApprenants(
             indicateurs);
     }
 
+    private static List<LigneApprenantDto> Lignes(
+        IReadOnlyList<Apprenant> personnes, ILookup<Guid, Inscription> inscriptions, DateOnly aujourdHui) =>
+        personnes
+            .Select(a => VersLigne(a, inscriptions[a.Id], aujourdHui))
+            .OrderBy(l => l.Nom, Recherche.OrdreAlphabetique)
+            .ThenBy(l => l.Prenom, Recherche.OrdreAlphabetique)
+            .ToList();
+
     private static LigneApprenantDto VersLigne(Apprenant apprenant, IEnumerable<Inscription> sesInscriptions, DateOnly aujourdHui)
     {
         List<Inscription> liste = sesInscriptions.ToList();
@@ -140,7 +155,8 @@ public sealed class ListerApprenants(
             .ToList();
 
         bool enRetard = liste.Any(i => i.Impayes(aujourdHui).Count > 0);
-        SituationApprenant situation = apprenant.EstClient ? SituationApprenant.Client
+        SituationApprenant situation = apprenant.EstArchive ? SituationApprenant.Archive
+            : apprenant.EstClient ? SituationApprenant.Client
             : enRetard ? SituationApprenant.EnRetard
             : enCours.Count > 0 ? SituationApprenant.Inscrit
             : SituationApprenant.SansInscription;

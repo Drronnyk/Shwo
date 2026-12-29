@@ -1,0 +1,38 @@
+.mon-compte {
+  max-width: 48rem;
+
+  h2 {
+    margin-bottom: var(--e4);
+    font-size: var(--taille-l);
+  }
+}
+
+.mon-compte__email {
+  color: var(--texte-doux);
+}
+
+.mon-compte__envoi {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.mon-compte__regles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--e1) var(--e4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--e2);
+  }
+}
+
+.mon-compte__regle--ok {
+  color: var(--vert);
+}

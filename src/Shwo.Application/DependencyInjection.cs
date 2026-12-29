@@ -55,6 +55,7 @@ public static class DependencyInjection
         services.AddScoped<ObtenirApprenant>();
         services.AddScoped<ModifierApprenant>();
         services.AddScoped<ArchiverApprenant>();
+        services.AddScoped<RemettreApprenant>();
         services.AddScoped<RechercherApprenants>();
         services.AddScoped<ListerApprenants>();
         services.AddScoped<ListerInscriptionsApprenant>();
@@ -108,6 +109,7 @@ public static class DependencyInjection
         services.AddScoped<ChangerRoleCompte>();
         services.AddScoped<ReinitialiserMotDePasse>();
         services.AddScoped<ChangerMonMotDePasse>();
+        services.AddScoped<ChangerMonNom>();
         services.AddScoped<ChangerStatutInscription>();
         services.AddScoped<AnnulerInscription>();
         services.AddScoped<ObtenirTableauDeBord>();
@@ -146,6 +148,7 @@ public static class DependencyInjection
         services.AddScoped<Sessions.ReglageSession>();
         services.AddScoped<Sessions.CreerSession>();
         services.AddScoped<Sessions.ModifierSession>();
+        services.AddScoped<Sessions.SupprimerSession>();
         services.AddScoped<Sessions.ChangerInscriptionsSession>();
         services.AddScoped<Sessions.ListerSessions>();
         services.AddScoped<Sessions.ObtenirSession>();

@@ -61,7 +61,8 @@ public sealed record InscritDto(
     bool EnRetard,
     DateTimeOffset? PhotoModifieeLe);
 
-public sealed record FicheSessionDto(SessionDto Session, IReadOnlyList<InscritDto> Inscrits);
+/// <param name="Supprimable">Elle n'a jamais eu d'inscrit, même annulé : on peut encore l'effacer.</param>
+public sealed record FicheSessionDto(SessionDto Session, IReadOnlyList<InscritDto> Inscrits, bool Supprimable);
 
 /// <summary>
 /// Complète les sessions avec ce qui vit ailleurs : le nom de l'examen, de l'enseignant et du créneau, le prix du niveau

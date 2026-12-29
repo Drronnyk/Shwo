@@ -8,8 +8,8 @@ import { ExamensApi } from '../../core/api/examens-api';
 import { LanguesApi } from '../../core/api/langues-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { SessionsApi } from '../../core/api/sessions-api';
-import { tarifDe } from '../../core/langues';
-import { JourSemaine, Niveau, ReglagesSession, SessionFormation, TypeSession } from '../../core/modeles';
+import { languesPretes, niveauxProposes, tarifDe } from '../../core/langues';
+import { JourSemaine, Niveau, NiveauLangue, ReglagesSession, SessionFormation, TypeSession } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
 import { Session } from '../../core/session';
 import { FcfaPipe } from '../../shared/format/pipes';
@@ -91,11 +91,12 @@ export class FormulaireSession implements OnInit {
   protected readonly creneauxProposes = computed(() =>
     this.creneaux.hasValue() ? this.creneaux.value().filter((c) => c.actif || c.id === this.session()?.creneau?.id) : [],
   );
-  /** Les langues ouvertes sur ce site, avec au moins un niveau. */
+  /** Les langues proposées sur ce site : ouvertes, avec au moins un prix. */
   protected readonly languesProposees = computed(() =>
-    this.referentiel.langues().filter((l) => l.sitesActifs.includes(this.siteId()) && l.niveaux.length > 0),
+    languesPretes(this.referentiel.langues(), this.referentiel.tarifs(), this.siteId()),
   );
-  protected readonly niveaux = computed(() => this.referentiel.langue(this.valeurs().langueId ?? '')?.niveaux ?? []);
+  /** Les niveaux qui ont un prix sur ce site : les autres n'y sont pas proposés. */
+  protected readonly niveaux = computed(() => this.niveauxDe(this.valeurs().langueId ?? ''));
 
   /** Le cours suivi, d'où qu'il vienne : la session réglée, l'examen choisi, ou la langue et le niveau. */
   protected readonly cours = computed<{ langueId: string; niveau: Niveau } | null>(() => {
@@ -140,7 +141,7 @@ export class FormulaireSession implements OnInit {
   constructor() {
     const c = this.formulaire.controls;
     c.langueId.valueChanges.subscribe((langueId) => {
-      if (!this.referentiel.langue(langueId)?.niveaux.some((n) => n.niveau === c.niveau.value)) {
+      if (!this.niveauxDe(langueId).some((n) => n.niveau === c.niveau.value)) {
         c.niveau.setValue('');
       }
     });
@@ -254,6 +255,11 @@ export class FormulaireSession implements OnInit {
     } finally {
       this.envoi.set(false);
     }
+  }
+
+  private niveauxDe(langueId: string): NiveauLangue[] {
+    const langue = this.referentiel.langue(langueId);
+    return langue ? niveauxProposes(langue, this.referentiel.tarifs(), this.siteId()) : [];
   }
 
   private proposerLaFin(): void {

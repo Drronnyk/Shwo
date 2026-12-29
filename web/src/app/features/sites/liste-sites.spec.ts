@@ -92,6 +92,18 @@ describe('Onglet Sites', () => {
     expect(texte()).toContain('2 sites, dont 1 ouvert');
   });
 
+  it('dit dans la fiche aussi que les horaires manquent, au lieu de « Fermé » sept fois', async () => {
+    const { element, attendre } = await ouvrir();
+    element.querySelectorAll<HTMLElement>('button.carte')[1].click();
+    await attendre();
+    serveur.expectOne((r) => r.url === '/api/personnel/liste').flush(PERSONNEL_VIDE);
+    await attendre();
+
+    const horaires = element.querySelector('[aria-labelledby="titre-horaires"]')!;
+    expect(horaires.textContent).toContain('Non renseignés');
+    expect(horaires.textContent).not.toContain('Fermé');
+  });
+
   it('passe des cartes au tableau par l’adresse, qui garde la vue choisie', async () => {
     const { element, bouton } = await ouvrir();
     const naviguer = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);

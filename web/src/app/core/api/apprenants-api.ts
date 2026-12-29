@@ -46,6 +46,11 @@ export class ApprenantsApi {
     return firstValueFrom(this.http.post<Apprenant>(`${this.url}/${id}/archivage`, {}));
   }
 
+  /** Remet un apprenant archivé dans la liste (directeur). 409 si la limite d'étudiants du forfait est atteinte. */
+  remettre(id: string): Promise<Apprenant> {
+    return firstValueFrom(this.http.delete<Apprenant>(`${this.url}/${id}/archivage`));
+  }
+
   inscriptions(id: string): Promise<InscriptionResume[]> {
     return firstValueFrom(this.http.get<InscriptionResume[]>(`${this.url}/${id}/inscriptions`));
   }

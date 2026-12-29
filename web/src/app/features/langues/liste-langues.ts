@@ -5,7 +5,7 @@ import type { IconNode } from 'lucide';
 import { LanguesApi } from '../../core/api/langues-api';
 import { lireProbleme } from '../../core/api/problemes';
 import { cequiManque, plageNiveaux, preparation } from '../../core/langues';
-import { ApercuLangue, Langue, PreparationSite } from '../../core/modeles';
+import { ApercuLangue, Langue, NiveauLangue, PreparationSite } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
 import { Session } from '../../core/session';
 import { formaterFcfa } from '../../shared/format/fcfa';
@@ -24,6 +24,8 @@ export type EtatLangue = 'prete' | 'a-completer' | 'fermee';
 /** Une langue, telle que la liste l'affiche : ses chiffres et son état sur les sites regardés. */
 export interface LigneLangue {
   langue: Langue;
+  /** Les niveaux proposés sur au moins un des sites regardés ; tous ceux de la langue tant qu'elle n'est pas prête. */
+  niveaux: NiveauLangue[];
   inscrits: number;
   encaisse: number;
   etat: EtatLangue;
@@ -35,7 +37,7 @@ export interface LigneLangue {
 /**
  * L'état d'une langue sur les sites regardés (un seul, ou tous) :
  * - fermée : ouverte sur aucun d'eux ;
- * - à compléter : ouverte quelque part sans tous ses prix, ou sans niveau ;
+ * - à compléter : ouverte quelque part sans aucun prix, ou sans niveau ;
  * - prête : proposée à l'inscription partout où elle est ouverte.
  */
 export function etatLangue(preparations: PreparationSite[]): { etat: EtatLangue; detail: string | null } {
@@ -78,7 +80,7 @@ export class ListeLangues {
     inscrits: UsersRound, encaisse: Coins, prete: CircleCheck, aCompleter: TriangleAlert,
   };
   protected readonly libellesEtats = LIBELLES_ETATS;
-  protected readonly plage = (l: Langue) => plageNiveaux(l.niveaux);
+  protected readonly plage = (l: LigneLangue) => plageNiveaux(l.niveaux);
 
   protected readonly estDirecteur = computed(() => this.session.utilisateur()?.role === 'Directeur');
   protected readonly vueDemandee = computed<Vue>(() => (this.vue() === 'tableau' ? 'tableau' : 'cartes'));
@@ -109,8 +111,10 @@ export class ListeLangues {
     const sites = siteFiltre ? [siteFiltre] : this.referentiel.sites().map((s) => s.id);
     return this.referentiel.langues().map((langue) => {
       const preparations = sites.map((s) => preparation(langue, this.referentiel.tarifs(), s));
+      const proposes = new Set(preparations.filter((p) => p.ouverte).flatMap((p) => p.niveauxProposes));
       return {
         langue,
+        niveaux: proposes.size > 0 ? langue.niveaux.filter((n) => proposes.has(n.niveau)) : langue.niveaux,
         inscrits: chiffres.get(langue.id)?.inscrits ?? 0,
         encaisse: chiffres.get(langue.id)?.encaisse ?? 0,
         ...etatLangue(preparations),

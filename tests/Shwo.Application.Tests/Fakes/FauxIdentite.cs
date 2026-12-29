@@ -164,6 +164,14 @@ public sealed class FauxServiceIdentite : IServiceIdentite
         return Task.FromResult(Resultat<IdentiteVerifiee>.Succes(compte.VersIdentite()));
     }
 
+    public Task<Resultat<IdentiteVerifiee>> ChangerNomAsync(Guid id, NomPersonne nom, CancellationToken ct)
+    {
+        Compte compte = Trouver(id)!;
+        compte.Nom = $"{nom.Prenom} {nom.Nom}";
+        compte.Prenom = nom.Prenom;
+        return Task.FromResult(Resultat<IdentiteVerifiee>.Succes(compte.VersIdentite()));
+    }
+
     public Task<bool> JetonEncoreValideAsync(Guid id, string tampon, CancellationToken ct) =>
         Task.FromResult(Trouver(id) is { Actif: true } compte && compte.Tampon == tampon);
 

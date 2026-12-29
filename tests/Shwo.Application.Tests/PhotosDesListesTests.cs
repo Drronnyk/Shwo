@@ -91,8 +91,8 @@ public class PhotosDesListesTests
     {
         InscrireAichaEtZoe();
 
-        IReadOnlyList<ApprenantAEncaisserDto> liste = (await new ListerAEncaisser(_apprenants, _inscriptions, _horloge, FauxPerimetre.Tous)
-            .ExecuterAsync(new ListerAEncaisserRequete(Akwa, _anglais.Id, Niveau.B1))).Valeur!;
+        IReadOnlyList<ApprenantAEncaisserDto> liste = await new ListerAEncaisser(_apprenants, _inscriptions, _horloge, FauxPerimetre.Tous)
+            .ExecuterAsync(new ListerAEncaisserRequete(Akwa));
 
         VerifierLesPhotos(liste.Select(l => (l.Prenom, l.PhotoModifieeLe)));
     }

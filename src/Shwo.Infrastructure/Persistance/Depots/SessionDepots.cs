@@ -25,6 +25,8 @@ internal sealed class SessionDepot(ShwoDbContext db) : ISessionDepot
             .ToListAsync(ct);
 
     public void Ajouter(Session session) => db.Sessions.Add(session);
+
+    public void Supprimer(Session session) => db.Sessions.Remove(session);
 }
 
 internal sealed class CreneauDepot(ShwoDbContext db) : ICreneauDepot

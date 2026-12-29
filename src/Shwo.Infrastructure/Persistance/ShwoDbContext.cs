@@ -253,8 +253,8 @@ public sealed class ShwoDbContext(
         modelBuilder.Entity<Utilisateur>().HasOne<MembrePersonnel>().WithMany().HasForeignKey(u => u.MembrePersonnelId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<Utilisateur>().HasIndex(u => u.MembrePersonnelId).IsUnique();
 
-        modelBuilder.Entity<Utilisateur>().Property(u => u.Nom).HasMaxLength(Application.Securite.AccepterInvitation.LongueurMaxNom);
-        modelBuilder.Entity<Utilisateur>().Property(u => u.Prenom).HasMaxLength(Application.Securite.AccepterInvitation.LongueurMaxNom);
+        modelBuilder.Entity<Utilisateur>().Property(u => u.Nom).HasMaxLength(Application.Securite.SaisieNom.LongueurMax);
+        modelBuilder.Entity<Utilisateur>().Property(u => u.Prenom).HasMaxLength(Application.Securite.SaisieNom.LongueurMax);
 
         // L'empreinte SHA-256 en hexadécimal (64 caractères), cherchée à l'ouverture du lien d'invitation.
         modelBuilder.Entity<Utilisateur>().Property(u => u.InvitationEmpreinte).HasMaxLength(64);

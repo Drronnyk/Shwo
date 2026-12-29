@@ -29,6 +29,11 @@ export class SessionsApi {
     return firstValueFrom(this.http.put<SessionFormation>(`${this.url}/${id}`, reglages));
   }
 
+  /** Seulement si elle n'a jamais eu d'inscrit ; 409 sinon. */
+  supprimer(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.url}/${id}`));
+  }
+
   fermerInscriptions(id: string): Promise<SessionFormation> {
     return firstValueFrom(this.http.post<SessionFormation>(`${this.url}/${id}/fermeture`, {}));
   }

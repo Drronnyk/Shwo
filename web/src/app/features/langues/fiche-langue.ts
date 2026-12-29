@@ -89,7 +89,7 @@ export class FicheLangue {
 
   protected readonly langue = computed(() => this.referentiel.langue(this.langueId()));
 
-  /** Un site ouvert où il manque un prix : l'onglet Prix le signale. */
+  /** Un site ouvert sans aucun prix : l'onglet Prix le signale. */
   private readonly prixManquants = computed(() => {
     const l = this.langue();
     return !!l && this.referentiel.sites().some((s) => {

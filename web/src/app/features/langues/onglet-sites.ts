@@ -10,7 +10,7 @@ import { Icone } from '../../shared/ui/icone';
 
 /**
  * L'onglet Sites autorisés : un interrupteur par site. Ouverte sur un site, la langue y est proposée
- * à l'inscription dès que chacun de ses niveaux y a un prix. Fermée, plus personne ne s'y inscrit,
+ * à l'inscription dès qu'un de ses niveaux y a un prix. Fermée, plus personne ne s'y inscrit,
  * mais les inscriptions en cours continuent. Le directeur bascule ; la secrétaire lit.
  */
 @Component({

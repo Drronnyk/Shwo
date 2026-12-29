@@ -238,6 +238,34 @@ public sealed class ReglageSession(IMembrePersonnelDepot personnel, ICreneauDepo
     }
 }
 
+/// <summary>
+/// Efface une session créée par erreur, tant qu'elle n'a jamais eu d'inscrit. Dès qu'un dossier la porte, même annulé,
+/// elle reste : il en a besoin pour ses dates.
+/// </summary>
+public sealed class SupprimerSession(
+    ISessionDepot sessions, IInscriptionDepot inscriptions, IUniteDeTravail uniteDeTravail, IPerimetreUtilisateur perimetre)
+{
+    public Task<Resultat<bool>> ExecuterAsync(Guid id, CancellationToken ct = default) =>
+        // Verrouillée : personne ne s'y inscrit pendant qu'on vérifie qu'elle est vide.
+        uniteDeTravail.EnTransactionAsync<bool>(async () =>
+        {
+            Session? session = await sessions.TrouverEtVerrouillerAsync(id, ct);
+            if (session is null || !perimetre.Autorise(session.SiteId))
+            {
+                return Erreur.Introuvable("La session");
+            }
+
+            if ((await inscriptions.ListerParSessionAsync(id, ct)).Count > 0)
+            {
+                return Erreur.Conflit("Cette session a déjà eu des inscrits : fermez plutôt ses inscriptions.");
+            }
+
+            sessions.Supprimer(session);
+            await uniteDeTravail.SauvegarderAsync(ct);
+            return Resultat<bool>.Succes(true);
+        }, ct);
+}
+
 /// <summary>« Fermer les inscriptions » avant l'heure, ou les rouvrir. Les inscrits continuent leur cours.</summary>
 public sealed class ChangerInscriptionsSession(
     ISessionDepot sessions, DescriptionSessions description, IUniteDeTravail uniteDeTravail, IPerimetreUtilisateur perimetre)
@@ -324,6 +352,6 @@ public sealed class ObtenirSession(
                 x.Apprenant.PhotoModifieeLe))
             .ToList();
 
-        return Resultat<FicheSessionDto>.Succes(new FicheSessionDto(await description.UneAsync(session, ct), inscrits));
+        return Resultat<FicheSessionDto>.Succes(new FicheSessionDto(await description.UneAsync(session, ct), inscrits, dossiers.Count == 0));
     }
 }

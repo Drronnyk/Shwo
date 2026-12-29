@@ -12,6 +12,9 @@ namespace Shwo.Api.Controllers;
 /// <summary>Changer son propre mot de passe : l'ancien est exigé.</summary>
 public sealed record ChangerMotDePasseRequete(string AncienMotDePasse, string NouveauMotDePasse);
 
+/// <summary>Son propre prénom et son propre nom, corrigés dans « Mon compte ».</summary>
+public sealed record ChangerNomRequete(string? Prenom, string? Nom);
+
 /// <summary>Ce dont le front a besoin pour afficher le bouton Google. ClientId null : Google n'est pas configuré.</summary>
 public sealed record ConfigurationGoogle(string? ClientId);
 
@@ -94,6 +97,23 @@ public sealed class AuthController : ControllerBase
         Resultat<Jeton> resultat = await changer.ExecuterAsync(
             new ChangerMonMotDePasseCommande(Guid.Parse(User.FindFirst("sub")!.Value), requete.AncienMotDePasse, requete.NouveauMotDePasse),
             ct);
+
+        return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
+    }
+
+    /// <summary>Corriger son prénom et son nom (personnel). La fiche du personnel suit.</summary>
+    /// <remarks>La réponse contient un nouveau jeton, qui porte le nouveau nom. L'ancien reste valable.</remarks>
+    /// <response code="200">Le nom est changé ; voici le nouveau jeton.</response>
+    /// <response code="400">Prénom ou nom manquant, ou trop long.</response>
+    /// <response code="403">Le nom d'un apprenant est celui de son dossier.</response>
+    [HttpPut("moi")]
+    [ProducesResponseType<Jeton>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<Jeton>> ChangerNom(ChangerNomRequete requete, [FromServices] ChangerMonNom changer, CancellationToken ct)
+    {
+        Resultat<Jeton> resultat = await changer.ExecuterAsync(
+            new ChangerMonNomCommande(Guid.Parse(User.FindFirst("sub")!.Value), requete.Prenom, requete.Nom), ct);
 
         return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
     }

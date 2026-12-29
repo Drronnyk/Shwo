@@ -315,12 +315,13 @@ export interface CaseGrille {
   prix: number | null;
 }
 
-/** Où en est une langue sur un site : prête quand elle y est ouverte et que chacun de ses niveaux a un prix. */
+/** Où en est une langue sur un site : prête quand elle y est ouverte et qu'au moins un niveau y a un prix. */
 export interface PreparationSite {
   siteId: string;
   ouverte: boolean;
   sansNiveau: boolean;
-  niveauxSansTarif: Niveau[];
+  /** Ceux qui ont un prix sur ce site. */
+  niveauxProposes: Niveau[];
   prete: boolean;
 }
 
@@ -417,11 +418,15 @@ export interface Apprenant {
   profil: ProfilApprenant;
   /** Vrai tant que la personne n'a fait qu'acheter ; sa première inscription en fait un apprenant. */
   estClient?: boolean;
+  estArchive?: boolean;
 }
 
 export type ChampRecherche = 'Tout' | 'Nom' | 'Telephone' | 'Email';
-/** « Client » : la personne a seulement acheté au comptoir, elle ne suit pas de cours. */
-export type SituationApprenant = 'Inscrit' | 'EnRetard' | 'SansInscription' | 'Client';
+/**
+ * « Client » : la personne a seulement acheté au comptoir, elle ne suit pas de cours.
+ * « Archive » : retirée de la liste ; seul le directeur la retrouve, en filtrant sur cette situation.
+ */
+export type SituationApprenant = 'Inscrit' | 'EnRetard' | 'SansInscription' | 'Client' | 'Archive';
 
 /** Ce que l'on demande à GET /api/apprenants/liste. */
 export interface FiltresApprenants {
@@ -964,6 +969,8 @@ export interface FiltresEncaissements {
 export interface ApprenantAEncaisser {
   inscriptionId: string;
   apprenantId: string;
+  langueId: string;
+  niveau: Niveau;
   nom: string;
   prenom: string;
   telephone: string;
@@ -1210,6 +1217,8 @@ export interface InscritSession {
 export interface FicheSession {
   session: SessionFormation;
   inscrits: InscritSession[];
+  /** Elle n'a jamais eu d'inscrit, même annulé : on peut encore la supprimer. */
+  supprimable: boolean;
 }
 
 export interface ReglagesSession {

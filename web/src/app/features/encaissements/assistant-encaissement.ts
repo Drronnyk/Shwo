@@ -4,7 +4,8 @@ import { RouterLink } from '@angular/router';
 import { CircleAlert, CircleCheck, Printer, Search, UsersRound, Wallet } from 'lucide';
 import { EncaissementsApi } from '../../core/api/encaissements-api';
 import { lireProbleme } from '../../core/api/problemes';
-import { ApprenantAEncaisser, Niveau, PaiementEnregistre } from '../../core/modeles';
+import { NIVEAUX } from '../../core/langues';
+import { ApprenantAEncaisser, PaiementEnregistre } from '../../core/modeles';
 import { Referentiel } from '../../core/referentiel';
 import { Recherche } from '../../shared/format/recherche';
 import { FcfaPipe, TelephonePipe } from '../../shared/format/pipes';
@@ -18,10 +19,12 @@ import { Pastille } from '../../shared/ui/pastille';
 import { Visage } from '../../shared/ui/visage';
 import { FormulaireEncaissement } from '../inscriptions/formulaire-encaissement';
 
+const NOMBRE_AFFICHE = 30;
+
 /**
  * « Faire un encaissement », dans le volet de droite, en deux onglets :
- * 1. Apprenant : on choisit la langue et le niveau ; la liste ne garde que les apprenants qui doivent encore payer.
- *    On clique sur un nom, puis « Passer à l'encaissement » en bas du volet.
+ * 1. Apprenant : on tape un nom ou un téléphone parmi ceux qui doivent encore payer ; la langue et le niveau
+ *    réduisent la liste si besoin. On clique sur un nom, puis « Passer à l'encaissement » en bas du volet.
  * 2. Encaissement : ce que l'apprenant doit, le formulaire, puis la confirmation avec le reçu à imprimer.
  */
 @Component({
@@ -33,8 +36,8 @@ import { FormulaireEncaissement } from '../inscriptions/formulaire-encaissement'
 })
 export class AssistantEncaissement implements OnInit {
   readonly siteId = input.required<string>();
-  /** Facultatif : l'apprenant et son cours déjà choisis (« Encaisser » depuis le registre) ; on ouvre sur l'onglet 2. */
-  readonly preselection = input<{ apprenant: ApprenantAEncaisser; langueId: string; niveau: Niveau } | null>(null);
+  /** Facultatif : l'inscription déjà choisie (« Encaisser » depuis le registre) ; on ouvre sur l'onglet 2. */
+  readonly preselection = input<ApprenantAEncaisser | null>(null);
   readonly nomSite = input('');
   readonly fermer = output<void>();
   /** Un paiement vient d'être enregistré : la liste derrière doit se recharger. */
@@ -45,9 +48,9 @@ export class AssistantEncaissement implements OnInit {
   protected readonly icones = { alerte: CircleAlert, ok: CircleCheck, imprimer: Printer, recherche: Search };
 
   protected readonly onglet = signal('apprenant');
-  protected readonly langueId = signal<string | null>(null);
-  protected readonly niveau = signal<Niveau | null>(null);
   protected readonly filtre = signal('');
+  protected readonly langueId = signal('');
+  protected readonly niveau = signal('');
   protected readonly choisi = signal<ApprenantAEncaisser | null>(null);
   protected readonly paiement = signal<PaiementEnregistre | null>(null);
 
@@ -56,62 +59,60 @@ export class AssistantEncaissement implements OnInit {
     { cle: 'encaissement', libelle: '2. Encaissement', icone: Wallet, desactive: !this.choisi() },
   ]);
 
-  /** Seules les langues ouvertes sur ce site, avec au moins un niveau. */
-  protected readonly langues = computed(() =>
-    this.referentiel.langues().filter((l) => l.sitesActifs.includes(this.siteId()) && l.niveaux.length > 0),
-  );
-  protected readonly langue = computed(() => this.langues().find((l) => l.id === this.langueId()) ?? null);
-
+  /** Tous ceux qui doivent encore payer sur ce site. Rien à demander quand l'apprenant est déjà choisi. */
   protected readonly aEncaisser = resource({
-    params: () => {
-      const langueId = this.langueId();
-      const niveau = this.niveau();
-      return langueId && niveau ? { siteId: this.siteId(), langueId, niveau } : undefined;
-    },
-    loader: ({ params }) => this.api.aEncaisser(params.siteId, params.langueId, params.niveau),
+    params: () => (this.onglet() === 'apprenant' ? { siteId: this.siteId() } : undefined),
+    loader: ({ params }) => this.api.aEncaisser(params.siteId),
   });
+  private readonly tous = computed(() => (this.aEncaisser.hasValue() ? this.aEncaisser.value() : []));
 
-  protected readonly affiches = computed(() => {
-    const liste = this.aEncaisser.hasValue() ? this.aEncaisser.value() : [];
-    return liste.filter((a) => Recherche.correspond(a.nom, a.prenom, a.telephone, this.filtre()));
-  });
+  /** Les cours où quelqu'un doit de l'argent : un filtre ne propose jamais une liste vide. */
+  protected readonly langues = computed(() => this.referentiel.langues().filter((l) => this.tous().some((a) => a.langueId === l.id)));
+  protected readonly niveaux = computed(() =>
+    NIVEAUX.filter((n) => this.tous().some((a) => a.niveau === n && (!this.langueId() || a.langueId === this.langueId()))),
+  );
+
+  protected readonly trouves = computed(() =>
+    this.tous().filter(
+      (a) =>
+        (!this.langueId() || a.langueId === this.langueId()) &&
+        (!this.niveau() || a.niveau === this.niveau()) &&
+        Recherche.correspond(a.nom, a.prenom, a.telephone, this.filtre()),
+    ),
+  );
+  /** Assez pour reconnaître quelqu'un ; au-delà, on tape son nom. */
+  protected readonly affiches = computed(() => this.trouves().slice(0, NOMBRE_AFFICHE));
 
   protected readonly erreur = computed(() => {
     const erreur = this.aEncaisser.error();
     return erreur ? lireProbleme(erreur).title : null;
   });
 
-  protected readonly cours = computed(() => {
-    const l = this.langue();
-    return l && this.niveau() ? `${l.nom} ${this.niveau()}` : '';
-  });
-
   ngOnInit(): void {
     const p = this.preselection();
     if (p) {
-      this.langueId.set(p.langueId);
-      this.niveau.set(p.niveau);
-      this.choisi.set(p.apprenant);
+      this.choisi.set(p);
       this.onglet.set('encaissement');
     }
   }
 
-  protected choisirLangue(id: string): void {
-    this.langueId.set(id);
-    // Un niveau que la nouvelle langue ne propose pas n'a plus de sens.
-    if (!this.langue()?.niveaux.some((n) => n.niveau === this.niveau())) {
-      this.niveau.set(null);
+  protected choisirLangue(evenement: Event): void {
+    this.langueId.set((evenement.target as HTMLSelectElement).value);
+    // Un niveau où personne ne doit rien dans cette langue n'a plus de sens.
+    if (!this.niveaux().some((n) => n === this.niveau())) {
+      this.niveau.set('');
     }
     this.choisi.set(null);
   }
 
-  protected choisirNiveau(niveau: Niveau): void {
-    this.niveau.set(niveau);
+  protected choisirNiveau(evenement: Event): void {
+    this.niveau.set((evenement.target as HTMLSelectElement).value);
     this.choisi.set(null);
   }
 
   protected taper(evenement: Event): void {
     this.filtre.set((evenement.target as HTMLInputElement).value);
+    this.choisi.set(null);
   }
 
   protected passerALEncaissement(): void {

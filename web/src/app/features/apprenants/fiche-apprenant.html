@@ -1,6 +1,6 @@
 <shwo-panneau-fiche
   [titre]="apprenant.value() ? nomComplet(apprenant.value()!) : 'Fiche de l’apprenant'"
-  [sousTitre]="apprenant.value() ? (apprenant.value()!.estClient ? 'Client' : 'Apprenant') + ' du site ' + referentiel.nomSite(apprenant.value()!.siteId) : ''"
+  [sousTitre]="apprenant.value() ? (apprenant.value()!.estClient ? 'Client' : 'Apprenant') + (apprenant.value()!.estArchive ? ' archivé' : '') + ' du site ' + referentiel.nomSite(apprenant.value()!.siteId) : ''"
   [initiales]="apprenant.value() ? initialesDuNom(apprenant.value()!.prenom, apprenant.value()!.nom) : ''"
   [photo]="{ sujet: 'apprenants', id: id(), version: apprenant.value()?.photoModifieeLe }"
   [onglets]="onglets()"
@@ -36,7 +36,7 @@
           @let etatCivil = profil.etatCivil;
           <dl class="fiche">
             <!-- L'enseignant ne reçoit pas la pièce : on ne lui dit pas qu'elle manque. -->
-            @if (peutInscrire() && !aCompleter()) {
+            @if (tientLeGuichet() && !aCompleter()) {
               <dt>Pièce d’identité</dt>
               <dd>
                 @if (profil.piece; as piece) {
