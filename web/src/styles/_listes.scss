@@ -628,19 +628,25 @@
 
   // Les indicateurs, deux par ligne et plus compacts : on voit la liste sans faire défiler longtemps.
   .indicateur {
-    padding: var(--e3) var(--e4);
+    padding: var(--e2) var(--e4);
   }
 
   .indicateur__valeur {
-    font-size: var(--taille-xl);
+    font-size: var(--taille-l);
   }
 
-  .indicateur__detail {
+  .indicateur__detail,
+  .indicateur__icone {
     display: none;
   }
 
   .filtres {
     padding: var(--e3) var(--e4);
+  }
+
+  // Les choix se replient derrière « Filtres » (shared/ui/bouton-filtres.ts), à côté de la recherche.
+  .filtres:has(shwo-bouton-filtres [aria-expanded='false']) .filtres__choix {
+    display: none;
   }
 
   // La recherche sur toute la largeur, les filtres deux par ligne.
@@ -649,6 +655,12 @@
     max-width: none;
     flex: 1 1 100%;
     justify-content: center;
+  }
+
+  // La place du bouton, et pas plus : les choix dépliés vont à la ligne au lieu d'écraser la recherche.
+  .filtres:has(shwo-bouton-filtres) .filtres__recherche {
+    flex: 1 1 calc(100% - 7rem);
+    min-width: 0;
   }
 
   .filtres__choix {

@@ -41,6 +41,13 @@ public sealed class CentreController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<UsageForfaitDto>>> Usage([FromServices] LimitesDuForfait limites, CancellationToken ct) =>
         Ok(await limites.UsageAsync(ct));
 
+    /// <summary>Les étapes de mise en route du centre : ce qui est fait et ce qui reste à faire.</summary>
+    [HttpGet("demarrage")]
+    [Authorize(Policy = Politiques.Direction)]
+    [ProducesResponseType<EtapesDeDemarrageDto>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<EtapesDeDemarrageDto>> Demarrage([FromServices] EtapesDeDemarrage etapes, CancellationToken ct) =>
+        Ok(await etapes.ExecuterAsync(ct));
+
     /// <summary>Modifie le nom, les coordonnées et les mentions des reçus. Un champ vide efface l'ancienne valeur.</summary>
     /// <response code="400">Nom vide, téléphone ou e-mail invalide, texte trop long : rien n'est changé.</response>
     [HttpPut]

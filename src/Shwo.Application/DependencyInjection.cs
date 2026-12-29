@@ -62,6 +62,8 @@ public static class DependencyInjection
         services.AddScoped<ListerImpayes>();
         services.AddScoped<Relances.PreparerRelance>();
         services.AddScoped<Relances.EnvoyerRelance>();
+        services.AddScoped<Relances.NoterRelanceWhatsApp>();
+        services.AddScoped<Centres.EtapesDeDemarrage>();
         services.AddScoped<ListerEncaissements>();
         services.AddScoped<ListerAEncaisser>();
         services.AddScoped<PasserAuNiveauSuivant>();

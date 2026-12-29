@@ -1,12 +1,31 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Building2 } from 'lucide';
+import { Check } from 'lucide';
+import { EtapesDeDemarrage } from '../../core/modeles';
 import { Bouton } from '../../shared/ui/bouton';
 import { Icone } from '../../shared/ui/icone';
 
+interface Etape {
+  cle: keyof EtapesDeDemarrage;
+  libelle: string;
+  /** Le bouton, quand c'est l'étape à faire maintenant. */
+  action: string;
+  lien: string;
+  parametres?: Record<string, number>;
+}
+
+/** Dans l'ordre où chacune devient possible : une session demande un site, une langue avec un prix et un créneau. */
+const ETAPES: Etape[] = [
+  { cle: 'site', libelle: 'Site', action: 'Créer mon premier site', lien: '/sites', parametres: { nouveau: 1 } },
+  { cle: 'languesEtPrix', libelle: 'Langues et prix', action: 'Régler les langues et les prix', lien: '/langues' },
+  { cle: 'creneaux', libelle: 'Créneaux', action: 'Ajouter un créneau', lien: '/parametres/creneaux' },
+  { cle: 'session', libelle: 'Première session', action: 'Ouvrir une session', lien: '/sessions' },
+  { cle: 'equipe', libelle: 'Équipe', action: 'Ajouter mon équipe', lien: '/personnel' },
+];
+
 /**
- * Ce que voit le directeur d'un centre qui n'a encore aucun site. Tout dans Shwo se range par site : le premier
- * est donc la seule chose à faire maintenant, et les deux suivantes disent où l'on va.
+ * La mise en route d'un nouveau centre, cochée d'après ce qui est enregistré. Un seul bouton : la première étape
+ * qui reste à faire. Les autres restent ouvertes d'un clic, pour qui préfère un autre ordre.
  */
 @Component({
   selector: 'shwo-premiers-pas',
@@ -14,61 +33,71 @@ import { Icone } from '../../shared/ui/icone';
   imports: [Bouton, Icone, RouterLink],
   template: `
     <section class="feuille" aria-labelledby="titre-premiers-pas">
-      <h2 id="titre-premiers-pas">Commencez par votre premier site</h2>
+      <header class="entete">
+        <h2 id="titre-premiers-pas">{{ siteFait() ? 'Préparez votre centre' : 'Commencez par votre premier site' }}</h2>
+        @if (siteFait()) {
+          <button shwoBouton variante="discret" type="button" (click)="masquer.emit()">Masquer</button>
+        }
+      </header>
       <ol class="etapes">
-        <li class="etape etape--maintenant" aria-current="step">
-          <strong>Créez votre premier site</strong>
-        </li>
-        <li class="etape">
-          <strong>Ouvrez vos langues</strong>
-        </li>
-        <li class="etape">
-          <strong>Invitez votre équipe</strong>
-        </li>
+        @for (e of suivi(); track e.cle) {
+          <li class="etape" [class.etape--faite]="e.faite" [class.etape--maintenant]="e.cle === prochaine()?.cle"
+              [attr.aria-current]="e.cle === prochaine()?.cle ? 'step' : null">
+            <span class="etape__rang">
+              @if (e.faite) {
+                <shwo-icone [icone]="fait" taille="1.1em" libelle="Fait" />
+              } @else {
+                {{ $index + 1 }}
+              }
+            </span>
+            @if (siteFait() && !e.faite) {
+              <a [routerLink]="e.lien" [queryParams]="e.parametres">{{ e.libelle }}</a>
+            } @else {
+              <span>{{ e.libelle }}</span>
+            }
+          </li>
+        }
       </ol>
-      <a shwoBouton class="bouton" routerLink="/sites" [queryParams]="{ nouveau: 1 }">
-        <shwo-icone [icone]="site" taille="1.1em" />
-        Créer mon premier site
-      </a>
+      @if (prochaine(); as p) {
+        <a shwoBouton [routerLink]="p.lien" [queryParams]="p.parametres">{{ p.action }}</a>
+      }
     </section>
   `,
   styles: `
     .feuille { padding: var(--e5); }
+    .entete { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); }
     .etapes {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-      gap: var(--e4);
-      margin: var(--e5) 0;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+      gap: var(--e3) var(--e4);
+      margin: var(--e4) 0 var(--e5);
       padding: 0;
       list-style: none;
-      counter-reset: etape;
     }
-    .etape {
-      position: relative;
-      display: flex;
-      align-items: center;
-      min-height: 2rem;
-      padding-left: 2.75rem;
-      color: var(--texte-doux);
-      counter-increment: etape;
-    }
-    .etape strong { font-size: 0.9375rem; color: var(--encre); }
-    .etape::before {
-      content: counter(etape);
-      position: absolute;
-      top: 0;
-      left: 0;
+    .etape { display: flex; align-items: center; gap: var(--e3); font-size: 0.9375rem; font-weight: 600; color: var(--encre); }
+    .etape a { color: inherit; }
+    .etape--faite { font-weight: 500; color: var(--texte-doux); }
+    .etape__rang {
       display: grid;
       place-items: center;
+      flex: none;
       width: 2rem;
       height: 2rem;
       border: 1px solid var(--trait);
       border-radius: 50%;
-      font-weight: 600;
+      color: var(--texte-doux);
     }
-    .etape--maintenant::before { border-color: var(--amethyste); background: var(--amethyste); color: var(--blanc); }
+    .etape--faite .etape__rang { border-color: transparent; background: var(--lavande); color: var(--amethyste); }
+    .etape--maintenant .etape__rang { border-color: var(--amethyste); background: var(--amethyste); color: var(--blanc); }
   `,
 })
 export class PremiersPas {
-  protected readonly site = Building2;
+  /** Null : pas encore lues (ou illisibles) ; le guide part alors du premier site. */
+  readonly etapes = input<EtapesDeDemarrage | null>(null);
+  readonly masquer = output<void>();
+
+  protected readonly fait = Check;
+  protected readonly siteFait = computed(() => !!this.etapes()?.site);
+  protected readonly suivi = computed(() => ETAPES.map((e) => ({ ...e, faite: this.etapes()?.[e.cle] ?? false })));
+  protected readonly prochaine = computed(() => this.suivi().find((e) => !e.faite));
 }

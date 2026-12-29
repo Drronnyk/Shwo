@@ -6,7 +6,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { FicheOuverte } from '../../core/fiche-ouverte';
-import { Role } from '../../core/modeles';
+import { EtapesDeDemarrage, Role } from '../../core/modeles';
 import { Accueil } from './accueil';
 
 registerLocaleData(localeFr);
@@ -19,7 +19,7 @@ describe('Accueil', () => {
   });
   afterAll(() => vi.unstubAllGlobals());
 
-  async function ouvrir(role: Role, sites = [{ id: 's1', nom: 'Akwa', ville: 'Douala' }]) {
+  async function ouvrir(role: Role, sites = [{ id: 's1', nom: 'Akwa', ville: 'Douala' }], etapes: Partial<EtapesDeDemarrage> = {}) {
     sessionStorage.setItem(
       'shwo.session',
       JSON.stringify({
@@ -40,6 +40,9 @@ describe('Accueil', () => {
     serveur.expectOne('/api/sites').flush(sites);
     serveur.expectOne('/api/langues').flush([{ id: 'l1', nom: 'Anglais', code: 'en', niveaux: [], sitesActifs: [] }]);
     serveur.expectOne('/api/tarifs').flush([]);
+    if (role === 'Directeur') {
+      serveur.expectOne('/api/centre/demarrage').flush({ site: true, languesEtPrix: true, creneaux: true, session: true, equipe: true, ...etapes });
+    }
     await attendre();
     return { attendre, element: fixture.nativeElement as HTMLElement };
   }
@@ -51,6 +54,7 @@ describe('Accueil', () => {
   afterEach(() => {
     serveur.verify();
     sessionStorage.clear();
+    localStorage.clear();
   });
 
   it('montre au secrétariat les cinq premiers dossiers à relancer et les derniers encaissements', async () => {
@@ -80,12 +84,41 @@ describe('Accueil', () => {
   });
 
   it('guide le directeur d’un centre sans site vers la création du premier, au lieu de charger sans fin', async () => {
-    const { element } = await ouvrir('Directeur', []);
+    const { element } = await ouvrir('Directeur', [], { site: false, languesEtPrix: false, creneaux: false, session: false, equipe: false });
 
     expect(element.textContent).toContain('Commencez par votre premier site');
     expect(element.querySelector('a[href="/sites?nouveau=1"]')).not.toBeNull();
     expect(element.textContent).not.toContain('Chargement');
     expect(element.querySelector('.bienvenue__actions')).toBeNull();
+  });
+
+  it('garde le guide après le premier site : les étapes faites sont cochées, la suivante est proposée', async () => {
+    const { attendre, element } = await ouvrir('Directeur', undefined, { creneaux: false, equipe: false });
+    serveur.expectOne('/api/impayes?siteId=s1').flush({ dossiers: [], montantTotal: 0 });
+    serveur.expectOne('/api/encaissements?siteId=s1&page=1&taille=15').flush({ lignes: [] });
+    await attendre();
+
+    const guide = element.querySelector('shwo-premiers-pas')!;
+    expect(guide.querySelectorAll('.etape').length).toBe(5);
+    expect(guide.querySelectorAll('.etape--faite').length).toBe(3);
+    expect(guide.querySelector('[aria-current="step"]')!.textContent).toContain('Créneaux');
+    expect(guide.querySelector('a[shwoBouton], a.bouton')!.getAttribute('href')).toBe('/parametres/creneaux');
+    // La journée du site reste visible en dessous.
+    expect(element.querySelector('.journee')).not.toBeNull();
+
+    guide.querySelector<HTMLButtonElement>('button')!.click();
+    await attendre();
+    expect(element.querySelector('shwo-premiers-pas')).toBeNull();
+    expect(localStorage.getItem('shwo.guide-masque')).toBe('u1');
+  });
+
+  it('ne montre plus le guide quand tout est réglé', async () => {
+    const { attendre, element } = await ouvrir('Directeur');
+    serveur.expectOne('/api/impayes?siteId=s1').flush({ dossiers: [], montantTotal: 0 });
+    serveur.expectOne('/api/encaissements?siteId=s1&page=1&taille=15').flush({ lignes: [] });
+    await attendre();
+
+    expect(element.querySelector('shwo-premiers-pas')).toBeNull();
   });
 
   it('ne demande pas les paiements pour un enseignant et lui propose ce qu’il peut consulter', async () => {

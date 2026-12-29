@@ -99,8 +99,6 @@ export class Onglet {
       gap: var(--e1);
       border-bottom: var(--filet) solid var(--trait);
       position: relative;
-      overflow-x: auto;
-      scrollbar-width: thin;
     }
     .onglet {
       position: relative;
@@ -137,6 +135,12 @@ export class Onglet {
     .onglet--actif .onglet__compteur { background: var(--amethyste); color: var(--sur-action); }
     .onglet__alerte { width: 8px; height: 8px; border-radius: 50%; background: var(--rouge); }
     .onglet__detail { font-size: var(--taille-xs); line-height: 1.3; max-width: 16rem; }
+
+    /* Sur téléphone, le détail laisse la place à plus d'onglets. */
+    @media (max-width: 640px) {
+      .onglet { min-width: 0; flex: none; padding-inline: var(--e3); }
+      .onglet__detail { display: none; }
+    }
 
     .onglets__panneau { padding-top: var(--e5); }
     .onglets__panneau:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--rayon-controle); }

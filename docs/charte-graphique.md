@@ -144,6 +144,7 @@ distincte, c'est le seul endroit à changer.
 | `shwo-logo` | L'icône aux deux bulles et le nom |
 | `shwo-avatar` | Le rond aux initiales, tirées de l'e-mail |
 | `shwo-deroulant` | Le panneau sous un bouton : site, relances, compte. Échap et clic extérieur le ferment |
+| `shwo-bouton-filtres` | Dans « .filtres », juste après la recherche : sur téléphone, replie les choix de la liste |
 | `shwo-barre-haute` | Recherche (Ctrl K), site affiché, thème, relances, compte |
 | `layout/navigation.ts` | Le menu, décrit comme une donnée : sections, rôles, écrans « bientôt » |
 

@@ -2,13 +2,33 @@
 // Ici plutôt que dans chaque composant : une fiche d'apprenant, de langue ou de session se lit de la même façon.
 // La règle est celle des listes : une seule surface, des filets pour séparer, pas de cadres empilés.
 
+// Une rangée plus large que l'écran : une ombre au bord dit qu'il en reste de ce côté. Les deux premiers fonds
+// défilent avec les onglets (« local ») et viennent cacher l'ombre quand on arrive au bout.
+@mixin defile-de-cote($fond) {
+  overflow: auto hidden;
+  scrollbar-width: none;
+  background:
+    linear-gradient(to right, #{$fond} 40%, transparent) left / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, #{$fond} 40%, transparent) right / 2.5rem 100% no-repeat local,
+    linear-gradient(to right, var(--ombre-bord), transparent) left / 0.75rem 100% no-repeat scroll,
+    linear-gradient(to left, var(--ombre-bord), transparent) right / 0.75rem 100% no-repeat scroll,
+    #{$fond};
+}
+
+// Les onglets d'un dossier (shared/ui/onglets.ts).
+.onglets__liste {
+  @include defile-de-cote(var(--surface));
+}
+
 // ─── Les onglets, à la verticale ────────────────────────────────────────────────────────────
 .panneau__onglets {
+  --fond-onglets: color-mix(in srgb, var(--brume) 55%, var(--surface));
+
   min-width: 0;
   overflow-y: auto;
   padding: var(--e4) var(--e3);
   border-right: var(--filet) solid var(--trait);
-  background: color-mix(in srgb, var(--brume) 55%, var(--surface));
+  background: var(--fond-onglets);
   scrollbar-width: thin;
 
   ul {
@@ -111,7 +131,8 @@
 // Écran étroit : plus la place d'une colonne, les onglets passent en bande au-dessus du contenu.
 @media (max-width: 760px) {
   .panneau__onglets {
-    overflow: auto hidden;
+    @include defile-de-cote(var(--fond-onglets));
+
     padding: var(--e2) var(--e3);
     border-right: 0;
     border-bottom: var(--filet) solid var(--trait);

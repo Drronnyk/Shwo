@@ -295,6 +295,9 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
         JsonElement dossier = Assert.Single((await secretaire.LireAsync("/api/impayes")).GetProperty("dossiers").EnumerateArray());
         Assert.Equal(email, dossier.GetProperty("email").GetString());
         Assert.NotEqual(JsonValueKind.Null, dossier.GetProperty("relanceLe").ValueKind);
+
+        await secretaire.PosterAsync($"{adresse}/whatsapp", new { }, HttpStatusCode.OK);
+        Assert.Single(api.BoiteDEnvoi.Pour(email));
     }
 
     [Fact]

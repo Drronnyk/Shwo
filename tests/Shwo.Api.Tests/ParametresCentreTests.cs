@@ -179,4 +179,23 @@ public sealed class ParametresCentreTests(ApiShwo api) : IClassFixture<ApiShwo>
         Assert.Equal(centreA, (await directeurA.LireAsync("/api/centre")).GetRawText());
         Assert.Equal("Centre B", (await directeurB.LireAsync("/api/centre")).GetProperty("nom").GetString());
     }
+
+    [Fact]
+    public async Task Les_etapes_de_demarrage_avancent_avec_le_centre_et_ne_sont_montrees_qu_a_la_direction()
+    {
+        HttpClient directeur = await api.DirecteurDUnAutreCentreAsync();
+        JsonElement auDepart = await directeur.LireAsync("/api/centre/demarrage");
+        Assert.False(auDepart.GetProperty("site").GetBoolean());
+        Assert.False(auDepart.GetProperty("equipe").GetBoolean());
+
+        HttpClient secretaire = await SecretaireAsync(directeur);
+        await directeur.PosterAsync("/api/creneaux", new { nom = "Matin", heureDebut = "08:00", heureFin = "10:00" }, HttpStatusCode.Created);
+
+        JsonElement ensuite = await directeur.LireAsync("/api/centre/demarrage");
+        Assert.True(ensuite.GetProperty("site").GetBoolean());
+        Assert.True(ensuite.GetProperty("creneaux").GetBoolean());
+        Assert.False(ensuite.GetProperty("languesEtPrix").GetBoolean());
+        Assert.False(ensuite.GetProperty("session").GetBoolean());
+        await secretaire.LireAsync("/api/centre/demarrage", HttpStatusCode.Forbidden);
+    }
 }
