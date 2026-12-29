@@ -1,0 +1,237 @@
+:host {
+  display: block;
+}
+
+.caisse__retour {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e1);
+  font-size: var(--taille-s);
+}
+
+.jour {
+  display: flex;
+  align-items: center;
+  gap: var(--e1);
+
+  input {
+    width: auto;
+    min-height: 2.5rem;
+    padding: 0 var(--e3);
+    border: var(--filet) solid var(--trait);
+    border-radius: var(--rayon-controle);
+    background: var(--surface);
+    color: var(--texte);
+    font: inherit;
+  }
+}
+
+.jour__fleche {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: var(--filet) solid var(--trait);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--texte);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+.caisse__contenu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e5);
+  transition: opacity var(--duree);
+}
+
+.caisse__contenu--recharge {
+  opacity: 0.55;
+}
+
+.feuille h2 {
+  margin: 0 0 var(--e3);
+  font-size: var(--taille-m);
+}
+
+.caisse__vide {
+  margin: 0;
+  padding: var(--e6);
+  text-align: center;
+}
+
+.caisse__defilement {
+  overflow-x: auto;
+}
+
+.totaux {
+  display: grid;
+  grid-template-columns: 1.5fr repeat(4, 1fr);
+  align-items: end;
+  gap: var(--e4);
+
+  > div {
+    display: grid;
+    gap: var(--e1);
+  }
+}
+
+.totaux__libelle {
+  font-size: var(--taille-s);
+  color: var(--texte-doux);
+}
+
+.nombre {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.fort {
+  font-weight: 650;
+}
+
+.reference {
+  display: block;
+  font-size: var(--taille-xs);
+  color: var(--texte-doux);
+  overflow-wrap: anywhere;
+}
+
+.annulee {
+  color: var(--texte-doux);
+
+  .recus__montant {
+    text-decoration: line-through;
+  }
+}
+
+.annulee__mention {
+  display: block;
+  font-size: var(--taille-xs);
+  color: var(--rouge);
+}
+
+// La signature ne sert que sur le papier.
+.signature {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .totaux {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .totaux__total {
+    grid-column: 1 / -1;
+  }
+
+  // Une carte par personne et par reçu : rien ne sort de l'écran.
+  .tableau {
+    display: block;
+
+    thead {
+      display: none;
+    }
+
+    tbody {
+      display: block;
+    }
+  }
+
+  .personnes tr {
+    display: block;
+    padding: var(--e3) 0;
+    border-top: var(--filet) solid var(--trait);
+
+    th,
+    td {
+      display: flex;
+      justify-content: space-between;
+      padding: var(--e1) 0;
+      border: 0;
+    }
+
+    td::before {
+      content: attr(data-libelle);
+      font-weight: 400;
+      color: var(--texte-doux);
+    }
+  }
+
+  .recus tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 var(--e3);
+    padding: var(--e3) 0;
+    border-top: var(--filet) solid var(--trait);
+
+    td {
+      padding: 2px 0;
+      border: 0;
+    }
+
+    td:nth-child(6) {
+      grid-column: 2;
+      grid-row: 1 / 3;
+    }
+
+    td:not(:nth-child(6)) {
+      grid-column: 1;
+    }
+  }
+}
+
+@media print {
+  :host {
+    font-size: 10pt;
+  }
+
+  .actions,
+  .caisse__retour {
+    display: none;
+  }
+
+  .feuille {
+    border: 0;
+    box-shadow: none;
+  }
+
+  .feuille {
+    padding: 0;
+  }
+
+  .caisse__defilement {
+    overflow: visible;
+  }
+
+  .tableau {
+    font-size: 8.5pt;
+
+    th,
+    td {
+      padding: 1.5mm 2mm;
+    }
+
+    td:first-child {
+      white-space: nowrap;
+    }
+  }
+
+  .reference {
+    font-size: 7pt;
+  }
+
+  .signature {
+    display: block;
+    width: 60mm;
+    margin: 12mm 0 0 auto;
+    padding-top: 2mm;
+    border-top: 1px solid var(--encre);
+    break-inside: avoid;
+  }
+}

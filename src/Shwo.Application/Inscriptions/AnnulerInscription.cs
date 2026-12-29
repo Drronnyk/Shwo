@@ -28,6 +28,11 @@ public sealed class AnnulerInscription(
 
         DateOnly aujourdHui = horloge.AujourdHui();
         inscription.Annuler(commande.Motif, aujourdHui);
+        if (inscription.PrecedenteId is Guid precedenteId && await inscriptions.TrouverAsync(precedenteId, ct) is Inscription precedente)
+        {
+            precedente.ReprendreAvance(inscription);
+        }
+
         await uniteDeTravail.SauvegarderAsync(ct);
 
         journal.LogWarning("Inscription {InscriptionId} annulée : {Motif}", inscription.Id, inscription.MotifAnnulation);

@@ -232,6 +232,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/encaissements/liste-encaissements').then((m) => m.ListeEncaissements),
       },
       {
+        path: 'encaissements/point-de-caisse',
+        title: 'Point de caisse · Shwo',
+        canActivate: [exigeRole('Directeur', 'Secretaire'), exigeUnSite],
+        loadComponent: () => import('./features/encaissements/point-de-caisse').then((m) => m.PageCaisse),
+      },
+      {
         path: 'impayes',
         title: 'Impayés · Shwo',
         canActivate: [exigeRole('Directeur', 'Secretaire'), exigeUnSite],

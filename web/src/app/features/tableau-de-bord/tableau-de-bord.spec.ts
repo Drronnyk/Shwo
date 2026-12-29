@@ -14,11 +14,11 @@ const DONNEES: Donnees = {
   periode: 'Mois',
   debut: '2026-12-01',
   fin: '2026-12-31',
-  finances: { recettes: 450_000, recettesPeriodePrecedente: 400_000, nombrePaiements: 18, especes: 250_000, orangeMoney: 150_000, mtnMobileMoney: 50_000, virementBancaire: 0 },
+  finances: { recettes: 450_000, recettesPeriodePrecedente: 400_000, nombrePaiements: 18, especes: 250_000, orangeMoney: 150_000, mtnMobileMoney: 50_000, virementBancaire: 0, cours: 420_000, documents: 30_000 },
   impayes: { montant: 60_000, dossiers: 3, frais: 20_000, cours: 40_000 },
   effectifs: {
     nouvellesInscriptions: 6, nouvellesPeriodePrecedente: 0, actives: 42, suspendues: 2,
-    termineesSurLaPeriode: 5, finissentBientot: 4, apprenantsActifs: 38,
+    termineesSurLaPeriode: 5, niveauFini: 3, finissentBientot: 4, apprenantsActifs: 38,
   },
   evolution: Array.from({ length: 12 }, (_, i) => mois(2026, i + 1, 30_000 * (i + 1), i)),
   parLangue: [{ langueId: 'l1', actives: 30 }, { langueId: 'l2', actives: 12 }],
@@ -82,6 +82,7 @@ describe('Tableau de bord', () => {
     expect(texte).toContain('Site Akwa · Décembre 2026');
     expect(element.querySelector('.cle__vedette')!.textContent!.replace(/\s/g, ' ')).toContain('450 000');
     expect(texte).toContain('+13 % par rapport à novembre 2026');
+    expect(texte).toMatch(/Cours 420.000 FCFA\s*Documents 30.000 FCFA/);
     expect(texte).toContain('3 dossiers à relancer');
     expect(texte).toContain('Frais 33 %');
     // Pas d'inscription le mois d'avant : on ne calcule pas de pourcentage.

@@ -12,6 +12,9 @@ public sealed class Paiement : Entite
     public const int LongueurMaxReference = 50;
     public const int LongueurMaxMotif = 250;
 
+    /// <summary>Assez pour une adresse e-mail, quand le compte n'a pas de nom.</summary>
+    public const int LongueurMaxEncaissePar = 256;
+
     public Montant Montant { get; private set; }
 
     public ModePaiement Mode { get; private set; }
@@ -31,6 +34,12 @@ public sealed class Paiement : Entite
     /// seule la base peut garantir deux numéros différents quand deux secrétaires encaissent en même temps.
     /// </summary>
     public long NumeroRecu { get; private set; }
+
+    /// <summary>
+    /// Qui a encaissé, pour le point de caisse. Rempli à l'enregistrement avec la personne connectée, comme le journal :
+    /// le nom est copié et ne change plus ensuite. Null pour les plus anciens paiements.
+    /// </summary>
+    public string? EncaissePar { get; private set; }
 
     private Paiement(Montant montant, ModePaiement mode, string? reference, DateOnly datePaiement)
     {

@@ -223,6 +223,19 @@ describe('Registre des inscriptions', () => {
     }
   });
 
+  it('déduit l’avance du niveau fini de ce qu’il restera à payer', async () => {
+    const { attendre, bouton, texte, menu } = await ouvrir({ ...PAGE, lignes: [ligne({ totalPaye: 105000 })] });
+    await menu(0);
+    bouton('Débuter le niveau suivant (B2)').click();
+    await attendre();
+    serveur.expectOne((r) => r.url === '/api/sessions').flush([uneSession({ id: 'b2', niveau: 'B2', prix: 90000 })]);
+    await attendre();
+    document.querySelector<HTMLInputElement>('input[name="session"]')!.click();
+    await attendre();
+    expect(texte().replace(/\s/g, '')).toContain('Avancereportée20000');
+    expect(texte().replace(/\s/g, '')).toContain('Totalàpayer70000');
+  });
+
   it('débute le niveau suivant sans redemander les frais d’inscription', async () => {
     const { attendre, bouton, texte, menu } = await ouvrir();
 

@@ -11,6 +11,12 @@ export function unMoisApres(iso: string): string {
   return enIso(new Date(annee, mois, Math.min(jour, dernierJour)));
 }
 
+/** Quelques jours plus tard, ou plus tôt si le nombre est négatif. */
+export function joursApres(iso: string, jours: number): string {
+  const [annee, mois, jour] = iso.split('-').map(Number);
+  return enIso(new Date(annee, mois - 1, jour + jours));
+}
+
 function enIso(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }

@@ -1,5 +1,6 @@
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
+using Shwo.Application.Encaissements;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Referentiel;
 
@@ -27,7 +28,9 @@ public sealed record FinancesDto(
     decimal Especes,
     decimal OrangeMoney,
     decimal MtnMobileMoney,
-    decimal VirementBancaire);
+    decimal VirementBancaire,
+    decimal Cours,
+    decimal Documents);
 
 /// <summary>Ce qui est en retard aujourd'hui, quelle que soit la période : une dette d'avril encore due en juin compte en juin.</summary>
 /// <param name="Frais">La part due au titre des frais d'inscription.</param>
@@ -35,7 +38,8 @@ public sealed record FinancesDto(
 public sealed record ImpayesTableauDto(decimal Montant, int Dossiers, decimal Frais, decimal Cours);
 
 /// <param name="NouvellesInscriptions">Les inscriptions dont le cours commence dans la période.</param>
-/// <param name="Actives">Les inscriptions actives aujourd'hui.</param>
+/// <param name="Actives">Les cours suivis aujourd'hui : actifs, et pas encore finis.</param>
+/// <param name="NiveauFini">Celles dont le niveau est fini, mais ni terminées ni passées au niveau suivant.</param>
 /// <param name="Suspendues">Les inscriptions suspendues aujourd'hui.</param>
 /// <param name="TermineesSurLaPeriode">Les inscriptions arrêtées pendant la période.</param>
 /// <param name="FinissentBientot">Les inscriptions actives dont le niveau finit dans les 14 jours : à réinscrire au niveau suivant.</param>
@@ -47,7 +51,8 @@ public sealed record EffectifsDto(
     int Suspendues,
     int TermineesSurLaPeriode,
     int FinissentBientot,
-    int ApprenantsActifs);
+    int ApprenantsActifs,
+    int NiveauFini);
 
 /// <summary>Un point des courbes : un mois.</summary>
 public sealed record MoisDto(int Annee, int Mois, decimal Recettes, int NouvellesInscriptions);
@@ -93,6 +98,7 @@ public sealed record TableauDeBordDto(
 public sealed class ObtenirTableauDeBord(
     ISiteDepot sites,
     IInscriptionDepot inscriptions,
+    IVenteComptoirDepot ventesComptoir,
     TimeProvider horloge,
     IPerimetreUtilisateur perimetre)
 {
@@ -116,22 +122,29 @@ public sealed class ObtenirTableauDeBord(
         DateOnly debutPrecedent = debut.AddMonths(-moisDansLaPeriode);
         DateOnly finPrecedente = debut.AddDays(-1);
 
-        // Une inscription annulée n'a jamais compté : ni nouvelle, ni terminée, et sans paiement valide.
-        List<Inscription> toutes = (await inscriptions.ListerParSiteAsync(null, ct)).Where(i => i.Statut != StatutInscription.Annulee).ToList();
-        List<Inscription> duSite = toutes.Where(i => siteId is null || i.SiteId == siteId).ToList();
-        List<Paiement> paiements = duSite.SelectMany(i => i.Paiements).Where(p => !p.EstAnnule).ToList();
+        IReadOnlyList<Inscription> dossiers = await inscriptions.ListerParSiteAsync(null, ct);
+        List<OperationCaisse> caisse = OperationCaisse.Lister(dossiers, await ventesComptoir.ListerParSiteAsync(null, ct))
+            .Where(o => !o.EstAnnulee)
+            .ToList();
+        List<OperationCaisse> operations = caisse.Where(o => siteId is null || o.SiteId == siteId).ToList();
 
-        List<Paiement> dePeriode = Entre(paiements, debut, fin);
+        // Une inscription annulée n'a jamais compté : ni nouvelle, ni terminée.
+        List<Inscription> toutes = dossiers.Where(i => i.Statut != StatutInscription.Annulee).ToList();
+        List<Inscription> duSite = toutes.Where(i => siteId is null || i.SiteId == siteId).ToList();
+
+        List<OperationCaisse> dePeriode = Entre(operations, debut, fin);
         FinancesDto finances = new(
             Total(dePeriode),
-            Total(Entre(paiements, debutPrecedent, finPrecedente)),
+            Total(Entre(operations, debutPrecedent, finPrecedente)),
             dePeriode.Count,
             Total(dePeriode.Where(p => p.Mode == ModePaiement.Especes)),
             Total(dePeriode.Where(p => p.Mode == ModePaiement.OrangeMoney)),
             Total(dePeriode.Where(p => p.Mode == ModePaiement.MtnMobileMoney)),
-            Total(dePeriode.Where(p => p.Mode == ModePaiement.VirementBancaire)));
+            Total(dePeriode.Where(p => p.Mode == ModePaiement.VirementBancaire)),
+            Total(dePeriode.Where(p => p.Vente is null)),
+            Total(dePeriode.Where(p => p.Vente is not null)));
 
-        List<Inscription> actives = duSite.Where(i => i.Statut == StatutInscription.Active).ToList();
+        List<Inscription> actives = duSite.Where(i => EnCours(i, aujourdHui)).ToList();
         EffectifsDto effectifs = new(
             duSite.Count(i => Dans(i.DateDebut, debut, fin)),
             duSite.Count(i => Dans(i.DateDebut, debutPrecedent, finPrecedente)),
@@ -139,7 +152,8 @@ public sealed class ObtenirTableauDeBord(
             duSite.Count(i => i.Statut == StatutInscription.Suspendue),
             duSite.Count(i => i.DateFin is { } f && Dans(f, debut, fin)),
             actives.Count(i => Dans(i.DateFinNiveau, aujourdHui, aujourdHui.AddDays(JoursAvantFinDeNiveau))),
-            actives.Select(i => i.ApprenantId).Distinct().Count());
+            actives.Select(i => i.ApprenantId).Distinct().Count(),
+            duSite.Count(i => i.NiveauFini(aujourdHui)));
 
         List<LangueEffectifDto> parLangue = actives
             .GroupBy(i => i.LangueId)
@@ -148,7 +162,7 @@ public sealed class ObtenirTableauDeBord(
             .ToList();
 
         IReadOnlyList<SiteBilanDto>? parSite = perimetre.SiteImpose is null
-            ? await ComparerLesSites(toutes, debut, fin, aujourdHui, ct)
+            ? await ComparerLesSites(toutes, caisse, debut, fin, aujourdHui, ct)
             : null;
 
         return Resultat<TableauDeBordDto>.Succes(new TableauDeBordDto(
@@ -160,7 +174,7 @@ public sealed class ObtenirTableauDeBord(
             finances,
             Impayes(duSite, aujourdHui),
             effectifs,
-            Evolution(duSite, paiements, fin),
+            Evolution(duSite, operations, fin),
             parLangue,
             parSite));
     }
@@ -213,7 +227,7 @@ public sealed class ObtenirTableauDeBord(
         return new ImpayesTableauDto(frais + cours, dossiers, frais, cours);
     }
 
-    private static List<MoisDto> Evolution(IReadOnlyList<Inscription> inscriptions, IReadOnlyList<Paiement> paiements, DateOnly fin)
+    private static List<MoisDto> Evolution(IReadOnlyList<Inscription> inscriptions, IReadOnlyList<OperationCaisse> operations, DateOnly fin)
     {
         DateOnly premierMois = new DateOnly(fin.Year, fin.Month, 1).AddMonths(-11);
 
@@ -225,14 +239,14 @@ public sealed class ObtenirTableauDeBord(
                 return new MoisDto(
                     debutDuMois.Year,
                     debutDuMois.Month,
-                    Total(Entre(paiements, debutDuMois, finDuMois)),
+                    Total(Entre(operations, debutDuMois, finDuMois)),
                     inscriptions.Count(i => Dans(i.DateDebut, debutDuMois, finDuMois)));
             })
             .ToList();
     }
 
     private async Task<IReadOnlyList<SiteBilanDto>> ComparerLesSites(
-        IReadOnlyList<Inscription> toutes, DateOnly debut, DateOnly fin, DateOnly aujourdHui, CancellationToken ct)
+        IReadOnlyList<Inscription> toutes, IReadOnlyList<OperationCaisse> caisse, DateOnly debut, DateOnly fin, DateOnly aujourdHui, CancellationToken ct)
     {
         ILookup<Guid, Inscription> parSite = toutes.ToLookup(i => i.SiteId);
 
@@ -241,22 +255,25 @@ public sealed class ObtenirTableauDeBord(
             .Select(site =>
             {
                 List<Inscription> duSite = parSite[site.Id].ToList();
-                List<Inscription> actives = duSite.Where(i => i.Statut == StatutInscription.Active).ToList();
+                List<Inscription> actives = duSite.Where(i => EnCours(i, aujourdHui)).ToList();
                 return new SiteBilanDto(
                     site.Id,
                     site.Nom,
                     actives.Select(i => i.ApprenantId).Distinct().Count(),
                     actives.Count,
-                    Total(Entre(duSite.SelectMany(i => i.Paiements).Where(p => !p.EstAnnule), debut, fin)),
+                    Total(Entre(caisse.Where(o => o.SiteId == site.Id), debut, fin)),
                     Impayes(duSite, aujourdHui).Montant);
             })
             .ToList();
     }
 
+    private static bool EnCours(Inscription inscription, DateOnly aujourdHui) =>
+        inscription.Statut == StatutInscription.Active && !inscription.NiveauFini(aujourdHui);
+
     private static bool Dans(DateOnly jour, DateOnly debut, DateOnly fin) => jour >= debut && jour <= fin;
 
-    private static List<Paiement> Entre(IEnumerable<Paiement> paiements, DateOnly debut, DateOnly fin) =>
-        paiements.Where(p => Dans(p.DatePaiement, debut, fin)).ToList();
+    private static List<OperationCaisse> Entre(IEnumerable<OperationCaisse> operations, DateOnly debut, DateOnly fin) =>
+        operations.Where(o => Dans(o.Le, debut, fin)).ToList();
 
-    private static decimal Total(IEnumerable<Paiement> paiements) => paiements.Sum(p => p.Montant.Valeur);
+    private static decimal Total(IEnumerable<OperationCaisse> operations) => operations.Sum(o => o.Montant);
 }

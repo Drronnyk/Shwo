@@ -31,7 +31,7 @@ public sealed record PreparationSiteDto(Guid SiteId, bool Ouverte, bool SansNive
     }
 }
 
-/// <param name="Inscrits">Les inscriptions en cours (actives ou suspendues).</param>
+/// <param name="Inscrits">Les inscriptions en cours (actives ou suspendues, niveau pas encore fini).</param>
 /// <param name="Encaisse">Tout ce qui a été payé sur ses inscriptions, paiements annulés exclus.</param>
 public sealed record ApercuLangueDto(Guid LangueId, int Inscrits, decimal Encaisse, IReadOnlyList<PreparationSiteDto> Sites);
 
@@ -44,11 +44,13 @@ public sealed class ApercuLangues(
     ISiteDepot sites,
     ITarifDepot tarifs,
     IInscriptionDepot inscriptions,
-    IPerimetreUtilisateur perimetre)
+    IPerimetreUtilisateur perimetre,
+    TimeProvider horloge)
 {
     /// <param name="siteId">Le site choisi en haut ; null : tous les sites (pour le directeur).</param>
     public async Task<IReadOnlyList<ApercuLangueDto>> ExecuterAsync(Guid? siteId, CancellationToken ct = default)
     {
+        DateOnly aujourdHui = horloge.AujourdHui();
         Guid? site = perimetre.SiteImpose ?? siteId;
 
         IReadOnlyList<Langue> toutes = await langues.ListerAsync(ct);
@@ -59,13 +61,11 @@ public sealed class ApercuLangues(
         return toutes
             .Select(langue => new ApercuLangueDto(
                 langue.Id,
-                parLangue[langue.Id].Count(EnCours),
+                parLangue[langue.Id].Count(i => i.EstEnCours(aujourdHui)),
                 parLangue[langue.Id].Sum(i => i.TotalPaye.Valeur),
                 sitesVus.Select(s => PreparationSiteDto.Evaluer(langue, s, grille)).ToList()))
             .ToList();
     }
-
-    internal static bool EnCours(Inscription inscription) => inscription.EstOuverte;
 }
 
 public sealed record ChiffresDto(int Inscrits, decimal Encaisse);
@@ -88,7 +88,8 @@ public sealed class StatistiquesLangue(
     ILangueDepot langues,
     ISiteDepot sites,
     IInscriptionDepot inscriptions,
-    IPerimetreUtilisateur perimetre)
+    IPerimetreUtilisateur perimetre,
+    TimeProvider horloge)
 {
     public async Task<Resultat<StatistiquesLangueDto>> ExecuterAsync(Guid langueId, Guid? siteId, CancellationToken ct = default)
     {
@@ -98,6 +99,7 @@ public sealed class StatistiquesLangue(
             return Erreur.Introuvable("La langue");
         }
 
+        DateOnly aujourdHui = horloge.AujourdHui();
         Guid? site = perimetre.SiteImpose ?? siteId;
         List<Inscription> dossiers = (await inscriptions.ListerParSiteAsync(site, ct))
             .Where(i => i.LangueId == langueId)
@@ -106,17 +108,17 @@ public sealed class StatistiquesLangue(
 
         return Resultat<StatistiquesLangueDto>.Succes(new StatistiquesLangueDto(
             langueId,
-            new ChiffresDto(dossiers.Count(ApercuLangues.EnCours), dossiers.Sum(i => i.TotalPaye.Valeur)),
+            new ChiffresDto(dossiers.Count(i => i.EstEnCours(aujourdHui)), dossiers.Sum(i => i.TotalPaye.Valeur)),
             Enum.GetValues<Niveau>()
                 .Select(n => new ChiffresNiveauDto(
                     n,
-                    dossiers.Count(i => i.Niveau == n && ApercuLangues.EnCours(i)),
+                    dossiers.Count(i => i.Niveau == n && i.EstEnCours(aujourdHui)),
                     dossiers.Where(i => i.Niveau == n).Sum(i => i.TotalPaye.Valeur)))
                 .ToList(),
             sitesVus
                 .Select(s => new ChiffresSiteDto(
                     s,
-                    dossiers.Count(i => i.SiteId == s && ApercuLangues.EnCours(i)),
+                    dossiers.Count(i => i.SiteId == s && i.EstEnCours(aujourdHui)),
                     dossiers.Where(i => i.SiteId == s).Sum(i => i.TotalPaye.Valeur)))
                 .ToList()));
     }

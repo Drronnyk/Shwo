@@ -10,6 +10,7 @@ import { EnvoiPerdu, EnvoiVerifie } from '../../core/envoi-verifie';
 import { Acheteur, DocumentVendu, LigneEncaissement, NouvelleVenteComptoir, Site } from '../../core/modeles';
 import { MoyensPaiement, demandeReference, erreurDeReference, exempleReference } from '../../core/moyens-paiement';
 import { Notifications } from '../../core/notifications';
+import { surveillerReferencePartagee } from '../../core/reference-partagee';
 import { Referentiel } from '../../core/referentiel';
 import { libelleMode } from '../../shared/format/libelles';
 import { FcfaPipe, TelephonePipe } from '../../shared/format/pipes';
@@ -111,6 +112,7 @@ export class PanneauVente {
     mode: [this.modes()[0]],
     reference: [''],
   });
+  protected readonly partagee = surveillerReferencePartagee(this.formulaire.controls);
   private readonly valeurs = toSignal(this.formulaire.valueChanges, { initialValue: this.formulaire.getRawValue() });
   private readonly mode = computed(() => this.valeurs().mode ?? this.modes()[0]);
   protected readonly avecReference = computed(() => demandeReference(this.mode()));
@@ -184,6 +186,7 @@ export class PanneauVente {
         quantite: quantite!,
         mode,
         reference: demandeReference(mode) ? reference.trim() : null,
+        ...(this.partagee.avertissement() && { referencePartagee: true }),
       });
       this.notifications.afficher(`Vente enregistrée. Reçu ${vente.numeroRecu}.`);
       if (!this.quitte) void this.routeur.navigate(lienRecuComptoir(vente.venteId));
@@ -195,6 +198,7 @@ export class PanneauVente {
         return;
       }
       const probleme = lireProbleme(e);
+      if (this.partagee.aConfirmer(probleme)) return;
       this.erreur.set(probleme.detail ?? probleme.title);
       if (!this.quitte) this.stockPerime.emit();
     } finally {

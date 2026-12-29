@@ -35,6 +35,9 @@ public sealed record Erreur(string Code, string Message)
 
     public static Erreur Conflit(string message) => new("conflit", message);
 
+    /// <summary>À confirmer : le code distingue ce refus d'un conflit, pour que l'écran propose de continuer quand même.</summary>
+    public static Erreur ReferencePartagee(string message) => new("reference-partagee", message);
+
     /// <summary>Même code que les saisies refusées par le domaine, pour un client qui n'en gère qu'un.</summary>
     public static Erreur Invalide(string message) => new("saisie-invalide", message);
 

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Time.Testing;
 using Shwo.Application.Common;
 using Shwo.Application.Referentiel;
 using Shwo.Application.Tests.Fakes;
@@ -16,6 +17,7 @@ public class ParametrageLanguesTests
     private readonly FauxSiteDepot _sites = new();
     private readonly FauxTarifDepot _tarifs = new();
     private readonly FauxInscriptionDepot _inscriptions = new();
+    private readonly FakeTimeProvider _horloge = new(new DateTimeOffset(2027, 3, 10, 9, 0, 0, TimeSpan.Zero));
     private readonly FauxMembrePersonnelDepot _personnel = new();
     private readonly FausseUniteDeTravail _uniteDeTravail = new();
 
@@ -200,9 +202,9 @@ public class ParametrageLanguesTests
         Inscrit(_bastos, Niveau.A1, 15_000m);
         Inscrit(_akwa, Niveau.B1, 5_000m).Terminer(new DateOnly(2027, 3, 10));
 
-        ApercuLangueDto tous = Assert.Single(await new ApercuLangues(_langues, _sites, _tarifs, _inscriptions, FauxPerimetre.Tous)
+        ApercuLangueDto tous = Assert.Single(await new ApercuLangues(_langues, _sites, _tarifs, _inscriptions, FauxPerimetre.Tous, _horloge)
             .ExecuterAsync(null));
-        ApercuLangueDto akwa = Assert.Single(await new ApercuLangues(_langues, _sites, _tarifs, _inscriptions, FauxPerimetre.Tous)
+        ApercuLangueDto akwa = Assert.Single(await new ApercuLangues(_langues, _sites, _tarifs, _inscriptions, FauxPerimetre.Tous, _horloge)
             .ExecuterAsync(_akwa.Id));
 
         Assert.Equal(2, tous.Inscrits);
@@ -220,7 +222,7 @@ public class ParametrageLanguesTests
         Inscrit(_bastos, Niveau.A1, 15_000m);
 
         ApercuLangueDto apercu = Assert.Single(await new ApercuLangues(
-            _langues, _sites, _tarifs, _inscriptions, new FauxPerimetre(_akwa.Id)).ExecuterAsync(_bastos.Id));
+            _langues, _sites, _tarifs, _inscriptions, new FauxPerimetre(_akwa.Id), _horloge).ExecuterAsync(_bastos.Id));
 
         Assert.Equal(20_000m, apercu.Encaisse);
         Assert.Equal(_akwa.Id, Assert.Single(apercu.Sites).SiteId);
@@ -233,7 +235,7 @@ public class ParametrageLanguesTests
         Inscrit(_akwa, Niveau.A1, 10_000m);
         Inscrit(_bastos, Niveau.B1, 15_000m);
 
-        StatistiquesLangueDto stats = (await new StatistiquesLangue(_langues, _sites, _inscriptions, FauxPerimetre.Tous)
+        StatistiquesLangueDto stats = (await new StatistiquesLangue(_langues, _sites, _inscriptions, FauxPerimetre.Tous, _horloge)
             .ExecuterAsync(_anglais.Id, null)).Valeur!;
 
         Assert.Equal(new ChiffresDto(3, 45_000m), stats.Total);
@@ -246,7 +248,7 @@ public class ParametrageLanguesTests
     [Fact]
     public async Task Les_statistiques_d_une_langue_inconnue_sont_introuvables()
     {
-        Resultat<StatistiquesLangueDto> resultat = await new StatistiquesLangue(_langues, _sites, _inscriptions, FauxPerimetre.Tous)
+        Resultat<StatistiquesLangueDto> resultat = await new StatistiquesLangue(_langues, _sites, _inscriptions, FauxPerimetre.Tous, _horloge)
             .ExecuterAsync(Guid.NewGuid(), null);
 
         Assert.Equal("introuvable", resultat.Erreur!.Code);

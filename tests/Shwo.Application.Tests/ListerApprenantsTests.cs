@@ -155,7 +155,7 @@ public class ListerApprenantsTests
 
         // Inscrite le 1er mai, frais et mai payés : à jour.
         Inscrire(aJour, _anglaisB1, new DateOnly(2027, 5, 1), paye: 35_000m);
-        // Inscrit le 1er avril, rien payé : en retard.
+        // Inscrit le 1er avril, rien payé : en retard. Son niveau a fini le 29 avril : il ne suit plus de cours.
         Inscrire(enRetard, _allemandA1, new DateOnly(2027, 4, 1));
 
         PageApprenantsDto page = await Lister().ExecuterAsync(new ListerApprenantsRequete(Akwa));
@@ -170,12 +170,13 @@ public class ListerApprenantsTests
         LigneApprenantDto paul = page.Apprenants[1];
         Assert.Equal(SituationApprenant.EnRetard, paul.Situation);
         Assert.True(paul.ResteAPayer > 0);
+        Assert.Empty(paul.Formations);
 
         LigneApprenantDto eve = page.Apprenants[2];
         Assert.Equal(SituationApprenant.SansInscription, eve.Situation);
         Assert.Empty(eve.Formations);
 
-        Assert.Equal(new IndicateursApprenantsDto(Total: 3, Inscrits: 2, EnRetard: 1, SansInscription: 1), page.Indicateurs);
+        Assert.Equal(new IndicateursApprenantsDto(Total: 3, Inscrits: 1, EnRetard: 1, SansInscription: 1), page.Indicateurs);
     }
 
     [Fact]

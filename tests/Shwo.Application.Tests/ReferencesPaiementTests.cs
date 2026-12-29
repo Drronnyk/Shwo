@@ -56,11 +56,11 @@ public class ReferencesPaiementTests
 
     private FauxReferencePaiementDepot References() => new(_inscriptions, _ventes);
 
-    private Task<Resultat<PaiementEnregistre>> EncaisserAsync(Inscription inscription, string? reference, ModePaiement mode = ModePaiement.OrangeMoney) =>
+    private Task<Resultat<PaiementEnregistre>> EncaisserAsync(Inscription inscription, string? reference, ModePaiement mode = ModePaiement.OrangeMoney, bool partagee = false) =>
         new EnregistrerPaiement(
                 _inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous, new FauxCentreDepot(), new FauxCentreCourant(null),
                 References(), NullLogger<EnregistrerPaiement>.Instance)
-            .ExecuterAsync(new EnregistrerPaiementCommande(inscription.Id, 20_000m, mode, reference));
+            .ExecuterAsync(new EnregistrerPaiementCommande(inscription.Id, 20_000m, mode, reference, partagee));
 
     private Task<Resultat<VenteEnregistree>> VendreAsync(Inscription inscription, string reference) =>
         new VendreDocument(
@@ -81,11 +81,21 @@ public class ReferencesPaiementTests
 
         Resultat<PaiementEnregistre> autre = await EncaisserAsync(_deRose, " mp250108.1234.a56789 ");
 
-        Assert.Equal("conflit", autre.Erreur!.Code);
+        Assert.Equal("reference-partagee", autre.Erreur!.Code);
         Assert.Contains("REC-000000", autre.Erreur.Message);
         Assert.Empty(_deRose.Paiements);
         Assert.False((await EncaisserAsync(_dePaul, "MP250108.1234.A56789", ModePaiement.MtnMobileMoney)).EstSucces);
         Assert.Equal(1, _uniteDeTravail.NombreDeSauvegardes);
+    }
+
+    [Fact]
+    public async Task Un_seul_virement_pour_deux_personnes_passe_une_fois_confirme()
+    {
+        await EncaisserAsync(_dePaul, "OM-1");
+
+        Assert.True((await EncaisserAsync(_deRose, "OM-1", partagee: true)).EstSucces);
+        // La confirmation ne permet pas d'encaisser deux fois la même personne.
+        Assert.Equal("conflit", (await EncaisserAsync(_deRose, "OM-1", partagee: true)).Erreur!.Code);
     }
 
     [Fact]
@@ -125,12 +135,12 @@ public class ReferencesPaiementTests
     {
         await EncaisserAsync(_dePaul, "OM-1");
 
-        Assert.Equal("conflit", (await VendreAsync(_deRose, "OM-1")).Erreur!.Code);
-        Assert.Equal("conflit", (await VendreAuComptoirAsync(_rose, "OM-1")).Erreur!.Code);
+        Assert.Equal("reference-partagee", (await VendreAsync(_deRose, "OM-1")).Erreur!.Code);
+        Assert.Equal("reference-partagee", (await VendreAuComptoirAsync(_rose, "OM-1")).Erreur!.Code);
         Assert.Equal(10, _menschen.QuantiteEnStock(_akwa.Id));
 
         await VendreAuComptoirAsync(_rose, "OM-2");
-        Assert.Equal("conflit", (await EncaisserAsync(_dePaul, "OM-2")).Erreur!.Code);
+        Assert.Equal("reference-partagee", (await EncaisserAsync(_dePaul, "OM-2")).Erreur!.Code);
     }
 
     [Fact]

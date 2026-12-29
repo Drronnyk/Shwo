@@ -23,6 +23,8 @@ export interface PassageAuNiveauSuivant {
   inscriptionId: string;
   langueId: string;
   niveau: Niveau;
+  /** Ce qui a été payé en trop sur le niveau fini : reporté sur le nouveau. */
+  avance?: number;
 }
 
 /**
@@ -99,7 +101,8 @@ export class FormulaireInscription {
       prix: session.prix,
       frais,
       libelleFrais: this.suivant() ? 'Déjà payés' : session.type === 'Preparation' ? 'Aucuns pour une préparation' : 'Aucuns',
-      total: session.prix + frais,
+      avance: this.suivant()?.avance ?? 0,
+      total: Math.max(0, session.prix + frais - (this.suivant()?.avance ?? 0)),
       commencee: session.dateDebut < aujourdhuiIso(),
     };
   });

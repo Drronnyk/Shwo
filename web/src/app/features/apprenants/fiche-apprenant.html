@@ -130,8 +130,8 @@
                         Du {{ d.dateDebut | date: 'd MMM y' }}{{ d.statut !== 'Terminee' ? ' au ' + (d.dateFinNiveau | date: 'd MMM y') : '' }}
                       </span>
                     </span>
-                    <shwo-pastille [ton]="d.echeancesEnRetard > 0 ? 'alerte' : tonStatut(d.statut)">
-                      {{ d.echeancesEnRetard > 0 ? 'En retard' : libelleStatut(d.statut) }}
+                    <shwo-pastille [ton]="d.echeancesEnRetard > 0 ? 'alerte' : tonStatut(d.statut, d.niveauFini)">
+                      {{ d.echeancesEnRetard > 0 ? 'En retard' : libelleStatut(d.statut, d.niveauFini) }}
                     </shwo-pastille>
                     <span class="dossier__reste">
                       @if (d.resteAPayer > 0) {

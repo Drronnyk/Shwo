@@ -113,6 +113,12 @@
               <span>{{ message }}</span>
             </p>
           }
+          @if (partagee.avertissement(); as message) {
+            <p class="etat etat--attention" role="alert">
+              <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+              <span>{{ message }}</span>
+            </p>
+          }
           <p class="vente__total"><span>À encaisser</span> <shwo-montant taille="grand" [valeur]="total()" /></p>
           <fieldset class="formulaire__choix">
             <legend>Mode de paiement</legend>
@@ -134,7 +140,9 @@
         </form>
         <ng-template shwoActionsPanneau>
           <button shwoBouton variante="secondaire" type="button" [desactive]="envoi()" (click)="etape.set('facturation')">Retour</button>
-          <button shwoBouton type="submit" form="vente-encaissement" [chargement]="envoi()">Encaisser</button>
+          <button shwoBouton type="submit" form="vente-encaissement" [chargement]="envoi()">
+            {{ partagee.avertissement() ? 'Encaisser quand même' : 'Encaisser' }}
+          </button>
         </ng-template>
       }
     }

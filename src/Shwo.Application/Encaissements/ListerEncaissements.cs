@@ -136,7 +136,7 @@ public sealed class ListerEncaissements(
     /// <summary>Les paiements valides d'une inscription, chacun avec le solde qui restait juste après lui.</summary>
     private static IEnumerable<LigneEncaissementDto> Releve(Inscription inscription, Apprenant apprenant)
     {
-        decimal reste = inscription.TotalDu.Valeur;
+        decimal reste = inscription.TotalDu.Valeur - inscription.AvanceRecue.Valeur;
         foreach (Paiement paiement in inscription.Paiements
                      .Where(p => !p.EstAnnule)
                      .OrderBy(p => p.DatePaiement)

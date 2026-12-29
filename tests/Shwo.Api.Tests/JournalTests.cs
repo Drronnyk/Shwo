@@ -60,6 +60,12 @@ public sealed class JournalTests(ApiShwo api) : IClassFixture<ApiShwo>
             ],
             await JournalAsync(directeur, "Argent"));
 
+        // Le point de caisse dit la même chose : la vente à la secrétaire, le paiement annulé dans aucun total.
+        JsonElement caisse = await directeur.LireAsync($"/api/encaissements/point-de-caisse?siteId={siteId}");
+        JsonElement deAwa = Assert.Single(caisse.GetProperty("parPersonne").EnumerateArray());
+        Assert.Equal((awa, 30_000m), (deAwa.GetProperty("nom").GetString(), deAwa.GetProperty("totaux").GetProperty("orangeMoney").GetDecimal()));
+        Assert.Equal(2, caisse.GetProperty("lignes").GetArrayLength());
+
         // Le journal est au directeur, et à celui de ce centre seulement.
         await secretaire.LireAsync("/api/journal", HttpStatusCode.Forbidden);
         Assert.DoesNotContain(await JournalAsync(await api.DirecteurAsync()), l => l.Texte.Contains("Paul Ngono"));

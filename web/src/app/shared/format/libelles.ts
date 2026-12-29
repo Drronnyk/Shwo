@@ -55,9 +55,12 @@ export const libelleMentionsLegales = (centre: MentionsLegales): string =>
 
 export const libelleMode = (mode: ModePaiement): string => MODES[mode];
 
-export const libelleStatut = (statut: StatutInscription): string => STATUTS[statut].libelle;
+/** Un dossier actif dont la date de fin est passée n'est plus « Active » à l'écran : il attend la suite. */
+export const libelleStatut = (statut: StatutInscription, niveauFini = false): string =>
+  niveauFini ? 'Niveau fini' : STATUTS[statut].libelle;
 
-export const tonStatut = (statut: StatutInscription): TonPastille => STATUTS[statut].ton;
+export const tonStatut = (statut: StatutInscription, niveauFini = false): TonPastille =>
+  niveauFini ? 'attente' : STATUTS[statut].ton;
 
 export const libelleEcheance = (echeance: Pick<Echeance, 'type' | 'numero'>): string =>
   echeance.type === 'FraisInscription'

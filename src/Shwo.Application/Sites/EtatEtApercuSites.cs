@@ -66,13 +66,15 @@ public sealed record ApercuSiteDto(
 /// L'aperçu de chaque site pour l'onglet Sites. Les langues ouvertes viennent du référentiel, déjà à l'écran.
 /// </summary>
 /// <remarks>En mémoire, comme les autres listes : un centre compte quelques sites et quelques centaines d'inscriptions.</remarks>
-public sealed class ApercuSites(ISiteDepot sites, IInscriptionDepot inscriptions, IMembrePersonnelDepot membres)
+public sealed class ApercuSites(
+    ISiteDepot sites, IInscriptionDepot inscriptions, IMembrePersonnelDepot membres, TimeProvider horloge)
 {
     public async Task<IReadOnlyList<ApercuSiteDto>> ExecuterAsync(CancellationToken ct = default)
     {
         IReadOnlyList<Site> tous = await sites.ListerAsync(ct);
+        DateOnly aujourdHui = horloge.AujourdHui();
         ILookup<Guid, Inscription> actives = (await inscriptions.ListerParSiteAsync(null, ct))
-            .Where(i => i.Statut == StatutInscription.Active)
+            .Where(i => i.Statut == StatutInscription.Active && !i.NiveauFini(aujourdHui))
             .ToLookup(i => i.SiteId);
         List<MembrePersonnel> personnel = (await membres.ListerParSiteAsync(null, ct)).Where(m => m.Actif).ToList();
 

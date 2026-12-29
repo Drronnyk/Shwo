@@ -7,11 +7,13 @@ using Shwo.Domain.ValueObjects;
 
 namespace Shwo.Application.Inscriptions;
 
+/// <param name="ReferencePartagee">Confirmé au guichet : une seule transaction a payé pour deux personnes.</param>
 public sealed record EnregistrerPaiementCommande(
     Guid InscriptionId,
     decimal Montant,
     ModePaiement Mode,
-    string? Reference);
+    string? Reference,
+    bool ReferencePartagee = false);
 
 /// <param name="NumeroRecu">Attribué par la base à l'enregistrement, par exemple « REC-000042 ».</param>
 public sealed record PaiementEnregistre(Guid PaiementId, string NumeroRecu, decimal ResteAPayer, decimal Avance);
@@ -50,7 +52,7 @@ public sealed class EnregistrerPaiement(
             return refus;
         }
 
-        if (await ReferenceDejaEnregistree.RefusAsync(references, commande.Mode, commande.Reference, inscription.ApprenantId, estPaiement: true, ct) is Erreur doublon)
+        if (await ReferenceDejaEnregistree.RefusAsync(references, commande.Mode, commande.Reference, inscription.ApprenantId, estPaiement: true, commande.ReferencePartagee, ct) is Erreur doublon)
         {
             return doublon;
         }

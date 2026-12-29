@@ -14,7 +14,7 @@ public static class ResultatExtensions
         int statut = erreur.Code switch
         {
             "introuvable" => StatusCodes.Status404NotFound,
-            "conflit" => StatusCodes.Status409Conflict,
+            "conflit" or "reference-partagee" => StatusCodes.Status409Conflict,
             "non-autorise" => StatusCodes.Status401Unauthorized,
             "interdit" => StatusCodes.Status403Forbidden,
             _ => StatusCodes.Status400BadRequest,

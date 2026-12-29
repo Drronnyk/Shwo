@@ -122,7 +122,7 @@ export class FicheApprenant {
 
   protected debuterNiveauSuivant(d: InscriptionResume): void {
     if (d.niveauSuivant) {
-      this.ouvrirFormulaire({ inscriptionId: d.id, langueId: d.langueId, niveau: d.niveauSuivant });
+      this.ouvrirFormulaire({ inscriptionId: d.id, langueId: d.langueId, niveau: d.niveauSuivant, avance: d.avance });
     }
   }
 
