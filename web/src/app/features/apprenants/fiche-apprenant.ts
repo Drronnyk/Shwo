@@ -89,7 +89,11 @@ export class FicheApprenant {
   });
 
   /** Inscrire et modifier : le secrétariat. L'enseignant consulte. */
-  protected readonly peutInscrire = computed(() => this.session.aLeRole('Directeur', 'Secretaire'));
+  protected readonly tientLeGuichet = computed(() => this.session.aLeRole('Directeur', 'Secretaire'));
+  /** Un dossier archivé se consulte : pour y toucher, on le remet d'abord dans la liste. */
+  protected readonly peutInscrire = computed(
+    () => this.tientLeGuichet() && !(this.apprenant.hasValue() && this.apprenant.value().estArchive),
+  );
   protected readonly erreurChargement = computed(() => {
     const erreur = this.apprenant.error() ?? this.dossiers.error();
     return erreur ? lireProbleme(erreur) : null;

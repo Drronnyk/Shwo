@@ -2,7 +2,7 @@ import { PreparationSite } from '../../core/modeles';
 import { etatLangue } from './liste-langues';
 
 const site = (p: Partial<PreparationSite>): PreparationSite => ({
-  siteId: 's', ouverte: true, sansNiveau: false, niveauxSansTarif: [], prete: true, ...p,
+  siteId: 's', ouverte: true, sansNiveau: false, niveauxProposes: ['A1'], prete: true, ...p,
 });
 
 describe('État d’une langue dans la liste', () => {
@@ -10,10 +10,10 @@ describe('État d’une langue dans la liste', () => {
     expect(etatLangue([site({}), site({ ouverte: false, prete: false })])).toEqual({ etat: 'prete', detail: null });
   });
 
-  it('est à compléter dès qu’un site ouvert manque d’un prix, et dit lequel', () => {
-    expect(etatLangue([site({}), site({ prete: false, niveauxSansTarif: ['B1'] })])).toEqual({
+  it('est à compléter dès qu’un site ouvert n’a aucun prix', () => {
+    expect(etatLangue([site({}), site({ prete: false, niveauxProposes: [] })])).toEqual({
       etat: 'a-completer',
-      detail: 'Prix manquant : B1',
+      detail: 'Aucun prix sur ce site',
     });
   });
 

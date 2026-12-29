@@ -4,7 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
 import {
-  Bell, Building2, Check, ChevronDown, CircleCheck, LockKeyhole, LogOut, MapPin, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun,
+  Bell, Building2, Check, ChevronDown, CircleCheck, LockKeyhole, LogOut, MapPin, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, UserRound,
 } from 'lucide';
 import { CentreApi } from '../core/api/centre-api';
 import { ImpayesApi } from '../core/api/impayes-api';
@@ -48,7 +48,7 @@ export class BarreHaute {
 
   protected readonly icones = {
     replier: PanelLeftClose, deplier: PanelLeftOpen, menu: Menu, site: Building2, lieu: MapPin,
-    chevron: ChevronDown, coche: Check, lune: Moon, soleil: Sun, cloche: Bell, ok: CircleCheck, deconnexion: LogOut, verrou: LockKeyhole,
+    chevron: ChevronDown, coche: Check, lune: Moon, soleil: Sun, cloche: Bell, ok: CircleCheck, deconnexion: LogOut, verrou: LockKeyhole, compte: UserRound,
   };
 
   protected readonly session = inject(Session);

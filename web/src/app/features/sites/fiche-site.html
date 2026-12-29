@@ -34,12 +34,16 @@
 
         <section class="rubrique" aria-labelledby="titre-horaires">
           <h3 id="titre-horaires" class="rubrique__titre">Horaires</h3>
-          <dl class="fiche">
-            @for (j of horaires(); track j.jour.cle) {
-              <dt class="jour">{{ j.jour.nom }}</dt>
-              <dd [class.jour__ferme]="!j.horaire">{{ j.horaire ? enHeure(j.horaire.ouverture) + ' – ' + enHeure(j.horaire.fermeture) : 'Fermé' }}</dd>
-            }
-          </dl>
+          @if (site().horaires?.length) {
+            <dl class="fiche">
+              @for (j of horaires(); track j.jour.cle) {
+                <dt class="jour">{{ j.jour.nom }}</dt>
+                <dd [class.jour__ferme]="!j.horaire">{{ j.horaire ? enHeure(j.horaire.ouverture) + ' – ' + enHeure(j.horaire.fermeture) : 'Fermé' }}</dd>
+              }
+            </dl>
+          } @else {
+            <p class="rubrique__aide">Non renseignés</p>
+          }
         </section>
 
         <section class="rubrique" aria-labelledby="titre-etat">

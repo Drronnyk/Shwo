@@ -32,7 +32,8 @@
 
         @if (type() === 'Cours') {
           <div class="formulaire__ligne">
-            <shwo-champ libelle="Langue" pour="session-langue" [obligatoire]="true" [erreur]="erreurCours()">
+            <shwo-champ libelle="Langue" pour="session-langue" [obligatoire]="true" [erreur]="erreurCours()"
+                         [aide]="languesProposees().length === 0 ? 'Aucune langue n’a de prix sur ce site.' : undefined">
               <select id="session-langue" formControlName="langueId" aria-required="true" aria-describedby="session-langue-message">
                 <option value="">Choisir…</option>
                 @for (l of languesProposees(); track l.id) {
@@ -49,14 +50,8 @@
               </select>
             </shwo-champ>
           </div>
-          @if (cours()) {
-            <p class="formulaire__aide">
-              @if (prixDuNiveau(); as prix) {
-                Prix : <strong>{{ prix | fcfa }}</strong>
-              } @else {
-                Prix non fixé sur ce site.
-              }
-            </p>
+          @if (prixDuNiveau(); as prix) {
+            <p class="formulaire__aide">Prix : <strong>{{ prix | fcfa }}</strong></p>
           }
         } @else {
           <shwo-champ libelle="Examen" pour="session-examen" [obligatoire]="true" [erreur]="erreurCours()"

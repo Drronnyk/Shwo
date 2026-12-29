@@ -102,6 +102,18 @@ describe('Registre des inscriptions', () => {
     expect(lignes[1].replace(/\s/g, '')).toContain('reste25000');
   });
 
+  it('ouvre l’assistant d’inscription quand l’accueil y envoie', async () => {
+    const { fixture, element, attendre } = await ouvrir();
+    expect(element.querySelector('shwo-assistant-inscription')).toBeNull();
+
+    fixture.componentRef.setInput('nouvelle', '1');
+    await attendre();
+    await attendre();
+
+    expect(element.querySelector('shwo-assistant-inscription')).not.toBeNull();
+    serveur.match(() => true);
+  });
+
   it('montre la photo de l’apprenant, et ses initiales s’il n’en a pas', async () => {
     URL.createObjectURL = vi.fn(() => 'blob:aicha');
     const { element, attendre } = await ouvrir({

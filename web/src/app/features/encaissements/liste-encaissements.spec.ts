@@ -28,7 +28,7 @@ const PAGE: PageEncaissements = {
 };
 
 const AICHA: ApprenantAEncaisser = {
-  inscriptionId: 'i1', apprenantId: 'a1', nom: 'Mbarga', prenom: 'Aïcha', telephone: '+237677123456', statut: 'Active',
+  inscriptionId: 'i1', apprenantId: 'a1', langueId: 'l1', niveau: 'B1', nom: 'Mbarga', prenom: 'Aïcha', telephone: '+237677123456', statut: 'Active',
   totalDu: 135000, totalPaye: 80000, resteAPayer: 55000, dateFinNiveau: '2027-05-31', enRetard: false,
 };
 
@@ -130,7 +130,7 @@ describe('Encaissements', () => {
     await attendre();
   });
 
-  it('fait un encaissement : langue, niveau, apprenant, paiement, puis le reçu', async () => {
+  it('fait un encaissement : on tape un nom, puis le paiement et le reçu', async () => {
     const { element, attendre, texte } = await ouvrir();
     serveur.expectOne((r) => r.url === '/api/encaissements').flush(PAGE);
     await attendre();
@@ -142,15 +142,17 @@ describe('Encaissements', () => {
       Array.from(element.querySelectorAll<HTMLButtonElement>('dialog button')).find((b) => b.textContent!.includes('Passer à l’encaissement'))!;
     expect(passer().disabled).toBe(true);
 
-    element.querySelector<HTMLInputElement>('input[name="assistant-langue"]')!.click();
+    const paul = { ...AICHA, inscriptionId: 'i2', apprenantId: 'a2', nom: 'Fouda', prenom: 'Paul', telephone: '+237699000111', niveau: 'A1' };
+    serveur.expectOne((r) => r.url === '/api/encaissements/a-encaisser').flush([paul, AICHA]);
     await attendre();
-    element.querySelectorAll<HTMLInputElement>('input[name="assistant-niveau"]')[1].click();
+    const noms = () => Array.from(element.querySelectorAll('.apprenant-du__nom')).map((n) => n.textContent!.trim());
+    expect(noms()).toEqual(['Paul Fouda', 'Aïcha Mbarga']);
+    const recherche = element.querySelector<HTMLInputElement>('#filtre-assistant')!;
+    recherche.value = 'aicha';
+    recherche.dispatchEvent(new Event('input'));
     await attendre();
-    const aEncaisser = serveur.expectOne((r) => r.url === '/api/encaissements/a-encaisser');
-    expect(aEncaisser.request.params.get('niveau')).toBe('B1');
-    aEncaisser.flush([AICHA]);
-    await attendre();
-    expect(texte()).toContain('Soldes à régler en Anglais B1');
+    expect(noms()).toEqual(['Aïcha Mbarga']);
+    expect(element.querySelector('.apprenant-du')!.textContent).toContain('Anglais B1');
 
     element.querySelector<HTMLButtonElement>('.apprenant-du')!.click();
     await attendre();

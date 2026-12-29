@@ -28,6 +28,8 @@ public sealed class FauxSessionDepot : ISessionDepot
 
     public void Ajouter(Session session) => Sessions.Add(session);
 
+    public void Supprimer(Session session) => Sessions.Remove(session);
+
     /// <summary>Raccourci des tests : une session de cours déjà ouverte.</summary>
     public Guid Cours(Guid siteId, Guid langueId, Niveau niveau, DateOnly debut, int semaines = 12)
     {

@@ -1,0 +1,73 @@
+<div class="page mon-compte">
+  <header class="page__entete">
+    <div>
+      <h1>Mon compte</h1>
+      <p class="mon-compte__email">{{ email() }}</p>
+    </div>
+  </header>
+
+  <section class="feuille" aria-labelledby="titre-mon-nom">
+    <h2 id="titre-mon-nom">Nom</h2>
+    <form class="formulaire" (ngSubmit)="enregistrerNom()" novalidate>
+      @if (erreurNom(); as message) {
+        <p class="etat etat--erreur" role="alert">
+          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+          <span>{{ message }}</span>
+        </p>
+      }
+      <div class="formulaire__ligne">
+        <shwo-champ libelle="Prénom" pour="mon-prenom" [erreur]="nomTente() && !prenom().trim() ? 'Saisissez votre prénom.' : null">
+          <input id="mon-prenom" name="prenom" type="text" autocomplete="given-name" [attr.maxlength]="longueurMaxNom"
+                 [ngModel]="prenom()" (ngModelChange)="prenom.set($event)" aria-describedby="mon-prenom-message" />
+        </shwo-champ>
+        <shwo-champ libelle="Nom" pour="mon-nom" [erreur]="nomTente() && !nom().trim() ? 'Saisissez votre nom.' : null">
+          <input id="mon-nom" name="nom" type="text" autocomplete="family-name" [attr.maxlength]="longueurMaxNom"
+                 [ngModel]="nom()" (ngModelChange)="nom.set($event)" aria-describedby="mon-nom-message" />
+        </shwo-champ>
+      </div>
+      <div class="mon-compte__envoi">
+        <button shwoBouton type="submit" [chargement]="envoiNom()" [desactive]="!nomModifie()">Enregistrer</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="feuille" aria-labelledby="titre-mon-mot-de-passe">
+    <h2 id="titre-mon-mot-de-passe">Mot de passe</h2>
+    <form class="formulaire" (ngSubmit)="enregistrerMotDePasse()" novalidate>
+      @if (erreurMotDePasse(); as message) {
+        <p class="etat etat--erreur" role="alert">
+          <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+          <span>{{ message }}</span>
+        </p>
+      }
+      <shwo-champ libelle="Mot de passe actuel" pour="mon-ancien" [erreur]="motDePasseTente() ? manqueAncien() : null">
+          <input id="mon-ancien" name="ancien" type="password" autocomplete="current-password" shwoSaisieSecrete
+                 [ngModel]="ancien()" (ngModelChange)="ancien.set($event)" aria-describedby="mon-ancien-message" />
+        </shwo-champ>
+      <div class="formulaire__ligne">
+        <shwo-champ libelle="Nouveau mot de passe" pour="mon-nouveau" [erreur]="motDePasseTente() ? manqueNouveau() : null">
+          <input id="mon-nouveau" name="nouveau" type="password" autocomplete="new-password" shwoSaisieSecrete
+                 [ngModel]="nouveau()" (ngModelChange)="nouveau.set($event)" aria-describedby="mon-nouveau-message" />
+        </shwo-champ>
+        <shwo-champ libelle="Confirmation" pour="ma-confirmation" [erreur]="motDePasseTente() ? manqueConfirmation() : null">
+          <input id="ma-confirmation" name="confirmation" type="password" autocomplete="new-password" shwoSaisieSecrete sansCollage
+                 [ngModel]="confirmation()" (ngModelChange)="confirmation.set($event)" aria-describedby="ma-confirmation-message" />
+        </shwo-champ>
+      </div>
+      @if (nouveau()) {
+        <ul class="mon-compte__regles" aria-label="Règles du mot de passe">
+          @for (regle of regles(); track regle.libelle) {
+            <li [class.mon-compte__regle--ok]="regle.respectee">
+              <shwo-icone [icone]="regle.respectee ? icones.regleOk : icones.regleAttente" taille="1rem" />
+              {{ regle.libelle }}
+              <span class="visuellement-cache">{{ regle.respectee ? ' : respectée' : ' : à faire' }}</span>
+            </li>
+          }
+        </ul>
+      }
+      <div class="mon-compte__envoi">
+        <button shwoBouton type="submit" [chargement]="envoiMotDePasse()">Changer le mot de passe</button>
+      </div>
+    </form>
+  </section>
+</div>

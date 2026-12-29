@@ -65,6 +65,20 @@ public sealed class SessionsController : ControllerBase
         Guid id, ReglagesSession reglages, [FromServices] ModifierSession modifier, CancellationToken ct) =>
         Repondre(await modifier.ExecuterAsync(id, reglages, ct));
 
+    /// <summary>Supprime une session créée par erreur, qui n'a jamais eu d'inscrit.</summary>
+    /// <response code="204">Elle est supprimée.</response>
+    /// <response code="404">Elle n'existe pas, ou n'est pas dans votre site.</response>
+    /// <response code="409">Elle a déjà eu un inscrit.</response>
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Supprimer(Guid id, [FromServices] SupprimerSession supprimer, CancellationToken ct)
+    {
+        Resultat<bool> resultat = await supprimer.ExecuterAsync(id, ct);
+        return resultat.EstSucces ? NoContent() : this.VersProbleme(resultat.Erreur!);
+    }
+
     /// <summary>Ferme les inscriptions avant l'heure. Les inscrits continuent leur cours.</summary>
     [HttpPost("{id:guid}/fermeture")]
     [ProducesResponseType<SessionDto>(StatusCodes.Status200OK)]

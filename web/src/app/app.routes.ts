@@ -116,9 +116,9 @@ export const routes: Routes = [
             loadComponent: () => import('./features/parametres/section-journal').then((m) => m.SectionJournal),
           },
           {
+            // Les niveaux et les prix se règlent dans l'onglet Langues, et là seulement.
             path: 'niveaux',
-            title: 'Langues et niveaux · Paramètres · Shwo',
-            loadComponent: () => import('./features/parametres/section-niveaux').then((m) => m.SectionNiveaux),
+            redirectTo: '/langues',
           },
           {
             path: 'calendrier',
@@ -254,6 +254,11 @@ export const routes: Routes = [
         title: 'Reçu de vente · Shwo',
         canActivate: [exigeRole('Directeur', 'Secretaire')],
         loadComponent: () => import('./features/inscriptions/recu-vente').then((m) => m.RecuVente),
+      },
+      {
+        path: 'mon-compte',
+        title: 'Mon compte · Shwo',
+        loadComponent: () => import('./features/mon-compte/mon-compte').then((m) => m.MonCompte),
       },
       {
         path: 'sites',

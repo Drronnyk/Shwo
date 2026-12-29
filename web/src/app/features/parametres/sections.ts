@@ -4,7 +4,7 @@ import { BadgeCheck, BellRing, Building2, CalendarOff, Clock, GraduationCap, His
 /**
  * Une entrée du panneau de gauche des Paramètres : un titre et l'adresse où il mène. Les sections propres
  * aux Paramètres s'ouvrent à droite (« /parametres/centre ») ; les écrans qui existent déjà ailleurs
- * (Sites, Personnel) y sont seulement rangés, le lien y renvoie.
+ * (Sites, Personnel, Langues) y sont seulement rangés, le lien y renvoie.
  */
 export interface SectionParametres {
   titre: string;
@@ -40,7 +40,7 @@ export const GROUPES_PARAMETRES: GroupeParametres[] = [
   {
     titre: 'Enseignement',
     sections: [
-      { titre: 'Langues et niveaux', icone: GraduationCap, lien: '/parametres/niveaux' },
+      { titre: 'Langues, niveaux et prix', icone: GraduationCap, lien: '/langues', ailleurs: true },
       { titre: 'Calendrier', icone: CalendarOff, lien: '/parametres/calendrier' },
     ],
   },

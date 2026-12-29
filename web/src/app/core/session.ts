@@ -83,6 +83,16 @@ export class Session {
     await this.ouvrir(await this.api.connecterAvecGoogle(jetonGoogle));
   }
 
+  /** Corrige son propre nom : l'en-tête et l'accueil le montrent aussitôt. */
+  async changerNom(prenom: string, nom: string): Promise<void> {
+    await this.ouvrir(await this.api.changerNom(prenom, nom));
+  }
+
+  /** Change son propre mot de passe et reste connecté ici ; les autres appareils sont déconnectés. */
+  async changerMotDePasse(ancien: string, nouveau: string): Promise<void> {
+    await this.ouvrir(await this.api.changerMotDePasse(ancien, nouveau));
+  }
+
   private async ouvrir(jeton: Jeton): Promise<void> {
     const utilisateur = await this.api.moi(jeton.valeur);
     this.enregistrer({ jeton, utilisateur });

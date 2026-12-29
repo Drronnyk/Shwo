@@ -18,17 +18,20 @@ export function tarifDe(tarifs: readonly Tarif[], langueId: string, siteId: stri
   return tarifs.find((t) => t.langueId === langueId && t.siteId === siteId && t.niveau === niveau);
 }
 
+/** Les niveaux d'une langue qu'un site propose : ceux auxquels il a donné un prix. */
+export function niveauxProposes(langue: Langue, tarifs: readonly Tarif[], siteId: string): NiveauLangue[] {
+  return langue.niveaux.filter((n) => tarifDe(tarifs, langue.id, siteId, n.niveau));
+}
+
 /**
- * La même règle que le serveur : une langue est prête sur un site quand elle y est ouverte, qu'elle propose
- * au moins un niveau et que chacun de ses niveaux y a un prix. Sinon, elle n'est pas proposée à l'inscription.
+ * La même règle que le serveur : une langue est prête sur un site quand elle y est ouverte et qu'au moins un de
+ * ses niveaux y a un prix. Le site ne propose que ces niveaux-là : un centre peut n'en ouvrir que trois sur cinq.
  */
 export function preparation(langue: Langue, tarifs: readonly Tarif[], siteId: string): PreparationSite {
   const ouverte = langue.sitesActifs.includes(siteId);
   const sansNiveau = langue.niveaux.length === 0;
-  const niveauxSansTarif = langue.niveaux
-    .map((n) => n.niveau)
-    .filter((niveau) => !tarifDe(tarifs, langue.id, siteId, niveau));
-  return { siteId, ouverte, sansNiveau, niveauxSansTarif, prete: ouverte && !sansNiveau && niveauxSansTarif.length === 0 };
+  const proposes = niveauxProposes(langue, tarifs, siteId).map((n) => n.niveau);
+  return { siteId, ouverte, sansNiveau, niveauxProposes: proposes, prete: ouverte && proposes.length > 0 };
 }
 
 /** Les langues qu'une secrétaire peut proposer à l'inscription sur ce site. */
@@ -36,7 +39,7 @@ export function languesPretes(langues: readonly Langue[], tarifs: readonly Tarif
   return langues.filter((l) => preparation(l, tarifs, siteId).prete);
 }
 
-/** Ce qui manque, en une phrase : « Fermée », « Aucun niveau », « Prix manquant : A2, B1 ». */
+/** Ce qui manque, en une phrase : « Fermée », « Aucun niveau », « Aucun prix ». */
 export function cequiManque(p: PreparationSite): string | null {
   if (!p.ouverte) {
     return 'Fermée sur ce site';
@@ -44,10 +47,7 @@ export function cequiManque(p: PreparationSite): string | null {
   if (p.sansNiveau) {
     return 'Aucun niveau';
   }
-  if (p.niveauxSansTarif.length > 0) {
-    return `Prix manquant : ${p.niveauxSansTarif.join(', ')}`;
-  }
-  return null;
+  return p.prete ? null : 'Aucun prix sur ce site';
 }
 
 /** « A1 à B2 » quand les niveaux se suivent, sinon « A1, B1, C1 ». */

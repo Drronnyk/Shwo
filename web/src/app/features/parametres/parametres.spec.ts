@@ -55,9 +55,9 @@ describe('Sections des paramètres', () => {
     expect(new Set(sections.map((s) => s.lien)).size).toBe(sections.length);
   });
 
-  it('ouvrent dans la page les réglages propres aux Paramètres, et renvoient ailleurs pour Sites et Personnel', () => {
+  it('ouvrent dans la page les réglages propres aux Paramètres, et renvoient ailleurs pour Sites, Personnel et Langues', () => {
     const sections = GROUPES_PARAMETRES.flatMap((g) => g.sections);
-    expect(sections.filter((s) => s.ailleurs).map((s) => s.lien)).toEqual(['/sites', '/personnel']);
+    expect(sections.filter((s) => s.ailleurs).map((s) => s.lien)).toEqual(['/sites', '/personnel', '/langues']);
     expect(sections.filter((s) => !s.ailleurs).every((s) => s.lien.startsWith('/parametres/'))).toBe(true);
   });
 });

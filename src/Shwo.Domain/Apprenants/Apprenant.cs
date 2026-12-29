@@ -159,6 +159,17 @@ public sealed class Apprenant : Entite, IAvecPhoto
         ArchiveLe = maintenant;
     }
 
+    /// <summary>Archivé par erreur, ou de retour : il réapparaît dans la liste avec tout son dossier.</summary>
+    public void RemettreDansLaListe()
+    {
+        if (!EstArchive)
+        {
+            throw new InvalidOperationException("Cet apprenant n'est pas archivé.");
+        }
+
+        ArchiveLe = null;
+    }
+
     private void ExigerActif(string action)
     {
         if (EstArchive)

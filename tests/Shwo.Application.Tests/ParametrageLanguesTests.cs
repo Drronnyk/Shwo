@@ -153,20 +153,19 @@ public class ParametrageLanguesTests
     // --- Préparation et aperçu ---
 
     [Fact]
-    public void Une_langue_est_prete_sur_un_site_ouvert_quand_chaque_niveau_a_un_prix()
+    public void Une_langue_est_prete_des_qu_un_niveau_a_un_prix_sur_un_site_ouvert()
     {
         _anglais.DefinirNiveaux([(Niveau.A1, 12), (Niveau.A2, 12)]);
         _anglais.ActiverSur(_akwa.Id);
-        Prix(_akwa.Id, Niveau.A1, 20_000m);
 
-        PreparationSiteDto incomplete = PreparationSiteDto.Evaluer(_anglais, _akwa.Id, _tarifs.Tarifs);
-        Prix(_akwa.Id, Niveau.A2, 22_000m);
+        PreparationSiteDto sansPrix = PreparationSiteDto.Evaluer(_anglais, _akwa.Id, _tarifs.Tarifs);
+        Prix(_akwa.Id, Niveau.A1, 20_000m);
         PreparationSiteDto prete = PreparationSiteDto.Evaluer(_anglais, _akwa.Id, _tarifs.Tarifs);
         PreparationSiteDto fermee = PreparationSiteDto.Evaluer(_anglais, _bastos.Id, _tarifs.Tarifs);
 
-        Assert.False(incomplete.Prete);
-        Assert.Equal([Niveau.A2], incomplete.NiveauxSansTarif);
+        Assert.False(sansPrix.Prete);
         Assert.True(prete.Prete);
+        Assert.Equal([Niveau.A1], prete.NiveauxProposes);
         Assert.False(fermee.Prete);
         Assert.False(fermee.Ouverte);
     }

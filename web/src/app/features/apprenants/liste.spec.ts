@@ -104,6 +104,33 @@ describe('Liste des apprenants', () => {
     requete.flush({ ...PAGE, page: 2, taille: 25 });
   });
 
+  it('montre les archivés au directeur seul, qui les remet dans la liste', async () => {
+    const archive = { ...PAGE.apprenants[1], situation: 'Archive' as const };
+    const { element, attendre } = await ouvrir('Directeur', { situation: 'Archive' });
+    const requete = serveur.expectOne((r) => r.url === '/api/apprenants/liste');
+    expect(requete.request.params.get('situation')).toBe('Archive');
+    requete.flush({ ...PAGE, apprenants: [archive], totalFiltre: 1, nombreDePages: 1 });
+    await attendre();
+    expect(element.querySelector('option[value="Archive"]')!.textContent).toBe('Archivés');
+
+    element.querySelector<HTMLButtonElement>('tbody .menu-ligne__bouton')!.click();
+    await attendre();
+    const choix = Array.from(element.querySelectorAll<HTMLElement>('tbody [role="menuitem"]'));
+    expect(choix.map((c) => c.textContent!.trim())).toEqual(['Voir la fiche', 'Remettre dans la liste']);
+    choix[1].click();
+    serveur.expectOne({ method: 'DELETE', url: '/api/apprenants/a2/archivage' }).flush({ id: 'a2' });
+    await attendre();
+    serveur.expectOne((r) => r.url === '/api/apprenants/liste').flush({ ...PAGE, apprenants: [] });
+    await attendre();
+    expect(TestBed.inject(Notifications).liste()[0].message).toBe('Jean Essomba est de nouveau dans la liste.');
+  });
+
+  it('ne propose pas les archivés à la secrétaire', async () => {
+    const { element } = await ouvrir('Secretaire');
+    serveur.expectOne((r) => r.url === '/api/apprenants/liste').flush(PAGE);
+    expect(element.querySelector('option[value="Archive"]')).toBeNull();
+  });
+
   it('change de taille de page en revenant à la première page', async () => {
     const { element, attendre } = await ouvrir('Secretaire', { page: '3' });
     serveur.expectOne((r) => r.url === '/api/apprenants/liste').flush({ ...PAGE, page: 3 });

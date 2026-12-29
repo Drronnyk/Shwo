@@ -5,11 +5,6 @@
   gap: var(--e5);
 }
 
-.drapeau {
-  border-radius: 2px;
-  box-shadow: 0 0 0 1px var(--trait);
-}
-
 .assistant__aide {
   color: var(--texte-doux);
   font-size: var(--taille-s);
@@ -42,10 +37,21 @@
   color: var(--encre);
 }
 
-.assistant__recherche {
-  flex: none;
-  max-width: none;
-  margin-right: 0;
+// Le nom prend toute la ligne : c'est par lui qu'on commence.
+.assistant__filtres {
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  .filtres__recherche {
+    flex: 1 0 100%;
+    max-width: none;
+    margin-right: 0;
+  }
+
+  .filtres__choix {
+    flex: 1;
+  }
 }
 
 .assistant__apprenants {

@@ -19,14 +19,17 @@ const anglais: Langue = {
 const prix = (niveau: 'A1' | 'A2', siteId = 'akwa'): Tarif => ({ id: niveau + siteId, langueId: 'en', siteId, niveau, prix: 75000 });
 
 describe('Préparation d’une langue', () => {
-  it('est prête quand elle est ouverte et que chaque niveau a un prix sur le site', () => {
-    expect(preparation(anglais, [prix('A1'), prix('A2')], 'akwa').prete).toBe(true);
+  it('est prête dès qu’un niveau a un prix sur le site : les autres n’y sont pas proposés', () => {
+    const p = preparation(anglais, [prix('A1'), prix('A2', 'bastos')], 'akwa');
+    expect(p.prete).toBe(true);
+    expect(p.niveauxProposes).toEqual(['A1']);
+    expect(cequiManque(p)).toBeNull();
   });
 
-  it('dit quels niveaux n’ont pas de prix', () => {
-    const p = preparation(anglais, [prix('A1'), prix('A2', 'bastos')], 'akwa');
+  it('n’est pas prête tant qu’aucun niveau n’a de prix', () => {
+    const p = preparation(anglais, [prix('A1', 'bastos')], 'akwa');
     expect(p.prete).toBe(false);
-    expect(cequiManque(p)).toBe('Prix manquant : A2');
+    expect(cequiManque(p)).toBe('Aucun prix sur ce site');
   });
 
   it('n’est pas prête sur un site où elle est fermée, même avec ses prix', () => {

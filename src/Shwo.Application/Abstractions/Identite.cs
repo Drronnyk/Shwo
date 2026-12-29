@@ -101,6 +101,12 @@ public interface IServiceIdentite
         Guid id, string ancienMotDePasse, string nouveauMotDePasse, CancellationToken ct);
 
     /// <summary>
+    /// Change son propre nom : celui de la fiche du personnel s'il y en a une, sinon celui du compte.
+    /// Refusé à un apprenant, dont le nom est celui de son dossier.
+    /// </summary>
+    Task<Resultat<IdentiteVerifiee>> ChangerNomAsync(Guid id, NomPersonne nom, CancellationToken ct);
+
+    /// <summary>
     /// Vrai si le compte existe, est actif et que le tampon du jeton est encore le bon. Un centre bloqué se voit ailleurs
     /// (VerifierAbonnement) : la personne doit apprendre pourquoi, pas être déconnectée sans explication.
     /// </summary>

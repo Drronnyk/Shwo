@@ -16,7 +16,8 @@ public sealed record ApprenantDto(
     Guid SiteId,
     DateTimeOffset? PhotoModifieeLe,
     ProfilApprenantDto Profil,
-    bool EstClient = false)
+    bool EstClient = false,
+    bool EstArchive = false)
 {
     /// <param name="avecPiece">
     /// Vrai pour le secrétariat et l'apprenant lui-même. Le numéro de la pièce est une donnée sensible :
@@ -32,5 +33,6 @@ public sealed record ApprenantDto(
         apprenant.SiteId,
         apprenant.PhotoModifieeLe,
         ProfilApprenantDto.Depuis(apprenant, avecPiece),
-        apprenant.EstClient);
+        apprenant.EstClient,
+        apprenant.EstArchive);
 }

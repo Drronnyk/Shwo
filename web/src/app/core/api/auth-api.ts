@@ -35,6 +35,16 @@ export class AuthApi {
     );
   }
 
+  /** Son propre nom. Le jeton rendu le porte : il remplace l'ancien. */
+  changerNom(prenom: string, nom: string): Promise<Jeton> {
+    return firstValueFrom(this.http.put<Jeton>(`${this.url}/moi`, { prenom, nom }));
+  }
+
+  /** Son propre mot de passe. L'ancien jeton n'est plus accepté : celui de la réponse le remplace. */
+  changerMotDePasse(ancienMotDePasse: string, nouveauMotDePasse: string): Promise<Jeton> {
+    return firstValueFrom(this.http.post<Jeton>(`${this.url}/mot-de-passe`, { ancienMotDePasse, nouveauMotDePasse }));
+  }
+
   /** Le lien d'invitation est-il encore valable ? 400 sinon. */
   verifierInvitation(jeton: string): Promise<Invitation> {
     return firstValueFrom(this.http.post<Invitation>(`${this.url}/invitation/verification`, { jeton }));

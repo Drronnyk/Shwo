@@ -123,7 +123,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
         Assert.Equal(25, encaissements.GetProperty("taille").GetInt32());
 
         // Et l'assistant la propose encore : il reste 15 000 à payer en anglais B1.
-        JsonElement aEncaisser = await secretaire.LireAsync($"/api/encaissements/a-encaisser?langueId={langueId}&niveau=B1");
+        JsonElement aEncaisser = await secretaire.LireAsync("/api/encaissements/a-encaisser");
         JsonElement dueAicha = Assert.Single(aEncaisser.EnumerateArray());
         Assert.Equal(inscriptionId, dueAicha.Champ("inscriptionId"));
         Assert.Equal(15_000, dueAicha.GetProperty("resteAPayer").GetDecimal());
@@ -420,7 +420,7 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
         (Guid siteId, Guid langueId, _, HttpClient secretaire) = await PreparerCentreAsync();
         HttpClient directeur = await api.DirecteurAsync();
 
-        // Un niveau A1 ajouté sans prix : la langue redevient « à compléter » sur le site.
+        // Un niveau A1 ajouté sans prix : la langue reste prête, et le site ne propose que le B1.
         await directeur.ModifierAsync(
             $"/api/langues/{langueId}/niveaux",
             new { niveaux = new[] { new { niveau = "A1", dureeSemaines = 10, description = "Se présenter." }, new { niveau = "B1", dureeSemaines = 12, description = "" } } },
@@ -431,8 +431,8 @@ public sealed class ParcoursTests(ApiShwo api) : IClassFixture<ApiShwo>
             .Single(a => a.GetProperty("langueId").GetGuid() == langueId);
         JsonElement site = apercu.GetProperty("sites").EnumerateArray().Single();
         Assert.Equal(siteId, site.GetProperty("siteId").GetGuid());
-        Assert.False(site.GetProperty("prete").GetBoolean());
-        Assert.Equal("A1", site.GetProperty("niveauxSansTarif")[0].GetString());
+        Assert.True(site.GetProperty("prete").GetBoolean());
+        Assert.Equal("B1", Assert.Single(site.GetProperty("niveauxProposes").EnumerateArray()).GetString());
 
         // La secrétaire ne peut pas inscrire en A1 tant qu'il n'a pas de prix, ni toucher la grille.
         Guid apprenantId = (await secretaire.PosterAsync(

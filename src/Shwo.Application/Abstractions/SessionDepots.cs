@@ -19,6 +19,9 @@ public interface ISessionDepot
     Task<IReadOnlyList<Session>> ListerAsync(Guid? siteId, DateOnly? finiesAvant, CancellationToken ct);
 
     void Ajouter(Session session);
+
+    /// <summary>Seulement une session qui n'a jamais eu d'inscrit : les dossiers gardent leur session pour toujours.</summary>
+    void Supprimer(Session session);
 }
 
 public interface ICreneauDepot

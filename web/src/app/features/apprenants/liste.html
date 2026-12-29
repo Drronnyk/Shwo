@@ -69,8 +69,8 @@
         <span class="visuellement-cache">Situation</span>
         <select (change)="choisir('situation', $event)">
           <option value="" [selected]="!situationDemandee()">Toutes les situations</option>
-          @for (s of listeDesSituations; track s[0]) {
-            <option [value]="s[0]" [selected]="situationDemandee() === s[0]">{{ s[1].libelle }}</option>
+          @for (s of listeDesSituations(); track s.valeur) {
+            <option [value]="s.valeur" [selected]="situationDemandee() === s.valeur">{{ s.libelle }}</option>
           }
         </select>
       </label>
@@ -161,13 +161,18 @@
                           <shwo-icone [icone]="icones.voir" taille="1.1em" />
                           Voir la fiche
                         </button>
-                        @if (peutEnregistrer()) {
+                        @if (a.situation === 'Archive') {
+                          <button type="button" role="menuitem" class="menu-ligne__choix" (click)="remettre(a)">
+                            <shwo-icone [icone]="icones.remettre" taille="1.1em" />
+                            Remettre dans la liste
+                          </button>
+                        } @else if (peutEnregistrer()) {
                           <button type="button" role="menuitem" class="menu-ligne__choix" (click)="voir(a.id, true)">
                             <shwo-icone [icone]="icones.modifier" taille="1.1em" />
                             Modifier
                           </button>
                         }
-                        @if (peutArchiver()) {
+                        @if (peutArchiver() && a.situation !== 'Archive') {
                           <div class="menu-ligne__separateur" role="separator"></div>
                           <button type="button" role="menuitem" class="menu-ligne__choix menu-ligne__choix--danger" (click)="archiver(a)">
                             <shwo-icone [icone]="icones.archiver" taille="1.1em" />

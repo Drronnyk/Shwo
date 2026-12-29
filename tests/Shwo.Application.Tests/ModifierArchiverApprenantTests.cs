@@ -1,9 +1,12 @@
 using Microsoft.Extensions.Time.Testing;
 using Shwo.Application.Apprenants;
+using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
+using Shwo.Application.Plateforme;
 using Shwo.Application.Tests.Fakes;
 using Shwo.Domain.Apprenants;
 using Shwo.Domain.Inscriptions;
+using Shwo.Domain.Plateforme;
 using Shwo.Domain.Referentiel;
 using Shwo.Domain.ValueObjects;
 
@@ -214,5 +217,61 @@ public class ModifierArchiverApprenantTests
         Assert.Equal(paul.Id, Assert.Single(page.Apprenants).Id);
         Assert.Equal(1, page.Indicateurs.Total);
         Assert.Equal(paul.Id, Assert.Single(trouves).Id);
+    }
+
+    // ---------- Archivés : les retrouver, les remettre ----------
+
+    private ListerApprenants Lister(Guid? siteImpose = null) =>
+        new(_apprenants, _inscriptions, _horloge, new FauxPerimetre(siteImpose));
+
+    private RemettreApprenant Remettre(LimitesDuForfait? limites = null, Guid? siteImpose = null) =>
+        new(_apprenants, limites ?? FauxForfait.SansLimite(), _uniteDeTravail, new FauxPerimetre(siteImpose));
+
+    [Fact]
+    public async Task Le_directeur_retrouve_les_archives_et_eux_seuls()
+    {
+        _apprenants.Ajouter(Apprenant.Creer("Mbarga", "Paul", Telephone.Creer("677654321"), null, LangueInterface.Francais, Akwa));
+        _aicha.Archiver(_horloge.GetUtcNow());
+
+        PageApprenantsDto page = await Lister().ExecuterAsync(new ListerApprenantsRequete(Akwa, "mbarga", Situation: SituationApprenant.Archive));
+
+        LigneApprenantDto ligne = Assert.Single(page.Apprenants);
+        Assert.Equal((_aicha.Id, SituationApprenant.Archive), (ligne.Id, ligne.Situation));
+        Assert.Equal(1, page.Indicateurs.Total);
+    }
+
+    [Fact]
+    public async Task Une_secretaire_ne_voit_pas_les_archives()
+    {
+        _aicha.Archiver(_horloge.GetUtcNow());
+
+        Assert.Empty((await Lister(siteImpose: Akwa).ExecuterAsync(
+            new ListerApprenantsRequete(Akwa, Situation: SituationApprenant.Archive))).Apprenants);
+    }
+
+    [Fact]
+    public async Task Un_archive_remis_revient_dans_la_liste_son_espace_reste_ferme()
+    {
+        await _identite.CreerCompteApprenantAsync("aicha@exemple.cm", "MotDePasse123", _aicha.Id, Akwa, default);
+        await Archiver().ExecuterAsync(_aicha.Id);
+
+        Resultat<ApprenantDto> resultat = await Remettre().ExecuterAsync(_aicha.Id);
+
+        Assert.True(resultat.EstSucces);
+        Assert.False(_aicha.EstArchive);
+        Assert.Equal(_aicha.Id, Assert.Single((await Lister().ExecuterAsync(new ListerApprenantsRequete(Akwa))).Apprenants).Id);
+        Assert.False(Assert.Single(_identite.Comptes).Actif);
+    }
+
+    [Fact]
+    public async Task On_ne_remet_que_quelqu_un_d_archive_et_dans_la_limite_du_forfait()
+    {
+        Assert.Equal("introuvable", (await Remettre().ExecuterAsync(_aicha.Id)).Erreur!.Code);
+
+        _aicha.Archiver(_horloge.GetUtcNow());
+        FauxForfait plein = new(new LimitesForfait(1, 1, 1, null, null)) { Usage = new UsageCentre(1, 1, 1, 1) };
+
+        Assert.False((await Remettre(plein.Limites).ExecuterAsync(_aicha.Id)).EstSucces);
+        Assert.True(_aicha.EstArchive);
     }
 }

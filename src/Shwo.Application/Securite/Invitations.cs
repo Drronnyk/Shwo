@@ -40,9 +40,6 @@ public sealed record AccepterInvitationCommande(string? Jeton, string? MotDePass
 /// </remarks>
 public sealed class AccepterInvitation(IServiceIdentite identite, IMembrePersonnelDepot membres, IUniteDeTravail uniteDeTravail)
 {
-    /// <summary>La taille des colonnes du compte, pour le prénom comme pour le nom.</summary>
-    public const int LongueurMaxNom = 80;
-
     /// <summary>Même message pour un lien inconnu, expiré ou déjà utilisé : on ne dit pas lequel.</summary>
     internal static readonly Erreur LienInvalide = Erreur.Invalide(
         "Ce lien d'invitation n'est plus valable. Une nouvelle invitation est nécessaire pour activer le compte.");
@@ -55,8 +52,8 @@ public sealed class AccepterInvitation(IServiceIdentite identite, IMembrePersonn
             return LienInvalide;
         }
 
-        NomPersonne nom = new(SansEspacesEnTrop(commande.Prenom), SansEspacesEnTrop(commande.Nom));
-        if ((Verifier(nom.Prenom, "prénom") ?? Verifier(nom.Nom, "nom")
+        NomPersonne nom = SaisieNom.Nettoyer(commande.Prenom, commande.Nom);
+        if ((SaisieNom.Verifier(nom)
             ?? SaisieMotDePasse.Verifier(commande.MotDePasse, commande.Confirmation)) is Erreur erreur)
         {
             return erreur;
@@ -83,15 +80,4 @@ public sealed class AccepterInvitation(IServiceIdentite identite, IMembrePersonn
             },
             ct);
     }
-
-    /// <summary>« Awa   Marie » devient « Awa Marie » : ce nom s'affiche tel quel dans l'application.</summary>
-    private static string SansEspacesEnTrop(string? texte) =>
-        string.Join(' ', (texte ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-
-    private static Erreur? Verifier(string valeur, string champ) => valeur.Length switch
-    {
-        0 => Erreur.Invalide($"Saisissez votre {champ}."),
-        > LongueurMaxNom => Erreur.Invalide($"Votre {champ} ne peut pas dépasser {LongueurMaxNom} caractères."),
-        _ => null,
-    };
 }

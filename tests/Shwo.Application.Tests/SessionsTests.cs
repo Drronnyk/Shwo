@@ -235,4 +235,44 @@ public class SessionsTests
         Assert.True((await creerExamen.ExecuterAsync(new("Goethe-Zertifikat B1", null, _allemand.Id, Niveau.B2))).EstSucces);
         Assert.Equal("conflit", (await creerCreneau.ExecuterAsync(new("matin", new TimeOnly(9, 0), new TimeOnly(11, 0)))).Erreur!.Code);
     }
+
+    // ---------- Supprimer une session créée par erreur ----------
+
+    private SupprimerSession Supprimer(FauxPerimetre? qui = null) => new(_sessions, _inscriptions, _uniteDeTravail, qui ?? FauxPerimetre.Tous);
+
+    [Fact]
+    public async Task Une_session_qui_n_a_jamais_eu_d_inscrit_est_supprimee()
+    {
+        Guid id = (await Creer().ExecuterAsync(CoursA1())).Valeur!.Id;
+
+        Resultat<bool> resultat = await Supprimer(Secretaire).ExecuterAsync(id);
+
+        Assert.True(resultat.EstSucces);
+        Assert.Empty(_sessions.Sessions);
+        Assert.Contains(id, _sessions.Verrouillees);
+    }
+
+    [Fact]
+    public async Task Une_session_qui_a_eu_un_inscrit_meme_annule_est_gardee()
+    {
+        Guid id = (await Creer().ExecuterAsync(CoursA1())).Valeur!.Id;
+        Inscription dossier = Inscription.CreerPourCours(
+            Guid.NewGuid(), _sessions.Sessions.Single(), _tarifs.Tarifs.Single(), Montant.Creer(10_000m), Le6Janvier);
+        dossier.Annuler("Erreur de saisie", Le6Janvier);
+        _inscriptions.Ajouter(dossier);
+
+        Resultat<bool> resultat = await Supprimer().ExecuterAsync(id);
+
+        Assert.Equal("conflit", resultat.Erreur!.Code);
+        Assert.Single(_sessions.Sessions);
+    }
+
+    [Fact]
+    public async Task Une_secretaire_ne_supprime_pas_la_session_d_un_autre_site()
+    {
+        Guid id = (await Creer().ExecuterAsync(CoursA1())).Valeur!.Id;
+
+        Assert.Equal("introuvable", (await Supprimer(new FauxPerimetre(_bastos.Id)).ExecuterAsync(id)).Erreur!.Code);
+        Assert.Single(_sessions.Sessions);
+    }
 }

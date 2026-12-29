@@ -3,7 +3,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import {
-  ChevronLeft, ChevronRight, CircleAlert, Eye, GraduationCap, Pencil, Phone, RefreshCw, RotateCcw, Search, Trash2,
+  ArchiveRestore, ChevronLeft, ChevronRight, CircleAlert, Eye, GraduationCap, Pencil, Phone, RefreshCw, RotateCcw, Search, Trash2,
   UserRoundPlus, UserRoundX, UsersRound,
 } from 'lucide';
 import type { IconNode } from 'lucide';
@@ -32,6 +32,7 @@ const SITUATIONS: Record<SituationApprenant, { libelle: string; ton: TonPastille
   EnRetard: { libelle: 'En retard', ton: 'alerte' },
   SansInscription: { libelle: 'Sans inscription', ton: 'neutre' },
   Client: { libelle: 'Client', ton: 'neutre' },
+  Archive: { libelle: 'Archivé', ton: 'neutre' },
 };
 
 const CHAMPS: { valeur: ChampRecherche; libelle: string }[] = [
@@ -91,17 +92,22 @@ export class ListeApprenants implements OnInit {
   protected readonly icones = {
     recherche: Search, nouveau: UserRoundPlus, actualiser: RefreshCw, reinitialiser: RotateCcw, telephone: Phone,
     precedent: ChevronLeft, suivant: ChevronRight, alerte: CircleAlert,
-    voir: Eye, modifier: Pencil, archiver: Trash2,
+    voir: Eye, modifier: Pencil, archiver: Trash2, remettre: ArchiveRestore,
   };
   protected readonly tailles = TAILLES;
   protected readonly champs = CHAMPS;
   protected readonly indicateurs = INDICATEURS;
   protected readonly situations = SITUATIONS;
-  protected readonly listeDesSituations = Object.entries(SITUATIONS) as [SituationApprenant, { libelle: string }][];
 
   /** Enregistrer et modifier : le secrétariat. Archiver : le directeur seul. Voir : tout le personnel. */
   protected readonly peutEnregistrer = computed(() => this.session.aLeRole('Directeur', 'Secretaire'));
   protected readonly peutArchiver = computed(() => this.session.aLeRole('Directeur'));
+  /** Les archivés ne se proposent qu'au directeur : lui seul peut les remettre dans la liste. */
+  protected readonly listeDesSituations = computed(() =>
+    (Object.keys(SITUATIONS) as SituationApprenant[])
+      .filter((s) => s !== 'Archive' || this.peutArchiver())
+      .map((s) => ({ valeur: s, libelle: s === 'Archive' ? 'Archivés' : SITUATIONS[s].libelle })),
+  );
   protected readonly nomDuSite = computed(() => {
     const id = this.site.id();
     return id ? this.referentiel.nomSite(id) : '';
@@ -232,6 +238,17 @@ export class ListeApprenants implements OnInit {
         this.liste.reload();
       },
     });
+  }
+
+  protected async remettre(apprenant: LigneApprenant): Promise<void> {
+    try {
+      await this.api.remettre(apprenant.id);
+      this.notifications.afficher(`${apprenant.prenom} ${apprenant.nom} est de nouveau dans la liste.`);
+      this.liste.reload();
+    } catch (e) {
+      const probleme = lireProbleme(e);
+      this.notifications.afficher(probleme.detail ?? probleme.title, 'erreur');
+    }
   }
 
   /** Tout changement de recherche ou de filtre ramène à la première page. */

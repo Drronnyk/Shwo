@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, resource } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CalendarDays, CircleAlert, Lock, LockOpen, Pencil, UsersRound } from 'lucide';
+import { CalendarDays, CircleAlert, Lock, LockOpen, Pencil, Trash2, UsersRound } from 'lucide';
 import { lireProbleme } from '../../core/api/problemes';
 import { SessionsApi } from '../../core/api/sessions-api';
 import { SessionFormation } from '../../core/modeles';
@@ -39,7 +39,7 @@ export class FicheDeSession {
   private readonly notifications = inject(Notifications);
   private readonly confirmation = inject(Confirmation);
   protected readonly referentiel = inject(Referentiel);
-  protected readonly icones = { alerte: CircleAlert, modifier: Pencil, fermer: Lock, rouvrir: LockOpen };
+  protected readonly icones = { alerte: CircleAlert, modifier: Pencil, fermer: Lock, rouvrir: LockOpen, supprimer: Trash2 };
   protected readonly etat = etatInscriptions;
   protected readonly emploiDuTemps = resumeEmploiDuTemps;
   protected readonly places = resumePlaces;
@@ -71,6 +71,22 @@ export class FicheDeSession {
     this.fiche.reload(); // les dates des inscrits ont pu bouger aussi
     this.notifications.afficher(`Session ${this.referentiel.nomFormation(session)} enregistrée.`);
     this.modifie.emit();
+  }
+
+  protected async supprimer(session: SessionFormation): Promise<void> {
+    const nom = this.referentiel.nomFormation(session);
+    await this.confirmation.demander({
+      operation: `supprimer la session ${nom}`,
+      consequence: 'Elle sera effacée définitivement.',
+      bouton: 'Supprimer',
+      danger: true,
+      faire: async () => {
+        await this.api.supprimer(session.id);
+        this.notifications.afficher(`Session ${nom} supprimée.`);
+        this.modifie.emit();
+        this.fermer.emit();
+      },
+    });
   }
 
   protected async changerInscriptions(session: SessionFormation): Promise<void> {

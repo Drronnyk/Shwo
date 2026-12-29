@@ -22,7 +22,7 @@ const TOUS = '*';
 /**
  * L'onglet Prix et frais : le prix du niveau entier, un niveau par ligne et un site par colonne.
  * L'apprenant le paie librement jusqu'à la fin du niveau. Le directeur remplit la grille, peut copier
- * les prix d'un site vers un autre ou vers tous, puis enregistre d'un coup ; une case vide retire le prix.
+ * les prix d'un site vers un autre ou vers tous, puis enregistre d'un coup ; une case vide : le niveau n'est pas proposé sur ce site.
  * En dessous : les frais d'inscription de la langue, payés une fois au début de chaque inscription.
  */
 @Component({
@@ -71,13 +71,13 @@ const TOUS = '*';
                     @if (peutModifier()) {
                       <input class="saisie-compacte grille__case" type="number" min="0" step="500" inputmode="numeric"
                         [class.grille__case--vide]="!saisie()[cle(s.id, n.niveau)]"
-                        [value]="saisie()[cle(s.id, n.niveau)] ?? ''" placeholder="À fixer"
+                        [value]="saisie()[cle(s.id, n.niveau)] ?? ''" placeholder="Non proposé"
                         [attr.aria-label]="'Prix ' + n.niveau + ' à ' + s.nom"
                         (input)="taper(s.id, n.niveau, $event)" />
                     } @else if (prix(s.id, n.niveau); as t) {
                       {{ fcfa(t.prix) }} <span class="grille__devise">FCFA</span>
                     } @else {
-                      <span class="grille__manque">À fixer</span>
+                      <span class="grille__manque">Non proposé</span>
                     }
                   </td>
                 }
@@ -157,7 +157,7 @@ const TOUS = '*';
     .grille__case { width: 8.5rem; text-align: right; }
     .grille__case--vide { border-style: dashed; }
     .grille__devise { font-size: var(--taille-xs); color: var(--texte-doux); }
-    .grille__manque { font-size: var(--taille-s); font-weight: 600; color: var(--ocre); }
+    .grille__manque { font-size: var(--taille-s); color: var(--texte-doux); }
     .copie {
       display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2) var(--e3); margin-top: var(--e4);
       padding: var(--e3) var(--e4); border-radius: var(--rayon-controle); background: var(--brume); color: var(--texte-doux);

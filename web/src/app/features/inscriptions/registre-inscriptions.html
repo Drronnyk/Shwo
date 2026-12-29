@@ -253,7 +253,7 @@
 
   @if (aEncaisser(); as e) {
     <shwo-assistant-encaissement [siteId]="siteId()!" [nomSite]="nomDuSite()"
-                                 [preselection]="{ apprenant: e, langueId: e.langueId, niveau: e.niveau }"
+                                 [preselection]="e"
                                  (fermer)="aEncaisser.set(null)" (encaisse)="actualiser()" />
   }
 

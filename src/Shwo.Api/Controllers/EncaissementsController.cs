@@ -57,31 +57,17 @@ public sealed class EncaissementsController : ControllerBase
     }
 
     /// <summary>
-    /// Pour une langue et un niveau, les apprenants du site qui doivent encore payer, par ordre alphabétique.
+    /// Les apprenants du site qui doivent encore payer, par ordre alphabétique : une ligne par inscription.
     /// </summary>
-    /// <param name="langueId">La langue choisie.</param>
-    /// <param name="niveau">Le niveau choisi (A1 à C2).</param>
     /// <param name="siteId">Le site voulu. Une secrétaire voit toujours le sien.</param>
     /// <param name="lister">Le cas d'usage, fourni par l'injection de dépendances.</param>
     /// <param name="ct">Annulation de la requête.</param>
     /// <response code="200">Les apprenants avec ce qui leur reste à payer.</response>
-    /// <response code="400">Langue manquante.</response>
     [HttpGet("a-encaisser")]
     [Authorize(Policy = Politiques.Secretariat)]
-    [ProducesResponseType<IReadOnlyList<ApprenantAEncaisserDto>>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<IReadOnlyList<ApprenantAEncaisserDto>>> AEncaisser(
-        [FromQuery] Guid langueId,
-        [FromQuery] Niveau niveau,
-        [FromQuery] Guid? siteId,
-        [FromServices] ListerAEncaisser lister,
-        CancellationToken ct)
-    {
-        Resultat<IReadOnlyList<ApprenantAEncaisserDto>> resultat = await lister.ExecuterAsync(
-            new ListerAEncaisserRequete(siteId, langueId, niveau), ct);
-
-        return resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);
-    }
+    public Task<IReadOnlyList<ApprenantAEncaisserDto>> AEncaisser(
+        [FromQuery] Guid? siteId, [FromServices] ListerAEncaisser lister, CancellationToken ct) =>
+        lister.ExecuterAsync(new ListerAEncaisserRequete(siteId), ct);
 
     /// <summary>Le point de caisse d'un jour : les totaux par mode et par personne, et chaque opération.</summary>
     /// <param name="siteId">Le site voulu. Une secrétaire voit toujours le sien.</param>
