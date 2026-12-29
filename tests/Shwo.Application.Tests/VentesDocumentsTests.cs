@@ -55,7 +55,7 @@ public class VentesDocumentsTests
 
     private VendreDocument Vendre(Guid? siteImpose = null, Guid? centreId = null) => new(
         _inscriptions, _documents, _sites, _uniteDeTravail, _horloge, new FauxPerimetre(siteImpose),
-        _centres, new FauxCentreCourant(centreId), NullLogger<VendreDocument>.Instance);
+        _centres, new FauxCentreCourant(centreId), new FauxReferencePaiementDepot(_inscriptions), NullLogger<VendreDocument>.Instance);
 
     private AnnulerVenteDocument Annuler(Guid? siteImpose = null) => new(
         _inscriptions, _documents, _uniteDeTravail, _horloge, new FauxPerimetre(siteImpose), NullLogger<AnnulerVenteDocument>.Instance);

@@ -120,7 +120,7 @@ public sealed class InscrireApprenant(
         }
 
         List<Inscription> enCours = (await inscriptions.ListerParApprenantAsync(apprenant.Id, ct))
-            .Where(i => i.Statut != StatutInscription.Terminee)
+            .Where(i => i.EstOuverte)
             .ToList();
         if (enCours.Any(i => i.SessionId == session.Id))
         {

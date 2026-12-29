@@ -45,6 +45,7 @@ public sealed class JournalTests(ApiShwo api) : IClassFixture<ApiShwo>
         await directeur.PosterAsync(
             $"{inscription}/paiements/{paiement.Champ("paiementId")}/annulation", new { motif = "Billet refusé" }, HttpStatusCode.OK);
         await secretaire.PosterAsync($"{inscription}/ventes", new { documentId, quantite = 2, mode = "OrangeMoney", reference = "OM-1" }, HttpStatusCode.Created);
+        await secretaire.PosterAsync($"{inscription}/annulation", new { motif = "Mauvais niveau" }, HttpStatusCode.OK);
 
         Assert.Equal(
             [
@@ -55,6 +56,7 @@ public sealed class JournalTests(ApiShwo api) : IClassFixture<ApiShwo>
                 (awa, $"Paiement {paiement.GetProperty("numeroRecu").GetString()} : 20 000 FCFA de Paul Ngono, espèces"),
                 (patron, $"Paiement {paiement.GetProperty("numeroRecu").GetString()} annulé : 20 000 FCFA de Paul Ngono. Motif : Billet refusé"),
                 (awa, "Vente REC-000002 : 2 × « Menschen A1 » à Paul Ngono, 30 000 FCFA, Orange Money"),
+                (awa, "Inscription de Paul Ngono annulée : Allemand A1. Motif : Mauvais niveau"),
             ],
             await JournalAsync(directeur, "Argent"));
 

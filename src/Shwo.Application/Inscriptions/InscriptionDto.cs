@@ -47,6 +47,7 @@ public sealed record LivreComprisDto(Guid Id, Guid DocumentId, string Titre, Dat
 /// </summary>
 /// <param name="SessionId">Null pour une inscription d'avant les sessions.</param>
 /// <param name="Examen">Pour une préparation : le nom de l'examen. Null pour un cours.</param>
+/// <param name="MotifAnnulation">Null tant que l'inscription n'est pas annulée.</param>
 public sealed record InscriptionDto(
     Guid Id,
     Guid ApprenantId,
@@ -70,7 +71,8 @@ public sealed record InscriptionDto(
     Niveau? NiveauSuivant = null,
     bool PretePourNiveauSuivant = false,
     Guid? SessionId = null,
-    string? Examen = null)
+    string? Examen = null,
+    string? MotifAnnulation = null)
 {
     /// <param name="aujourdHui">Sert à repérer les échéances en retard (au-delà du délai de grâce).</param>
     public static InscriptionDto Depuis(Inscription inscription, DateOnly aujourdHui)
@@ -123,6 +125,7 @@ public sealed record InscriptionDto(
             inscription.Examen is null ? inscription.Niveau.Suivant() : null,
             inscription.EstPretePourLeNiveauSuivant(aujourdHui),
             inscription.SessionId,
-            inscription.Examen);
+            inscription.Examen,
+            inscription.MotifAnnulation);
     }
 }

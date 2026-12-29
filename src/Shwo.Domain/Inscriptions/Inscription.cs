@@ -11,7 +11,7 @@ namespace Shwo.Domain.Inscriptions;
 /// d'un examen), dans un site, à partir d'une date. Elle contrôle ses échéances et ses paiements.
 /// </summary>
 /// <remarks>
-/// Cycle de vie : Active ⇄ Suspendue, puis Terminee (état final).
+/// Cycle de vie : Active ⇄ Suspendue, puis Terminee. Annulee (état final) pour une inscription faite par erreur.
 /// Ce qui est dû : les frais d'inscription de la langue, le premier jour, puis le prix du niveau,
 /// à la fin du niveau. Entre les deux, l'apprenant paie ce qu'il veut, quand il veut.
 /// Les frais non réglés 7 jours après le début sont en retard ; le solde du niveau l'est dès le lendemain de la fin du niveau.
@@ -55,6 +55,14 @@ public sealed class Inscription : Entite
     public DateTimeOffset? RelanceLe { get; private set; }
 
     public StatutInscription Statut { get; private set; }
+
+    /// <summary>Pourquoi l'inscription a été annulée. Null tant qu'elle ne l'est pas.</summary>
+    public string? MotifAnnulation { get; private set; }
+
+    public DateOnly? AnnuleeLe { get; private set; }
+
+    /// <summary>En cours ou en pause : elle garde sa place dans la session. Terminée ou annulée, elle la libère.</summary>
+    public bool EstOuverte => Statut is StatutInscription.Active or StatutInscription.Suspendue;
 
     /// <summary>Le prix du niveau, copié depuis le tarif au moment de l'inscription.</summary>
     public Montant Prix { get; private set; }
@@ -201,7 +209,7 @@ public sealed class Inscription : Entite
 
     /// <summary>
     /// La session a changé de dates : le cours et ce qui est dû suivent. Celui qui devait commencer avec la session
-    /// commence toujours avec elle ; un retardataire garde son jour d'arrivée. Un dossier terminé ne bouge plus.
+    /// commence toujours avec elle ; un retardataire garde son jour d'arrivée. Un dossier terminé ou annulé ne bouge plus.
     /// </summary>
     /// <param name="ancienDebut">Le début de la session avant le changement.</param>
     public void SuivreSession(Session session, DateOnly ancienDebut)
@@ -212,7 +220,7 @@ public sealed class Inscription : Entite
             throw new InvalidOperationException("Cette inscription n'est pas dans cette session.");
         }
 
-        if (Statut == StatutInscription.Terminee)
+        if (!EstOuverte)
         {
             return;
         }
@@ -240,9 +248,9 @@ public sealed class Inscription : Entite
     {
         ArgumentNullException.ThrowIfNull(actuelle);
         ArgumentNullException.ThrowIfNull(nouvelle);
-        if (Statut == StatutInscription.Terminee)
+        if (!EstOuverte)
         {
-            throw new InvalidOperationException("Cette inscription est terminée : elle ne change plus de créneau.");
+            throw new InvalidOperationException($"Cette inscription est {LibelleClose} : elle ne change plus de créneau.");
         }
 
         if (SessionId != actuelle.Id || !actuelle.EstLaMemeAUnAutreCreneau(nouvelle))
@@ -285,9 +293,9 @@ public sealed class Inscription : Entite
     /// </summary>
     public void Terminer(DateOnly dateFin)
     {
-        if (Statut == StatutInscription.Terminee)
+        if (!EstOuverte)
         {
-            throw new InvalidOperationException("L'inscription est déjà terminée.");
+            throw new InvalidOperationException($"L'inscription est déjà {LibelleClose}.");
         }
 
         if (dateFin < DateDebut)
@@ -300,10 +308,48 @@ public sealed class Inscription : Entite
     }
 
     /// <summary>
-    /// Enregistre une somme reçue. Un paiement partiel est accepté, et un trop-perçu devient une avance.
+    /// Annule une inscription faite par erreur, quel que soit son avancement : plus rien n'est dû. L'argent reçu et le
+    /// livre remis se règlent d'abord, pour que la caisse et le stock restent justes. Les documents achetés à part ne bougent pas.
+    /// </summary>
+    public void Annuler(string motif, DateOnly le)
+    {
+        if (Statut == StatutInscription.Annulee)
+        {
+            throw new InvalidOperationException("L'inscription est déjà annulée.");
+        }
+
+        if (TotalPaye != Montant.Zero)
+        {
+            throw new InvalidOperationException("Annulez d'abord les paiements de cette inscription.");
+        }
+
+        if (_livresCompris.FirstOrDefault(l => l.RemisLe is not null) is LivreCompris remis)
+        {
+            throw new InvalidOperationException($"« {remis.Titre} » a déjà été remis : annulez d'abord sa remise.");
+        }
+
+        MotifAnnulation = Garde.TexteObligatoire(motif, "Le motif d'annulation", Paiement.LongueurMaxMotif, nameof(motif));
+        AnnuleeLe = le;
+        Statut = StatutInscription.Annulee;
+    }
+
+    private string LibelleClose => Statut == StatutInscription.Annulee ? "annulée" : "terminée";
+
+    private void RefuserSiAnnulee()
+    {
+        if (Statut == StatutInscription.Annulee)
+        {
+            throw new InvalidOperationException("Cette inscription est annulée.");
+        }
+    }
+
+    /// <summary>
+    /// Enregistre une somme reçue, même après la fin des cours : ce qui est dû reste dû.
+    /// Un paiement partiel est accepté, et un trop-perçu devient une avance.
     /// </summary>
     public Paiement EnregistrerPaiement(Montant montant, ModePaiement mode, string? reference, DateOnly datePaiement)
     {
+        RefuserSiAnnulee();
         Paiement paiement = Paiement.Creer(montant, mode, reference, datePaiement);
         _paiements.Add(paiement);
         return paiement;
@@ -326,9 +372,9 @@ public sealed class Inscription : Entite
         Guid documentId, string titre, Montant prixUnitaire, int quantite, ModePaiement mode, string? reference, DateOnly dateVente,
         Guid? paiementId = null)
     {
-        if (Statut == StatutInscription.Terminee)
+        if (!EstOuverte)
         {
-            throw new InvalidOperationException("Cette inscription est terminée : on n'y vend plus de documents.");
+            throw new InvalidOperationException($"Cette inscription est {LibelleClose} : on n'y vend plus de documents.");
         }
 
         VenteDocument vente = VenteDocument.Creer(documentId, titre, prixUnitaire, quantite, mode, reference, dateVente);
@@ -383,6 +429,7 @@ public sealed class Inscription : Entite
     /// <summary>L'apprenant reçoit le livre. Refusé s'il l'a déjà : un livre perdu se rachète comme une vente ordinaire.</summary>
     public LivreCompris RemettreLivre(Guid livreId, DateOnly le)
     {
+        RefuserSiAnnulee();
         LivreCompris livre = Livre(livreId);
         livre.Remettre(le);
         return livre;
@@ -400,7 +447,10 @@ public sealed class Inscription : Entite
         _livresCompris.SingleOrDefault(l => l.Id == livreId)
         ?? throw new InvalidOperationException("Ce livre n'est pas compris dans cette inscription.");
 
-    public Montant TotalDu => _echeances.Aggregate(Montant.Zero, (total, e) => total + e.MontantDu);
+    /// <summary>Les échéances restent en base pour mémoire, mais une inscription annulée ne doit plus rien.</summary>
+    private IEnumerable<Echeance> EcheancesDues => Statut == StatutInscription.Annulee ? [] : _echeances;
+
+    public Montant TotalDu => EcheancesDues.Aggregate(Montant.Zero, (total, e) => total + e.MontantDu);
 
     public Montant TotalPaye => _paiements
         .Where(p => !p.EstAnnule)
@@ -430,7 +480,7 @@ public sealed class Inscription : Entite
         Montant disponible = TotalPaye;
         List<SituationEcheance> situation = [];
 
-        foreach (Echeance echeance in _echeances.OrderBy(e => e.DateEcheance).ThenBy(e => e.Numero))
+        foreach (Echeance echeance in EcheancesDues.OrderBy(e => e.DateEcheance).ThenBy(e => e.Numero))
         {
             Montant paye = disponible >= echeance.MontantDu ? echeance.MontantDu : disponible;
             disponible -= paye;
@@ -442,7 +492,7 @@ public sealed class Inscription : Entite
 
     /// <summary>
     /// Le niveau est fini (sa date de fin est arrivée) et entièrement payé : on peut proposer le niveau suivant.
-    /// Jamais pour une inscription suspendue ou terminée, ni après le C2, ni pour une préparation d'examen.
+    /// Jamais pour une inscription suspendue, terminée ou annulée, ni après le C2, ni pour une préparation d'examen.
     /// </summary>
     public bool EstPretePourLeNiveauSuivant(DateOnly aujourdHui) =>
         Statut == StatutInscription.Active

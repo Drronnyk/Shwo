@@ -26,6 +26,7 @@ public sealed class EnregistrerPaiement(
     IPerimetreUtilisateur perimetre,
     ICentreDepot centres,
     ICentreCourant centreCourant,
+    IReferencePaiementDepot references,
     ILogger<EnregistrerPaiement> journal)
 {
     public async Task<Resultat<PaiementEnregistre>> ExecuterAsync(
@@ -39,9 +40,19 @@ public sealed class EnregistrerPaiement(
             return Erreur.Introuvable("L'inscription");
         }
 
+        if (inscription.Statut == StatutInscription.Annulee)
+        {
+            return Erreur.Conflit("Cette inscription est annulée : on n'y encaisse plus.");
+        }
+
         if (await MoyenDePaiement.RefusAsync(centres, centreCourant, commande.Mode, ct) is Erreur refus)
         {
             return refus;
+        }
+
+        if (await ReferenceDejaEnregistree.RefusAsync(references, commande.Mode, commande.Reference, inscription.ApprenantId, estPaiement: true, ct) is Erreur doublon)
+        {
+            return doublon;
         }
 
         DateOnly aujourdHui = horloge.AujourdHui();

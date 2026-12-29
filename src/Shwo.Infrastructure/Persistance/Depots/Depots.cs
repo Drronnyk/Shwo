@@ -143,11 +143,11 @@ internal sealed class InscriptionDepot(ShwoDbContext db) : IInscriptionDepot
         await db.Inscriptions.Where(i => i.SessionId == sessionId).ToListAsync(ct);
 
     public Task<int> CompterPlacesPrisesAsync(Guid sessionId, CancellationToken ct) =>
-        db.Inscriptions.CountAsync(i => i.SessionId == sessionId && i.Statut != StatutInscription.Terminee, ct);
+        db.Inscriptions.CountAsync(i => i.SessionId == sessionId && (i.Statut == StatutInscription.Active || i.Statut == StatutInscription.Suspendue), ct);
 
     public async Task<IReadOnlyDictionary<Guid, int>> PlacesPrisesAsync(Guid? siteId, CancellationToken ct) =>
         await db.Inscriptions
-            .Where(i => i.SessionId != null && i.Statut != StatutInscription.Terminee && (siteId == null || i.SiteId == siteId))
+            .Where(i => i.SessionId != null && (i.Statut == StatutInscription.Active || i.Statut == StatutInscription.Suspendue) && (siteId == null || i.SiteId == siteId))
             .GroupBy(i => i.SessionId!.Value)
             .Select(g => new { SessionId = g.Key, Places = g.Count() })
             .ToDictionaryAsync(g => g.SessionId, g => g.Places, ct);

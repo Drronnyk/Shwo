@@ -8,6 +8,7 @@ import { Router, provideRouter } from '@angular/router';
 import { LigneInscription, PageInscriptions } from '../../core/modeles';
 import { monterConfirmation } from '../../shared/ui/confirmation-essais';
 import { uneSession } from '../sessions/essais';
+import { Notifications } from '../../core/notifications';
 import { RegistreInscriptions } from './registre-inscriptions';
 
 registerLocaleData(localeFr);
@@ -166,6 +167,48 @@ describe('Registre des inscriptions', () => {
     await attendre();
     expect(popup.ouvert()).toBe(false);
     expect(bouton('Nouvelle inscription')).toBeDefined();
+  });
+
+  it('annule une inscription faite par erreur, avec son motif', async () => {
+    const { attendre, bouton, menu } = await ouvrir({ ...PAGE, lignes: [ligne({ totalPaye: 0, resteAPayer: 85000, pretePourNiveauSuivant: false })] });
+    const popup = monterConfirmation();
+
+    await menu(0);
+    bouton('Annuler l’inscription').click();
+    await popup.attendre();
+    expect(popup.texte()).toContain('Les 85 000 FCFA encore dus ne le seront plus.');
+    await popup.valider();
+    expect(popup.texte()).toContain('Indiquez le motif');
+    await popup.saisir('Mauvais niveau');
+    await popup.valider();
+
+    const annulation = serveur.expectOne('/api/inscriptions/i1/annulation');
+    expect(annulation.request.body).toEqual({ motif: 'Mauvais niveau' });
+    annulation.flush({});
+    await attendre();
+    serveur.expectOne((r) => r.url === '/api/inscriptions').flush(PAGE);
+  });
+
+  it('demande d’annuler d’abord les paiements reçus', async () => {
+    const { bouton, menu } = await ouvrir();
+    const popup = monterConfirmation();
+
+    await menu(1);
+    bouton('Annuler l’inscription').click();
+    await popup.attendre();
+
+    expect(popup.ouvert()).toBe(false);
+    expect(TestBed.inject(Notifications).liste()[0].message).toBe('Annulez d’abord les paiements de Paul Eto, dans son dossier.');
+  });
+
+  it('ne propose plus rien à payer ni à annuler sur une inscription annulée', async () => {
+    const { element, bouton, menu } = await ouvrir({ ...PAGE, lignes: [ligne({ statut: 'Annulee', totalDu: 0, totalPaye: 0, pretePourNiveauSuivant: false })] });
+    await menu(0);
+    expect(element.querySelector('tbody tr')!.textContent).toContain('Annulée');
+    expect(element.querySelector('tbody tr')!.textContent).not.toContain('Soldé');
+    for (const action of ['Encaisser', 'Suspendre', 'Reprendre', 'Terminer', 'Annuler l’inscription']) {
+      expect(bouton(action)).toBeUndefined();
+    }
   });
 
   it('débute le niveau suivant sans redemander les frais d’inscription', async () => {

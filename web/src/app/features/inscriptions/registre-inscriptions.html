@@ -144,14 +144,16 @@
                       }
                     </td>
                     <td>
-                      <div class="jauge jauge--argent" [class.jauge--retard]="i.enRetard">
-                        <span class="jauge__barre" aria-hidden="true"><span [style.width.%]="partPayee(i)"></span></span>
-                        @if (i.resteAPayer > 0) {
-                          <span class="jauge__texte">reste <shwo-montant [valeur]="i.resteAPayer" [ton]="i.enRetard ? 'retard' : 'du'" /></span>
-                        } @else {
-                          <span class="jauge__texte jauge__solde">Soldé</span>
-                        }
-                      </div>
+                      @if (i.statut !== 'Annulee') {
+                        <div class="jauge jauge--argent" [class.jauge--retard]="i.enRetard">
+                          <span class="jauge__barre" aria-hidden="true"><span [style.width.%]="partPayee(i)"></span></span>
+                          @if (i.resteAPayer > 0) {
+                            <span class="jauge__texte">reste <shwo-montant [valeur]="i.resteAPayer" [ton]="i.enRetard ? 'retard' : 'du'" /></span>
+                          } @else {
+                            <span class="jauge__texte jauge__solde">Soldé</span>
+                          }
+                        </div>
+                      }
                     </td>
                     <td class="liste__menu">
                       <shwo-menu-ligne [libelle]="'Actions pour ' + i.prenom + ' ' + i.nom">
@@ -175,7 +177,7 @@
                             Débuter le niveau suivant ({{ i.niveauSuivant }})
                           </button>
                         }
-                        @if (i.statut !== 'Terminee') {
+                        @if (i.statut === 'Active' || i.statut === 'Suspendue') {
                           <div class="menu-ligne__separateur" role="separator"></div>
                           @if (i.statut === 'Active') {
                             <button type="button" role="menuitem" class="menu-ligne__choix" (click)="suspendre(i)">
@@ -191,6 +193,12 @@
                           <button type="button" role="menuitem" class="menu-ligne__choix menu-ligne__choix--danger" (click)="terminer(i)">
                             <shwo-icone [icone]="icones.terminer" taille="1.1em" />
                             Terminer
+                          </button>
+                        }
+                        @if (peutAnnuler(i)) {
+                          <button type="button" role="menuitem" class="menu-ligne__choix menu-ligne__choix--danger" (click)="annuler(i)">
+                            <shwo-icone [icone]="icones.annuler" taille="1.1em" />
+                            Annuler l’inscription
                           </button>
                         }
                       </shwo-menu-ligne>

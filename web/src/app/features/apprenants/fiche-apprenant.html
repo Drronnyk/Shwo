@@ -136,7 +136,7 @@
                     <span class="dossier__reste">
                       @if (d.resteAPayer > 0) {
                         <shwo-montant [valeur]="d.resteAPayer" [ton]="d.echeancesEnRetard > 0 ? 'retard' : 'du'" />
-                      } @else {
+                      } @else if (d.statut !== 'Annulee') {
                         <span class="dossier__solde">À jour</span>
                       }
                     </span>

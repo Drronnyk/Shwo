@@ -122,11 +122,11 @@ public sealed class FauxInscriptionDepot : IInscriptionDepot
         Task.FromResult<IReadOnlyList<Inscription>>(Inscriptions.Where(i => i.SessionId == sessionId).ToList());
 
     public Task<int> CompterPlacesPrisesAsync(Guid sessionId, CancellationToken ct) =>
-        Task.FromResult(Inscriptions.Count(i => i.SessionId == sessionId && i.Statut != StatutInscription.Terminee));
+        Task.FromResult(Inscriptions.Count(i => i.SessionId == sessionId && i.EstOuverte));
 
     public Task<IReadOnlyDictionary<Guid, int>> PlacesPrisesAsync(Guid? siteId, CancellationToken ct) =>
         Task.FromResult<IReadOnlyDictionary<Guid, int>>(Inscriptions
-            .Where(i => i.SessionId is not null && i.Statut != StatutInscription.Terminee && (siteId is null || i.SiteId == siteId))
+            .Where(i => i.SessionId is not null && i.EstOuverte && (siteId is null || i.SiteId == siteId))
             .GroupBy(i => i.SessionId!.Value)
             .ToDictionary(g => g.Key, g => g.Count()));
 

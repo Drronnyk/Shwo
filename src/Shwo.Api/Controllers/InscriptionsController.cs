@@ -64,7 +64,7 @@ public sealed class InscriptionsController : ControllerBase
     /// </summary>
     /// <param name="siteId">Le site voulu. Sans site, le directeur voit tous les sites.</param>
     /// <param name="texte">Le nom, le prénom ou un morceau du téléphone de l'apprenant.</param>
-    /// <param name="vue">EnCours, Suspendues, FinissentBientot, PretesPourNiveauSuivant, EnRetard ou Terminees.</param>
+    /// <param name="vue">EnCours, Suspendues, FinissentBientot, PretesPourNiveauSuivant, EnRetard, Terminees ou Annulees.</param>
     /// <param name="langueId">Seulement cette langue.</param>
     /// <param name="niveau">Seulement ce niveau (A1 à C2).</param>
     /// <param name="lister">Le cas d'usage, fourni par l'injection de dépendances.</param>
@@ -347,6 +347,21 @@ public sealed class InscriptionsController : ControllerBase
         [FromServices] ChangerStatutInscription statut,
         CancellationToken ct) =>
         Repondre(await statut.TerminerAsync(id, requete.DateFin, ct));
+
+    /// <summary>Annule une inscription faite par erreur, avec un motif obligatoire : plus rien n'est dû et la place se libère.</summary>
+    /// <response code="409">Elle est déjà annulée, ou il reste un paiement valide ou un livre remis à annuler d'abord.</response>
+    [HttpPost("{id:guid}/annulation")]
+    [Authorize(Policy = Politiques.Secretariat)]
+    [ProducesResponseType<InscriptionDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<InscriptionDto>> Annuler(
+        Guid id,
+        AnnulationRequete requete,
+        [FromServices] AnnulerInscription annuler,
+        CancellationToken ct) =>
+        Repondre(await annuler.ExecuterAsync(new AnnulerInscriptionCommande(id, requete.Motif), ct));
 
     private ActionResult<InscriptionDto> Repondre(Resultat<InscriptionDto> resultat) =>
         resultat.EstSucces ? Ok(resultat.Valeur) : this.VersProbleme(resultat.Erreur!);

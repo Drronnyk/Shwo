@@ -89,7 +89,7 @@ public interface IInscriptionDepot
     /// <summary>Les inscriptions d'une session, terminées comprises, suivies : elles bougent avec ses dates.</summary>
     Task<IReadOnlyList<Inscription>> ListerParSessionAsync(Guid sessionId, CancellationToken ct);
 
-    /// <summary>Les places prises dans une session : une inscription suspendue garde la sienne, une terminée la libère.</summary>
+    /// <summary>Les places prises dans une session : une inscription suspendue garde la sienne, une terminée ou annulée la libère.</summary>
     Task<int> CompterPlacesPrisesAsync(Guid sessionId, CancellationToken ct);
 
     /// <summary>Les places prises, session par session, dans un site (tous si siteId est null). Une session vide n'y figure pas.</summary>

@@ -55,7 +55,7 @@ describe('Dossier d’inscription', () => {
 
   let serveur: HttpTestingController;
 
-  async function ouvrir() {
+  async function ouvrir(inscription: Inscription = INSCRIPTION) {
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: LOCALE_ID, useValue: 'fr' }] });
     serveur = TestBed.inject(HttpTestingController);
     vi.spyOn(TestBed.inject(Session), 'aLeRole').mockReturnValue(true);
@@ -69,7 +69,7 @@ describe('Dossier d’inscription', () => {
     };
     await attendre();
     serveur.match((r) => ['/api/sites', '/api/langues', '/api/tarifs'].includes(r.url)).forEach((r) => r.flush([]));
-    serveur.expectOne('/api/inscriptions/i1').flush(INSCRIPTION);
+    serveur.expectOne('/api/inscriptions/i1').flush(inscription);
     await attendre();
     serveur.expectOne('/api/apprenants/a1').flush(
       { id: 'a1', nom: 'Mbarga', prenom: 'Aïcha', telephone: '+237677123456', email: null, langueInterface: 'Francais', siteId: 's1' },
@@ -327,6 +327,74 @@ describe('Dossier d’inscription', () => {
     element.querySelector<HTMLButtonElement>('.panneau__fermer')!.click();
     await attendre();
     expect(element.querySelector('form.vente')).toBeNull();
+  });
+
+  it('annonce l’avance sous le montant dès qu’il dépasse ce qui reste dû', async () => {
+    const { element, attendre } = await ouvrir();
+    bouton(element, 'Encaisser').click();
+    await attendre();
+    repondreMoyens();
+    await attendre();
+    const aide = () => element.querySelector('#montant-message')!.textContent!.replace(/\s/g, ' ');
+    expect(aide()).toBe('Reste à payer : 55 000 FCFA');
+
+    const montant = element.querySelector<HTMLInputElement>('#montant')!;
+    montant.value = '550000';
+    montant.dispatchEvent(new Event('input', { bubbles: true }));
+    await attendre();
+
+    expect(aide()).toBe('495 000 FCFA seront une avance.');
+  });
+
+  it('annule un paiement avec un motif obligatoire, et la somme est de nouveau due', async () => {
+    const { fixture, element, attendre } = await ouvrir();
+    fixture.componentInstance['ongletActif'].set(2);
+    await attendre();
+    const popup = monterConfirmation();
+    element.querySelector<HTMLButtonElement>('.paiements button')!.click();
+    await popup.attendre();
+    expect(popup.texte()).toContain('annuler le paiement REC-000041 ?');
+
+    await popup.valider();
+    expect(popup.texte()).toContain('Indiquez le motif');
+    serveur.expectNone('/api/inscriptions/i1/paiements/p1/annulation');
+
+    await popup.saisir('Transaction refusée');
+    await popup.valider();
+    const requete = serveur.expectOne('/api/inscriptions/i1/paiements/p1/annulation');
+    expect(requete.request.body).toEqual({ motif: 'Transaction refusée' });
+    requete.flush({
+      ...INSCRIPTION, totalPaye: 0, resteAPayer: 85000,
+      paiements: [{ ...INSCRIPTION.paiements[0], estAnnule: true, motifAnnulation: 'Transaction refusée' }],
+    });
+    await attendre();
+
+    expect(element.querySelector('.paiements .tableau__annule')!.textContent).toContain('annulé : Transaction refusée');
+    expect(element.querySelector('.paiements button')).toBeNull();
+    expect(element.querySelector('[role="tab"]')!.textContent).toMatch(/Reste 85\s000 FCFA/);
+  });
+
+  it('encaisse encore sur une inscription terminée tant qu’il reste un montant dû, sans plus rien y vendre', async () => {
+    const { element } = await ouvrir({ ...INSCRIPTION, statut: 'Terminee' });
+    expect(bouton(element, 'Encaisser')).toBeDefined();
+    expect(bouton(element, 'Vendre un document')).toBeUndefined();
+  });
+
+  it('n’encaisse plus sur une inscription terminée et soldée', async () => {
+    const { element } = await ouvrir({ ...INSCRIPTION, statut: 'Terminee', resteAPayer: 0 });
+    expect(bouton(element, 'Encaisser')).toBeUndefined();
+  });
+
+  it('montre le motif d’une inscription annulée, sans rien réclamer', async () => {
+    const { element } = await ouvrir({
+      ...INSCRIPTION, statut: 'Annulee', motifAnnulation: 'Inscrit deux fois', totalDu: 0, totalPaye: 0, resteAPayer: 0, echeances: [], paiements: [],
+      livresCompris: [{ id: 'lc1', documentId: 'd1', titre: 'Headway B1', remisLe: null }],
+    });
+    expect(element.textContent).toContain('Inscription annulée : Inscrit deux fois');
+    expect(bouton(element, 'Encaisser')).toBeUndefined();
+    expect(bouton(element, 'Vendre un document')).toBeUndefined();
+    expect(element.textContent).not.toContain('à remettre');
+    expect(element.textContent).not.toContain('À solder avant le');
   });
 
   it('annule une vente avec un motif obligatoire', async () => {

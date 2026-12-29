@@ -150,6 +150,32 @@ public class SuiviInscriptionTests
         Assert.Equal(85_000m, resultat.Valeur!.TotalDu);
     }
 
+    private Task<Resultat<InscriptionDto>> AnnulerInscriptionAsync(string motif = "Mauvais niveau") =>
+        new AnnulerInscription(_inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous, NullLogger<AnnulerInscription>.Instance)
+            .ExecuterAsync(new AnnulerInscriptionCommande(_inscription.Id, motif));
+
+    [Fact]
+    public async Task Annuler_une_inscription_efface_ce_qui_est_du_et_garde_le_motif()
+    {
+        InscriptionDto dto = (await AnnulerInscriptionAsync()).Valeur!;
+
+        Assert.Equal((StatutInscription.Annulee, "Mauvais niveau"), (dto.Statut, dto.MotifAnnulation));
+        Assert.Equal((0m, 0m), (dto.TotalDu, dto.ResteAPayer));
+        Assert.Empty(dto.Echeances);
+        Assert.Equal(75_000m, dto.Prix);
+        Assert.Equal(1, _uniteDeTravail.NombreDeSauvegardes);
+    }
+
+    [Fact]
+    public async Task Une_inscription_payee_ne_s_annule_pas_avant_ses_paiements()
+    {
+        _inscription.EnregistrerPaiement(Montant.Creer(5_000m), ModePaiement.Especes, null, new DateOnly(2027, 3, 20));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => AnnulerInscriptionAsync());
+
+        Assert.Equal(0, _uniteDeTravail.NombreDeSauvegardes);
+    }
+
     [Fact]
     public async Task Changer_le_statut_d_une_inscription_inconnue_est_refuse()
     {

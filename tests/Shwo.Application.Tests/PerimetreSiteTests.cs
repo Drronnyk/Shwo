@@ -119,7 +119,8 @@ public class PerimetreSiteTests
         [
             (await new ObtenirInscription(_inscriptions, _horloge, _akwaSeulement).ExecuterAsync(id)).Erreur,
             (await new EnregistrerPaiement(
-                _inscriptions, _uniteDeTravail, _horloge, _akwaSeulement, new FauxCentreDepot(), new FauxCentreCourant(null), NullLogger<EnregistrerPaiement>.Instance)
+                _inscriptions, _uniteDeTravail, _horloge, _akwaSeulement, new FauxCentreDepot(), new FauxCentreCourant(null),
+                new FauxReferencePaiementDepot(_inscriptions), NullLogger<EnregistrerPaiement>.Instance)
                 .ExecuterAsync(new EnregistrerPaiementCommande(id, 1_000m, ModePaiement.Especes, null))).Erreur,
             (await new AnnulerPaiement(_inscriptions, _uniteDeTravail, _horloge, _akwaSeulement, NullLogger<AnnulerPaiement>.Instance)
                 .ExecuterAsync(new AnnulerPaiementCommande(id, paiementId, "Erreur"))).Erreur,
@@ -128,6 +129,8 @@ public class PerimetreSiteTests
             (await statut.SuspendreAsync(id)).Erreur,
             (await statut.ReprendreAsync(id)).Erreur,
             (await statut.TerminerAsync(id, null)).Erreur,
+            (await new AnnulerInscription(_inscriptions, _uniteDeTravail, _horloge, _akwaSeulement, NullLogger<AnnulerInscription>.Instance)
+                .ExecuterAsync(new AnnulerInscriptionCommande(id, "Erreur"))).Erreur,
         ];
 
         Assert.All(erreurs, e => Assert.Equal("introuvable", e!.Code));

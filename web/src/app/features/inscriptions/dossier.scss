@@ -3,6 +3,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--e3) var(--e4);
+
+  // Seule sur un téléphone (inscription annulée), la pastille garde sa taille.
+  > shwo-pastille:only-child {
+    flex: none;
+  }
 }
 
 // Le retour en haut, puis le visage à gauche du titre et de sa ligne de détail.
@@ -69,9 +74,10 @@ h2 {
   white-space: nowrap;
 }
 
-// Sur un téléphone, chaque vente devient une petite carte : le reçu et le montant en haut,
-// le document au milieu, la date et l'action en bas. Aucun défilement horizontal.
+// Sur un téléphone, chaque paiement et chaque vente devient une petite carte : le reçu et le montant en haut,
+// le mode ou le document au milieu, la date et l'action en bas. Aucun défilement horizontal.
 @media (max-width: 600px) {
+  .paiements,
   .ventes {
     thead {
       position: absolute;
@@ -104,6 +110,12 @@ h2 {
     td:nth-child(3) { grid-area: date; align-self: center; }
     td:nth-child(4) { grid-area: montant; }
     td:nth-child(5) { grid-area: action; }
+  }
+
+  // Dans les paiements, la date vient avant le mode.
+  .paiements {
+    td:nth-child(2) { grid-area: date; align-self: center; }
+    td:nth-child(3) { grid-area: document; }
   }
 }
 

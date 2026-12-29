@@ -64,7 +64,7 @@ public sealed class ApercuLangues(
             .ToList();
     }
 
-    internal static bool EnCours(Inscription inscription) => inscription.Statut != StatutInscription.Terminee;
+    internal static bool EnCours(Inscription inscription) => inscription.EstOuverte;
 }
 
 public sealed record ChiffresDto(int Inscrits, decimal Encaisse);

@@ -637,6 +637,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly?>("AnnuleeLe")
+                        .HasColumnType("date");
+
                     b.Property<Guid>("ApprenantId")
                         .HasColumnType("uuid");
 
@@ -662,6 +665,10 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
                     b.Property<Guid>("LangueId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("MotifAnnulation")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
 
                     b.Property<string>("Niveau")
                         .IsRequired()

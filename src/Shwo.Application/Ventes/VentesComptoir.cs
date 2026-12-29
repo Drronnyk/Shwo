@@ -31,6 +31,7 @@ public sealed class VendreAuComptoir(
     IPerimetreUtilisateur perimetre,
     ICentreDepot centres,
     ICentreCourant centreCourant,
+    IReferencePaiementDepot references,
     ILogger<VendreAuComptoir> journal)
 {
     public async Task<Resultat<VenteEnregistree>> ExecuterAsync(VendreAuComptoirCommande commande, CancellationToken ct = default)
@@ -72,6 +73,11 @@ public sealed class VendreAuComptoir(
         if (StockVendable.Refus(document, site, commande.Quantite) is Erreur stockRefuse)
         {
             return stockRefuse;
+        }
+
+        if (await ReferenceDejaEnregistree.RefusAsync(references, commande.Mode, commande.Reference, acheteur.Id, estPaiement: false, ct) is Erreur doublon)
+        {
+            return doublon;
         }
 
         DateOnly aujourdHui = horloge.AujourdHui();

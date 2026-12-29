@@ -37,7 +37,7 @@ internal sealed class DocumentDepot(ShwoDbContext db) : IDocumentDepot
             .ToListAsync(ct);
 
         var promis = await db.Inscriptions
-            .Where(i => i.Statut != StatutInscription.Terminee && (siteId == null || i.SiteId == siteId))
+            .Where(i => (i.Statut == StatutInscription.Active || i.Statut == StatutInscription.Suspendue) && (siteId == null || i.SiteId == siteId))
             .SelectMany(i => i.LivresCompris.Where(l => l.DocumentId == documentId && l.RemisLe == null), (i, _) => i.SiteId)
             .GroupBy(id => id)
             .Select(g => new { SiteId = g.Key, Nombre = g.Count() })

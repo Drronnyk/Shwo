@@ -9,7 +9,7 @@ export type { Probleme } from './api/problemes';
 export type Role = 'Directeur' | 'Secretaire' | 'Enseignant';
 export type Niveau = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 export type LangueInterface = 'Francais' | 'Anglais';
-export type StatutInscription = 'Active' | 'Suspendue' | 'Terminee';
+export type StatutInscription = 'Active' | 'Suspendue' | 'Terminee' | 'Annulee';
 export type ModePaiement = 'Especes' | 'OrangeMoney' | 'MtnMobileMoney' | 'VirementBancaire';
 /** « Mensualite » : l'ancien modèle, gardé pour les inscriptions faites avant le prix par niveau. */
 export type TypeEcheance = 'FraisInscription' | 'PrixNiveau' | 'Mensualite';
@@ -660,6 +660,8 @@ export interface Inscription {
   examen?: string | null;
   /** La session suivie ; null pour une inscription faite avant les sessions. */
   sessionId?: string | null;
+  /** Null ou absent tant que l'inscription n'est pas annulée. */
+  motifAnnulation?: string | null;
 }
 
 export interface NouveauPaiement {
@@ -977,8 +979,8 @@ export interface ApprenantAEncaisser {
   photoModifieeLe?: string | null;
 }
 
-/** Les vues du registre des inscriptions, une par indicateur (plus les terminées). */
-export type VueInscriptions = 'EnCours' | 'Suspendues' | 'FinissentBientot' | 'PretesPourNiveauSuivant' | 'EnRetard' | 'Terminees';
+/** Les vues du registre des inscriptions, une par indicateur (plus les terminées et les annulées). */
+export type VueInscriptions = 'EnCours' | 'Suspendues' | 'FinissentBientot' | 'PretesPourNiveauSuivant' | 'EnRetard' | 'Terminees' | 'Annulees';
 
 /** Une ligne du registre : qui suit quel cours, où il en est, et où en est l'argent. */
 export interface LigneInscription {

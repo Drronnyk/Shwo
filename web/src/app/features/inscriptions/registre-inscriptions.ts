@@ -4,7 +4,7 @@ import {
 import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import {
-  ArrowUpRight, CalendarClock, ChevronLeft, ChevronRight, CircleAlert, CirclePause, CirclePlay, CircleStop, ClipboardPlus,
+  ArrowUpRight, CalendarClock, ChevronLeft, ChevronRight, CircleAlert, CirclePause, CirclePlay, CircleStop, CircleX, ClipboardPlus,
   Eye, FolderOpen, GraduationCap, HandCoins, RefreshCw, RotateCcw, Search,
 } from 'lucide';
 import type { IconNode } from 'lucide';
@@ -60,11 +60,12 @@ const VUES: { cle: VueInscriptions; libelle: string }[] = [
   { cle: 'EnRetard', libelle: 'En retard' },
   { cle: 'Suspendues', libelle: 'Suspendues' },
   { cle: 'Terminees', libelle: 'Terminées' },
+  { cle: 'Annulees', libelle: 'Annulées' },
 ];
 
 /**
  * L'onglet Inscriptions : le registre des cours du site. Qui suit quel cours, où il en est, où en est l'argent,
- * et ce qu'il faut faire : encaisser, débuter le niveau suivant, suspendre, reprendre, terminer.
+ * et ce qu'il faut faire : encaisser, débuter le niveau suivant, suspendre, reprendre, terminer, annuler.
  * Tout l'état vit dans l'adresse, comme pour les apprenants et les encaissements.
  */
 @Component({
@@ -96,7 +97,7 @@ export class RegistreInscriptions implements OnInit {
   protected readonly icones = {
     recherche: Search, nouvelle: ClipboardPlus, actualiser: RefreshCw, reinitialiser: RotateCcw, precedent: ChevronLeft,
     suivant: ChevronRight, alerte: CircleAlert, voir: Eye, dossier: FolderOpen, encaisser: HandCoins, niveau: ArrowUpRight,
-    suspendre: CirclePause, reprendre: CirclePlay, terminer: CircleStop,
+    suspendre: CirclePause, reprendre: CirclePlay, terminer: CircleStop, annuler: CircleX,
   };
   protected readonly indicateurs = INDICATEURS;
   protected readonly vues = VUES;
@@ -185,6 +186,9 @@ export class RegistreInscriptions implements OnInit {
     const jour = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86_400_000;
     const total = Math.max(1, Math.round((jour(l.dateFinNiveau) - jour(l.dateDebut)) / 7));
     const aujourdHui = jour(aujourdhuiIso());
+    if (l.statut === 'Annulee') {
+      return { texte: 'Annulé', part: 0 };
+    }
     if (l.statut === 'Terminee') {
       return { texte: 'Terminé', part: 100 };
     }
@@ -304,6 +308,35 @@ export class RegistreInscriptions implements OnInit {
           this.api.terminer(l.inscriptionId, dateFin || null),
           `Cours de ${l.prenom} ${l.nom} terminé.${l.resteAPayer > 0 ? ' Le solde restant est toujours dû.' : ''}`,
         ),
+    });
+  }
+
+  /** Un cours terminé et soldé a bien eu lieu : il n'y a rien à annuler. */
+  protected peutAnnuler(l: LigneInscription): boolean {
+    return l.statut === 'Terminee' ? l.resteAPayer > 0 : l.statut !== 'Annulee';
+  }
+
+  /** Pour une inscription faite par erreur. L'argent déjà reçu s'annule d'abord, paiement par paiement. */
+  protected async annuler(l: LigneInscription): Promise<void> {
+    if (l.totalPaye > 0) {
+      this.notifications.afficher(`Annulez d’abord les paiements de ${l.prenom} ${l.nom}, dans son dossier.`, 'erreur');
+      return;
+    }
+    const reste = l.resteAPayer > 0 ? ` Les ${formaterFcfa(l.resteAPayer)} FCFA encore dus ne le seront plus.` : '';
+    await this.confirmation.demander({
+      operation: `annuler l’inscription de ${l.prenom} ${l.nom}`,
+      consequence:
+        `${this.referentiel.nomFormation(l)}.${reste} C’est définitif.`
+        + (l.statut === 'Terminee' ? '' : ' Si les cours s’arrêtent, choisissez plutôt « Terminer ».'),
+      bouton: 'Annuler l’inscription',
+      danger: true,
+      saisie: {
+        libelle: 'Motif',
+        type: 'text',
+        exemple: 'Ex. mauvais niveau, inscrit deux fois',
+        obligatoire: 'Indiquez le motif : il reste dans le dossier.',
+      },
+      faire: (motif) => this.appliquer(this.api.annuler(l.inscriptionId, motif), `Inscription de ${l.prenom} ${l.nom} annulée.`),
     });
   }
 

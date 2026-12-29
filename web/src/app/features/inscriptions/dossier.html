@@ -29,11 +29,13 @@
       </div>
       <div class="actions dossier__actions">
         <shwo-pastille [ton]="tonStatut(i.statut)">{{ libelleStatut(i.statut) }}</shwo-pastille>
-        @if (peutEncaisser()) {
+        @if (peutVendre()) {
           <button shwoBouton variante="secondaire" type="button" (click)="ouvrirVente()">
             <shwo-icone [icone]="icones.documents" taille="1.1em" />
             Vendre un document
           </button>
+        }
+        @if (peutEncaisser()) {
           <button shwoBouton type="button" (click)="ouvrirEncaissement()">
             <shwo-icone [icone]="icones.encaisser" taille="1.1em" />
             Encaisser
@@ -41,6 +43,13 @@
         }
       </div>
     </header>
+
+    @if (i.statut === 'Annulee') {
+      <p class="etat etat--attention">
+        <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+        <span>Inscription annulée : {{ i.motifAnnulation }}</span>
+      </p>
+    }
 
     @if (dernierPaiement(); as p) {
       <div class="etat etat--succes encaisse" role="status">
@@ -116,10 +125,12 @@
               <p class="situation__libelle">{{ i.examen ? 'Prix de la préparation' : 'Prix du niveau' }}</p>
               <p class="situation__valeur"><shwo-montant [valeur]="i.prix" /></p>
             </div>
-            <div>
-              <p class="situation__libelle">À solder avant le</p>
-              <p class="situation__valeur">{{ i.dateFinNiveau | date: 'd MMMM y' }}</p>
-            </div>
+            @if (i.statut !== 'Annulee') {
+              <div>
+                <p class="situation__libelle">À solder avant le</p>
+                <p class="situation__valeur">{{ i.dateFinNiveau | date: 'd MMMM y' }}</p>
+              </div>
+            }
           </div>
           @if (formation.hasValue()) {
             @let f = formation.value();
@@ -129,7 +140,7 @@
                 <p class="situation__valeur">Du {{ f.dateDebut | date: 'd MMMM' }} au {{ f.dateFin | date: 'd MMMM y' }}</p>
                 <p class="situation__libelle">{{ emploiDuTemps(f) ?? 'Horaires à fixer' }}{{ f.enseignant ? ', avec ' + f.enseignant : '' }}</p>
               </div>
-              @if (i.statut !== 'Terminee') {
+              @if (ouverte()) {
                 <button shwoBouton variante="secondaire" type="button" (click)="changementOuvert.set(true)">
                   <shwo-icone [icone]="icones.creneau" taille="1.1em" />
                   Changer de créneau
@@ -146,33 +157,37 @@
           [compteur]="i.echeances.length"
           [alerte]="retards().length > 0"
         >
-          <table class="tableau">
-            <caption class="visuellement-cache">Échéances de l'inscription</caption>
-            <thead>
-              <tr>
-                <th scope="col">Échéance</th>
-                <th scope="col">Date</th>
-                <th scope="col" class="nombre">Dû</th>
-                <th scope="col" class="nombre">Payé</th>
-                <th scope="col">État</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (e of i.echeances; track e.type + e.numero) {
+          @if (i.echeances.length === 0) {
+            <p class="dossier__vide">Aucune échéance pour cette inscription.</p>
+          } @else {
+            <table class="tableau">
+              <caption class="visuellement-cache">Échéances de l'inscription</caption>
+              <thead>
                 <tr>
-                  <td>{{ nomEcheance(e, i) }}</td>
-                  <td>{{ e.dateEcheance | date: 'd MMM y' }}</td>
-                  <td class="nombre"><shwo-montant [valeur]="e.montantDu" /></td>
-                  <td class="nombre"><shwo-montant [valeur]="e.montantPaye" /></td>
-                  <td>
-                    <shwo-pastille [ton]="echeanceTon(e)">
-                      {{ e.estSoldee ? 'Soldée' : e.enRetard ? 'En retard' : 'À payer' }}
-                    </shwo-pastille>
-                  </td>
+                  <th scope="col">Échéance</th>
+                  <th scope="col">Date</th>
+                  <th scope="col" class="nombre">Dû</th>
+                  <th scope="col" class="nombre">Payé</th>
+                  <th scope="col">État</th>
                 </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                @for (e of i.echeances; track e.type + e.numero) {
+                  <tr>
+                    <td>{{ nomEcheance(e, i) }}</td>
+                    <td>{{ e.dateEcheance | date: 'd MMM y' }}</td>
+                    <td class="nombre"><shwo-montant [valeur]="e.montantDu" /></td>
+                    <td class="nombre"><shwo-montant [valeur]="e.montantPaye" /></td>
+                    <td>
+                      <shwo-pastille [ton]="echeanceTon(e)">
+                        {{ e.estSoldee ? 'Soldée' : e.enRetard ? 'En retard' : 'À payer' }}
+                      </shwo-pastille>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
         </shwo-onglet>
 
         <shwo-onglet
@@ -184,7 +199,7 @@
           @if (i.paiements.length === 0) {
             <p class="dossier__vide">Aucun paiement pour cette inscription.</p>
           } @else {
-            <table class="tableau">
+            <table class="tableau paiements">
               <caption class="visuellement-cache">Paiements de l'inscription</caption>
               <thead>
                 <tr>
@@ -192,6 +207,9 @@
                   <th scope="col">Date</th>
                   <th scope="col">Mode</th>
                   <th scope="col" class="nombre">Montant</th>
+                  @if (peutGerer()) {
+                    <th scope="col"><span class="visuellement-cache">Actions</span></th>
+                  }
                 </tr>
               </thead>
               <tbody>
@@ -207,6 +225,13 @@
                       }}
                     </td>
                     <td class="nombre"><shwo-montant [valeur]="p.montant" /></td>
+                    @if (peutGerer()) {
+                      <td class="vente__action">
+                        @if (!p.estAnnule) {
+                          <button shwoBouton variante="discret" type="button" (click)="annulerPaiement(p)">Annuler</button>
+                        }
+                      </td>
+                    }
                   </tr>
                 }
               </tbody>
@@ -221,7 +246,7 @@
           [compteur]="ventesValides().length + livresCompris().length"
         >
           @if (livresCompris().length > 0) {
-            <shwo-livres-compris [inscriptionId]="i.id" [siteId]="i.siteId" [livres]="livresCompris()" [peutRemettre]="peutRemettre()"
+            <shwo-livres-compris [inscriptionId]="i.id" [siteId]="i.siteId" [livres]="livresCompris()" [peutRemettre]="peutGerer()"
                                  (modifie)="inscription.set($event)" />
           }
           @if (i.ventes.length === 0 && livresCompris().length > 0) {
@@ -237,7 +262,7 @@
                   <th scope="col">Document</th>
                   <th scope="col">Date</th>
                   <th scope="col" class="nombre">Montant</th>
-                  @if (peutEncaisser()) {
+                  @if (peutGerer()) {
                     <th scope="col"><span class="visuellement-cache">Actions</span></th>
                   }
                 </tr>
@@ -256,7 +281,7 @@
                     </td>
                     <td>{{ v.dateVente | date: 'd MMM y' }}</td>
                     <td class="nombre"><shwo-montant [valeur]="v.montant" /></td>
-                    @if (peutEncaisser()) {
+                    @if (peutGerer()) {
                       <td class="vente__action">
                         @if (!v.estAnnulee) {
                           <button shwoBouton variante="discret" type="button" (click)="annulerVente(v)">Annuler</button>

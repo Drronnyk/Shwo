@@ -62,6 +62,21 @@ public class ListerInscriptionsTests
     }
 
     [Fact]
+    public async Task Une_inscription_annulee_sort_des_chiffres_et_se_retrouve_dans_sa_vue()
+    {
+        Inscrire("Retard", new DateOnly(2027, 5, 1)).Annuler("Inscrit deux fois", new DateOnly(2027, 5, 2));
+        Inscrire("Terminee", new DateOnly(2027, 1, 4), paye: 35_000m).Terminer(new DateOnly(2027, 2, 1));
+
+        PageInscriptionsDto page = await Page(new ListerInscriptionsRequete(Akwa));
+        Assert.Equal(["Terminee", "Retard"], page.Lignes.Select(l => l.Nom));
+        Assert.Equal((0, 0), (page.Indicateurs.EnCours, page.Indicateurs.EnRetard));
+
+        LigneInscriptionDto annulee = Assert.Single((await Page(new ListerInscriptionsRequete(Akwa, Vue: VueInscriptions.Annulees))).Lignes);
+        Assert.Equal((StatutInscription.Annulee, 0m), (annulee.Statut, annulee.ResteAPayer));
+        Assert.Equal("Terminee", Assert.Single((await Page(new ListerInscriptionsRequete(Akwa, Vue: VueInscriptions.Terminees))).Lignes).Nom);
+    }
+
+    [Fact]
     public async Task Les_indicateurs_comptent_tout_le_site_quels_que_soient_les_filtres()
     {
         PeuplerAkwa();

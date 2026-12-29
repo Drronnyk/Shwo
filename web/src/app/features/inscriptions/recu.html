@@ -7,8 +7,11 @@
       </a>
       <h1>Reçu de paiement</h1>
     </div>
-    @if (recu.value()) {
+    @if (recu.value(); as r) {
       <div class="actions">
+        @if (peutAnnuler() && !r.estAnnule) {
+          <button shwoBouton variante="discret" type="button" (click)="annuler(r)">Annuler le paiement</button>
+        }
         <button shwoBouton variante="secondaire" type="button" [chargement]="feuille()?.telechargement() ?? false" (click)="feuille()?.telecharger()">
           <shwo-icone [icone]="icones.telecharger" taille="1.1em" />
           Télécharger le PDF
@@ -27,7 +30,7 @@
       <span>{{ lireProbleme(erreur).status === 404 ? "Ce reçu n'existe pas, ou il dépend d'un autre site." : lireProbleme(erreur).title }}</span>
     </p>
   } @else if (recu.value(); as r) {
-    <shwo-feuille-recu [inscriptionId]="id()" nature="paiements" [operationId]="paiementId()" [numero]="r.numero" [a4]="r.centre?.styleRecu === 'FactureA4'">
+    <shwo-feuille-recu [inscriptionId]="id()" nature="paiements" [operationId]="paiementId()" [numero]="r.numero" [annule]="r.estAnnule" [a4]="r.centre?.styleRecu === 'FactureA4'">
       <article class="recu" [class.recu--annule]="r.estAnnule" aria-label="Reçu {{ r.numero }}">
         <header class="recu__entete">
           @if (r.centre; as c) {
