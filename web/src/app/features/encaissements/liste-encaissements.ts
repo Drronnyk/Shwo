@@ -16,6 +16,7 @@ import { SiteCourant } from '../../core/site-courant';
 import { libelleMode } from '../../shared/format/libelles';
 import { TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
+import { BoutonFiltres } from '../../shared/ui/bouton-filtres';
 import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { MenuLigne } from '../../shared/ui/menu-ligne';
@@ -38,7 +39,7 @@ const DELAI_DE_FRAPPE = 300;
 @Component({
   selector: 'shwo-liste-encaissements',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Chargement, DatePipe, RouterLink, TelephonePipe, Bouton, Icone, MenuLigne, Montant, AssistantEncaissement, Visage],
+  imports: [Chargement, DatePipe, RouterLink, TelephonePipe, Bouton, BoutonFiltres, Icone, MenuLigne, Montant, AssistantEncaissement, Visage],
   templateUrl: './liste-encaissements.html',
   styleUrl: './liste-encaissements.scss',
 })

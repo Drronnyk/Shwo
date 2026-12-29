@@ -21,6 +21,7 @@ import { formaterFcfa } from '../../shared/format/fcfa';
 import { libelleStatut, tonStatut } from '../../shared/format/libelles';
 import { TelephonePipe } from '../../shared/format/pipes';
 import { Bouton } from '../../shared/ui/bouton';
+import { BoutonFiltres } from '../../shared/ui/bouton-filtres';
 import { Chargement } from '../../shared/ui/chargement';
 import { Confirmation } from '../../shared/ui/confirmation';
 import { Icone } from '../../shared/ui/icone';
@@ -73,7 +74,7 @@ const VUES: { cle: VueInscriptions; libelle: string }[] = [
   selector: 'shwo-registre-inscriptions',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    Chargement, DatePipe, RouterLink, TelephonePipe, Bouton, Icone, MenuLigne, Montant, PanneauFiche, Pastille,
+    Chargement, DatePipe, RouterLink, TelephonePipe, Bouton, BoutonFiltres, Icone, MenuLigne, Montant, PanneauFiche, Pastille,
     AssistantEncaissement, AssistantInscription, FormulaireInscription, Visage,
   ],
   templateUrl: './registre-inscriptions.html',

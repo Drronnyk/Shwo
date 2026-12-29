@@ -16,9 +16,11 @@
     }
   </section>
 
-  @if (referentiel.sansSite()) {
-    <shwo-premiers-pas />
-  } @else if (tientLeGuichet()) {
+  @if (guideVisible()) {
+    <shwo-premiers-pas [etapes]="etapes.hasValue() ? etapes.value() : null" (masquer)="masquerGuide()" />
+  }
+
+  @if (tientLeGuichet() && !referentiel.sansSite()) {
     <div class="journee">
       <section class="feuille liste" aria-labelledby="titre-relances">
         <header class="journee__entete">
@@ -80,7 +82,7 @@
         }
       </section>
     </div>
-  } @else {
+  } @else if (!tientLeGuichet()) {
     <section class="feuille liste" aria-labelledby="titre-raccourcis">
       <header class="journee__entete">
         <h2 id="titre-raccourcis">Accès rapides</h2>

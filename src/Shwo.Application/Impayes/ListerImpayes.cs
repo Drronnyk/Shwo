@@ -18,8 +18,8 @@ public sealed record ListerImpayesRequete(Guid? SiteId);
 /// <param name="ResteAPayer">Tout ce qui reste dû sur le dossier, retards et échéances encore dans leur délai.</param>
 /// <param name="TypesEnRetard">Ce qui est en retard, de la plus ancienne échéance à la plus récente : de quoi dire à l'apprenant ce qu'on lui réclame.</param>
 /// <param name="DateFinNiveau">La fin du niveau : le solde du niveau est en retard dès le lendemain.</param>
-/// <param name="Email">Null : on ne peut pas le relancer par e-mail, il faut l'appeler.</param>
-/// <param name="RelanceLe">La dernière relance envoyée. Null : jamais relancé.</param>
+/// <param name="Email">Null : on ne peut pas le relancer par e-mail, il reste WhatsApp et le téléphone.</param>
+/// <param name="RelanceLe">La dernière relance, par e-mail ou par WhatsApp. Null : jamais relancé.</param>
 public sealed record ImpayeDto(
     Guid InscriptionId,
     Guid ApprenantId,

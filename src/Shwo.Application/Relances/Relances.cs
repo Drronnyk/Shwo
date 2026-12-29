@@ -9,9 +9,12 @@ using Shwo.Domain.Inscriptions;
 
 namespace Shwo.Application.Relances;
 
-/// <summary>L'e-mail prêt à relire, avant l'envoi.</summary>
+/// <summary>Le message prêt à relire, avant de l'envoyer par e-mail ou par WhatsApp.</summary>
+/// <param name="Destinataire">L'e-mail de l'apprenant. Null : la relance passe par WhatsApp ou par un appel.</param>
+/// <param name="Telephone">Au format international, pour ouvrir la conversation WhatsApp.</param>
 /// <param name="RelanceLe">La dernière relance de ce dossier, pour ne pas insister par mégarde. Null : jamais relancé.</param>
-public sealed record RelanceDto(string Destinataire, string Objet, string Message, DateTimeOffset? RelanceLe);
+public sealed record RelanceDto(
+    string? Destinataire, string Telephone, string Objet, string Message, DateTimeOffset? RelanceLe);
 
 /// <param name="Message">Le texte relu, et corrigé au besoin, par la personne qui envoie.</param>
 public sealed record EnvoyerRelanceCommande(string? Message);
@@ -19,7 +22,7 @@ public sealed record EnvoyerRelanceCommande(string? Message);
 public sealed record RelanceEnvoyeeDto(DateTimeOffset RelanceLe);
 
 /// <summary>Le dossier à relancer, une fois vérifié qu'on a le droit et une raison de le faire.</summary>
-internal sealed record DossierARelancer(Inscription Inscription, Apprenant Apprenant, string Email, IReadOnlyList<SituationEcheance> Retards)
+internal sealed record DossierARelancer(Inscription Inscription, Apprenant Apprenant, IReadOnlyList<SituationEcheance> Retards)
 {
     public static async Task<Resultat<DossierARelancer>> TrouverAsync(
         Guid inscriptionId,
@@ -42,9 +45,7 @@ internal sealed record DossierARelancer(Inscription Inscription, Apprenant Appre
         }
 
         Apprenant apprenant = (await apprenants.TrouverAsync(inscription.ApprenantId, ct))!;
-        return apprenant.Email is string email
-            ? Resultat<DossierARelancer>.Succes(new DossierARelancer(inscription, apprenant, email, retards))
-            : Erreur.Conflit("Cet apprenant n'a pas d'e-mail. Appelez-le, ou ajoutez son e-mail à sa fiche.");
+        return Resultat<DossierARelancer>.Succes(new DossierARelancer(inscription, apprenant, retards));
     }
 }
 
@@ -81,7 +82,11 @@ public sealed class PreparerRelance(
             centre.Nom);
 
         return Resultat<RelanceDto>.Succes(new RelanceDto(
-            dossier.Email, EnvoyerRelance.Objet(centre), message, dossier.Inscription.RelanceLe));
+            dossier.Apprenant.Email,
+            dossier.Apprenant.Telephone.Valeur,
+            EnvoyerRelance.Objet(centre),
+            message,
+            dossier.Inscription.RelanceLe));
     }
 }
 
@@ -120,6 +125,12 @@ public sealed class EnvoyerRelance(
             return trouve.Erreur!;
         }
 
+        DossierARelancer dossier = trouve.Valeur!;
+        if (dossier.Apprenant.Email is not string adresse)
+        {
+            return Erreur.Conflit("Cet apprenant n'a pas d'e-mail. Relancez-le par WhatsApp, ou ajoutez son e-mail à sa fiche.");
+        }
+
         Centre? centre = await CentreDeLaPersonne.TrouverAsync(centres, courant, ct);
         if (centre is null)
         {
@@ -131,9 +142,8 @@ public sealed class EnvoyerRelance(
             return limiteAtteinte;
         }
 
-        DossierARelancer dossier = trouve.Valeur!;
         if (!await envoyeur.EnvoyerAsync(
-            ModelesEmail.Relance(dossier.Email, Objet(centre), message, centre.Nom, centre.Email), ct))
+            ModelesEmail.Relance(adresse, Objet(centre), message, centre.Nom, centre.Email), ct))
         {
             return Erreur.Conflit("L'e-mail n'a pas pu partir. Réessayez dans un instant.");
         }
@@ -147,4 +157,32 @@ public sealed class EnvoyerRelance(
     }
 
     internal static string Objet(Centre centre) => $"{centre.Nom} : un paiement est en attente";
+}
+
+/// <summary>
+/// Note la relance faite par WhatsApp. Le message part du téléphone de la personne : Shwo ne sait pas s'il a été
+/// envoyé, et retient seulement le jour où la conversation a été ouverte. Rien n'est compté sur les e-mails du forfait.
+/// </summary>
+public sealed class NoterRelanceWhatsApp(
+    IInscriptionDepot inscriptions,
+    IApprenantDepot apprenants,
+    IPerimetreUtilisateur perimetre,
+    IUniteDeTravail uniteDeTravail,
+    TimeProvider horloge)
+{
+    public async Task<Resultat<RelanceEnvoyeeDto>> ExecuterAsync(Guid inscriptionId, CancellationToken ct = default)
+    {
+        DateOnly aujourdHui = horloge.AujourdHui();
+        Resultat<DossierARelancer> trouve = await DossierARelancer.TrouverAsync(
+            inscriptionId, inscriptions, apprenants, perimetre, aujourdHui, ct);
+        if (!trouve.EstSucces)
+        {
+            return trouve.Erreur!;
+        }
+
+        DateTimeOffset maintenant = horloge.GetUtcNow();
+        trouve.Valeur!.Inscription.NoterRelance(maintenant, aujourdHui);
+        await uniteDeTravail.SauvegarderAsync(ct);
+        return Resultat<RelanceEnvoyeeDto>.Succes(new RelanceEnvoyeeDto(maintenant));
+    }
 }

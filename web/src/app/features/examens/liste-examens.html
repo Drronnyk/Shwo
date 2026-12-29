@@ -43,6 +43,7 @@
         <input id="recherche-examens" type="search" placeholder="Examen, organisme ou langue" autocomplete="off" spellcheck="false"
                [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
       </div>
+      <shwo-bouton-filtres [actifs]="filtresActifs()" />
 
       <label class="filtres__choix">
         <span class="visuellement-cache">Langue</span>

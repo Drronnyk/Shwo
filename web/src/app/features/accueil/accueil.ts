@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, resource } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, resource, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import type { IconNode } from 'lucide';
 import { GraduationCap, Search, UserRoundPlus } from 'lucide';
+import { CentreApi } from '../../core/api/centre-api';
 import { EncaissementsApi } from '../../core/api/encaissements-api';
 import { ImpayesApi } from '../../core/api/impayes-api';
 import { FicheOuverte } from '../../core/fiche-ouverte';
@@ -25,6 +26,9 @@ import { PremiersPas } from './premiers-pas';
 
 /** Ce qu'on montre de chaque liste : la suite est à un clic. */
 const NOMBRE_DE_LIGNES = 5;
+
+/** Le compte qui a masqué le guide sur ce navigateur. */
+const CLE_GUIDE_MASQUE = 'shwo.guide-masque';
 
 interface Raccourci {
   titre: string;
@@ -61,6 +65,7 @@ export class Accueil {
   private readonly session = inject(Session);
   private readonly site = inject(SiteCourant);
   private readonly fiche = inject(FicheOuverte);
+  private readonly centreApi = inject(CentreApi);
   private readonly impayesApi = inject(ImpayesApi);
   private readonly encaissementsApi = inject(EncaissementsApi);
   protected readonly referentiel = inject(Referentiel);
@@ -94,6 +99,19 @@ export class Accueil {
     loader: ({ params }) => this.encaissementsApi.lister({ siteId: params, page: 1, taille: 15 }),
   });
 
+  /** La mise en route du centre, relue à chaque passage sur l'accueil : une étape faite est cochée au retour. */
+  protected readonly etapes = resource({
+    params: () => (this.role() === 'Directeur' ? true : undefined),
+    loader: () => this.centreApi.demarrage(),
+  });
+  private readonly guideMasque = signal(localStorage.getItem(CLE_GUIDE_MASQUE) === this.session.utilisateur()?.id);
+  /** Sans site, toujours : c'est la seule chose à faire. Ensuite, jusqu'à la dernière étape ou jusqu'à « Masquer ». */
+  protected readonly guideVisible = computed(
+    () =>
+      this.referentiel.sansSite() ||
+      (!this.guideMasque() && this.etapes.hasValue() && Object.values(this.etapes.value()).some((faite) => !faite)),
+  );
+
   /** Null tant que la liste n'est pas là : l'écran ne dit « aucun impayé » que s'il le sait. */
   protected readonly aRelancer = computed(() =>
     this.impayes.hasValue() ? this.impayes.value().dossiers.slice(0, NOMBRE_DE_LIGNES) : null,
@@ -106,6 +124,11 @@ export class Accueil {
 
   protected creer(): void {
     this.fiche.creer('apprenant');
+  }
+
+  protected masquerGuide(): void {
+    localStorage.setItem(CLE_GUIDE_MASQUE, this.session.utilisateur()?.id ?? '');
+    this.guideMasque.set(true);
   }
 
   constructor() {

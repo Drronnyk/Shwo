@@ -78,7 +78,7 @@
                         <shwo-visage [id]="d.apprenantId" [personne]="d" taille="2rem" />
                         <div class="personne__textes">
                           <a class="personne__nom" [routerLink]="['/inscriptions', d.inscriptionId]">{{ d.prenom }} {{ d.nom }}</a>
-                          <span class="personne__email">{{ d.telephone | telephone }}</span>
+                          <a class="personne__email" [href]="'tel:' + d.telephone" [attr.aria-label]="'Appeler ' + d.prenom + ' ' + d.nom">{{ d.telephone | telephone }}</a>
                         </div>
                       </div>
                     </td>
@@ -102,11 +102,7 @@
                     <td class="nombre"><shwo-montant [valeur]="d.montantEnRetard" ton="retard" /></td>
                     <td class="nombre"><shwo-montant [valeur]="d.resteAPayer" /></td>
                     <td class="impayes__relance">
-                      @if (d.email) {
-                        <button shwoBouton variante="secondaire" type="button" [attr.aria-label]="'Relancer ' + d.prenom + ' ' + d.nom" (click)="aRelancer.set(d)">Relancer</button>
-                      } @else {
-                        <a shwoBouton variante="secondaire" [href]="'tel:' + d.telephone" [attr.aria-label]="'Appeler ' + d.prenom + ' ' + d.nom + ', sans e-mail'">Appeler</a>
-                      }
+                      <button shwoBouton variante="secondaire" type="button" [attr.aria-label]="'Relancer ' + d.prenom + ' ' + d.nom" (click)="aRelancer.set(d)">Relancer</button>
                       @if (d.relanceLe) {
                         <span class="impayes__depuis">Relancé le {{ d.relanceLe | date: 'd MMM' }}</span>
                       }

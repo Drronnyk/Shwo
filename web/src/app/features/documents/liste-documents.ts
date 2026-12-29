@@ -10,6 +10,7 @@ import { Referentiel } from '../../core/referentiel';
 import { Session } from '../../core/session';
 import { SiteCourant } from '../../core/site-courant';
 import { Bouton } from '../../shared/ui/bouton';
+import { BoutonFiltres } from '../../shared/ui/bouton-filtres';
 import { Chargement } from '../../shared/ui/chargement';
 import { Icone } from '../../shared/ui/icone';
 import { PhotoFiche } from '../../shared/ui/photo-fiche';
@@ -41,7 +42,7 @@ const INDICATEURS: { vue: Vue; libelle: string; icone: IconNode; ton: 'neutre' |
 @Component({
   selector: 'shwo-liste-documents',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Chargement, FormsModule, Bouton, Icone, MenuLigne, Montant, PanneauFiche, Pastille, FicheDocument, FormulaireDocument, PanneauVente, PhotoFiche],
+  imports: [Chargement, FormsModule, Bouton, BoutonFiltres, Icone, MenuLigne, Montant, PanneauFiche, Pastille, FicheDocument, FormulaireDocument, PanneauVente, PhotoFiche],
   templateUrl: './liste-documents.html',
 })
 export class ListeDocuments {

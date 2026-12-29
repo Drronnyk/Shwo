@@ -38,6 +38,9 @@ public class RelancesTests
     private EnvoyerRelance Envoyer(Guid? siteImpose = null) => new(
         _inscriptions, _apprenants, _centres, new FauxCentreCourant(_centre.Id), new FauxPerimetre(siteImpose), _envoyeur, _unite, FauxForfait.SansLimite(), _horloge);
 
+    private NoterRelanceWhatsApp Noter(Guid? siteImpose = null) => new(
+        _inscriptions, _apprenants, new FauxPerimetre(siteImpose), _unite, _horloge);
+
     /// <summary>Niveau à 25 000 en 4 semaines, frais 10 000 : tout est en retard si le début date du 20 mars.</summary>
     private Inscription Inscrire(string? email = "aicha@exemple.cm", DateOnly? debut = null)
     {
@@ -112,17 +115,33 @@ public class RelancesTests
     }
 
     [Fact]
-    public async Task On_ne_relance_ni_sans_e_mail_ni_sans_retard()
+    public async Task Un_dossier_a_jour_ne_se_relance_pas()
     {
-        Inscription sansEmail = Inscrire(email: null);
         Inscription aJour = Inscrire(debut: new DateOnly(2027, 5, 18));
 
-        foreach (Guid id in new[] { sansEmail.Id, aJour.Id })
-        {
-            Assert.Equal("conflit", (await Preparer().ExecuterAsync(id)).Erreur!.Code);
-            Assert.Equal("conflit", (await Envoyer().ExecuterAsync(id, new EnvoyerRelanceCommande("Bonjour"))).Erreur!.Code);
-        }
+        Assert.Equal("conflit", (await Preparer().ExecuterAsync(aJour.Id)).Erreur!.Code);
+        Assert.Equal("conflit", (await Envoyer().ExecuterAsync(aJour.Id, new EnvoyerRelanceCommande("Bonjour"))).Erreur!.Code);
+        Assert.Equal("conflit", (await Noter().ExecuterAsync(aJour.Id)).Erreur!.Code);
+        Assert.Empty(_envoyeur.Envoyes);
+        Assert.Null(aJour.RelanceLe);
+    }
 
+    [Fact]
+    public async Task Sans_e_mail_le_message_est_quand_meme_prepare_pour_WhatsApp_et_la_relance_se_note()
+    {
+        Inscription inscription = Inscrire(email: null);
+
+        RelanceDto relance = (await Preparer().ExecuterAsync(inscription.Id)).Valeur!;
+        Assert.Null(relance.Destinataire);
+        Assert.Equal("+237677123456", relance.Telephone);
+        Assert.StartsWith("Bonjour Aïcha,", relance.Message);
+        Assert.Equal("conflit", (await Envoyer().ExecuterAsync(inscription.Id, new EnvoyerRelanceCommande("Bonjour"))).Erreur!.Code);
+        Assert.Null(inscription.RelanceLe);
+
+        Assert.Equal(_horloge.GetUtcNow(), (await Noter().ExecuterAsync(inscription.Id)).Valeur!.RelanceLe);
+
+        Assert.Equal(_horloge.GetUtcNow(), inscription.RelanceLe);
+        Assert.Equal(1, _unite.NombreDeSauvegardes);
         Assert.Empty(_envoyeur.Envoyes);
     }
 
@@ -133,6 +152,7 @@ public class RelancesTests
         Guid autreSite = Guid.NewGuid();
 
         Assert.Equal("introuvable", (await Preparer(autreSite).ExecuterAsync(inscription.Id)).Erreur!.Code);
+        Assert.Equal("introuvable", (await Noter(autreSite).ExecuterAsync(inscription.Id)).Erreur!.Code);
         Assert.Equal("introuvable", (await Envoyer(autreSite).ExecuterAsync(inscription.Id, new EnvoyerRelanceCommande("Bonjour"))).Erreur!.Code);
         Assert.Empty(_envoyeur.Envoyes);
     }

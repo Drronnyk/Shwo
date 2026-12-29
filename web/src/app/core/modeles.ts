@@ -766,8 +766,20 @@ export interface Impaye {
 }
 
 /** L'e-mail de relance déjà rédigé, à relire avant l'envoi. */
+/** La mise en route d'un centre, dans l'ordre des étapes. */
+export interface EtapesDeDemarrage {
+  site: boolean;
+  languesEtPrix: boolean;
+  creneaux: boolean;
+  session: boolean;
+  equipe: boolean;
+}
+
 export interface Relance {
-  destinataire: string;
+  /** Null : l'apprenant n'a pas d'e-mail, le message part par WhatsApp. */
+  destinataire: string | null;
+  /** Au format international (« +237677123456 »). */
+  telephone: string;
   objet: string;
   message: string;
   relanceLe: string | null;

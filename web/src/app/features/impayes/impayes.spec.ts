@@ -141,16 +141,16 @@ describe('Liste des impayés', () => {
     await attendre();
   });
 
-  it('relance par e-mail avec le message relu, puis actualise la liste ; sans e-mail, propose d’appeler', async () => {
+  it('relance par e-mail avec le message relu, puis actualise la liste', async () => {
     const { element, attendre, lignes } = await ouvrir('Secretaire', 's1');
     const avec = (relanceLe: string | null) => ({ ...LISTE, dossiers: [{ ...LISTE.dossiers[0], email: 'aicha@exemple.cm', relanceLe }, LISTE.dossiers[1]] });
     serveur.expectOne((r) => r.url === '/api/impayes').flush(avec(null));
     await attendre();
-    expect(element.querySelector('a[href="tel:+237699000111"]')!.textContent).toContain('Appeler');
+    expect(element.querySelector('a[href="tel:+237699000111"]')!.getAttribute('aria-label')).toBe('Appeler Lydie Ngo Bassa');
 
     element.querySelector<HTMLButtonElement>('button[aria-label="Relancer Aïcha Mbarga"]')!.click();
     await attendre();
-    serveur.expectOne('/api/impayes/i1/relance').flush({ destinataire: 'aicha@exemple.cm', objet: 'BingDeutsch', message: 'Bonjour Aïcha', relanceLe: null });
+    serveur.expectOne('/api/impayes/i1/relance').flush({ destinataire: 'aicha@exemple.cm', telephone: '+237677123456', objet: 'BingDeutsch', message: 'Bonjour Aïcha', relanceLe: null });
     await attendre();
     await attendre();
     const message = element.querySelector<HTMLTextAreaElement>('#message')!;
@@ -164,6 +164,42 @@ describe('Liste des impayés', () => {
     await attendre();
     await attendre();
     serveur.expectOne((r) => r.url === '/api/impayes').flush(avec('2027-03-01T09:00:00Z'));
+    await attendre();
+    expect(element.querySelector('#formulaire-relance')).toBeNull();
+    expect(lignes()[0]).toContain('Relancé le 1 mars');
+  });
+
+  it('sans e-mail, ouvre WhatsApp avec le message relu et note la relance', async () => {
+    const { element, attendre, lignes } = await ouvrir('Secretaire', 's1');
+    serveur.expectOne((r) => r.url === '/api/impayes').flush(LISTE);
+    await attendre();
+
+    element.querySelector<HTMLButtonElement>('button[aria-label="Relancer Lydie Ngo Bassa"]')!.click();
+    await attendre();
+    serveur.expectOne('/api/impayes/i2/relance').flush({ destinataire: null, telephone: '+237699000111', objet: 'BingDeutsch', message: 'Bonjour Lydie', relanceLe: null });
+    await attendre();
+    await attendre();
+    expect(element.querySelector('button[form="formulaire-relance"]')).toBeNull();
+    const message = element.querySelector<HTMLTextAreaElement>('#message')!;
+    const lien = element.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/"]')!;
+    lien.addEventListener('click', (e) => e.preventDefault());
+
+    // Un message effacé n'ouvre rien et ne note rien.
+    message.value = ' ';
+    message.dispatchEvent(new Event('input'));
+    lien.click();
+    await attendre();
+    expect(element.textContent).toContain('Écrivez un message');
+
+    message.value = 'Bonjour Lydie & à bientôt';
+    message.dispatchEvent(new Event('input'));
+    await attendre();
+    expect(lien.href).toBe('https://wa.me/237699000111?text=Bonjour%20Lydie%20%26%20%C3%A0%20bient%C3%B4t');
+    lien.click();
+    serveur.expectOne('/api/impayes/i2/relance/whatsapp').flush({ relanceLe: '2027-03-01T09:00:00Z' });
+    await attendre();
+    await attendre();
+    serveur.expectOne((r) => r.url === '/api/impayes').flush({ ...LISTE, dossiers: [{ ...LISTE.dossiers[1], relanceLe: '2027-03-01T09:00:00Z' }] });
     await attendre();
     expect(element.querySelector('#formulaire-relance')).toBeNull();
     expect(lignes()[0]).toContain('Relancé le 1 mars');
