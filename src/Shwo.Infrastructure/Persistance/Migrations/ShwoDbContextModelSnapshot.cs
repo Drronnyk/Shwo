@@ -168,6 +168,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)");
 
+                    b.Property<bool>("EstClient")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("LangueInterface")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -1437,53 +1440,15 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                     b.ToTable("sessions", (string)null);
                 });
 
-            modelBuilder.Entity("Shwo.Domain.Ventes.Client", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("CentreId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Nom")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<string>("Prenom")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<Guid>("SiteId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Telephone")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CentreId");
-
-                    b.HasIndex("SiteId");
-
-                    b.ToTable("clients", (string)null);
-                });
-
             modelBuilder.Entity("Shwo.Domain.Ventes.VenteComptoir", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("ApprenantId")
+                    b.Property<Guid>("ApprenantId")
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("CentreId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid?>("ClientId")
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("SiteId")
@@ -1495,14 +1460,9 @@ namespace Shwo.Infrastructure.Persistance.Migrations
 
                     b.HasIndex("CentreId");
 
-                    b.HasIndex("ClientId");
-
                     b.HasIndex("SiteId");
 
-                    b.ToTable("ventes_comptoir", null, t =>
-                        {
-                            t.HasCheckConstraint("CK_ventes_comptoir_acheteur", "(\"ApprenantId\" IS NULL) <> (\"ClientId\" IS NULL)");
-                        });
+                    b.ToTable("ventes_comptoir", (string)null);
                 });
 
             modelBuilder.Entity("Shwo.Infrastructure.Identite.Utilisateur", b =>
@@ -2286,38 +2246,19 @@ namespace Shwo.Infrastructure.Persistance.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Shwo.Domain.Ventes.Client", b =>
-                {
-                    b.HasOne("Shwo.Domain.Centres.Centre", null)
-                        .WithMany()
-                        .HasForeignKey("CentreId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("Shwo.Domain.Referentiel.Site", null)
-                        .WithMany()
-                        .HasForeignKey("SiteId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("Shwo.Domain.Ventes.VenteComptoir", b =>
                 {
                     b.HasOne("Shwo.Domain.Apprenants.Apprenant", null)
                         .WithMany()
                         .HasForeignKey("ApprenantId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.HasOne("Shwo.Domain.Centres.Centre", null)
                         .WithMany()
                         .HasForeignKey("CentreId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("Shwo.Domain.Ventes.Client", null)
-                        .WithMany()
-                        .HasForeignKey("ClientId")
-                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Shwo.Domain.Referentiel.Site", null)
                         .WithMany()

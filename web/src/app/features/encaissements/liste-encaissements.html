@@ -136,13 +136,9 @@
                     </td>
                     <td>
                       <div class="personne">
-                        <shwo-visage [id]="e.apprenantId ?? e.paiementId" [personne]="e" taille="2rem" />
+                        <shwo-visage [id]="e.apprenantId" [personne]="e" taille="2rem" />
                         <div class="personne__textes">
-                          @if (e.apprenantId; as id) {
-                            <button type="button" class="personne__nom" (click)="voirApprenant(id)">{{ e.prenom }} {{ e.nom }}</button>
-                          } @else {
-                            <span class="encaissement__client">{{ e.prenom }} {{ e.nom }}</span>
-                          }
+                          <button type="button" class="personne__nom" (click)="voirApprenant(e.apprenantId)">{{ e.prenom }} {{ e.nom }}</button>
                           <span class="personne__email">{{ e.telephone | telephone }}</span>
                         </div>
                       </div>
@@ -183,12 +179,10 @@
                             Voir le dossier
                           </a>
                         }
-                        @if (e.apprenantId; as id) {
-                          <button type="button" role="menuitem" class="menu-ligne__choix" (click)="voirApprenant(id)">
-                            <shwo-icone [icone]="icones.voir" taille="1.1em" />
-                            Voir la fiche de l’apprenant
-                          </button>
-                        }
+                        <button type="button" role="menuitem" class="menu-ligne__choix" (click)="voirApprenant(e.apprenantId)">
+                          <shwo-icone [icone]="icones.voir" taille="1.1em" />
+                          Voir la fiche
+                        </button>
                       </shwo-menu-ligne>
                     </td>
                   </tr>

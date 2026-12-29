@@ -13,9 +13,9 @@ using Shwo.Domain.Ventes;
 
 namespace Shwo.Application.Ventes;
 
-/// <param name="ApprenantId">L'acheteur s'il est apprenant ; sinon <paramref name="ClientId"/>. L'un des deux, pas plus.</param>
+/// <param name="ApprenantId">L'acheteur, apprenant ou client.</param>
 public sealed record VendreAuComptoirCommande(
-    Guid SiteId, Guid DocumentId, Guid? ApprenantId, Guid? ClientId, int Quantite, ModePaiement Mode, string? Reference);
+    Guid SiteId, Guid DocumentId, Guid? ApprenantId, int Quantite, ModePaiement Mode, string? Reference);
 
 /// <summary>
 /// Vend un document payé comptant, sans passer par une inscription. Les exemplaires sortent du stock du site
@@ -25,7 +25,6 @@ public sealed class VendreAuComptoir(
     IVenteComptoirDepot ventes,
     IDocumentDepot documents,
     IApprenantDepot apprenants,
-    IClientDepot clients,
     ISiteDepot sites,
     IUniteDeTravail uniteDeTravail,
     TimeProvider horloge,
@@ -36,7 +35,7 @@ public sealed class VendreAuComptoir(
 {
     public async Task<Resultat<VenteEnregistree>> ExecuterAsync(VendreAuComptoirCommande commande, CancellationToken ct = default)
     {
-        if (commande.ApprenantId is null == commande.ClientId is null)
+        if (commande.ApprenantId is not Guid acheteurId)
         {
             return Erreur.Invalide("Choisissez à qui le document est vendu.");
         }
@@ -54,10 +53,8 @@ public sealed class VendreAuComptoir(
         }
 
         // Un acheteur d'un autre site est traité comme inexistant, comme partout ailleurs.
-        Apprenant? apprenant = commande.ApprenantId is Guid apprenantId ? await apprenants.TrouverAsync(apprenantId, ct) : null;
-        Client? client = commande.ClientId is Guid clientId ? await clients.TrouverAsync(clientId, ct) : null;
-        if ((apprenant is null || apprenant.EstArchive || !perimetre.Autorise(apprenant.SiteId))
-            && (client is null || !perimetre.Autorise(client.SiteId)))
+        Apprenant? acheteur = await apprenants.TrouverAsync(acheteurId, ct);
+        if (acheteur is null || acheteur.EstArchive || !perimetre.Autorise(acheteur.SiteId))
         {
             return Erreur.Introuvable("L'acheteur");
         }
@@ -78,11 +75,8 @@ public sealed class VendreAuComptoir(
         }
 
         DateOnly aujourdHui = horloge.AujourdHui();
-        VenteComptoir vente = apprenant is not null
-            ? VenteComptoir.AUnApprenant(
-                apprenant, site.Id, document.Id, document.Titre, document.Prix, commande.Quantite, commande.Mode, commande.Reference, aujourdHui)
-            : VenteComptoir.AUnClient(
-                client!, site.Id, document.Id, document.Titre, document.Prix, commande.Quantite, commande.Mode, commande.Reference, aujourdHui);
+        VenteComptoir vente = VenteComptoir.Creer(
+            acheteur, site.Id, document.Id, document.Titre, document.Prix, commande.Quantite, commande.Mode, commande.Reference, aujourdHui);
         ventes.Ajouter(vente);
         document.Destocker(site.Id, vente.Vente.Quantite, vente.Vente.Id, horloge.GetUtcNow());
 
@@ -135,7 +129,6 @@ public sealed class AnnulerVenteComptoir(
 public sealed class ObtenirRecuVenteComptoir(
     IVenteComptoirDepot ventes,
     IApprenantDepot apprenants,
-    IClientDepot clients,
     ISiteDepot sites,
     IPerimetreUtilisateur perimetre,
     ICentreDepot centres,
@@ -150,13 +143,11 @@ public sealed class ObtenirRecuVenteComptoir(
         }
 
         // Une vente pointe toujours vers son acheteur et son site (clés étrangères).
-        AcheteurDto acheteur = vente.ApprenantId is Guid apprenantId
-            ? AcheteurDto.Depuis((await apprenants.TrouverAsync(apprenantId, ct))!)
-            : AcheteurDto.Depuis((await clients.TrouverAsync(vente.ClientId!.Value, ct))!);
+        Apprenant acheteur = (await apprenants.TrouverAsync(vente.ApprenantId, ct))!;
         Site site = (await sites.TrouverAsync(vente.SiteId, ct))!;
         Domain.Centres.Centre? centre = await CentreDeLaPersonne.TrouverAsync(centres, centreCourant, ct);
 
         return Resultat<RecuVenteDto>.Succes(RecuVenteDto.Depuis(
-            vente.Vente, $"{acheteur.Prenom} {acheteur.Nom}", acheteur.Telephone, site, centre));
+            vente.Vente, $"{acheteur.Prenom} {acheteur.Nom}", acheteur.Telephone.Valeur, site, centre));
     }
 }

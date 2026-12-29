@@ -69,6 +69,22 @@ public class ListerApprenantsTests
         Assert.Equal(3, page.NombreDePages);
     }
 
+    [Fact]
+    public async Task Un_client_figure_dans_la_liste_avec_son_etiquette_sans_compter_parmi_les_apprenants()
+    {
+        Ajouter("Ndongo", "Paul", "677001122", Akwa);
+        _apprenants.Ajouter(Apprenant.CreerClient("Éto", "Rose", Telephone.Creer("699887766"), Akwa));
+
+        PageApprenantsDto tous = await Lister().ExecuterAsync(new ListerApprenantsRequete(Akwa));
+        PageApprenantsDto clients = await Lister().ExecuterAsync(new ListerApprenantsRequete(Akwa, Situation: SituationApprenant.Client));
+        PageApprenantsDto sansInscription = await Lister().ExecuterAsync(new ListerApprenantsRequete(Akwa, Situation: SituationApprenant.SansInscription));
+
+        Assert.Equal([("Rose", SituationApprenant.Client), ("Paul", SituationApprenant.SansInscription)], tous.Apprenants.Select(a => (a.Prenom, a.Situation)));
+        Assert.Equal(new IndicateursApprenantsDto(1, 0, 0, 1), tous.Indicateurs);
+        Assert.Equal("Rose", Assert.Single(clients.Apprenants).Prenom);
+        Assert.Equal("Paul", Assert.Single(sansInscription.Apprenants).Prenom);
+    }
+
     [Theory]
     [InlineData(25, 25)]
     [InlineData(50, 50)]

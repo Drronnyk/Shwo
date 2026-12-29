@@ -11,14 +11,14 @@ namespace Shwo.Api.Controllers;
 /// <summary>L'e-mail de connexion (facultatif : celui de la fiche par défaut) et un mot de passe provisoire.</summary>
 public sealed record CompteApprenantRequete(string? Email, string MotDePasse);
 
-/// <summary>La fiche corrigée. L'Id est dans l'URL, le site ne change pas ici.</summary>
+/// <summary>La fiche corrigée. L'Id est dans l'URL, le site ne change pas ici. Profil absent : seulement pour un client.</summary>
 public sealed record ModifierApprenantRequete(
     string Nom,
     string Prenom,
     string Telephone,
     string? Email,
     LangueInterface LangueInterface,
-    ProfilApprenantDto Profil);
+    ProfilApprenantDto? Profil);
 
 /// <summary>
 /// Le contrôleur ne contient aucune règle : il traduit HTTP en appel de cas d'usage, et le résultat en HTTP.
@@ -151,7 +151,7 @@ public sealed class ApprenantsController : ControllerBase
     /// <param name="siteId">Le site voulu. Une secrétaire ou un enseignant reçoit toujours le sien.</param>
     /// <param name="q">Facultatif : nom, prénom, téléphone ou e-mail.</param>
     /// <param name="champ">Où chercher q : Tout (par défaut), Nom, Telephone ou Email.</param>
-    /// <param name="situation">Facultatif : Inscrit, EnRetard ou SansInscription.</param>
+    /// <param name="situation">Facultatif : Inscrit, EnRetard, SansInscription ou Client.</param>
     /// <param name="langueId">Facultatif : seulement les apprenants qui suivent cette langue.</param>
     /// <param name="page">À partir de 1.</param>
     /// <param name="taille">15, 25 ou 50 lignes par page.</param>

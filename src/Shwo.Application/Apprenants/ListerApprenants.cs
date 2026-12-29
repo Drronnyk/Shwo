@@ -26,6 +26,9 @@ public enum SituationApprenant
 
     /// <summary>Aucune inscription en cours (jamais inscrit, ou toutes terminées) et aucun retard.</summary>
     SansInscription,
+
+    /// <summary>Une personne qui a seulement acheté au comptoir. Elle ne compte pas parmi les apprenants.</summary>
+    Client,
 }
 
 /// <param name="SiteId">Le site voulu. Une secrétaire ou un enseignant reçoit toujours le sien.</param>
@@ -58,7 +61,7 @@ public sealed record LigneApprenantDto(
     decimal ResteAPayer,
     DateTimeOffset? PhotoModifieeLe);
 
-/// <summary>Les chiffres du site entier, quels que soient la recherche et les filtres.</summary>
+/// <summary>Les chiffres du site entier, quels que soient la recherche et les filtres. Les clients n'y comptent pas.</summary>
 public sealed record IndicateursApprenantsDto(int Total, int Inscrits, int EnRetard, int SansInscription);
 
 /// <param name="TotalFiltre">Le nombre d'apprenants qui répondent à la recherche et aux filtres.</param>
@@ -71,7 +74,7 @@ public sealed record PageApprenantsDto(
     IndicateursApprenantsDto Indicateurs);
 
 /// <summary>
-/// La liste des apprenants d'un site, page par page, avec recherche, filtres et indicateurs.
+/// La liste des apprenants et des clients d'un site, page par page, avec recherche, filtres et indicateurs.
 /// </summary>
 /// <remarks>
 /// Le calcul se fait en mémoire : il faut les inscriptions de chacun pour connaître sa situation, et ce
@@ -103,7 +106,7 @@ public sealed class ListerApprenants(
             .ToList();
 
         IndicateursApprenantsDto indicateurs = new(
-            lignes.Count,
+            lignes.Count(l => l.Situation != SituationApprenant.Client),
             lignes.Count(l => l.Formations.Count > 0),
             lignes.Count(l => l.Situation == SituationApprenant.EnRetard),
             lignes.Count(l => l.Situation == SituationApprenant.SansInscription));
@@ -137,7 +140,8 @@ public sealed class ListerApprenants(
             .ToList();
 
         bool enRetard = liste.Any(i => i.Impayes(aujourdHui).Count > 0);
-        SituationApprenant situation = enRetard ? SituationApprenant.EnRetard
+        SituationApprenant situation = apprenant.EstClient ? SituationApprenant.Client
+            : enRetard ? SituationApprenant.EnRetard
             : enCours.Count > 0 ? SituationApprenant.Inscrit
             : SituationApprenant.SansInscription;
 

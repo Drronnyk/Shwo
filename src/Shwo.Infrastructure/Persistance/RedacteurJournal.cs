@@ -274,8 +274,7 @@ internal sealed class RedacteurJournal(ShwoDbContext db, IAuteurCourant? auteur,
         if (e.Entity is VenteDocument && e.Property(VenteComptoirConfiguration.CleVente).CurrentValue is Guid venteId)
         {
             VenteComptoir? vente = await db.VentesComptoir.FindAsync([venteId], ct);
-            return vente?.ApprenantId is Guid apprenantId ? await NomApprenantAsync(apprenantId, ct)
-                : await db.Clients.FindAsync([vente?.ClientId], ct) is Client c ? $"{c.Prenom} {c.Nom}" : "un client";
+            return vente is null ? "un client" : await NomApprenantAsync(vente.ApprenantId, ct);
         }
 
         Inscription? inscription = await db.Inscriptions.FindAsync([e.Property("InscriptionId").CurrentValue!], ct);

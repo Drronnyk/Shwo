@@ -8,6 +8,7 @@ using Shwo.Domain.Centres;
 using Shwo.Domain.Documents;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Examens;
+using Shwo.Domain.Plateforme;
 using Shwo.Domain.Referentiel;
 using Shwo.Domain.Sessions;
 using Shwo.Domain.ValueObjects;
@@ -56,8 +57,8 @@ public class InscriptionsTests
 
     private readonly FauxDocumentDepot _documents = new();
 
-    private InscrireApprenant Inscrire(Guid? siteImpose = null) =>
-        new(_apprenants, _sessions, _examens, _langues, _tarifs, _inscriptions, _uniteDeTravail, _horloge, new FauxPerimetre(siteImpose), new FauxSiteDepot(), _documents);
+    private InscrireApprenant Inscrire(Guid? siteImpose = null, FauxForfait? forfait = null) =>
+        new(_apprenants, _sessions, _examens, _langues, _tarifs, _inscriptions, _uniteDeTravail, _horloge, new FauxPerimetre(siteImpose), new FauxSiteDepot(), _documents, forfait?.Limites ?? FauxForfait.SansLimite());
 
     private Apprenant NouvelApprenant(string prenom)
     {
@@ -75,6 +76,28 @@ public class InscriptionsTests
     {
         Resultat<Guid> resultat = await Inscrire().ExecuterAsync(new InscrireApprenantCommande(_aicha.Id, _session.Id));
         return Assert.Single(_inscriptions.Inscriptions, i => i.Id == resultat.Valeur);
+    }
+
+    [Fact]
+    public async Task Un_client_devient_apprenant_a_sa_premiere_inscription_une_fois_sa_fiche_completee()
+    {
+        Apprenant rose = Apprenant.CreerClient("Éto", "Rose", Telephone.Creer("699887766"), Akwa);
+        _apprenants.Ajouter(rose);
+        InscrireApprenantCommande commande = new(rose.Id, _session.Id);
+
+        Resultat<Guid> incomplete = await Inscrire().ExecuterAsync(commande);
+        Assert.Equal("Complétez d'abord la fiche de Rose Éto : la pièce d'identité et la date de naissance.", incomplete.Erreur!.Message);
+
+        rose.Renseigner(Profils.Majeur.VersDomaine(Le20Mars));
+        FauxForfait plein = new(new LimitesForfait(1, 5, 1, null, 0)) { Usage = new(1, 0, 0, 0) };
+        Assert.Contains("Limite atteinte", (await Inscrire(forfait: plein).ExecuterAsync(commande)).Erreur!.Message);
+        Assert.True(rose.EstClient);
+        Assert.Empty(_inscriptions.Inscriptions);
+
+        Assert.True((await Inscrire().ExecuterAsync(commande)).EstSucces);
+        Assert.False(rose.EstClient);
+        // Un apprenant déjà là n'est pas recompté : sa deuxième inscription passe, même au forfait plein.
+        Assert.True((await Inscrire(forfait: plein).ExecuterAsync(new InscrireApprenantCommande(_aicha.Id, _session.Id))).EstSucces);
     }
 
     [Fact]

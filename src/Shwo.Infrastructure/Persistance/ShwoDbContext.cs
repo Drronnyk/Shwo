@@ -49,7 +49,7 @@ public sealed class ShwoDbContext(
         typeof(Inscription), typeof(Echeance), typeof(Paiement), typeof(MembrePersonnel),
         typeof(Document), typeof(StockDocument), typeof(MouvementStock), typeof(VenteDocument), typeof(LivreCompris),
         typeof(Session), typeof(Creneau), typeof(Examen), typeof(Photo),
-        typeof(JourFerme), typeof(EntreeJournal), typeof(Client), typeof(VenteComptoir),
+        typeof(JourFerme), typeof(EntreeJournal), typeof(VenteComptoir),
     ];
 
     /// <summary>
@@ -99,7 +99,6 @@ public sealed class ShwoDbContext(
 
     public DbSet<Photo> Photos => Set<Photo>();
 
-    public DbSet<Client> Clients => Set<Client>();
 
     public DbSet<VenteComptoir> VentesComptoir => Set<VenteComptoir>();
 
@@ -283,7 +282,6 @@ public sealed class ShwoDbContext(
         RattacherAuCentre<EntreeJournal>(modelBuilder);
         RattacherAuCentre<Examen>(modelBuilder);
         RattacherAuCentre<Photo>(modelBuilder);
-        RattacherAuCentre<Client>(modelBuilder);
         RattacherAuCentre<VenteComptoir>(modelBuilder);
 
         // Applique toutes les classes IEntityTypeConfiguration de ce projet (dossier Configurations).

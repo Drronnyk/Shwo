@@ -4,6 +4,7 @@ using Shwo.Domain.Apprenants;
 
 namespace Shwo.Application.Apprenants;
 
+/// <param name="Profil">Null pour un client dont on corrige seulement les coordonnées : son profil reste tel quel.</param>
 public sealed record ModifierApprenantCommande(
     Guid ApprenantId,
     string Nom,
@@ -11,7 +12,7 @@ public sealed record ModifierApprenantCommande(
     string Telephone,
     string? Email,
     LangueInterface LangueInterface,
-    ProfilApprenantDto Profil);
+    ProfilApprenantDto? Profil);
 
 /// <summary>
 /// Le crayon du menu de la liste : le secrétariat corrige la fiche d'un apprenant de son site
@@ -41,7 +42,12 @@ public sealed class ModifierApprenant(
         }
 
         // Vérifié avant de toucher à la fiche : une saisie refusée ne change rien.
-        ProfilApprenant profil = commande.Profil.VersDomaine(horloge.AujourdHui());
+        if (commande.Profil is null && !apprenant.EstClient)
+        {
+            return Erreur.Invalide("La pièce d'identité et la date de naissance sont obligatoires pour un apprenant.");
+        }
+
+        ProfilApprenant? profil = commande.Profil?.VersDomaine(horloge.AujourdHui());
 
         apprenant.Modifier(
             commande.Nom,
@@ -49,7 +55,10 @@ public sealed class ModifierApprenant(
             Domain.ValueObjects.Telephone.Creer(commande.Telephone),
             commande.Email,
             commande.LangueInterface);
-        apprenant.Renseigner(profil);
+        if (profil is not null)
+        {
+            apprenant.Renseigner(profil);
+        }
 
         await uniteDeTravail.SauvegarderAsync(ct);
 

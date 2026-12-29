@@ -5,7 +5,7 @@ using Shwo.Domain.ValueObjects;
 namespace Shwo.Domain.Apprenants;
 
 /// <summary>
-/// Une personne qui suit des cours dans un site du centre.
+/// Une personne connue d'un site du centre : elle suit des cours, ou elle est seulement cliente (un livre acheté au comptoir).
 /// </summary>
 public sealed class Apprenant : Entite, IAvecPhoto
 {
@@ -47,6 +47,15 @@ public sealed class Apprenant : Entite, IAvecPhoto
 
     public bool EstArchive => ArchiveLe is not null;
 
+    /// <summary>
+    /// Vrai pour qui achète sans suivre de cours. Un client a une fiche comme les autres, mais il ne compte ni parmi
+    /// les apprenants ni dans la limite du forfait. Sa première inscription en fait un apprenant, pour toujours.
+    /// </summary>
+    public bool EstClient { get; private set; }
+
+    /// <summary>La pièce et la date de naissance sont là : c'est ce qu'on demande pour s'inscrire.</summary>
+    public bool FicheComplete => Piece is not null && EtatCivil is not null;
+
     /// <inheritdoc />
     public DateTimeOffset? PhotoModifieeLe { get; private set; }
 
@@ -82,6 +91,31 @@ public sealed class Apprenant : Entite, IAvecPhoto
             Garde.EmailFacultatif(email, LongueurMaxEmail, nameof(email)),
             langueInterface,
             Garde.IdObligatoire(siteId, "Le site de l'apprenant", nameof(siteId)));
+    }
+
+    /// <summary>Un client : son nom et son téléphone suffisent, le reste se complète s'il s'inscrit un jour.</summary>
+    public static Apprenant CreerClient(string nom, string prenom, Telephone telephone, Guid siteId)
+    {
+        Apprenant client = Creer(nom, prenom, telephone, null, LangueInterface.Francais, siteId);
+        client.EstClient = true;
+        return client;
+    }
+
+    /// <summary>Le client s'inscrit à son premier cours. Sans effet sur un apprenant.</summary>
+    public void DevenirApprenant()
+    {
+        if (!EstClient)
+        {
+            return;
+        }
+
+        if (!FicheComplete)
+        {
+            throw new InvalidOperationException(
+                $"Complétez d'abord la fiche de {Prenom} {Nom} : la pièce d'identité et la date de naissance.");
+        }
+
+        EstClient = false;
     }
 
     /// <summary>Corrige la fiche entière. Tout est vérifié avant de changer quoi que ce soit.</summary>

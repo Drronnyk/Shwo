@@ -25,7 +25,11 @@
                   @for (f of a.formations; track f.inscriptionId) {
                     <span class="formation">{{ referentiel.nomFormation(f) }}</span>
                   } @empty {
-                    <span class="apprenant-du__detail">Aucun cours en cours</span>
+                    @if (a.situation === 'Client') {
+                      <shwo-pastille ton="neutre">Client</shwo-pastille>
+                    } @else {
+                      <span class="apprenant-du__detail">Aucun cours en cours</span>
+                    }
                   }
                 </span>
               </button>
@@ -49,8 +53,21 @@
 
   @if (onglet() === 'cours' && choisi(); as a) {
     <p class="assistant__pour">Inscription de <strong>{{ a.prenom }} {{ a.nom }}</strong></p>
-    <shwo-formulaire-inscription [apprenantId]="a.id" [siteId]="a.siteId" [titre]="null" libelleAnnuler="Changer d’apprenant"
-                                 (inscrite)="inscrite($event)" (annuler)="onglet.set('apprenant')" />
+    @if (client.error()) {
+      <p class="etat etat--erreur" role="alert">
+        <shwo-icone [icone]="icones.alerte" taille="1.15em" />
+        <span>La fiche n’a pas pu être chargée.</span>
+        <button shwoBouton variante="secondaire" type="button" (click)="client.reload()">Réessayer</button>
+      </p>
+    } @else if (a.situation === 'Client' && !client.hasValue()) {
+      <shwo-chargement forme="ligne" libelle="Chargement de la fiche…" />
+    } @else if (ficheACompleter()) {
+      <h3 class="rubrique__titre">Compléter la fiche avant l’inscription</h3>
+      <shwo-formulaire-apprenant [id]="a.id" [completer]="true" (enregistre)="client.reload()" (annuler)="onglet.set('apprenant')" />
+    } @else {
+      <shwo-formulaire-inscription [apprenantId]="a.id" [siteId]="a.siteId" [titre]="null" libelleAnnuler="Changer d’apprenant"
+                                   (inscrite)="inscrite($event)" (annuler)="onglet.set('apprenant')" />
+    }
   }
 
   @if (onglet() === 'paiement') {

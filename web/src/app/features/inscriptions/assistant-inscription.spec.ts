@@ -110,4 +110,45 @@ describe('Nouvelle inscription : la vente du manuel', () => {
     expect(bouton('Annuler la remise')).toBeDefined();
     expect(actions()).toEqual(['Nouvelle inscription', 'Voir le dossier']);
   });
+
+  it('fait compléter la fiche d’un client avant de choisir son cours', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    serveur = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(AssistantInscription);
+    fixture.componentRef.setInput('siteId', 's1');
+    const attendre = async () => {
+      await new Promise((r) => setTimeout(r));
+      fixture.detectChanges();
+    };
+    const vide = { piece: null, etatCivil: null, niveauEtudes: null, profession: null, objectif: null, responsable: null };
+    const rose = { id: 'c1', nom: 'Eto', prenom: 'Rose', telephone: '+237699887766', email: null, siteId: 's1' };
+    const fiche = { ...rose, langueInterface: 'Francais', estClient: true, profil: vide };
+    const element: HTMLElement = fixture.nativeElement;
+    await attendre();
+    serveur.expectOne((r) => r.url === '/api/apprenants/liste').flush({
+      apprenants: [{ ...rose, formations: [], situation: 'Client', resteAPayer: 0 }], page: 1, taille: 15, totalFiltre: 1, nombreDePages: 1,
+      indicateurs: { total: 0, inscrits: 0, enRetard: 0, sansInscription: 0 },
+    });
+    await attendre();
+    const carte = element.querySelector<HTMLButtonElement>('[role="radio"]')!;
+    expect(carte.textContent).toContain('Client');
+
+    carte.click();
+    await attendre();
+    serveur.expectOne('/api/apprenants/c1').flush(fiche);
+    fixture.componentInstance['passerAuCours']();
+    await attendre();
+    serveur.match('/api/apprenants/c1').forEach((r) => r.flush(fiche));
+    await attendre();
+    expect(element.querySelector('#piece-type')).not.toBeNull();
+    expect(element.querySelector('shwo-formulaire-inscription')).toBeNull();
+
+    fixture.componentInstance['client'].reload();
+    await attendre();
+    serveur.expectOne('/api/apprenants/c1').flush({
+      ...fiche, profil: { ...vide, piece: { type: 'Cni', numero: '1', expireLe: null }, etatCivil: { dateNaissance: '1998-04-12' } },
+    });
+    await attendre();
+    expect(element.querySelector('shwo-formulaire-inscription')).not.toBeNull();
+  });
 });

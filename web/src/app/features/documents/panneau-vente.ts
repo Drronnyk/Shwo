@@ -180,8 +180,7 @@ export class PanneauVente {
       const vente = await this.enregistrer(document, acheteur, {
         siteId: this.site().id,
         documentId: document.id,
-        apprenantId: acheteur.type === 'Apprenant' ? acheteur.id : null,
-        clientId: acheteur.type === 'Client' ? acheteur.id : null,
+        apprenantId: acheteur.id,
         quantite: quantite!,
         mode,
         reference: demandeReference(mode) ? reference.trim() : null,
@@ -214,8 +213,7 @@ export class PanneauVente {
       envoyer: () => this.ventesApi.vendre(vente),
       estLeMeme: (l) =>
         !l.inscriptionId && l.document === document.titre && l.quantite === vente.quantite && l.mode === vente.mode
-        && (l.reference ?? null) === vente.reference && l.apprenantId === vente.apprenantId
-        && l.nom === acheteur.nom && l.prenom === acheteur.prenom && l.telephone === acheteur.telephone,
+        && (l.reference ?? null) === vente.reference && l.apprenantId === vente.apprenantId,
       retrouver: (l) => ({ venteId: l.paiementId, numeroRecu: l.numeroRecu }),
       interrompu: () =>
         this.erreur.set('Connexion coupée pendant la vente. Ne la refaites pas : Shwo vérifie dès le retour si elle est passée.'),

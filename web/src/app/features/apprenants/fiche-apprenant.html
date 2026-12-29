@@ -1,6 +1,6 @@
 <shwo-panneau-fiche
   [titre]="apprenant.value() ? nomComplet(apprenant.value()!) : 'Fiche de l’apprenant'"
-  [sousTitre]="apprenant.value() ? 'Apprenant du site ' + referentiel.nomSite(apprenant.value()!.siteId) : ''"
+  [sousTitre]="apprenant.value() ? (apprenant.value()!.estClient ? 'Client' : 'Apprenant') + ' du site ' + referentiel.nomSite(apprenant.value()!.siteId) : ''"
   [initiales]="apprenant.value() ? initialesDuNom(apprenant.value()!.prenom, apprenant.value()!.nom) : ''"
   [photo]="{ sujet: 'apprenants', id: id(), version: apprenant.value()?.photoModifieeLe }"
   [onglets]="onglets()"
@@ -36,7 +36,7 @@
           @let etatCivil = profil.etatCivil;
           <dl class="fiche">
             <!-- L'enseignant ne reçoit pas la pièce : on ne lui dit pas qu'elle manque. -->
-            @if (peutInscrire()) {
+            @if (peutInscrire() && !aCompleter()) {
               <dt>Pièce d’identité</dt>
               <dd>
                 @if (profil.piece; as piece) {
@@ -55,14 +55,16 @@
                 }
               </dd>
             }
-            <dt>Naissance</dt>
-            <dd>
-              @if (etatCivil?.dateNaissance; as date) {
-                {{ date | date: 'd MMMM y' }}{{ etatCivil?.lieuNaissance ? ', ' + etatCivil?.lieuNaissance : '' }} ({{ ageAu(date) }} ans)
-              } @else {
-                <shwo-pastille ton="attente">À compléter</shwo-pastille>
-              }
-            </dd>
+            @if (!aCompleter()) {
+              <dt>Naissance</dt>
+              <dd>
+                @if (etatCivil?.dateNaissance; as date) {
+                  {{ date | date: 'd MMMM y' }}{{ etatCivil?.lieuNaissance ? ', ' + etatCivil?.lieuNaissance : '' }} ({{ ageAu(date) }} ans)
+                } @else {
+                  <shwo-pastille ton="attente">À compléter</shwo-pastille>
+                }
+              </dd>
+            }
             @if (etatCivil?.sexe; as sexe) {
               <dt>Sexe</dt>
               <dd>{{ libelleDe(sexes, sexe) }}</dd>
@@ -103,7 +105,12 @@
         }
       }
       @case ('inscriptions') {
-        @if (formulaireOuvert()) {
+        @if (formulaireOuvert() && aCompleter()) {
+          <section class="rubrique">
+            <h3 class="rubrique__titre">Compléter la fiche avant l’inscription</h3>
+            <shwo-formulaire-apprenant [id]="a.id" [completer]="true" (enregistre)="modificationEnregistree()" (annuler)="formulaireOuvert.set(false)" />
+          </section>
+        } @else if (formulaireOuvert()) {
           <section class="rubrique">
             <shwo-formulaire-inscription [apprenantId]="a.id" [siteId]="a.siteId" [suivant]="suivant()"
                                          [titre]="suivant() ? 'Débuter le niveau suivant' : 'Nouvelle inscription'"

@@ -35,12 +35,12 @@ public sealed record ListerEncaissementsRequete(
 /// payée comptant, elle ne touche pas à ce que l'apprenant doit pour ses cours.
 /// </param>
 /// <param name="InscriptionId">Null pour une vente au comptoir, faite sans inscription ; la langue et le niveau aussi.</param>
-/// <param name="ApprenantId">Null quand l'acheteur est un client, pas un apprenant.</param>
+/// <param name="ApprenantId">La fiche du payeur, apprenant ou client.</param>
 /// <param name="Document">Pour une vente : le titre du document vendu. Null pour un paiement de cours.</param>
 public sealed record LigneEncaissementDto(
     Guid PaiementId,
     Guid? InscriptionId,
-    Guid? ApprenantId,
+    Guid ApprenantId,
     string Nom,
     string Prenom,
     string Telephone,
@@ -81,7 +81,6 @@ public sealed class ListerEncaissements(
     IApprenantDepot apprenants,
     IInscriptionDepot inscriptions,
     IVenteComptoirDepot ventesComptoir,
-    IClientDepot clients,
     IPerimetreUtilisateur perimetre)
 {
     public async Task<Resultat<PageEncaissementsDto>> ExecuterAsync(ListerEncaissementsRequete requete, CancellationToken ct = default)
@@ -107,19 +106,13 @@ public sealed class ListerEncaissements(
                 .ToList();
 
         Dictionary<Guid, Apprenant> parId = (await apprenants.ListerParIdsAsync(
-                retenues.Select(i => i.ApprenantId).Concat(auComptoir.Select(v => v.ApprenantId).OfType<Guid>()).Distinct().ToList(), ct))
+                retenues.Select(i => i.ApprenantId).Concat(auComptoir.Select(v => v.ApprenantId)).Distinct().ToList(), ct))
             .ToDictionary(a => a.Id);
-
-        Dictionary<Guid, Client> clientsParId = (await clients.ListerParIdsAsync(
-                auComptoir.Select(v => v.ClientId).OfType<Guid>().Distinct().ToList(), ct))
-            .ToDictionary(c => c.Id);
 
         List<LigneEncaissementDto> lignes = retenues
             .Where(i => parId.ContainsKey(i.ApprenantId))
             .SelectMany(i => Releve(i, parId[i.ApprenantId]).Concat(Ventes(i, parId[i.ApprenantId])))
-            .Concat(auComptoir.Select(v => AuComptoir(v, v.ApprenantId is Guid id
-                ? AcheteurDto.Depuis(parId[id])
-                : AcheteurDto.Depuis(clientsParId[v.ClientId!.Value]))))
+            .Concat(auComptoir.Select(v => AuComptoir(v, parId[v.ApprenantId])))
             .Where(l => requete.Du is null || l.DatePaiement >= requete.Du)
             .Where(l => requete.Au is null || l.DatePaiement <= requete.Au)
             .Where(l => Recherche.Correspond(l.Nom, l.Prenom, l.Telephone, requete.Texte))
@@ -197,13 +190,13 @@ public sealed class ListerEncaissements(
                 inscription.Examen));
 
     /// <summary>Une vente faite sans inscription : son identifiant est celui de la vente au comptoir, qui mène à son reçu.</summary>
-    private static LigneEncaissementDto AuComptoir(VenteComptoir vente, AcheteurDto acheteur) => new(
+    private static LigneEncaissementDto AuComptoir(VenteComptoir vente, Apprenant acheteur) => new(
         vente.Id,
         null,
         vente.ApprenantId,
         acheteur.Nom,
         acheteur.Prenom,
-        acheteur.Telephone,
+        acheteur.Telephone.Valeur,
         vente.SiteId,
         null,
         null,

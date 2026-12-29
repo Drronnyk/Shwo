@@ -1,5 +1,6 @@
 using Shwo.Application.Abstractions;
 using Shwo.Application.Common;
+using Shwo.Application.Plateforme;
 using Shwo.Domain.Apprenants;
 using Shwo.Domain.Documents;
 using Shwo.Domain.Examens;
@@ -32,7 +33,8 @@ public sealed class InscrireApprenant(
     TimeProvider horloge,
     IPerimetreUtilisateur perimetre,
     ISiteDepot sites,
-    IDocumentDepot documents)
+    IDocumentDepot documents,
+    LimitesDuForfait limites)
 {
     public Task<Resultat<Guid>> ExecuterAsync(InscrireApprenantCommande commande, CancellationToken ct = default) =>
         uniteDeTravail.EnTransactionAsync<Guid>(async () =>
@@ -43,12 +45,28 @@ public sealed class InscrireApprenant(
                 return Erreur.Introuvable("L'apprenant");
             }
 
+            // Un client qui s'inscrit devient un apprenant : mêmes exigences que pour en enregistrer un nouveau.
+            if (apprenant.EstClient)
+            {
+                if (!apprenant.FicheComplete)
+                {
+                    return Erreur.Conflit(
+                        $"Complétez d'abord la fiche de {apprenant.Prenom} {apprenant.Nom} : la pièce d'identité et la date de naissance.");
+                }
+
+                if (await limites.RefusAsync(RessourceForfait.Etudiants, ct) is Erreur limiteAtteinte)
+                {
+                    return limiteAtteinte;
+                }
+            }
+
             Resultat<Inscription> preparee = await PreparerAsync(apprenant, commande.SessionId, commande.DateArrivee, null, ct);
             if (!preparee.EstSucces)
             {
                 return preparee.Erreur!;
             }
 
+            apprenant.DevenirApprenant();
             inscriptions.Ajouter(preparee.Valeur!);
             await uniteDeTravail.SauvegarderAsync(ct);
             return Resultat<Guid>.Succes(preparee.Valeur!.Id);
