@@ -137,10 +137,10 @@
                       </div>
                     </td>
                     <td>
-                      @if (i.pretePourNiveauSuivant) {
+                      @if (i.pretePourNiveauSuivant && i.statut === 'Active') {
                         <shwo-pastille ton="actif">Prêt pour le {{ i.niveauSuivant }}</shwo-pastille>
                       } @else {
-                        <shwo-pastille [ton]="tonStatut(i.statut)">{{ libelleStatut(i.statut) }}</shwo-pastille>
+                        <shwo-pastille [ton]="tonStatut(i.statut, i.niveauFini)">{{ libelleStatut(i.statut, i.niveauFini) }}</shwo-pastille>
                       }
                     </td>
                     <td>

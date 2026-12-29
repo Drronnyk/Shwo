@@ -23,6 +23,7 @@ public sealed class ObtenirInscription(
 
         DateOnly aujourdHui = horloge.AujourdHui();
 
-        return Resultat<InscriptionDto>.Succes(InscriptionDto.Depuis(inscription, aujourdHui));
+        return Resultat<InscriptionDto>.Succes(InscriptionDto.Depuis(
+            inscription, aujourdHui, await inscriptions.ListerParApprenantAsync(inscription.ApprenantId, ct)));
     }
 }

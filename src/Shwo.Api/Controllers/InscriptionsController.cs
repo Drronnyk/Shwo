@@ -10,14 +10,16 @@ using Shwo.Domain.Referentiel;
 namespace Shwo.Api.Controllers;
 
 /// <summary>Corps de la requête d'enregistrement d'un paiement.</summary>
-public sealed record PaiementRequete(decimal Montant, ModePaiement Mode, string? Reference);
+/// <param name="ReferencePartagee">Confirme qu'une seule transaction a payé pour deux personnes (erreur « reference-partagee »).</param>
+public sealed record PaiementRequete(decimal Montant, ModePaiement Mode, string? Reference, bool ReferencePartagee = false);
 
 /// <summary>Corps de la requête d'annulation d'un paiement.</summary>
 public sealed record AnnulationRequete(string Motif);
 
 /// <summary>Corps de la requête de vente d'un document à l'apprenant. La référence est demandée pour tout sauf les espèces.</summary>
 /// <param name="PaiementId">Le paiement de cours fait juste avant : réglés ensemble, ils partagent une facture.</param>
-public sealed record VenteDocumentRequete(Guid DocumentId, int Quantite, ModePaiement Mode, string? Reference, Guid? PaiementId = null);
+public sealed record VenteDocumentRequete(Guid DocumentId, int Quantite, ModePaiement Mode, string? Reference, Guid? PaiementId = null,
+    bool ReferencePartagee = false);
 
 /// <summary>Corps de la requête de fin d'inscription. Sans date, la fin est aujourd'hui.</summary>
 public sealed record FinRequete(DateOnly? DateFin);
@@ -153,7 +155,7 @@ public sealed class InscriptionsController : ControllerBase
         CancellationToken ct)
     {
         Resultat<PaiementEnregistre> resultat = await payer.ExecuterAsync(
-            new EnregistrerPaiementCommande(id, requete.Montant, requete.Mode, requete.Reference), ct);
+            new EnregistrerPaiementCommande(id, requete.Montant, requete.Mode, requete.Reference, requete.ReferencePartagee), ct);
 
         return resultat.EstSucces
             ? CreatedAtAction(nameof(Recu), new { id, paiementId = resultat.Valeur!.PaiementId }, resultat.Valeur)
@@ -228,7 +230,7 @@ public sealed class InscriptionsController : ControllerBase
         CancellationToken ct)
     {
         Resultat<VenteEnregistree> resultat = await vendre.ExecuterAsync(
-            new VendreDocumentCommande(id, requete.DocumentId, requete.Quantite, requete.Mode, requete.Reference, requete.PaiementId), ct);
+            new VendreDocumentCommande(id, requete.DocumentId, requete.Quantite, requete.Mode, requete.Reference, requete.PaiementId, requete.ReferencePartagee), ct);
 
         return resultat.EstSucces
             ? CreatedAtAction(nameof(RecuVente), new { id, venteId = resultat.Valeur!.VenteId }, resultat.Valeur)

@@ -53,14 +53,14 @@ public class NiveauSuivantTests
     }
 
     [Fact]
-    public void Une_inscription_suspendue_terminee_ou_au_C2_n_est_pas_prete()
+    public void Une_inscription_suspendue_arretee_en_route_ou_au_C2_n_est_pas_prete()
     {
         Inscription suspendue = Inscrire();
         Solder(suspendue);
         suspendue.Suspendre();
         Inscription terminee = Inscrire();
         Solder(terminee);
-        terminee.Terminer(FinDuNiveau);
+        terminee.Terminer(FinDuNiveau.AddDays(-1));
         Inscription c2 = Inscrire(Niveau.C2);
         Solder(c2);
 
@@ -68,4 +68,83 @@ public class NiveauSuivantTests
         Assert.False(terminee.EstPretePourLeNiveauSuivant(FinDuNiveau));
         Assert.False(c2.EstPretePourLeNiveauSuivant(FinDuNiveau));
     }
+
+    [Fact]
+    public void Un_dossier_termine_apres_le_niveau_entier_reste_pret_pour_le_suivant()
+    {
+        Inscription terminee = Inscrire();
+        Solder(terminee);
+        terminee.Terminer(FinDuNiveau);
+
+        Assert.True(terminee.EstPretePourLeNiveauSuivant(FinDuNiveau.AddDays(60)));
+    }
+
+    [Fact]
+    public void Le_lendemain_de_la_fin_le_niveau_est_fini_et_le_dossier_n_est_plus_en_cours()
+    {
+        Inscription inscription = Inscrire();
+
+        Assert.False(inscription.NiveauFini(FinDuNiveau));
+        Assert.True(inscription.NiveauFini(FinDuNiveau.AddDays(1)));
+        Assert.False(inscription.EstEnCours(FinDuNiveau.AddDays(1)));
+
+        inscription.Suspendre();
+        Assert.False(inscription.NiveauFini(FinDuNiveau.AddDays(1)));
+        Assert.True(inscription.EstEnCours(FinDuNiveau.AddDays(1)));
+    }
+
+    private static Inscription Suite(Inscription avant)
+    {
+        Tarif tarif = Tarif.Creer(avant.LangueId, avant.SiteId, Niveau.B2, Montant.Creer(90_000m));
+        return Inscription.Creer(avant.ApprenantId, avant.SiteId, tarif, Montant.Zero, FinDuNiveau, 10);
+    }
+
+    private static (Inscription B1, Inscription B2) PasserAvec20000DAvance()
+    {
+        Inscription b1 = Inscrire();
+        b1.EnregistrerPaiement(Montant.Creer(105_000m), ModePaiement.Especes, null, Le20Mars);
+        Inscription b2 = Suite(b1);
+        b1.ContinuerDans(b2);
+        return (b1, b2);
+    }
+
+    [Fact]
+    public void L_avance_passe_sur_le_niveau_suivant_sans_etre_encaissee_deux_fois()
+    {
+        (Inscription b1, Inscription b2) = PasserAvec20000DAvance();
+
+        Assert.Equal((StatutInscription.Terminee, FinDuNiveau), (b1.Statut, b1.DateFin));
+        Assert.Equal((Montant.Zero, Montant.Zero, Montant.Creer(20_000m)), (b1.Avance, b1.ResteAPayer, b1.AvanceReportee));
+        Assert.Equal((Montant.Creer(20_000m), Montant.Creer(70_000m)), (b2.AvanceRecue, b2.ResteAPayer));
+        Assert.Equal(b1.Id, b2.PrecedenteId);
+        // La caisse n'a reçu l'argent qu'une fois, sur le B1.
+        Assert.Equal((Montant.Creer(105_000m), Montant.Zero), (b1.TotalPaye, b2.TotalPaye));
+        Assert.Equal(Montant.Creer(20_000m), b2.Situation()[0].MontantPaye);
+    }
+
+    [Fact]
+    public void Annuler_le_niveau_suivant_rend_l_avance_a_l_ancien_dossier()
+    {
+        (Inscription b1, Inscription b2) = PasserAvec20000DAvance();
+
+        b2.Annuler("Erreur", FinDuNiveau);
+        b1.ReprendreAvance(b2);
+
+        Assert.Equal((Montant.Creer(20_000m), Montant.Zero), (b1.Avance, b1.AvanceReportee));
+        Assert.Equal(Montant.Zero, b2.AvanceRecue);
+        Assert.True(b1.EstPretePourLeNiveauSuivant(FinDuNiveau));
+    }
+
+    [Fact]
+    public void Un_paiement_dont_l_avance_est_deja_partie_ne_s_annule_plus_seul()
+    {
+        (Inscription b1, _) = PasserAvec20000DAvance();
+
+        Assert.Throws<InvalidOperationException>(() => b1.AnnulerPaiement(b1.Paiements[0].Id, "Erreur"));
+        Assert.Throws<InvalidOperationException>(() => b1.Annuler("Erreur", FinDuNiveau));
+    }
+
+    [Fact]
+    public void On_ne_continue_que_dans_le_niveau_suivant_du_meme_apprenant() =>
+        Assert.Throws<ArgumentException>(() => Inscrire().ContinuerDans(Inscrire(Niveau.B2)));
 }

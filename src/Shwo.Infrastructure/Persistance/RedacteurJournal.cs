@@ -77,6 +77,11 @@ internal sealed class RedacteurJournal(ShwoDbContext db, IAuteurCourant? auteur,
                 case Inscription i when e.State == EntityState.Modified && Change(e, nameof(Inscription.RelanceLe)):
                     Noter(e, CategorieJournal.Argent, $"Relance envoyée à {await NomApprenantAsync(i.ApprenantId, ct)}");
                     break;
+                case Inscription i when e.State == EntityState.Added && i.AvanceRecue > Montant.Zero:
+                    Noter(
+                        e, CategorieJournal.Argent,
+                        $"Avance de {Fcfa(i.AvanceRecue)} reportée sur le niveau {i.Niveau} de {await NomApprenantAsync(i.ApprenantId, ct)}");
+                    break;
                 case Inscription i when Change(e, nameof(Inscription.AnnuleeLe)):
                     // Ce qui était dû disparaît : cela se surveille comme un paiement annulé.
                     string? langue = (await db.Langues.FindAsync([i.LangueId], ct))?.Nom;

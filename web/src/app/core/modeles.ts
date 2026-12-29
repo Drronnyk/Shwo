@@ -502,6 +502,8 @@ export interface ApprenantEnregistre {
 }
 
 export interface InscriptionResume {
+  /** La date de fin est passée, mais le dossier n'est ni terminé ni passé au niveau suivant. */
+  niveauFini?: boolean;
   id: string;
   langueId: string;
   niveau: Niveau;
@@ -513,6 +515,8 @@ export interface InscriptionResume {
   /** Le prix du niveau est dû ce jour-là. */
   dateFinNiveau: string;
   totalDu: number;
+  /** Payé en trop : reporté sur le niveau suivant. */
+  avance?: number;
   /** Le niveau d'après dans le CECRL ; null après le C2. */
   niveauSuivant: Niveau | null;
   /** Niveau fini et soldé : « Débuter le niveau suivant » est proposé. */
@@ -561,6 +565,8 @@ export interface VenteDocument {
 }
 
 export interface NouvelleVente {
+  /** Confirmé au guichet : une seule transaction a payé pour deux personnes. */
+  referencePartagee?: boolean;
   documentId: string;
   quantite: number;
   mode: ModePaiement;
@@ -596,6 +602,8 @@ export interface NouveauClient {
 
 /** Une vente sans inscription : l'acheteur, apprenant ou client, se désigne par sa fiche. */
 export interface NouvelleVenteComptoir {
+  /** Confirmé au guichet : une seule transaction a payé pour deux personnes. */
+  referencePartagee?: boolean;
   siteId: string;
   documentId: string;
   apprenantId: string;
@@ -633,6 +641,12 @@ export interface LivreCompris {
 }
 
 export interface Inscription {
+  /** La date de fin est passée, mais le dossier n'est ni terminé ni passé au niveau suivant. */
+  niveauFini?: boolean;
+  /** L'avance venue du niveau d'avant : elle compte dans totalPaye, mais n'est pas un encaissement. */
+  avanceRecue?: number;
+  /** L'avance partie vers le niveau suivant. */
+  avanceReportee?: number;
   id: string;
   apprenantId: string;
   siteId: string;
@@ -665,6 +679,8 @@ export interface Inscription {
 }
 
 export interface NouveauPaiement {
+  /** Confirmé au guichet : une seule transaction a payé pour deux personnes. */
+  referencePartagee?: boolean;
   montant: number;
   mode: ModePaiement;
   reference: string | null;
@@ -885,7 +901,9 @@ export interface TableauDeBord {
     nouvellesPeriodePrecedente: number;
     actives: number;
     suspendues: number;
-    termineesSurLaPeriode: number;
+    /** Niveau fini, mais ni terminées ni passées au niveau suivant. */
+  niveauFini: number;
+  termineesSurLaPeriode: number;
     /** Niveaux qui finissent dans les 14 jours : à réinscrire au niveau suivant. */
     finissentBientot: number;
     apprenantsActifs: number;
@@ -980,10 +998,14 @@ export interface ApprenantAEncaisser {
 }
 
 /** Les vues du registre des inscriptions, une par indicateur (plus les terminées et les annulées). */
-export type VueInscriptions = 'EnCours' | 'Suspendues' | 'FinissentBientot' | 'PretesPourNiveauSuivant' | 'EnRetard' | 'Terminees' | 'Annulees';
+export type VueInscriptions = 'EnCours' | 'NiveauFini' | 'Suspendues' | 'FinissentBientot' | 'PretesPourNiveauSuivant' | 'EnRetard' | 'Terminees' | 'Annulees';
 
 /** Une ligne du registre : qui suit quel cours, où il en est, et où en est l'argent. */
 export interface LigneInscription {
+  /** La date de fin est passée, mais le dossier n'est ni terminé ni passé au niveau suivant. */
+  niveauFini?: boolean;
+  /** L'avance venue du niveau d'avant : elle compte dans totalPaye, mais n'est pas un encaissement. */
+  avanceRecue?: number;
   inscriptionId: string;
   apprenantId: string;
   nom: string;

@@ -15,6 +15,7 @@ public sealed record PasserAuNiveauSuivantCommande(Guid InscriptionId, Guid Sess
 /// <summary>
 /// « Débuter le niveau suivant » : quand un niveau est fini et entièrement payé, l'apprenant s'inscrit au niveau
 /// d'après dans la même langue, et l'ancien dossier se termine à la fin de son niveau, le tout d'un seul enregistrement.
+/// Un dossier déjà terminé peut continuer aussi, et l'avance laissée sur l'ancien niveau passe sur le nouveau.
 /// </summary>
 /// <remarks>
 /// Les frais d'inscription ne se paient qu'une fois par langue : le niveau suivant ne coûte que son prix.
@@ -47,6 +48,11 @@ public sealed class PasserAuNiveauSuivant(
             return Erreur.Conflit(Raison(actuelle, aujourdHui));
         }
 
+        if (DejaSuivi(actuelle, await inscriptions.ListerParApprenantAsync(actuelle.ApprenantId, ct)))
+        {
+            return Erreur.Conflit("L'apprenant est déjà inscrit à un niveau plus haut dans cette langue.");
+        }
+
         Apprenant? apprenant = await apprenants.TrouverAsync(actuelle.ApprenantId, ct);
         if (apprenant is null)
         {
@@ -60,19 +66,31 @@ public sealed class PasserAuNiveauSuivant(
             return suivante.Erreur!;
         }
 
-        actuelle.Terminer(actuelle.DateFinNiveau);
+        actuelle.ContinuerDans(suivante.Valeur!);
         inscriptions.Ajouter(suivante.Valeur!);
         await uniteDeTravail.SauvegarderAsync(ct);
 
         return Resultat<Guid>.Succes(suivante.Valeur!.Id);
     }
 
+    /// <summary>L'apprenant a déjà continué dans cette langue : son ancien niveau ne propose plus la suite.</summary>
+    internal static bool DejaSuivi(Inscription inscription, IEnumerable<Inscription> deLApprenant) =>
+        deLApprenant.Any(i => i.LangueId == inscription.LangueId
+            && i.Examen is null
+            && i.Niveau > inscription.Niveau
+            && i.Statut != StatutInscription.Annulee);
+
     /// <summary>Ce qui manque, dit simplement : c'est ce que la secrétaire lira.</summary>
     private static string Raison(Inscription inscription, DateOnly aujourdHui)
     {
-        if (inscription.Statut != StatutInscription.Active)
+        if (inscription.Statut is StatutInscription.Suspendue or StatutInscription.Annulee)
         {
-            return "Seule une inscription en cours peut passer au niveau suivant.";
+            return "Seule une inscription en cours ou terminée peut passer au niveau suivant.";
+        }
+
+        if (inscription.DateFin < inscription.DateFinNiveau)
+        {
+            return $"Le niveau {inscription.Niveau} n'a pas été suivi jusqu'au bout.";
         }
 
         if (inscription.Examen is not null)

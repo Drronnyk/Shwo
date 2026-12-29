@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Shwo.Application.Common;
 using Shwo.Application.Inscriptions;
@@ -85,6 +86,55 @@ public class NiveauSuivantTests
         Assert.Equal(StatutInscription.Terminee, b1.Statut);
         Assert.Equal(new DateOnly(2027, 6, 12), b1.DateFin);
         Assert.Equal(1, _uniteDeTravail.NombreDeSauvegardes);
+    }
+
+    [Fact]
+    public async Task Un_dossier_deja_termine_continue_sans_repayer_les_frais_et_avec_son_avance()
+    {
+        Inscription b1 = B1DAicha(paye: 90_000m);
+        b1.Terminer(new DateOnly(2027, 6, 20));
+
+        Resultat<Guid> resultat = await CasDUsage().ExecuterAsync(new PasserAuNiveauSuivantCommande(b1.Id, _sessionB2));
+
+        Inscription b2 = Assert.Single(_inscriptions.Inscriptions, i => i.Id == resultat.Valeur);
+        Assert.Equal((Montant.Creer(90_000m), Montant.Creer(85_000m)), (b2.TotalDu, b2.ResteAPayer));
+        Assert.Equal(new DateOnly(2027, 6, 20), b1.DateFin);
+    }
+
+    [Fact]
+    public async Task Un_niveau_arrete_en_route_ne_passe_pas_au_suivant()
+    {
+        Inscription b1 = B1DAicha();
+        b1.Terminer(new DateOnly(2027, 5, 1));
+
+        Resultat<Guid> resultat = await CasDUsage().ExecuterAsync(new PasserAuNiveauSuivantCommande(b1.Id, _sessionB2));
+
+        Assert.Equal("conflit", resultat.Erreur!.Code);
+        Assert.Contains("jusqu'au bout", resultat.Erreur.Message);
+    }
+
+    [Fact]
+    public async Task On_ne_passe_qu_une_fois_au_niveau_suivant()
+    {
+        Inscription b1 = B1DAicha();
+        await CasDUsage().ExecuterAsync(new PasserAuNiveauSuivantCommande(b1.Id, _sessionB2));
+
+        Assert.Equal("conflit", (await CasDUsage().ExecuterAsync(new PasserAuNiveauSuivantCommande(b1.Id, _sessionB2))).Erreur!.Code);
+        InscriptionDto fiche = (await new ObtenirInscription(_inscriptions, _horloge, FauxPerimetre.Tous).ExecuterAsync(b1.Id)).Valeur!;
+        Assert.False(fiche.PretePourNiveauSuivant);
+    }
+
+    [Fact]
+    public async Task Annuler_le_nouveau_niveau_rend_l_avance_et_repropose_la_suite()
+    {
+        Inscription b1 = B1DAicha(paye: 90_000m);
+        Guid b2 = (await CasDUsage().ExecuterAsync(new PasserAuNiveauSuivantCommande(b1.Id, _sessionB2))).Valeur;
+
+        await new AnnulerInscription(_inscriptions, _uniteDeTravail, _horloge, FauxPerimetre.Tous, NullLogger<AnnulerInscription>.Instance)
+            .ExecuterAsync(new AnnulerInscriptionCommande(b2, "Mauvaise session"));
+
+        InscriptionDto fiche = (await new ObtenirInscription(_inscriptions, _horloge, FauxPerimetre.Tous).ExecuterAsync(b1.Id)).Valeur!;
+        Assert.Equal((5_000m, 0m, true), (fiche.Avance, fiche.AvanceReportee, fiche.PretePourNiveauSuivant));
     }
 
     [Fact]
