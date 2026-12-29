@@ -89,6 +89,7 @@ internal sealed class PaiementConfiguration : IEntityTypeConfiguration<Paiement>
         builder.Property(p => p.Montant).IsRequired();
         builder.Property(p => p.Reference).HasMaxLength(Paiement.LongueurMaxReference);
         builder.Property(p => p.MotifAnnulation).HasMaxLength(Paiement.LongueurMaxMotif);
+        builder.Property(p => p.EncaissePar).HasMaxLength(Paiement.LongueurMaxEncaissePar);
         builder.HasIndex(p => p.Reference);
 
         // Le numéro est attribué par ShwoDbContext à l'enregistrement, centre par centre (1, 2, 3…),
@@ -112,6 +113,7 @@ internal sealed class VenteDocumentConfiguration : IEntityTypeConfiguration<Vent
         builder.Property(v => v.Montant).IsRequired();
         builder.Property(v => v.Reference).HasMaxLength(Paiement.LongueurMaxReference);
         builder.Property(v => v.MotifAnnulation).HasMaxLength(Paiement.LongueurMaxMotif);
+        builder.Property(v => v.EncaissePar).HasMaxLength(Paiement.LongueurMaxEncaissePar);
         builder.HasIndex(v => v.Reference);
 
         // Un document déjà vendu ne se supprime pas : ses reçus doivent rester lisibles.

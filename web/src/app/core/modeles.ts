@@ -862,6 +862,42 @@ export interface ChangementPoste {
 /** La durée que regarde le tableau de bord, alignée sur le calendrier. */
 export type PeriodeTableau = 'Mois' | 'Trimestre' | 'Annee';
 
+/** Ce qui est entré en caisse, mode par mode. */
+export interface TotauxCaisse {
+  total: number;
+  especes: number;
+  orangeMoney: number;
+  mtnMobileMoney: number;
+  virementBancaire: number;
+  operations: number;
+}
+
+/** Une opération du jour. Une vente au comptoir n'a ni langue ni niveau. */
+export interface LigneCaisse {
+  numeroRecu: string;
+  payeur: string;
+  langueId: string | null;
+  niveau: Niveau | null;
+  examen: string | null;
+  document: string | null;
+  quantite: number | null;
+  montant: number;
+  mode: ModePaiement;
+  reference: string | null;
+  encaissePar: string | null;
+  /** Montrée pour pointer les reçus, comptée dans aucun total. */
+  estAnnulee: boolean;
+}
+
+/** Le point de caisse d'un jour. `nom` est null pour les plus anciennes opérations. */
+export interface PointDeCaisse {
+  date: string;
+  siteId: string | null;
+  totaux: TotauxCaisse;
+  parPersonne: { nom: string | null; totaux: TotauxCaisse }[];
+  lignes: LigneCaisse[];
+}
+
 export interface TableauDeBord {
   /** Aujourd'hui, selon le serveur : le jour des impayés et des statuts. */
   date: string;
@@ -877,6 +913,9 @@ export interface TableauDeBord {
     orangeMoney: number;
     mtnMobileMoney: number;
     virementBancaire: number;
+    /** La même somme, séparée : les cours, et les documents vendus. */
+    cours: number;
+    documents: number;
   };
   /** Ce qui est en retard aujourd'hui, quelle que soit la période. */
   impayes: { montant: number; dossiers: number; frais: number; cours: number };

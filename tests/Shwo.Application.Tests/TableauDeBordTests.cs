@@ -2,9 +2,11 @@ using Microsoft.Extensions.Time.Testing;
 using Shwo.Application.Common;
 using Shwo.Application.TableauDeBord;
 using Shwo.Application.Tests.Fakes;
+using Shwo.Domain.Apprenants;
 using Shwo.Domain.Inscriptions;
 using Shwo.Domain.Referentiel;
 using Shwo.Domain.ValueObjects;
+using Shwo.Domain.Ventes;
 
 namespace Shwo.Application.Tests;
 
@@ -16,6 +18,7 @@ public class TableauDeBordTests
 {
     private readonly FauxSiteDepot _sites = new();
     private readonly FauxInscriptionDepot _inscriptions = new();
+    private readonly FauxVenteComptoirDepot _ventes = new();
 
     // Le 20 mai 2027 à 10 h, heure de Douala.
     private readonly FakeTimeProvider _horloge = new(new DateTimeOffset(2027, 5, 20, 9, 0, 0, TimeSpan.Zero));
@@ -33,7 +36,7 @@ public class TableauDeBordTests
     }
 
     private ObtenirTableauDeBord CasDUsage(Guid? siteImpose = null) =>
-        new(_sites, _inscriptions, _horloge, new FauxPerimetre(siteImpose));
+        new(_sites, _inscriptions, _ventes, _horloge, new FauxPerimetre(siteImpose));
 
     private Task<Resultat<TableauDeBordDto>> Obtenir(
         Guid? siteId, PeriodeTableau periode = PeriodeTableau.Mois, DateOnly? date = null, Guid? siteImpose = null) =>
@@ -127,6 +130,31 @@ public class TableauDeBordTests
         Assert.Equal(10_000m, finances.MtnMobileMoney);
         Assert.Equal(5_000m, finances.VirementBancaire);
         Assert.Equal(35_000m, finances.RecettesPeriodePrecedente);
+    }
+
+    [Fact]
+    public async Task Les_documents_vendus_comptent_dans_l_encaisse_a_part_des_cours()
+    {
+        DateOnly mai = new(2027, 5, 4);
+        Inscription aicha = Inscrire(_akwa, new DateOnly(2027, 5, 3));
+        Payer(aicha, 20_000m, ModePaiement.Especes, mai);
+        aicha.VendreDocument(Guid.NewGuid(), "Headway B1", Montant.Creer(12_000m), 1, ModePaiement.OrangeMoney, "OM-1", mai);
+        aicha.AnnulerVente(
+            aicha.VendreDocument(Guid.NewGuid(), "Cahier", Montant.Creer(3_000m), 1, ModePaiement.Especes, null, mai).Id, "Rendu");
+        // L'inscription annulée ne compte plus, mais le livre acheté à part a bien été payé.
+        Inscription annulee = Inscrire(_akwa, new DateOnly(2027, 5, 3));
+        annulee.VendreDocument(Guid.NewGuid(), "Headway B1", Montant.Creer(12_000m), 1, ModePaiement.Especes, null, mai);
+        annulee.Annuler("Erreur", mai);
+        Apprenant client = Apprenant.Creer("Eto", "Paul", Telephone.Creer("677001122"), null, LangueInterface.Francais, _akwa.Id);
+        _ventes.Ajouter(VenteComptoir.Creer(client, _akwa.Id, Guid.NewGuid(), "Menschen", Montant.Creer(8_000m), 2, ModePaiement.Especes, null, mai));
+        _ventes.Ajouter(VenteComptoir.Creer(client, _bastos.Id, Guid.NewGuid(), "Menschen", Montant.Creer(8_000m), 1, ModePaiement.Especes, null, mai));
+
+        TableauDeBordDto tableau = (await Obtenir(_akwa.Id)).Valeur!;
+
+        Assert.Equal((60_000m, 20_000m, 40_000m), (tableau.Finances.Recettes, tableau.Finances.Cours, tableau.Finances.Documents));
+        Assert.Equal((48_000m, 12_000m, 4), (tableau.Finances.Especes, tableau.Finances.OrangeMoney, tableau.Finances.NombrePaiements));
+        Assert.Equal(60_000m, tableau.Evolution[^1].Recettes);
+        Assert.Equal([60_000m, 8_000m], tableau.ParSite!.Select(s => s.Recettes));
     }
 
     [Fact]

@@ -50,6 +50,9 @@ public sealed class VenteDocument : Entite
     /// </summary>
     public long NumeroRecu { get; private set; }
 
+    /// <summary>Qui a encaissé la vente, comme pour un <see cref="Paiement"/>.</summary>
+    public string? EncaissePar { get; private set; }
+
     /// <summary>Constructeur réservé à EF Core.</summary>
     private VenteDocument()
     {

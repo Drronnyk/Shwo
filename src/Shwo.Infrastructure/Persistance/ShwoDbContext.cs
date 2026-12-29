@@ -146,6 +146,9 @@ public sealed class ShwoDbContext(
             return await EnregistrerAvecJournalAsync(acceptAllChangesOnSuccess, cancellationToken);
         }
 
+        string? encaissePar = await NomAuteurAsync(cancellationToken);
+        aNumeroter.ForEach(e => e.Property(nameof(Paiement.EncaissePar)).CurrentValue = encaissePar);
+
         // Le compteur du centre et le paiement s'enregistrent ensemble : si le paiement échoue, le numéro n'est pas
         // perdu. Le verrou posé par l'UPDATE sur la ligne du centre fait attendre un second guichet : pas de doublon.
         await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? transaction =
@@ -171,6 +174,14 @@ public sealed class ShwoDbContext(
         }
 
         return lignes;
+    }
+
+    /// <summary>« Aïcha Mbarga », ou l'adresse du compte s'il n'a pas de nom. Null sans personne connectée.</summary>
+    private async Task<string?> NomAuteurAsync(CancellationToken ct)
+    {
+        Utilisateur? compte = auteurCourant?.Id is Guid id ? await Users.FindAsync([id], ct) : null;
+        string nom = $"{compte?.Prenom} {compte?.Nom}".Trim();
+        return nom.Length > 0 ? nom : auteurCourant?.Email;
     }
 
     /// <summary>

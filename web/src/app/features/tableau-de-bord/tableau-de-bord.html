@@ -41,6 +41,9 @@
               Rien encaissé sur {{ libellePrecedente() }} pour comparer.
             }
           </p>
+          @if (d.finances.documents > 0) {
+            <p class="cle__detail">Cours {{ fcfa(d.finances.cours) }}<br />Documents {{ fcfa(d.finances.documents) }}</p>
+          }
           <p class="cle__detail">{{ d.finances.nombrePaiements }} {{ d.finances.nombrePaiements > 1 ? 'paiements' : 'paiement' }}</p>
         </article>
 
