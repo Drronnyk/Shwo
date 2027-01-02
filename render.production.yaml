@@ -1,0 +1,68 @@
+# La PRODUCTION de Shwo chez Render, en offre gratuite : vraies données, séparée du test (render.yaml).
+# À donner à Render comme second Blueprint (« Blueprint Path »). Explications : docs/mettre-en-production.md.
+# Aucun secret ici, le dépôt est public : « sync: false » demande la valeur à l'écran, « generateValue » la tire au sort.
+services:
+  # ─── L'API .NET, dans son conteneur Docker ───────────────────────────────────────────────
+  - type: web
+    name: shwo-app-api
+    runtime: docker
+    plan: free
+    region: frankfurt # comme la base Neon : chaque requête SQL fait l'aller-retour entre les deux
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/sante
+    autoDeployTrigger: "off" # une fusion ne touche jamais la production : on publie à la main, après une sauvegarde
+    envVars:
+      - key: ConnectionStrings__Shwo
+        sync: false
+      - key: PremierDirecteur__Email
+        sync: false
+      - key: PremierDirecteur__MotDePasse
+        generateValue: true
+      - key: PremierDirecteur__Centre
+        sync: false
+      - key: Jwt__Cle
+        generateValue: true
+      # L'offre gratuite n'a pas de « pre-deploy command » : l'API met la base à jour elle-même en démarrant.
+      - key: Base__MigrerAuDemarrage
+        value: "true"
+      - key: Front__Url
+        value: https://shwo-app.onrender.com
+      # Sans Brevo, les liens d'invitation et de mot de passe finiraient dans les journaux au lieu de partir.
+      - key: Email__CleApiBrevo
+        sync: false
+      - key: Email__ExpediteurEmail
+        sync: false
+      # Render reçoit le HTTPS et parle en HTTP à l'API : elle lit l'adresse d'origine dans les en-têtes.
+      - key: ASPNETCORE_FORWARDEDHEADERS_ENABLED
+        value: "true"
+
+  # ─── Le front Angular, en fichiers statiques ─────────────────────────────────────────────
+  - type: web
+    name: shwo-app
+    runtime: static
+    branch: main
+    rootDir: web
+    buildCommand: npm ci && npx ng build
+    staticPublishPath: dist/web/browser
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+    routes:
+      # L'ordre compte : d'abord l'API, relayée pour que le navigateur ne voie qu'une adresse, puis les écrans d'Angular.
+      - type: rewrite
+        source: /api/*
+        destination: https://shwo-app-api.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      # Personne ne peut afficher Shwo dans une page piégée.
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff

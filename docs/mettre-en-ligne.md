@@ -141,8 +141,7 @@ qui pourrait entrer avec.
    Si elle ne démarre pas, l'ancienne continue de répondre.
 
 Pendant quelques instants, l'ancienne API peut donc tourner sur la base déjà mise à jour. Ajouter une colonne ne la
-gêne pas ; en supprimer ou en renommer une peut la casser. En production, la migration deviendra une étape séparée,
-après une sauvegarde.
+gêne pas ; en supprimer ou en renommer une peut la casser. En production, on sauvegarde donc toujours avant.
 
 ## 7. Lire les journaux
 
@@ -190,8 +189,6 @@ Vérifiées le 24 décembre 2026 :
 | [Render](https://render.com/docs/free) | L'API dort après 15 minutes sans écran Shwo affiché (un onglet caché ne la tient pas éveillée) ; 750 heures par mois ; bande passante et minutes de construction limitées ; ports e-mail (SMTP) fermés, sans effet ici car Brevo passe par le web |
 | [Neon](https://neon.com/docs/introduction/plans) | 1 Go ; 100 heures-unités de calcul et 5 Go de trafic par mois ; veille après 5 minutes ; retour en arrière de 6 heures |
 
-## 11. Et la production, plus tard ?
+## 11. Et la production ?
 
-Avant la première vraie donnée, il faudra : un hébergement payant (l'API ne dort plus, la base est sauvegardée), un nom de
-domaine, une base et des secrets **différents** de ceux du test, une publication déclenchée à la main, et la
-migration comme étape séparée après une sauvegarde.
+Elle est séparée du test : autre base, autres secrets, publication à la main. Voir `docs/mettre-en-production.md`.
